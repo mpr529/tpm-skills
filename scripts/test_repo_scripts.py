@@ -1238,6 +1238,65 @@ class ReviewGuideTests(unittest.TestCase):
         self.assertEqual(stale, [], 'remove these from "Routing clusters" in REVIEW.md')
 
 
+AGENTS_GUIDE = REPO_ROOT / "AGENTS.md"
+EXECUTABLE_SKILLS_LEAD_IN = "Executable skills and how their tests run:"
+FILE_OR_DIR_SPAN = re.compile(r"^[A-Za-z0-9_./-]+(?:\.(?:js|mjs|py)|/)$")
+
+
+def executable_skill_rows(guide: str) -> dict[str, str]:
+    """Rows of the AGENTS.md "Executable skills" table, keyed by skill name."""
+    after = guide.split(EXECUTABLE_SKILLS_LEAD_IN, 1)[1]
+    rows: dict[str, str] = {}
+    for line in after.strip().split("\n"):
+        if not line.startswith("|"):
+            break
+        match = re.match(r"^\|\s*`(tpm-[a-z0-9-]+)`\s*\|", line)
+        if match:
+            rows[match.group(1)] = line
+    return rows
+
+
+class AgentsGuideTests(unittest.TestCase):
+    """The AGENTS.md "Executable skills" table is hand-kept, so it must match `skills/*/scripts/`."""
+
+    def setUp(self) -> None:
+        self.guide = AGENTS_GUIDE.read_text(encoding="utf-8")
+        self.rows = executable_skill_rows(self.guide)
+        self.skills = REPO_ROOT / "skills"
+
+    def test_table_lists_every_skill_that_ships_scripts(self) -> None:
+        shipping = {
+            path.parent.parent.name for path in self.skills.glob("*/scripts/*") if path.is_file()
+        }
+        self.assertTrue(shipping)
+        self.assertEqual(
+            sorted(set(self.rows) ^ shipping),
+            [],
+            'add or remove these skills in the AGENTS.md "Executable skills" table',
+        )
+
+    def test_every_file_and_folder_the_table_names_exists(self) -> None:
+        for skill, row in self.rows.items():
+            for span in re.findall(r"`([^`]+)`", row):
+                if not FILE_OR_DIR_SPAN.match(span):
+                    continue
+                with self.subTest(skill=skill, path=span):
+                    if span.startswith("skills/"):
+                        candidates = [REPO_ROOT / span]
+                    else:
+                        base = self.skills / skill
+                        candidates = [base / span, base / "scripts" / span, base / "test" / span]
+                    self.assertTrue(
+                        any(path.exists() for path in candidates),
+                        f"AGENTS.md names `{span}` for {skill}, but it does not exist",
+                    )
+
+    def test_table_names_slides_api_for_exactly_the_skills_that_ship_it(self) -> None:
+        named = {skill for skill, row in self.rows.items() if "slides_api.js" in row}
+        shipped = {path.parent.parent.name for path in self.skills.glob("*/scripts/slides_api.js")}
+        self.assertEqual(sorted(named ^ shipped), [], "slides_api.js rows drifted from skills/")
+
+
 SAMPLE_DATA_GLOBS = (
     "skills/**/*",
     "templates/**/*",

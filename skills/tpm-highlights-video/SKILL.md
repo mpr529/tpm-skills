@@ -13,7 +13,7 @@ description: >-
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a generic video skill).
 version: 2.4.0
-updated: 2026-11-26
+updated: 2026-11-30
 metadata:
   author: TPM Skills Repository
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
