@@ -142,6 +142,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `contents: read` in every workflow with wider grants on the job that needs them,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
   runs steps. `test_repo_scripts.py` checks all of these.
+- Shell code must stay portable to a Mac (bash 3.2, BSD tools), dash and Actions: `test_posix_shell.py` (in `pnpm run test:python`) fails a `*.sh` file that neither declares bash nor avoids bashisms, and bash 4 or GNU-only flags (`sed -i` with no suffix, `date -d`, `stat -c`, `grep -P`, `readlink -f`, `timeout`) in `*.sh` files and skill shell blocks outside `.cursor/`. Push back on a `portable-ok:` marker with no real reason.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/setup.sh` on every PR. Its only shim is
   `CLOUD_AGENT_CI=1` (which skips only the hostname check, and only on GitHub Actions); push back
   on a copy of the install steps, a fake `hostname`, a path filter, a cache, or a step that skips
