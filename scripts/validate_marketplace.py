@@ -11,7 +11,7 @@ Checks:
   `skills/<name>/.no-process-reference`) are exempt from marketplace listing.
 - Every relative `../` path a published Markdown file points at, as a link or a
   backticked path, resolves to a file or folder the same plugin publishes. The
-  package leaves out `test/`, `evals/`, and bytecode (see `files` in package.json).
+  package leaves out `tests/`, `evals/`, and bytecode (see `files` in package.json).
   This mirrors `checkComponentLinks` in Workiva/ai-marketplace
   `scripts/validate-marketplace.ts`, which fails the nightly Sync Skill Sources
   job on a link like that.
@@ -130,7 +130,7 @@ def is_published(rel_path: str) -> bool:
     if len(parts) < 3 or parts[0] != "skills":
         return False
     return not (
-        parts[2] == "test"
+        parts[2] == "tests"
         or "evals" in parts
         or "__pycache__" in parts
         or rel_path.endswith(".pyc")
@@ -191,7 +191,7 @@ def published_link_errors(
                     continue
                 errors.append(
                     f"[{plugin_id}] {source}: {path!r} resolves to {target}, which the "
-                    "published package does not ship (it leaves out test/, evals/, and "
+                    "published package does not ship (it leaves out tests/, evals/, and "
                     "bytecode). The AI Marketplace sync fails on it: drop the link and "
                     "name the file in plain text, without a ./ or ../ prefix."
                 )

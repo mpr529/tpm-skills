@@ -51,22 +51,23 @@ def write(path: Path, content: bytes = b"x") -> None:
 
 
 class StageSkillTests(unittest.TestCase):
-    def test_stage_drops_code_vendor_and_binary_files(self) -> None:
+    def test_stage_drops_code_and_binary_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skill = Path(tmp) / "skills" / "tpm-demo"
             write(skill / "SKILL.md", b"# demo")
-            write(skill / "process-reference.md")
+            write(skill / "references" / "process-reference.md")
             write(skill / "references" / "guide.md")
-            write(skill / "references" / "vendor" / "lib.js")
             write(skill / "references" / "brand" / "font.woff2", b"\xff\xfe\x00\x01")
             write(skill / "scripts" / "run.py")
-            write(skill / "test" / "test_run.py")
+            write(skill / "tests" / "test_run.py")
             write(skill / "tests" / "other.py")
             staged = gate.stage_skill(skill, Path(tmp) / "stage")
             kept = sorted(
                 p.relative_to(staged).as_posix() for p in staged.rglob("*") if p.is_file()
             )
-            self.assertEqual(kept, ["SKILL.md", "process-reference.md", "references/guide.md"])
+            self.assertEqual(
+                kept, ["SKILL.md", "references/guide.md", "references/process-reference.md"]
+            )
             self.assertEqual(staged.name, "tpm-demo")
 
 

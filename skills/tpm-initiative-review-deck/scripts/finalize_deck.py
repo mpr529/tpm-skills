@@ -31,8 +31,14 @@ import json
 import re
 import sys
 
-TODO_RGB = (1.0, 0xF1 / 255, 0xBF / 255)
+RGB_MAX = 255
+TODO_GREEN = 0xF1
+TODO_BLUE = 0xBF
+TODO_RGB = (1.0, TODO_GREEN / RGB_MAX, TODO_BLUE / RGB_MAX)
 TOLERANCE = 0.02
+SNIPPET_MAX = 70
+EXIT_BRACKETS_REMAIN = 3
+EXIT_NOT_REVIEW_DECK = 4
 TODO_TAG = "TO DO"
 GAP_MARK = "[Not in Heads Up yet"
 INTRO_NOTE_START = "Before you send"
@@ -85,7 +91,7 @@ def text_of(text_block):
     return "".join(r.get("textRun", {}).get("content", "") for r in runs).strip()
 
 
-def snippet(text, n=70):
+def snippet(text, n=SNIPPET_MAX):
     one = re.sub(r"\s+", " ", text)
     return one if len(one) <= n else one[: n - 1] + "…"
 
@@ -95,49 +101,60 @@ def scan(deck):
     items, deletions, texts = [], [], []
     for number, slide in enumerate(deck["slides"], start=1):
         for el in slide.get("pageElements", []):
-            shape, table = el.get("shape"), el.get("table")
-            if shape:
-                text = text_of(shape.get("text"))
-                texts.append(text)
-                props = shape.get("shapeProperties") or {}
-                body = text[len(TODO_TAG) :].strip() if text.startswith(TODO_TAG) else text
-                if body.startswith(INTRO_NOTE_START):
-                    items.append(_item(number, "note", text, el["objectId"]))
-                    deletions.append(el["objectId"])
-                    continue
-                fill = is_todo_fill(props.get("shapeBackgroundFill"))
-                kind = "bracket" if body.startswith("[") else "draft" if fill else None
-                if kind is None:
-                    continue
-                shown = body.removeprefix("confirm or delete").strip().lstrip("•").strip()
-                item = _item(number, kind, shown or body, el["objectId"])
-                if fill:
-                    dashed = (props.get("outline") or {}).get("dashStyle")
-                    item["shape"] = {"id": el["objectId"], "dashed": dashed not in (None, "SOLID")}
-                item["tagged"] = DRAFT_TAG.strip() in text
-                items.append(item)
-            elif table:
-                for r, row in enumerate(table.get("tableRows", [])):
-                    for c, cell in enumerate(row.get("tableCells", [])):
-                        text = text_of(cell.get("text"))
-                        texts.append(text)
-                        where = f"{el['objectId']} r{r + 1}c{c + 1}"
-                        props = cell.get("tableCellProperties") or {}
-                        fill = is_todo_fill(props.get("tableCellBackgroundFill"))
-                        gap = GAP_MARK in text
-                        if text.startswith("[") or gap:
-                            kind = "bracket"
-                        elif fill:
-                            kind = "draft"
-                        else:
-                            continue
-                        shown = text[text.index(GAP_MARK) :] if gap else text
-                        item = _item(number, kind, shown, where)
-                        if fill:
-                            item["cell"] = {"id": el["objectId"], "row": r, "col": c}
-                        item["tagged"] = False
-                        items.append(item)
+            if el.get("shape"):
+                scan_shape(number, el, items, deletions, texts)
+            elif el.get("table"):
+                scan_table(number, el, items, texts)
     return items, list(dict.fromkeys(deletions)), texts
+
+
+def scan_shape(number, el, items, deletions, texts):
+    shape = el["shape"]
+    text = text_of(shape.get("text"))
+    texts.append(text)
+    props = shape.get("shapeProperties") or {}
+    body = text[len(TODO_TAG) :].strip() if text.startswith(TODO_TAG) else text
+    if body.startswith(INTRO_NOTE_START):
+        items.append(_item(number, "note", text, el["objectId"]))
+        deletions.append(el["objectId"])
+        return
+    fill = is_todo_fill(props.get("shapeBackgroundFill"))
+    kind = "bracket" if body.startswith("[") else "draft" if fill else None
+    if kind is None:
+        return
+    shown = body.removeprefix("confirm or delete").strip().lstrip("•").strip()
+    item = _item(number, kind, shown or body, el["objectId"])
+    if fill:
+        dashed = (props.get("outline") or {}).get("dashStyle")
+        item["shape"] = {"id": el["objectId"], "dashed": dashed not in (None, "SOLID")}
+    item["tagged"] = DRAFT_TAG.strip() in text
+    items.append(item)
+
+
+def scan_table(number, el, items, texts):
+    for r, row in enumerate(el["table"].get("tableRows", [])):
+        for c, cell in enumerate(row.get("tableCells", [])):
+            scan_cell(number, el, r, c, cell, items, texts)
+
+
+def scan_cell(number, el, r, c, cell, items, texts):
+    text = text_of(cell.get("text"))
+    texts.append(text)
+    props = cell.get("tableCellProperties") or {}
+    fill = is_todo_fill(props.get("tableCellBackgroundFill"))
+    gap = GAP_MARK in text
+    if text.startswith("[") or gap:
+        kind = "bracket"
+    elif fill:
+        kind = "draft"
+    else:
+        return
+    shown = text[text.index(GAP_MARK) :] if gap else text
+    item = _item(number, kind, shown, f"{el['objectId']} r{r + 1}c{c + 1}")
+    if fill:
+        item["cell"] = {"id": el["objectId"], "row": r, "col": c}
+    item["tagged"] = False
+    items.append(item)
 
 
 def _item(slide, kind, text, where):
@@ -238,7 +255,7 @@ def main():
     problem = None if args.force else check_review_deck(deck, texts)
     if problem:
         fail(
-            4,
+            EXIT_NOT_REVIEW_DECK,
             f"this does not look like an initiative review deck: {problem}. Nothing was changed.",
         )
     reqs = requests_for(deletions, texts, items)
@@ -273,7 +290,7 @@ def main():
                 ensure_ascii=False,
             )
     if args.strict and brackets:
-        sys.exit(3)
+        sys.exit(EXIT_BRACKETS_REMAIN)
 
 
 if __name__ == "__main__":

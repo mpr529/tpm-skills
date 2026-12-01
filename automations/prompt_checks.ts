@@ -1,6 +1,6 @@
 // Shared checks for the Cursor automation prompts under automations/.
 //
-// Each automation keeps its own test file (automations/<name>/test/prompt.test.ts) and builds on
+// Each automation keeps its own test file (automations/<name>/tests/prompt.test.ts) and builds on
 // the assertions here, the same split as automations/prompt-checks.ts in Workiva/tpm-utility-apps.
 // Every export is an assertion or a small reader, and none of them runs a test by itself.
 import assert from 'node:assert/strict';

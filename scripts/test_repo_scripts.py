@@ -64,7 +64,7 @@ class RepoShellScriptTests(unittest.TestCase):
                 check=False,
             )
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("no skills/*/test/test_*.py suites found", proc.stderr)
+        self.assertIn("no skills/*/tests/test_*.py suites found", proc.stderr)
 
     def test_run_skill_tests_succeeds_on_repo_with_require_flag(self) -> None:
         env = {**os.environ, "RUN_SKILL_TESTS_REQUIRE_SUITES": "1"}
@@ -98,12 +98,12 @@ class SkillNodeTestDiscoveryTests(unittest.TestCase):
                 check=False,
             )
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("no skills/*/test/*.test.{js,mjs} suites found", proc.stderr)
+        self.assertIn("no skills/*/tests/*.test.{js,mjs} suites found", proc.stderr)
 
     def test_run_skill_node_tests_require_suites_fails_when_required_suite_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            test_dir = root / "skills" / "tpm-other" / "test"
+            test_dir = root / "skills" / "tpm-other" / "tests"
             test_dir.mkdir(parents=True)
             (test_dir / "other.test.js").write_text(
                 "const test = require('node:test');\ntest('ok', () => {});\n",
@@ -141,7 +141,7 @@ class SkillNodeTestDiscoveryTests(unittest.TestCase):
 
     def write_skill_with_mjs_test(self, root: Path, body: str) -> None:
         scripts_dir = root / "skills" / "tpm-mjs" / "scripts"
-        test_dir = root / "skills" / "tpm-mjs" / "test"
+        test_dir = root / "skills" / "tpm-mjs" / "tests"
         scripts_dir.mkdir(parents=True)
         test_dir.mkdir(parents=True)
         (scripts_dir / "pick.mjs").write_text("export const pick = () => 1;\n", encoding="utf-8")
@@ -263,13 +263,59 @@ class CiWorkflowTests(unittest.TestCase):
         text = (REPO_ROOT / "scripts" / "install-skill-evaluator.sh").read_text(encoding="utf-8")
         self.assertRegex(text, r'SKILLEVALUATOR_COMMIT="[0-9a-f]{40}"')
         self.assertRegex(text, r'SKILLSPECTOR_SHA256="[0-9a-f]{64}"')
-        self.assertRegex(text, r'GITLEAKS_SHA256="[0-9a-f]{64}"')
+        for platform in ("LINUX_X64", "LINUX_ARM64", "DARWIN_X64", "DARWIN_ARM64"):
+            with self.subTest(platform=platform):
+                self.assertRegex(text, rf'GITLEAKS_SHA256_{platform}="[0-9a-f]{{64}}"')
         self.assertRegex(text, r'SKILLSPECTOR_VERSION="\d+\.\d+\.\d+"')
         self.assertRegex(text, r'GITLEAKS_VERSION="\d+\.\d+\.\d+"')
-        self.assertEqual(text.count("sha256sum --check"), 1)
-        self.assertEqual(text.count('verify "$'), 2)
+        self.assertEqual(len(re.findall(r"^verify\(\) \{$", text, re.M)), 1)
+        self.assertEqual(len(re.findall(r'^verify "\$', text, re.M)), 2)
+        self.assertEqual(len(re.findall(r'^"\$\{CURL\[@\]\}" -o ', text, re.M)), 2)
         self.assertNotIn("ARTIFACTORY", text)
         self.assertNotIn("npmrc", text)
+
+    def test_skill_evaluator_installer_verify_compares_hashes_with_either_tool(self) -> None:
+        text = (REPO_ROOT / "scripts" / "install-skill-evaluator.sh").read_text(encoding="utf-8")
+        start = text.index("if command -v sha256sum")
+        end = text.index("\n}\n", text.index("verify() {")) + 3
+        snippet = text[start:end]
+        bash, awk = shutil.which("bash"), shutil.which("awk")
+        self.assertTrue(bash and awk)
+        digest = "ab" * 32
+        real = "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            target = tmp_path / "file.bin"
+            target.write_bytes(b"payload")
+            tools = tmp_path / "tools"
+            tools.mkdir()
+            (tools / "awk").symlink_to(awk)
+            (tools / "shasum").write_text(f"#!/bin/sh\nprintf '%s  %s\\n' {digest} \"$3\"\n")
+            (tools / "shasum").chmod(0o755)
+
+            def verify(path_dirs: str, expected: str):
+                return subprocess.run(
+                    [bash, "-c", f'{snippet}\nverify "$1" "$2"', "bash", expected, str(target)],
+                    env={"PATH": path_dirs},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+
+            with self.subTest(tool="shasum fallback"):
+                self.assertEqual(verify(str(tools), digest).returncode, 0)
+                bad = verify(str(tools), real)
+                self.assertEqual(bad.returncode, 1)
+                self.assertIn(f"expected {real}, got {digest}", bad.stderr)
+            if shutil.which("sha256sum"):
+                with self.subTest(tool="sha256sum"):
+                    (tools / "sha256sum").symlink_to(shutil.which("sha256sum"))
+                    self.assertEqual(verify(str(tools), real).returncode, 0)
+                    self.assertEqual(verify(str(tools), digest).returncode, 1)
+            with self.subTest(tool="neither"):
+                none = tmp_path / "none"
+                none.mkdir()
+                self.assertEqual(verify(str(none), real).returncode, 1)
 
     def test_skill_evaluator_installer_retries_every_network_step(self) -> None:
         text = (REPO_ROOT / "scripts" / "install-skill-evaluator.sh").read_text(encoding="utf-8")
@@ -280,11 +326,14 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotRegex(text, r"(?m)^\s*(retry\s+)?curl\s", "download without the CURL array")
         self.assertEqual(len(re.findall(r'(?m)^"\$\{CURL\[@\]\}" -o ', text)), 2)
         self.assertEqual(
-            len(re.findall(r"(?m)^\s*uv pip install", text)), 0, "uv pip install without retry"
+            len(re.findall(r"(?m)^\s*(uv|uv_public) pip install", text)),
+            0,
+            "uv pip install without retry",
         )
-        self.assertEqual(len(re.findall(r"(?m)^retry uv pip install ", text)), 2)
-        python = text.index('retry uv python install "$TOOL_PYTHON"')
-        self.assertLess(python, text.index("uv venv "))
+        self.assertEqual(len(re.findall(r"(?m)^\s*uv (pip|venv|python) ", text)), 0, "bare uv call")
+        self.assertEqual(len(re.findall(r"(?m)^retry uv_public pip install ", text)), 2)
+        python = text.index('retry uv_public python install "$TOOL_PYTHON"')
+        self.assertLess(python, text.index("uv_public venv "))
 
     def run_installer_retry(
         self, script: str, env: dict[str, str]
@@ -356,44 +405,12 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn(".test.mjs", text)
         self.assertNotIn("-p 'test_", text)
 
-    def _test_skills_leg(self) -> str:
+    def test_each_additional_check_is_its_own_leg_and_none_runs_check_vendor(self) -> None:
         text = CI_WORKFLOW.read_text(encoding="utf-8")
-        legs = [line.strip() for line in text.splitlines() if "pnpm run check:vendor" in line]
-        self.assertEqual(len(legs), 1)
-        self.assertIn("pnpm run test:skills", legs[0])
-        return legs[0]
-
-    def test_ci_runs_check_vendor_in_the_test_skills_leg(self) -> None:
-        self._test_skills_leg()
-
-    def test_test_skills_leg_runs_the_skill_tests_when_check_vendor_fails(self) -> None:
-        leg = self._test_skills_leg()
-        for lockfile, vendor_status in ((True, 0), (False, 1), (False, 0)):
-            with self.subTest(lockfile=lockfile, vendor_status=vendor_status):
-                with tempfile.TemporaryDirectory() as tmp:
-                    root = Path(tmp)
-                    (root / "calls.log").write_text("", encoding="utf-8")
-                    shim = root / "pnpm"
-                    shim.write_text(
-                        "#!/bin/sh\n"
-                        'echo "$*" >> calls.log\n'
-                        f'[ "$2" = check:vendor ] && exit {vendor_status}\n'
-                        "exit 0\n",
-                        encoding="utf-8",
-                    )
-                    shim.chmod(0o755)
-                    if lockfile:
-                        (root / "package-lock.json").write_text("{}", encoding="utf-8")
-                    result = subprocess.run(
-                        ["bash", "-e", "-c", leg],
-                        cwd=root,
-                        env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}"},
-                        check=False,
-                    )
-                    calls = (root / "calls.log").read_text(encoding="utf-8").splitlines()
-                    self.assertIn("run test:skills", calls)
-                    self.assertEqual("run check:vendor" in calls, not lockfile)
-                    self.assertEqual(result.returncode == 0, not lockfile and vendor_status == 0)
+        self.assertNotIn("check:vendor", text)
+        legs = [line.strip() for line in text.splitlines() if "pnpm run test:skills" in line]
+        self.assertEqual(legs, ["pnpm run test:skills"])
+        self.assertIn("test ! -f package-lock.json", [line.strip() for line in text.splitlines()])
 
     def test_ci_lints_python_with_the_shared_script(self) -> None:
         steps = job_steps(load_workflow(CI_WORKFLOW), "github-python-tests")
@@ -433,7 +450,15 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("sync.sh", text)
         self.assertNotIn("scripts/install.sh", text)
 
-    def test_cloud_agent_job_runs_the_real_install_script_on_every_pr(self) -> None:
+    def test_pull_requests_into_any_branch_get_ci_including_slashed_cursor_branches(self) -> None:
+        trigger = load_workflow(CI_WORKFLOW)["on"]["pull_request"]
+        # `*` stops at `/`, so a PR stacked on a `cursor/...` branch would get no CI.
+        self.assertEqual(trigger["branches"], ["**"])
+        self.assertEqual(
+            trigger["types"], ["opened", "reopened", "ready_for_review", "synchronize"]
+        )
+
+    def test_cloud_agent_job_runs_the_real_setup_script_on_every_pr(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
         job = workflow["jobs"]["cloud-agent"]
         self.assertEqual(job["name"], "checks / cloud-agent")
@@ -441,13 +466,18 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("if", job)
         self.assertNotIn("paths", workflow["on"]["pull_request"])
         self.assertNotIn("id-token", job["permissions"])
+        self.assertEqual(job["env"], {"CLOUD_AGENT_CI": "1"})
         runs = "\n".join(s.get("run", "") for s in job_steps(workflow, "cloud-agent"))
-        self.assertIn("bash .cursor/install.sh", runs)
-        self.assertIn("/hostname", runs)
+        self.assertIn("bash .cursor/setup.sh", runs)
+        self.assertNotIn("/hostname", runs, "the CI shim is CLOUD_AGENT_CI, not a fake hostname")
+        self.assertNotIn("install.sh", runs)
         self.assertNotIn("wk login", runs)
         self.assertNotIn("corepack", runs)
         for step in job["steps"]:
             self.assertNotIn("cache", step.get("uses", ""))
+        setup = next(s for s in job["steps"] if "bash .cursor/setup.sh" in s.get("run", ""))
+        self.assertEqual(setup["env"]["WK_LOGIN_ATTEMPTS"], "2")
+        self.assertEqual(setup["env"]["GH_TOKEN"], "${{ github.token }}")
 
     def test_marketplace_sync_install_job_holds_the_credentials_and_runs_no_scripts(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
@@ -1484,14 +1514,14 @@ class NewSkillScaffoldTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         skill = self.root / "skills" / self.NAME
         self.assertTrue((skill / "SKILL.md").is_file())
-        self.assertTrue((skill / "process-reference.md").is_file())
+        self.assertTrue((skill / "references" / "process-reference.md").is_file())
         self.assertNotIn("{{", (skill / "SKILL.md").read_text(encoding="utf-8"))
-        harness = Path("test") / "skill_smoke.py"
+        harness = Path("tests") / "skill_smoke.py"
         self.assertEqual(
             (skill / harness).read_bytes(),
             (REPO_ROOT / "templates" / "skill" / harness).read_bytes(),
         )
-        starter = (skill / "test" / "test_skill.py").read_text(encoding="utf-8")
+        starter = (skill / "tests" / "test_skill.py").read_text(encoding="utf-8")
         self.assertIn(f"Tests for the {self.NAME} skill", starter)
         self.assertNotIn("{{", starter)
 
@@ -1554,7 +1584,7 @@ class CloudAgentBashrcTests(unittest.TestCase):
                 "echo should_not_run\n" + stale_hook,
                 encoding="utf-8",
             )
-            lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+            lib = shlex.quote(str(REPO_ROOT / ".cursor" / "wk-auth.sh"))
             env = shlex.quote(str(env_file))
             rc = shlex.quote(str(bashrc))
             runner = root / "run.sh"
@@ -1590,7 +1620,7 @@ class CloudAgentBashrcTests(unittest.TestCase):
 
     @staticmethod
     def _prepend(env_file: Path, bashrc: Path) -> subprocess.CompletedProcess[str]:
-        lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+        lib = shlex.quote(str(REPO_ROOT / ".cursor" / "wk-auth.sh"))
         script = (
             f". {lib}; CLOUD_ENV_FILE={shlex.quote(str(env_file))} "
             f"prepend_cloud_agent_bashrc {shlex.quote(str(bashrc))}"
@@ -1624,74 +1654,6 @@ class CloudAgentBashrcTests(unittest.TestCase):
             proc = self._prepend(env_file, bashrc)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertEqual(bashrc.read_text(encoding="utf-8"), hook + "\n")
-
-
-class CloudAgentRegistryAuthTests(unittest.TestCase):
-    @staticmethod
-    def _home(root: Path) -> Path:
-        home = root / "home"
-        (home / ".wk" / "config").mkdir(parents=True)
-        (home / ".wk" / "config" / "npm.toml").write_text("registry = x\n", encoding="utf-8")
-        (home / ".wk" / "profile").write_text(
-            "echo noisy\nexport ARTIFACTORY_PRO_USER=fake-user\n"
-            "export ARTIFACTORY_PRO_PASS=fake-pass\n",
-            encoding="utf-8",
-        )
-        return home
-
-    @staticmethod
-    def _link(home: Path) -> subprocess.CompletedProcess[str]:
-        lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
-        env = {
-            **os.environ,
-            "HOME": str(home),
-            "ARTIFACTORY_PRO_USER": "inherited-user",
-            "ARTIFACTORY_PRO_PASS": "inherited-pass",
-        }
-        return subprocess.run(
-            ["bash", "-c", f"set -euo pipefail; . {lib}; link_registry_auth; link_registry_auth"],
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-
-    def test_links_npmrc_and_writes_private_netrc(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            home = self._home(Path(tmp))
-            proc = self._link(home)
-            self.assertEqual(proc.returncode, 0, proc.stderr)
-            self.assertEqual(proc.stdout, "")
-            npmrc = home / ".npmrc"
-            self.assertEqual(os.readlink(npmrc), str(home / ".wk" / "config" / "npm.toml"))
-            netrc = home / ".netrc"
-            managed = home / ".config" / "tpm-skills" / "netrc"
-            self.assertEqual(os.readlink(netrc), str(managed))
-            self.assertEqual(managed.stat().st_mode & 0o777, 0o600)
-            self.assertEqual(
-                managed.read_text(encoding="utf-8"),
-                "machine workivaeast.jfrog.io login fake-user password fake-pass\n",
-            )
-
-    def test_leaves_files_it_did_not_create(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            home = self._home(Path(tmp))
-            (home / ".npmrc").write_text("mine\n", encoding="utf-8")
-            (home / ".netrc").write_text("mine\n", encoding="utf-8")
-            proc = self._link(home)
-            self.assertEqual(proc.returncode, 0, proc.stderr)
-            self.assertEqual((home / ".npmrc").read_text(encoding="utf-8"), "mine\n")
-            self.assertEqual((home / ".netrc").read_text(encoding="utf-8"), "mine\n")
-            self.assertIn("not managed by tpm-skills", proc.stderr)
-
-    def test_fails_without_artifactory_credentials(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            home = self._home(Path(tmp))
-            (home / ".wk" / "profile").write_text("", encoding="utf-8")
-            proc = self._link(home)
-            self.assertNotEqual(proc.returncode, 0)
-            self.assertIn("uv installs will 401", proc.stderr)
-            self.assertFalse((home / ".netrc").exists())
 
 
 def ghs_token(exp: int) -> str:
@@ -1775,7 +1737,7 @@ class CloudAgentWkLoginTests(unittest.TestCase):
             env.pop("HOMEBREW_GITHUB_API_TOKEN", None)
             if inherited:
                 env["HOMEBREW_GITHUB_API_TOKEN"] = inherited
-            lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+            lib = shlex.quote(str(REPO_ROOT / ".cursor" / "wk-auth.sh"))
             proc = subprocess.run(
                 ["bash", "--noprofile", "--norc", "-c", f"set -euo pipefail; . {lib}; wk_login"],
                 env=env,
@@ -1842,49 +1804,684 @@ class CloudAgentWkLoginTests(unittest.TestCase):
         self.assertNotIn("retrying", proc.stderr)
 
 
-ARTIFACTORY_NPM = "https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/"
-ARTIFACTORY_PYPI = "https://workivaeast.jfrog.io/workivaeast/api/pypi/pypi-prod/simple"
+CURSOR_DIR = REPO_ROOT / ".cursor"
+SETUP_SH = CURSOR_DIR / "setup.sh"
+WK_AUTH_SH = CURSOR_DIR / "wk-auth.sh"
+PYTHON_TOOLING_SH = CURSOR_DIR / "python-tooling.sh"
+START_SH = CURSOR_DIR / "start.sh"
+CLOUD_SCRIPTS = (SETUP_SH, WK_AUTH_SH, PYTHON_TOOLING_SH, START_SH)
 
-FAKE_NPM = """#!/bin/sh
-echo "$*" >> {state}/npm-args
-echo "$PWD" >> {state}/npm-cwd
-if [ "$1" = config ]; then
-  cat {state}/registry
-  exit 0
-fi
-[ "$1" = pack ] || exit 0
-[ -e {state}/npm-fails ] && exit 1
-shift
-work="$(mktemp -d)"
-# Mirrors the real packages: the pnpm wrapper ships a shebang-less sh placeholder
-# plus an install.js that links in the native binary from @pnpm/exe.<target>.
-for spec in "$@"; do
-  case "$spec" in
-    pnpm@*)
-      version="${{spec#pnpm@}}"
-      mkdir -p "$work/wrapper/package"
-      printf 'echo %s\\n' "$version" > "$work/wrapper/package/pnpm"
-      chmod +x "$work/wrapper/package/pnpm"
-      cat > "$work/wrapper/package/install.js" <<'JS'
-fs=require("fs");d=__dirname+"/node_modules/@pnpm/";s=d+fs.readdirSync(d)[0]+"/pnpm";fs.linkSync(s,__dirname+"/pnpm.tmp");fs.renameSync(__dirname+"/pnpm.tmp",__dirname+"/pnpm");
-JS
-      [ -e {state}/npm-bad-install-js ] &&
-        echo 'throw new Error("install.js failed")' > "$work/wrapper/package/install.js"
-      [ -e {state}/npm-no-bin ] || mkdir -p "$work/wrapper/package/dist"
-      tar -czf "pnpm-$version.tgz" -C "$work/wrapper" package ;;
-    @pnpm/exe.*)
-      name="${{spec#@pnpm/exe.}}"
-      target="${{name%@*}}"
-      version="${{name##*@}}"
-      mkdir -p "$work/native/package"
-      printf '#!/bin/sh\\necho %s\\n' "$version" > "$work/native/package/pnpm"
-      chmod +x "$work/native/package/pnpm"
-      tar -czf "pnpm-exe.$target-$version.tgz" -C "$work/native" package ;;
+
+def shell_source(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def shell_code(path: Path) -> str:
+    """The script with whole-line comments removed."""
+    return re.sub(r"^\s*#.*$", "", shell_source(path), flags=re.M)
+
+
+def shell_function(source: str, name: str) -> str:
+    """The body of `name() { ... }`, up to the closing brace at column 0."""
+    header = f"\n{name}() {{\n"
+    start = f"\n{source}".find(header)
+    assert start >= 0, f"expected {name}() in the script"
+    body = f"\n{source}"[start + len(header) :]
+    end = body.find("\n}\n")
+    assert end >= 0, f"expected {name}() to end with a closing brace"
+    return body[:end]
+
+
+def shell_functions(source: str, names: list[str], fake_root: str | None = None) -> str:
+    out = []
+    for name in names:
+        body = shell_function(source, name)
+        if fake_root is not None:
+            body = body.replace("/usr/local", fake_root)
+        out.append(f"{name}() {{\n{body}\n}}")
+    return "\n".join(out)
+
+
+SWAP_HELPERS = ["swap_in_dir", "install_tree", "swap_in_link"]
+PNPM_VERSION_UNDER_TEST = "9.9.9"
+
+PACK_STUB = """npm() {
+  echo "npm $* (cwd is repo: $([ -f package.json ] && echo yes || echo no))" >> "$CALLS"
+  [ -e "$STATE/npm-fails" ] && return 1
+  mkdir -p wrap/package/dist native/package
+  : > wrap/package/install.js; : > wrap/package/dist/pnpm.mjs; : > native/package/pnpm
+  tar -czf pnpm-9.9.9.tgz -C wrap package
+  tar -czf pnpm-exe.linux-x64-9.9.9.tgz -C native package
+}"""
+
+
+class CloudScriptHarness(unittest.TestCase):
+    """Runs shell snippets against the real `.cursor/` scripts in a temp dir."""
+
+    def _run(
+        self,
+        body: str,
+        *,
+        env: dict[str, str] | None = None,
+        fake_root: bool = False,
+        path_prefix: str = "",
+        root: Path | None = None,
+    ) -> tuple[subprocess.CompletedProcess[str], Path]:
+        """Runs `body` under `set -euo pipefail` in a temp dir.
+
+        Stubs are shell functions: bash calls a function before it searches PATH, so a
+        runner's own `curl` or `npm` never stands in for one. `$ROOT` stands in for
+        /usr/local when `fake_root` is set, and `sudo` just runs its command."""
+        if root is None:
+            tmp = tempfile.TemporaryDirectory()
+            self.addCleanup(tmp.cleanup)
+            root = Path(tmp.name)
+        for name in ("state", "usr", "tmp"):
+            (root / name).mkdir(exist_ok=True)
+        prelude = [
+            "set -euo pipefail",
+            f"cd {shlex.quote(str(root))}",
+            "STATE=$PWD/state",
+            "CALLS=$STATE/calls",
+            "ROOT=$PWD/usr",
+        ]
+        if fake_root:
+            prelude.append('sudo() { "$@"; }')
+        node_dir = Path(shutil.which("node") or "/usr/bin/node").parent
+        path = ":".join(p for p in (path_prefix, str(node_dir), "/usr/bin", "/bin") if p)
+        proc = subprocess.run(
+            ["bash", "-c", "\n".join(prelude) + "\n" + body],
+            env={"PATH": path, "TMPDIR": str(root / "tmp"), **(env or {})},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return proc, root
+
+    @staticmethod
+    def _calls(root: Path) -> str:
+        path = root / "state" / "calls"
+        return path.read_text(encoding="utf-8") if path.exists() else ""
+
+    @staticmethod
+    def _setup_functions(names: list[str], fake_root: bool = False) -> str:
+        return shell_functions(shell_source(SETUP_SH), names, "$ROOT" if fake_root else None)
+
+
+class CloudAgentSetupScriptTests(CloudScriptHarness):
+    """The `.cursor/` install shape: Node from nodejs.org, pnpm from Artifactory, wk auth,
+    and the Python tooling kept in its own file."""
+
+    def test_cursor_dir_holds_the_utility_apps_shape_and_no_nvm_or_install_lib(self) -> None:
+        for name in ("setup.sh", "wk-auth.sh", "python-tooling.sh", "start.sh", "BUGBOT.md"):
+            self.assertTrue((CURSOR_DIR / name).is_file(), name)
+        for gone in ("install.sh", "lib.sh"):
+            self.assertFalse((CURSOR_DIR / gone).exists(), gone)
+        environment = json.loads(shell_source(CURSOR_DIR / "environment.json"))
+        self.assertEqual(environment["install"], "bash .cursor/setup.sh")
+        self.assertEqual(environment["start"], "bash .cursor/start.sh")
+        for path in CLOUD_SCRIPTS:
+            with self.subTest(script=path.name):
+                self.assertNotRegex(shell_code(path), r"\bnvm\b|NVM_")
+
+    def test_python_tooling_is_isolated_in_one_file(self) -> None:
+        for path in (SETUP_SH, WK_AUTH_SH, START_SH):
+            with self.subTest(script=path.name):
+                self.assertNotRegex(
+                    shell_code(path),
+                    r"\buv\b|\buvx\b|netrc|pypi",
+                    "uv and PyPI belong in python-tooling.sh",
+                )
+        setup = shell_code(SETUP_SH)
+        self.assertEqual(len(re.findall(r"python-tooling\.sh", setup)), 1)
+        self.assertEqual(setup.count("setup_python_tooling"), 1)
+        self.assertEqual(setup.rstrip().splitlines()[-1], "setup_python_tooling")
+        start = shell_code(START_SH)
+        self.assertEqual(len(re.findall(r"python-tooling\.sh", start)), 1)
+        self.assertEqual(start.count("link_python_registry_auth"), 1)
+        for needle in ("python-tooling", "uv"):
+            self.assertNotIn(needle, shell_code(WK_AUTH_SH))
+        self.assertRegex(shell_source(PYTHON_TOOLING_SH), r"(?m)^UV_VERSION=\d+\.\d+\.\d+$")
+
+    def test_scripts_download_only_node_wk_and_the_pinned_uv_fallback(self) -> None:
+        code = "\n".join(shell_code(path) for path in CLOUD_SCRIPTS)
+        for forbidden in ("github.com/pnpm", "api.github.com", "raw.githubusercontent.com"):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, code)
+        self.assertEqual(
+            re.findall(r"https://github\.com/[^\s\"]*releases/download", code),
+            ["https://github.com/astral-sh/uv/releases/download"],
+        )
+        self.assertEqual(
+            sorted(set(re.findall(r"https://[A-Za-z0-9.-]+", code))),
+            ["https://github.com", "https://h.inf.workiva.net", "https://nodejs.org"],
+            "a new outside download in .cursor/ needs an Artifactory route, or a line in the PR body saying none exists",
+        )
+        self.assertEqual(
+            sorted(set(re.findall(r"https://[A-Za-z0-9.-]+", shell_code(SETUP_SH)))),
+            ["https://nodejs.org"],
+        )
+
+    def test_cloud_agent_vm_accepts_the_cursor_hostname_or_the_ci_shim_on_actions_only(
+        self,
+    ) -> None:
+        def probe(host: str, env: dict[str, str]) -> int:
+            script = (
+                f". {shlex.quote(str(WK_AUTH_SH))}\nuname() {{ echo Linux; }}\n"
+                f"hostname() {{ echo {host}; }}\ncloud_agent_vm"
+            )
+            return subprocess.run(
+                ["bash", "-c", script],
+                env={"PATH": os.environ["PATH"], **env},
+                capture_output=True,
+                check=False,
+            ).returncode
+
+        self.assertEqual(probe("cursor", {}), 0)
+        self.assertEqual(probe("runner", {}), 1)
+        self.assertEqual(probe("runner", {"CLOUD_AGENT_CI": "1"}), 1)
+        self.assertEqual(probe("runner", {"GITHUB_ACTIONS": "true"}), 1)
+        self.assertEqual(probe("runner", {"CLOUD_AGENT_CI": "1", "GITHUB_ACTIONS": "true"}), 0)
+
+    def test_setup_logs_in_before_pnpm_and_drops_the_gh_token_first(self) -> None:
+        setup = shell_source(SETUP_SH)
+        self.assertRegex(setup, r'\ncloud_agent_vm \|\| \{ echo "refusing: not a Cloud Agent VM"')
+        self.assertNotRegex(setup, r"\bci_shim\b")
+        self.assertRegex(setup, r"\nensure_node\ncloud_path\ncloud_wk_login\n")
+        tail = setup[setup.index("\ncloud_wk_login\n") :]
+        self.assertLess(tail.index("unset GH_TOKEN"), tail.index("pnpm install --frozen-lockfile"))
+        self.assertLess(
+            tail.index("pnpm install --frozen-lockfile"), tail.index("setup_python_tooling")
+        )
+
+    def test_setup_reads_the_pnpm_version_with_sed_before_node_is_installed(self) -> None:
+        line = next(
+            row for row in shell_source(SETUP_SH).splitlines() if row.startswith("PNPM_VERSION=")
+        )
+        self.assertNotRegex(line, r"\bnode\b")
+        proc = subprocess.run(
+            [
+                "bash",
+                "-c",
+                f'cd {shlex.quote(str(REPO_ROOT))} && {line} && printf %s "$PNPM_VERSION"',
+            ],
+            env={"PATH": "/usr/bin:/bin"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        manager = json.loads(shell_source(REPO_ROOT / "package.json"))["packageManager"]
+        self.assertEqual(proc.stdout, manager.split("@")[1].split("+")[0])
+
+    def test_setup_runs_from_any_directory(self) -> None:
+        for path in (SETUP_SH, START_SH):
+            with self.subTest(script=path.name):
+                text = shell_source(path)
+                self.assertIn('CURSOR_DIR="$(cd "$(dirname "$0")" && pwd)"', text)
+                self.assertIn('source "${CURSOR_DIR}/wk-auth.sh"', text)
+
+    def test_start_refuses_quietly_off_a_cursor_vm_and_fails_when_wk_login_does(self) -> None:
+        start = shell_source(START_SH)
+        self.assertIn('[ "$(hostname)" = "cursor" ] || exit 0', start)
+        self.assertRegex(start, r"if ! cloud_wk_login; then[\s\S]*?exit 1\nfi")
+
+    # pnpm
+
+    def test_ensure_pnpm_installs_from_artifactory_even_when_corepack_is_on_path(self) -> None:
+        body = shell_function(shell_source(SETUP_SH), "ensure_pnpm")
+        self.assertNotRegex(re.sub(r"^\s*#.*$", "", body, flags=re.M), r"\bcorepack\b")
+        proc, root = self._run(
+            "\n".join(
+                [
+                    'corepack() { echo "corepack $*" >> "$CALLS"; }',
+                    'sudo() { echo "sudo: $1: command not found" >&2; return 1; }',
+                    'pnpm() { cat "$STATE/version" 2>/dev/null || echo 0.0.0; }',
+                    f"PNPM_VERSION={PNPM_VERSION_UNDER_TEST}",
+                    "cloud_path() { :; }",
+                    f'install_pnpm_from_artifactory() {{ echo artifactory >> "$CALLS"; echo {PNPM_VERSION_UNDER_TEST} > "$STATE/version"; }}',
+                    self._setup_functions(["ensure_pnpm"]),
+                    "ensure_pnpm",
+                    "echo done",
+                ]
+            )
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.strip(), "done")
+        self.assertEqual(self._calls(root), "artifactory\n")
+
+    def _ensure_pnpm_with(self, layout: str) -> tuple[subprocess.CompletedProcess[str], Path]:
+        """Runs ensure_pnpm against a pnpm `layout` under a fake /usr/local that answers
+        the pinned version. `install_pnpm_from_artifactory` only records that it ran."""
+        return self._run(
+            "\n".join(
+                [
+                    'PATH="$ROOT/bin:$PATH"',
+                    "mkdir -p $ROOT/bin $ROOT/lib $ROOT/other",
+                    layout,
+                    f"PNPM_VERSION={PNPM_VERSION_UNDER_TEST}",
+                    "cloud_path() { :; }",
+                    'install_pnpm_from_artifactory() { echo artifactory >> "$CALLS"; return 1; }',
+                    self._setup_functions(["pnpm_is_directly_executable", "ensure_pnpm"], True),
+                    "ensure_pnpm || true",
+                ]
+            ),
+            fake_root=True,
+        )
+
+    @staticmethod
+    def _pnpm_at(where: str, shebang: bool = True) -> str:
+        """Shell lines that write a fake pnpm, answering the pinned version, at `where`."""
+        head = "#!/bin/sh\\n" if shebang else ""
+        return "\n".join(
+            [
+                f"mkdir -p $(dirname {where})",
+                f"printf '{head}echo {PNPM_VERSION_UNDER_TEST}\\n' > {where}",
+                f"chmod +x {where}",
+            ]
+        )
+
+    def test_ensure_pnpm_skips_the_install_for_the_artifactory_install_on_path(self) -> None:
+        proc, root = self._ensure_pnpm_with(
+            "\n".join(
+                [
+                    self._pnpm_at("$ROOT/lib/pnpm-9.9.9/pnpm"),
+                    "ln -s $ROOT/lib/pnpm-9.9.9/pnpm $ROOT/bin/pnpm",
+                ]
+            )
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self._calls(root), "")
+
+    def test_ensure_pnpm_replaces_a_same_version_pnpm_from_outside_the_artifactory_dir(
+        self,
+    ) -> None:
+        proc, root = self._ensure_pnpm_with(
+            "\n".join(
+                [
+                    self._pnpm_at("$ROOT/other/pnpm"),
+                    "ln -s $ROOT/other/pnpm $ROOT/bin/pnpm",
+                ]
+            )
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self._calls(root), "artifactory\n")
+
+    def test_ensure_pnpm_replaces_a_pnpm_in_a_different_versioned_dir(self) -> None:
+        proc, root = self._ensure_pnpm_with(
+            "\n".join(
+                [
+                    self._pnpm_at("$ROOT/lib/pnpm-9.9.8/pnpm"),
+                    "ln -s $ROOT/lib/pnpm-9.9.8/pnpm $ROOT/bin/pnpm",
+                ]
+            )
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self._calls(root), "artifactory\n")
+
+    def test_ensure_pnpm_replaces_a_shebang_less_placeholder_in_the_artifactory_dir(self) -> None:
+        proc, root = self._ensure_pnpm_with(
+            "\n".join(
+                [
+                    self._pnpm_at("$ROOT/lib/pnpm-9.9.9/pnpm", shebang=False),
+                    "ln -s $ROOT/lib/pnpm-9.9.9/pnpm $ROOT/bin/pnpm",
+                ]
+            )
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self._calls(root), "artifactory\n")
+
+    def test_pnpm_is_directly_executable_accepts_only_elf_or_a_shebang(self) -> None:
+        body = "\n".join(
+            [
+                self._setup_functions(["pnpm_is_directly_executable"]),
+                'd="$(mktemp -d)"',
+                "printf '\\177ELF\\002\\001' > \"$d/elf\"",
+                "printf '#!/bin/sh\\n' > \"$d/script\"",
+                "printf 'echo 1\\n' > \"$d/placeholder\"",
+                'ln -s "$d/elf" "$d/link-to-elf"',
+                'ln -s "$d/gone" "$d/dangling"',
+                "for f in elf script placeholder link-to-elf dangling missing; do",
+                '  if pnpm_is_directly_executable "$d/$f"; then echo "$f yes"; else echo "$f no"; fi',
+                "done",
+            ]
+        )
+        proc, _ = self._run(body)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(
+            proc.stdout.splitlines(),
+            [
+                "elf yes",
+                "script yes",
+                "placeholder no",
+                "link-to-elf yes",
+                "dangling no",
+                "missing no",
+            ],
+        )
+        self.assertEqual(proc.stderr, "")
+
+    def _install_pnpm(
+        self, npm_stub: str = PACK_STUB, *, fake_root: bool = True, faults: list[str] | None = None
+    ) -> tuple[subprocess.CompletedProcess[str], Path]:
+        return self._run(
+            "\n".join(
+                [
+                    f"PNPM_VERSION={PNPM_VERSION_UNDER_TEST}",
+                    "uname() { echo x86_64; }",
+                    'curl() { echo "curl $*" >> "$CALLS"; return 22; }',
+                    'gh() { echo "gh $*" >> "$CALLS"; return 1; }',
+                    "node() { printf '#!/bin/sh\\necho new\\n' > pnpm; chmod +x pnpm; }",
+                    npm_stub,
+                    "mkdir -p $ROOT/lib/pnpm-9.9.9 $ROOT/cargo/bin $ROOT/bin",
+                    "printf '#!/bin/sh\\necho old\\n' > $ROOT/lib/pnpm-9.9.9/pnpm",
+                    "chmod +x $ROOT/lib/pnpm-9.9.9/pnpm",
+                    "ln -s $ROOT/lib/pnpm-9.9.9/pnpm $ROOT/cargo/bin/pnpm",
+                    "ln -s $ROOT/cargo/bin/pnpm $ROOT/bin/pnpm",
+                    *(faults or []),
+                    self._setup_functions([*SWAP_HELPERS, "install_pnpm_from_artifactory"], True),
+                    "status=0",
+                    "install_pnpm_from_artifactory || status=$?",
+                    'echo "status=$status"',
+                    'echo "pnpm=$($ROOT/bin/pnpm 2>&1)"',
+                    "ls $ROOT/lib $ROOT/bin",
+                ]
+            ),
+            fake_root=fake_root,
+        )
+
+    def test_pnpm_is_packed_from_the_wrapper_and_native_npm_packages_outside_the_repo(self) -> None:
+        proc, root = self._install_pnpm()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        calls = self._calls(root)
+        self.assertRegex(
+            calls,
+            r"(?m)^npm pack --loglevel=error pnpm@9\.9\.9 @pnpm/exe\.linux-x64@9\.9\.9 \(cwd is repo: no\)$",
+        )
+        self.assertNotRegex(calls, r"(?m)^(curl|gh) ", "no download outside npm")
+        self.assertIn("status=0", proc.stdout)
+        self.assertIn("pnpm=new", proc.stdout)
+        self.assertNotRegex(proc.stdout, r"\.staging|\.old|\.new")
+        self.assertEqual(
+            os.path.realpath(root / "usr" / "bin" / "pnpm"),
+            os.path.realpath(root / "usr" / "lib" / "pnpm-9.9.9" / "pnpm"),
+        )
+
+    def test_a_pnpm_that_artifactory_will_not_serve_leaves_the_old_one_working(self) -> None:
+        proc, root = self._install_pnpm('npm() { echo "npm $*" >> "$CALLS"; return 1; }')
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("status=1", proc.stdout)
+        self.assertIn("pnpm=old", proc.stdout)
+        self.assertIn("could not fetch pnpm 9.9.9", proc.stderr)
+        self.assertNotRegex(proc.stdout, r"\.staging|\.old|\.new")
+
+    def test_a_failed_pnpm_copy_or_swap_puts_the_old_pnpm_back(self) -> None:
+        cases = {
+            "copy": "cp() { return 1; }",
+            "swap": 'mv() { if [[ "$*" == *.staging* ]]; then return 1; fi; command mv "$@"; }',
+        }
+        for name, fault in cases.items():
+            with self.subTest(name):
+                proc, _ = self._install_pnpm(faults=[fault])
+                self.assertIn("status=1", proc.stdout, proc.stderr)
+                self.assertIn("pnpm=old", proc.stdout)
+                self.assertNotRegex(proc.stdout, r"\.staging|\.old")
+
+    def test_a_failed_swap_puts_the_previous_directory_back(self) -> None:
+        proc, root = self._run(
+            "\n".join(
+                [
+                    self._setup_functions(["swap_in_dir"], True),
+                    'mkdir -p "$ROOT/live"',
+                    'echo previous > "$ROOT/live/marker"',
+                    'swap_in_dir "$ROOT/missing-staging" "$ROOT/live" || echo swap-failed',
+                    'cat "$ROOT/live/marker"',
+                ]
+            ),
+            fake_root=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.split(), ["swap-failed", "previous"])
+        self.assertEqual([p.name for p in (root / "usr").iterdir()], ["live"])
+
+    # Node
+
+    def _node_tarball(self, directory: Path) -> tuple[Path, str]:
+        tree = directory / "node-v9.9.9-linux-x64"
+        (tree / "bin").mkdir(parents=True)
+        for tool in ("node", "npm", "npx"):
+            file = tree / "bin" / tool
+            file.write_text(
+                "#!/bin/sh\n" + ("echo v9.9.9\n" if tool == "node" else f"echo new {tool}\n"),
+                encoding="utf-8",
+            )
+            file.chmod(0o755)
+        tarball = directory / "node-v9.9.9-linux-x64.tar.xz"
+        with tarfile.open(tarball, "w:xz") as tf:
+            tf.add(tree, arcname=tree.name)
+        digest = subprocess.run(
+            ["sha256sum", str(tarball)], capture_output=True, text=True, check=True
+        ).stdout.split()[0]
+        return tarball, digest
+
+    def _install_node_on_disk(
+        self, faults: list[str], *, cargo_bin: bool
+    ) -> tuple[subprocess.CompletedProcess[str], Path]:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        tarball, _ = self._node_tarball(Path(tmp.name))
+        return self._run(
+            "\n".join(
+                [
+                    f"mkdir -p $ROOT/bin{' $ROOT/cargo/bin' if cargo_bin else ''}",
+                    "printf '#!/bin/sh\\necho v1.1.1\\n' > $ROOT/bin/node; chmod +x $ROOT/bin/node",
+                    *faults,
+                    self._setup_functions([*SWAP_HELPERS, "install_node_from_tarball"], True),
+                    "status=0",
+                    f"install_node_from_tarball {shlex.quote(str(tarball))} 9.9.9 || status=$?",
+                    'echo "status=$status"',
+                    'echo "node=$($ROOT/bin/node)"',
+                    'echo "cargo=$($ROOT/cargo/bin/npm)"' if cargo_bin else "true",
+                    'echo "mode=$(stat -c %a $ROOT/lib/nodejs-9.9.9 2>/dev/null)"',
+                    "ls $ROOT/lib $ROOT/bin",
+                ]
+            ),
+            fake_root=True,
+        )
+
+    def test_node_is_installed_beside_usr_local_then_the_links_switch_over(self) -> None:
+        proc, _ = self._install_node_on_disk([], cargo_bin=True)
+        self.assertIn("status=0", proc.stdout, proc.stderr)
+        self.assertIn("node=v9.9.9", proc.stdout)
+        self.assertIn("cargo=new npm", proc.stdout)
+        self.assertIn("nodejs-9.9.9", proc.stdout)
+        self.assertIn("mode=755", proc.stdout)
+        self.assertNotRegex(proc.stdout, r"\.staging|\.old|\.new")
+
+    def test_node_skips_the_cargo_links_when_the_image_has_no_cargo_bin(self) -> None:
+        proc, _ = self._install_node_on_disk([], cargo_bin=False)
+        self.assertIn("status=0", proc.stdout, proc.stderr)
+        self.assertIn("node=v9.9.9", proc.stdout)
+
+    def test_a_failed_node_copy_leaves_the_current_node_alone(self) -> None:
+        proc, _ = self._install_node_on_disk(["cp() { return 1; }"], cargo_bin=True)
+        self.assertIn("status=1", proc.stdout, proc.stderr)
+        self.assertIn("node=v1.1.1", proc.stdout)
+        self.assertNotIn("nodejs", proc.stdout)
+
+    def test_the_node_link_switches_last_so_a_rerun_finishes_the_job(self) -> None:
+        fault = 'mv() { if [[ "$*" == *bin/npx.new* ]]; then return 1; fi; command mv "$@"; }'
+        proc, _ = self._install_node_on_disk([fault], cargo_bin=True)
+        self.assertIn("status=1", proc.stdout, proc.stderr)
+        self.assertIn("node=v1.1.1", proc.stdout, "node still reports the old version")
+
+    def _ensure_node(
+        self, *, shasums: str | None = None, index: str | None = None, major: str = "9"
+    ) -> tuple[subprocess.CompletedProcess[str], Path]:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        tarball, digest = self._node_tarball(Path(tmp.name))
+        shasums = shasums if shasums is not None else f"{digest}  {tarball.name}\n"
+        index = index if index is not None else f"{digest}  {tarball.name}\n"
+        stub = f"""curl() {{
+  local out="" url=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -o) out="$2"; shift ;;
+      http*) url="$1" ;;
+    esac
+    shift
+  done
+  echo "$url" >> "$CALLS"
+  case "$url" in
+    https://nodejs.org/dist/latest-v{major}.x/SHASUMS256.txt) printf %s {shlex.quote(index)} ;;
+    https://nodejs.org/dist/v9.9.9/SHASUMS256.txt) printf %s {shlex.quote(shasums)} > "$out" ;;
+    https://nodejs.org/dist/v9.9.9/{tarball.name}) cp {shlex.quote(str(tarball))} "$out" ;;
+    *) return 22 ;;
   esac
-done
-rm -rf "$work"
-exit 0
-"""
+}}"""
+        return self._run(
+            "\n".join(
+                [
+                    f"NODE_MAJOR={major}",
+                    "uname() { echo x86_64; }",
+                    "node() { return 127; }",
+                    "mkdir -p $ROOT/bin",
+                    stub,
+                    self._setup_functions(
+                        [*SWAP_HELPERS, "install_node_from_tarball", "ensure_node"], True
+                    ),
+                    "status=0",
+                    "ensure_node || status=$?",
+                    'echo "status=$status"',
+                    'echo "node=$($ROOT/bin/node 2>&1)"',
+                ]
+            ),
+            fake_root=True,
+        )
+
+    def test_ensure_node_picks_the_newest_release_of_the_major_without_needing_node(self) -> None:
+        proc, root = self._ensure_node()
+        self.assertIn("status=0", proc.stdout, proc.stderr)
+        self.assertIn("node=v9.9.9", proc.stdout)
+        urls = self._calls(root).splitlines()
+        self.assertEqual(
+            urls[0],
+            "https://nodejs.org/dist/latest-v9.x/SHASUMS256.txt",
+            "the major's newest build",
+        )
+        self.assertTrue(all(url.startswith("https://nodejs.org/") for url in urls))
+
+    def test_ensure_node_installs_nothing_when_the_tarball_fails_its_sha256(self) -> None:
+        proc, root = self._ensure_node(shasums=f"{'0' * 64}  node-v9.9.9-linux-x64.tar.xz\n")
+        self.assertIn("status=1", proc.stdout, proc.stderr)
+        self.assertIn("failed its SHA-256 check", proc.stderr)
+        self.assertFalse((root / "usr" / "bin" / "node").exists())
+
+    def test_ensure_node_fails_clearly_when_nodejs_org_has_no_release_for_the_major(self) -> None:
+        proc, _ = self._ensure_node(index="")
+        self.assertIn("status=1", proc.stdout, proc.stderr)
+        self.assertIn("No Node release for major 9", proc.stderr)
+
+    def test_ensure_node_leaves_a_matching_node_alone(self) -> None:
+        proc, root = self._run(
+            "\n".join(
+                [
+                    "NODE_MAJOR=9",
+                    "node() { echo v9.1.2; }",
+                    'curl() { echo "curl $*" >> "$CALLS"; return 22; }',
+                    self._setup_functions(["ensure_node"]),
+                    "ensure_node",
+                ]
+            )
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self._calls(root), "")
+
+
+class CloudAgentRegistryAuthTests(unittest.TestCase):
+    @staticmethod
+    def _home(root: Path) -> Path:
+        home = root / "home"
+        (home / ".wk" / "config").mkdir(parents=True)
+        (home / ".wk" / "config" / "npm.toml").write_text("registry = x\n", encoding="utf-8")
+        (home / ".wk" / "profile").write_text(
+            "echo noisy\nexport ARTIFACTORY_PRO_USER=fake-user\n"
+            "export ARTIFACTORY_PRO_PASS=fake-pass\n",
+            encoding="utf-8",
+        )
+        return home
+
+    @staticmethod
+    def _call(home: Path, function: str) -> subprocess.CompletedProcess[str]:
+        auth = shlex.quote(str(WK_AUTH_SH))
+        python = shlex.quote(str(PYTHON_TOOLING_SH))
+        env = {
+            **os.environ,
+            "HOME": str(home),
+            "ARTIFACTORY_PRO_USER": "inherited-user",
+            "ARTIFACTORY_PRO_PASS": "inherited-pass",
+        }
+        return subprocess.run(
+            ["bash", "-c", f"set -euo pipefail; . {auth}; . {python}; {function}; {function}"],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_links_npmrc_to_the_wk_npm_config(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            proc = self._call(home, "link_registry_auth")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stdout, "")
+            self.assertEqual(
+                os.readlink(home / ".npmrc"), str(home / ".wk" / "config" / "npm.toml")
+            )
+            self.assertFalse((home / ".netrc").exists(), "the netrc is the Python tooling's")
+
+    def test_leaves_an_npmrc_it_did_not_create(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            (home / ".npmrc").write_text("mine\n", encoding="utf-8")
+            proc = self._call(home, "link_registry_auth")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual((home / ".npmrc").read_text(encoding="utf-8"), "mine\n")
+            self.assertIn("not managed by tpm-skills", proc.stderr)
+
+    def test_python_tooling_writes_a_private_netrc_from_the_wk_profile(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            proc = self._call(home, "link_python_registry_auth")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stdout, "")
+            managed = home / ".config" / "tpm-skills" / "netrc"
+            self.assertEqual(os.readlink(home / ".netrc"), str(managed))
+            self.assertEqual(managed.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(
+                managed.read_text(encoding="utf-8"),
+                "machine workivaeast.jfrog.io login fake-user password fake-pass\n",
+            )
+            self.assertFalse((home / ".npmrc").exists())
+
+    def test_python_tooling_leaves_a_netrc_it_did_not_create(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            (home / ".netrc").write_text("mine\n", encoding="utf-8")
+            proc = self._call(home, "link_python_registry_auth")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual((home / ".netrc").read_text(encoding="utf-8"), "mine\n")
+            self.assertIn("not managed by tpm-skills", proc.stderr)
+
+    def test_python_tooling_fails_without_artifactory_credentials(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            (home / ".wk" / "profile").write_text("", encoding="utf-8")
+            proc = self._call(home, "link_python_registry_auth")
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("uv installs will 401", proc.stderr)
+            self.assertFalse((home / ".netrc").exists())
+
 
 FAKE_CURL = """#!/bin/sh
 echo "$*" >> {state}/curl-args
@@ -1913,6 +2510,7 @@ esac
 """
 
 UV_VERSION_UNDER_TEST = "0.13.0"
+ARTIFACTORY_PYPI = "https://workivaeast.jfrog.io/workivaeast/api/pypi/pypi-prod/simple"
 
 
 def uv_wheel_fixture(state: Path, *, sha_matches: bool = True, wheel_unpacks: bool = True) -> None:
@@ -1985,120 +2583,58 @@ def uv_github_release_fixture(state: Path) -> str:
     ).stdout.split()[0]
 
 
-class CloudAgentArtifactoryInstallTests(unittest.TestCase):
-    """`ensure_pnpm` installs only from Artifactory. `ensure_uv` installs from Artifactory and
-    falls back to the astral-sh/uv GitHub release only when Artifactory cannot serve uv."""
+class CloudAgentPythonToolingTests(CloudScriptHarness):
+    """`ensure_uv` installs from Artifactory and falls back to the astral-sh/uv GitHub
+    release only when Artifactory cannot serve uv."""
 
-    VERSION = "12.17.0"
-
-    def _run(
+    def _uv(
         self,
         body: str,
         *,
-        registry: str = ARTIFACTORY_NPM,
-        existing_pnpm: bool = False,
-        existing_foreign_pnpm: bool = False,
-        existing_placeholder_pnpm: bool = False,
-        npm_install: str = "ok",
         uv_sha_matches: bool = True,
         uv_index_status: str = "200",
         uv_index_transport_error: bool = False,
         uv_wheel_missing: bool = False,
         uv_wheel_unpacks: bool = True,
         uv_pin: str | None = "match",
-        env_extra: dict[str, str] | None = None,
     ) -> tuple[subprocess.CompletedProcess[str], Path]:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        bin_dir = root / "bin"
         state = root / "state"
-        home = root / "home"
-        for directory in (bin_dir, state, home):
+        bin_dir = root / "bin"
+        cursor = root / "cursor"
+        for directory in (state, bin_dir, cursor, root / ".github"):
             directory.mkdir()
-        for tool in (
-            "node",
-            "grep",
-            "chmod",
-            "rm",
-            "mkdir",
-            "ln",
-            "awk",
-            "env",
-            "cat",
-            "dirname",
-            "tee",
-            "readlink",
-            "python3",
-            "mktemp",
-            "cp",
-            "uname",
-            "sha256sum",
-            "tar",
-            "gzip",
-            "sed",
-            "mv",
-        ):
-            found = shutil.which(tool)
-            self.assertIsNotNone(found, f"{tool} is needed to run the install helpers")
-            (bin_dir / tool).symlink_to(found)
-        (state / "registry").write_text(registry + "\n", encoding="utf-8")
         uv_wheel_fixture(state, sha_matches=uv_sha_matches, wheel_unpacks=uv_wheel_unpacks)
         tarball_sha = uv_github_release_fixture(state)
         (state / "uv-index-status").write_text(uv_index_status)
-        if npm_install == "fail":
-            (state / "npm-fails").touch()
-        elif npm_install == "no-bin":
-            (state / "npm-no-bin").touch()
-        elif npm_install == "bad-install-js":
-            (state / "npm-bad-install-js").touch()
         if uv_index_transport_error:
             (state / "uv-index-transport-error").touch()
         if uv_wheel_missing:
             (state / "uv-wheel-404").touch()
-        pins: dict[str, str] = {}
-        if uv_pin is not None:
-            pin = tarball_sha if uv_pin == "match" else uv_pin
-            pins = {"UV_RELEASE_SHA256_X86_64": pin, "UV_RELEASE_SHA256_AARCH64": pin}
-        quoted = shlex.quote(str(state))
-        for name, body_text in (("npm", FAKE_NPM), ("curl", FAKE_CURL)):
-            path = bin_dir / name
-            path.write_text(body_text.format(state=quoted), encoding="utf-8")
-            path.chmod(0o755)
-        if existing_pnpm or existing_placeholder_pnpm:
-            managed = home / ".local" / "lib" / f"pnpm-{self.VERSION}"
-            managed.mkdir(parents=True)
-            shebang = "" if existing_placeholder_pnpm else "#!/bin/sh\n"
-            (managed / "pnpm").write_text(f"{shebang}echo {self.VERSION}\n", encoding="utf-8")
-            (managed / "pnpm").chmod(0o755)
-            (bin_dir / "pnpm").symlink_to(managed / "pnpm")
-        elif existing_foreign_pnpm:
-            pnpm = bin_dir / "pnpm"
-            pnpm.write_text(f"#!/bin/sh\necho {self.VERSION}\n", encoding="utf-8")
-            pnpm.chmod(0o755)
-        (root / "package.json").write_text(
-            json.dumps({"packageManager": f"pnpm@{self.VERSION}+sha512.abc"})
+        pin = tarball_sha if uv_pin == "match" else (uv_pin or "")
+        curl = bin_dir / "curl"
+        curl.write_text(FAKE_CURL.format(state=shlex.quote(str(state))), encoding="utf-8")
+        curl.chmod(0o755)
+        fake_usr = root / "usr"
+        (cursor / "python-tooling.sh").write_text(
+            shell_source(PYTHON_TOOLING_SH).replace("/usr/local", str(fake_usr)), encoding="utf-8"
         )
+        shutil.copy(REPO_ROOT / ".github" / "pyproject.toml", root / ".github" / "pyproject.toml")
         script = "\n".join(
             [
-                "set -euo pipefail",
-                f". {shlex.quote(str(REPO_ROOT / '.cursor' / 'lib.sh'))}",
-                body.replace("@BIN@", shlex.quote(str(bin_dir))),
+                "mkdir -p $ROOT/bin $ROOT/lib",
+                f". {shlex.quote(str(WK_AUTH_SH))}",
+                shell_functions(shell_source(SETUP_SH), SWAP_HELPERS, "$ROOT"),
+                f". {shlex.quote(str(cursor / 'python-tooling.sh'))}",
+                f"UV_RELEASE_SHA256_X86_64={pin!r}",
+                f"UV_RELEASE_SHA256_AARCH64={pin!r}",
+                'export PATH="$ROOT/bin:$PATH"',
+                body.replace("@BIN@", shlex.quote(str(bin_dir / "x"))),
             ]
         )
-        proc = subprocess.run(
-            [shutil.which("bash") or "bash", "-c", script],
-            cwd=root,
-            env={
-                "PATH": f"{bin_dir}{os.pathsep}{home / '.local' / 'bin'}",
-                "HOME": str(home),
-                **pins,
-                **(env_extra or {}),
-            },
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        proc, _ = self._run(script, fake_root=True, path_prefix=str(bin_dir), root=root)
         return proc, root
 
     @staticmethod
@@ -2106,189 +2642,15 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         path = root / "state" / name
         return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
-    @classmethod
-    def _packs(cls, root: Path) -> list[str]:
-        return [line for line in cls._lines(root, "npm-args") if line.startswith("pack ")]
+    def _github_curls(self, root: Path) -> list[str]:
+        return [line for line in self._lines(root, "curl-args") if "github.com" in line]
 
-    def test_pnpm_comes_from_the_artifactory_npm_package_not_corepack_or_github(self) -> None:
-        proc, root = self._run("ensure_pnpm @BIN@\npnpm --version")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
-        packs = self._packs(root)
-        self.assertEqual(len(packs), 1)
-        self.assertIn(f"pnpm@{self.VERSION}", packs[0])
-        self.assertRegex(packs[0], rf"@pnpm/exe\.linux-(x64|arm64)@{re.escape(self.VERSION)}")
-        self.assertEqual([line for line in self._lines(root, "npm-args") if "install" in line], [])
-        self.assertTrue((root / "bin" / "pnpm").is_symlink())
-        self.assertIn(
-            str(root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}"),
-            os.path.realpath(root / "bin" / "pnpm"),
-        )
-
-    def test_pnpm_installs_outside_the_repo_so_devengines_cannot_block_npm(self) -> None:
-        proc, root = self._run("ensure_pnpm @BIN@")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        for cwd in self._lines(root, "npm-cwd"):
-            self.assertNotEqual(os.path.realpath(cwd), os.path.realpath(root))
-
-    def test_pnpm_is_left_alone_when_the_pinned_version_is_already_installed(self) -> None:
-        proc, root = self._run("ensure_pnpm @BIN@", existing_pnpm=True)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(self._lines(root, "npm-args"), [])
-
-    def test_pnpm_can_be_exec_d_directly_by_a_python_subprocess(self) -> None:
-        # A shebang-less placeholder runs from a shell but fails with ENOEXEC from
-        # subprocess.run, which broke scripts/test_pack_tarball.py on cloud VMs.
-        probe = "python3 -c \"import subprocess; subprocess.run(['pnpm', '-v'], check=True)\""
-        proc, _ = self._run(f"ensure_pnpm @BIN@\n{probe}")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
-
-    def test_a_shebang_less_placeholder_pnpm_is_replaced_at_the_pinned_version(self) -> None:
-        probe = "python3 -c \"import subprocess; subprocess.run(['pnpm', '-v'], check=True)\""
-        proc, root = self._run(f"ensure_pnpm @BIN@\n{probe}", existing_placeholder_pnpm=True)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(len(self._packs(root)), 1)
-        live = root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}"
-        self.assertEqual(os.path.realpath(root / "bin" / "pnpm"), os.path.realpath(live / "pnpm"))
-        self.assertTrue((live / "pnpm").read_bytes().startswith(b"#!"))
-        self.assertTrue((live / "dist").is_dir())
-
-    def test_pnpm_is_directly_executable_accepts_only_elf_or_a_shebang(self) -> None:
-        body = "\n".join(
-            [
-                'd="$(mktemp -d)"',
-                "printf '\\177ELF\\002\\001' > \"$d/elf\"",
-                "printf '#!/bin/sh\\n' > \"$d/script\"",
-                "printf 'echo 1\\n' > \"$d/placeholder\"",
-                'ln -s "$d/elf" "$d/link-to-elf"',
-                'ln -s "$d/gone" "$d/dangling"',
-                "for f in elf script placeholder link-to-elf dangling missing; do",
-                '  if pnpm_is_directly_executable "$d/$f"; then echo "$f yes"; else echo "$f no"; fi',
-                "done",
-            ]
-        )
-        proc, _ = self._run(body)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(
-            proc.stdout.splitlines(),
-            [
-                "elf yes",
-                "script yes",
-                "placeholder no",
-                "link-to-elf yes",
-                "dangling no",
-                "missing no",
-            ],
-        )
-        self.assertEqual(proc.stderr, "")
-
-    def test_a_failed_install_js_stops_with_an_error_and_cleans_up_under_set_e(self) -> None:
-        # install.sh runs with set -e and calls ensure_pnpm as a plain command, so
-        # a failing step must return through the cleanup, not exit mid-function.
-        body = "\n".join(
-            [
-                f"install_pnpm_from_artifactory {self.VERSION} @BIN@",
-                "echo after",
-            ]
-        )
-        tmpdir = tempfile.TemporaryDirectory()
-        self.addCleanup(tmpdir.cleanup)
-        proc, root = self._run(
-            body,
-            existing_pnpm=True,
-            npm_install="bad-install-js",
-            env_extra={"TMPDIR": tmpdir.name},
-        )
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertNotIn("after", proc.stdout)
-        self.assertIn("could not unpack pnpm", proc.stderr)
-        self.assertEqual(os.listdir(tmpdir.name), [])
-        live = root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}"
-        self.assertEqual(os.path.realpath(root / "bin" / "pnpm"), os.path.realpath(live / "pnpm"))
-        self.assertFalse((live / "dist").exists())
-
-    def test_a_failed_link_swap_puts_the_previous_pnpm_back(self) -> None:
-        # A directory where swap_in_link builds its new link makes the rename fail.
-        body = "\n".join(
-            [
-                "mkdir @BIN@/pnpm.new",
-                f"install_pnpm_from_artifactory {self.VERSION} @BIN@ || echo install-failed",
-                "pnpm --version",
-            ]
-        )
-        proc, root = self._run(body, existing_pnpm=True)
-        self._assert_previous_pnpm_survives(proc, root)
-        self.assertFalse(
-            (root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}" / "dist").exists()
-        )
-
-    def test_pnpm_from_another_source_is_replaced_even_at_the_pinned_version(self) -> None:
-        proc, root = self._run("ensure_pnpm @BIN@", existing_foreign_pnpm=True)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(len(self._packs(root)), 1)
-        self.assertTrue((root / "bin" / "pnpm").is_symlink())
-
-    def _assert_previous_pnpm_survives(self, proc: subprocess.CompletedProcess[str], root: Path):
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(proc.stdout.split(), ["install-failed", self.VERSION])
-        lib = root / "home" / ".local" / "lib"
-        self.assertEqual(sorted(path.name for path in lib.iterdir()), [f"pnpm-{self.VERSION}"])
-        self.assertEqual(
-            os.path.realpath(root / "bin" / "pnpm"),
-            os.path.realpath(lib / f"pnpm-{self.VERSION}" / "pnpm"),
-        )
-
-    def test_a_failed_pnpm_install_leaves_the_previous_pnpm_working(self) -> None:
-        body = "\n".join(
-            [
-                "install_pnpm_from_artifactory " + self.VERSION + " @BIN@ || echo install-failed",
-                "pnpm --version",
-            ]
-        )
-        proc, root = self._run(body, existing_pnpm=True, npm_install="fail")
-        self._assert_previous_pnpm_survives(proc, root)
-
-    def test_a_pnpm_install_without_a_bin_leaves_the_previous_pnpm_working(self) -> None:
-        body = "\n".join(
-            [
-                "install_pnpm_from_artifactory " + self.VERSION + " @BIN@ || echo install-failed",
-                "pnpm --version",
-            ]
-        )
-        proc, root = self._run(body, existing_pnpm=True, npm_install="no-bin")
-        self._assert_previous_pnpm_survives(proc, root)
-        self.assertIn("missing a native pnpm or dist/", proc.stderr)
-
-    def test_a_failed_pnpm_install_into_an_empty_home_leaves_nothing_behind(self) -> None:
-        body = f"install_pnpm_from_artifactory {self.VERSION} @BIN@ || echo install-failed"
-        proc, root = self._run(body, npm_install="fail")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(proc.stdout.split(), ["install-failed"])
-        lib = root / "home" / ".local" / "lib"
-        self.assertEqual(list(lib.iterdir()) if lib.exists() else [], [])
-        self.assertFalse((root / "bin" / "pnpm").exists())
-
-    def test_pnpm_is_installed_into_staging_and_swapped_in(self) -> None:
-        proc, root = self._run("ensure_pnpm @BIN@", existing_foreign_pnpm=True)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        live = root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}"
-        self.assertEqual(len(self._packs(root)), 1)
-        self.assertFalse(Path(f"{live}.staging").exists())
-        self.assertTrue((live / "pnpm").exists())
-        self.assertTrue((live / "dist").is_dir())
-        self.assertFalse((live / "node_modules").exists())
-
-    def test_pnpm_refuses_a_registry_that_is_not_artifactory(self) -> None:
-        proc, root = self._run("ensure_pnpm @BIN@", registry="https://registry.npmjs.org/")
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("not Artifactory", proc.stderr)
-        self.assertEqual(self._packs(root), [])
+    def _assert_uv_not_installed(self, root: Path) -> None:
+        self.assertFalse((root / "usr" / "bin" / "uv").exists())
+        self.assertFalse((root / "usr" / "lib" / "uv-0.13.0").exists())
 
     def test_uv_comes_from_the_artifactory_pypi_wheel_with_its_published_sha256(self) -> None:
-        proc, root = self._run(
-            f'ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\n"$HOME/.local/bin/uv" --version'
-        )
+        proc, root = self._uv(f'ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\n"$ROOT/bin/uv" --version')
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("uv 0.13.0 (fake)", proc.stdout)
         curl = self._lines(root, "curl-args")
@@ -2303,20 +2665,19 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         self.assertNotIn("manylinux_2_28", curl[1])
         self.assertIn("--netrc", curl[1])
         for tool in ("uv", "uvx"):
-            self.assertTrue((root / "home" / ".local" / "bin" / tool).is_symlink())
-        source = root / "home" / ".local" / "lib" / "uv-0.13.0" / "source"
-        self.assertEqual(source.read_text(encoding="utf-8").strip(), "artifactory")
+            link = root / "usr" / "bin" / tool
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(
+                os.path.realpath(link),
+                os.path.realpath(root / "usr" / "lib" / "uv-0.13.0" / "bin" / tool),
+            )
         self.assertNotIn("falling back", proc.stderr)
-
-    def _github_curls(self, root: Path) -> list[str]:
-        return [line for line in self._lines(root, "curl-args") if "github.com" in line]
-
-    def _assert_uv_not_installed(self, root: Path) -> None:
-        self.assertFalse((root / "home" / ".local" / "bin" / "uv").exists())
-        self.assertFalse((root / "home" / ".local" / "lib" / "uv-0.13.0").exists())
+        self.assertEqual(
+            sorted(p.name for p in (root / "usr" / "lib").iterdir()), ["uv-0.13.0"], "no leftovers"
+        )
 
     def test_uv_is_not_installed_when_the_wheel_fails_its_sha256(self) -> None:
-        proc, root = self._run(f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}", uv_sha_matches=False)
+        proc, root = self._uv(f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}", uv_sha_matches=False)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("SHA-256", proc.stderr)
         self._assert_uv_not_installed(root)
@@ -2334,26 +2695,25 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         }
         for name, options in cases.items():
             with self.subTest(name):
-                proc, root = self._run(f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}", **options)
+                proc, root = self._uv(f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}", **options)
                 self.assertNotEqual(proc.returncode, 0)
                 self.assertNotIn("falling back", proc.stderr)
                 self.assertEqual(self._github_curls(root), [])
                 self._assert_uv_not_installed(root)
 
     def test_uv_falls_back_only_for_a_confirmed_absence_and_fails_without_the_pin(self) -> None:
-        proc, root = self._run(f"ensure_uv 0.13.1 {ARTIFACTORY_PYPI}")
+        proc, root = self._uv(f"ensure_uv 0.13.1 {ARTIFACTORY_PYPI}")
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("lists no uv 0.13.1 manylinux wheel", proc.stderr)
         self.assertIn("falling back", proc.stderr)
         self.assertTrue(
             any("releases/download/0.13.1/" in line for line in self._github_curls(root))
         )
-        self.assertFalse((root / "home" / ".local" / "bin" / "uv").exists())
+        self.assertFalse((root / "usr" / "bin" / "uv").exists())
 
     def test_uv_falls_back_to_the_pinned_github_release_when_the_index_answers_404(self) -> None:
-        proc, root = self._run(
-            f'ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\n"$HOME/.local/bin/uv" --version',
-            uv_index_status="404",
+        proc, root = self._uv(
+            f'ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\n"$ROOT/bin/uv" --version', uv_index_status="404"
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("uv 0.13.0 (github)", proc.stdout)
@@ -2365,19 +2725,19 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         self.assertIn("-unknown-linux-gnu.tar.gz", github[0])
         self.assertNotIn(".sha256", github[0])
         self.assertNotIn("--netrc", github[0])
-        lib = root / "home" / ".local" / "lib" / "uv-0.13.0"
-        self.assertEqual((lib / "source").read_text(encoding="utf-8").strip(), "github-release")
+        lib = root / "usr" / "lib" / "uv-0.13.0"
         for tool in ("uv", "uvx"):
-            link = root / "home" / ".local" / "bin" / tool
+            link = root / "usr" / "bin" / tool
             self.assertTrue(link.is_symlink())
             self.assertEqual(os.path.realpath(link), os.path.realpath(lib / "bin" / tool))
+        self.assertEqual(sorted(p.name for p in (root / "usr" / "lib").iterdir()), ["uv-0.13.0"])
 
     def test_uv_github_fallback_checks_the_repo_pin_and_installs_nothing_on_a_mismatch(
         self,
     ) -> None:
         for name, pin in (("wrong pin", "0" * 64), ("no pin", None), ("short pin", "abc123")):
             with self.subTest(name):
-                proc, root = self._run(
+                proc, root = self._uv(
                     f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}", uv_index_status="404", uv_pin=pin
                 )
                 self.assertNotEqual(proc.returncode, 0)
@@ -2385,182 +2745,48 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
                 self._assert_uv_not_installed(root)
                 self.assertFalse(any(".sha256" in line for line in self._github_curls(root)))
 
-    def test_uv_from_the_github_fallback_is_kept_while_artifactory_still_404s(self) -> None:
-        proc, root = self._run(
-            f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\nensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
-            uv_index_status="404",
-        )
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("keeping the pinned astral-sh/uv GitHub release install", proc.stderr)
-        curl = self._lines(root, "curl-args")
-        self.assertEqual(len(curl), 3)
-        self.assertIn(f"{ARTIFACTORY_PYPI}/uv/", curl[2])
-        self.assertEqual(len(self._github_curls(root)), 1)
-
-    def test_uv_from_the_github_fallback_is_replaced_once_artifactory_serves_it(self) -> None:
-        body = "\n".join(
-            [
-                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
-                'cat "$HOME/.local/lib/uv-0.13.0/source"',
-                'state="$(dirname @BIN@)/state"',
-                'rm "$state/uv-index-status"',
-                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
-                'cat "$HOME/.local/lib/uv-0.13.0/source"',
-                '"$HOME/.local/bin/uv" --version',
-            ]
-        )
-        proc, root = self._run(body, uv_index_status="404")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(
-            proc.stdout.split(), ["github-release", "artifactory", "uv", "0.13.0", "(fake)"]
-        )
-        self.assertEqual(len(self._github_curls(root)), 1)
-
-    def test_a_failed_upgrade_leaves_the_working_github_release_uv_in_place(self) -> None:
-        body = "\n".join(
-            [
-                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
-                'state="$(dirname @BIN@)/state"',
-                'rm "$state/uv-index-status"',
-                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI} || echo upgrade-failed",
-                'cat "$HOME/.local/lib/uv-0.13.0/source"',
-                '"$HOME/.local/bin/uv" --version',
-                '"$HOME/.local/bin/uvx" --version',
-            ]
-        )
-        proc, root = self._run(body, uv_index_status="404", uv_wheel_unpacks=False)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(
-            proc.stdout.split(),
-            [
-                "upgrade-failed",
-                "github-release",
-                "uv",
-                "0.13.0",
-                "(github)",
-                "uv",
-                "0.13.0",
-                "(github)",
-            ],
-        )
-        lib = root / "home" / ".local" / "lib"
-        for tool in ("uv", "uvx"):
-            link = root / "home" / ".local" / "bin" / tool
-            self.assertEqual(
-                os.path.realpath(link), os.path.realpath(lib / "uv-0.13.0" / "bin" / tool)
-            )
-        self.assertEqual(sorted(path.name for path in lib.iterdir()), ["uv-0.13.0"])
-
-    def test_a_failed_swap_puts_the_previous_directory_back(self) -> None:
-        body = "\n".join(
-            [
-                'mkdir -p "$HOME/live"',
-                'echo previous > "$HOME/live/marker"',
-                'swap_in_dir "$HOME/missing-staging" "$HOME/live" || echo swap-failed',
-                'cat "$HOME/live/marker"',
-            ]
-        )
-        proc, root = self._run(body)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(proc.stdout.split(), ["swap-failed", "previous"])
-        self.assertEqual(
-            sorted(path.name for path in (root / "home").iterdir() if path.name != ".local"),
-            ["live"],
-        )
-
-    def test_uv_from_the_github_fallback_fails_closed_when_artifactory_errors(self) -> None:
-        body = "\n".join(
-            [
-                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
-                'state="$(dirname @BIN@)/state"',
-                'printf 500 > "$state/uv-index-status"',
-                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
-            ]
-        )
-        proc, root = self._run(body, uv_index_status="404")
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("HTTP 500", proc.stderr)
-        self.assertEqual(len(self._github_curls(root)), 1)
-
-    def test_start_replaces_a_github_release_uv_through_ensure_uv_with_the_install_pins(
-        self,
-    ) -> None:
-        start = (REPO_ROOT / ".cursor" / "start.sh").read_text(encoding="utf-8")
-        self.assertIn("load_uv_pins", start)
-        self.assertIn('ensure_uv "$UV_VERSION" "$PYPI_PROD_INDEX"', start)
-        self.assertIn("github-release", start)
-        proc, _ = self._run(
-            'load_uv_pins\nprintf "%s %s %s\\n" "$UV_VERSION" "$UV_RELEASE_SHA256_X86_64" '
-            '"$UV_RELEASE_SHA256_AARCH64"\npypi_prod_index',
-            uv_pin=None,
-        )
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        version, x86, aarch64, index = proc.stdout.split()
-        install = (REPO_ROOT / ".cursor" / "install.sh").read_text(encoding="utf-8")
-        self.assertEqual(version, re.search(r"^UV_VERSION=(.+)$", install, re.M).group(1))
-        self.assertRegex(x86, r"^[0-9a-f]{64}$")
-        self.assertRegex(aarch64, r"^[0-9a-f]{64}$")
-        self.assertNotEqual(x86, aarch64)
-        self.assertTrue(index.startswith("https://workivaeast.jfrog.io/"))
-
-    def test_ci_accepts_the_github_release_uv_only_when_the_step_opts_in(self) -> None:
-        ci = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-        self.assertIn('[ "$ALLOW_GITHUB_UV" = 1 ] ||', ci)
-        self.assertIn(
-            "exit 1", ci.split('[ "$ALLOW_GITHUB_UV" = 1 ] ||', 1)[1].split("::warning::", 1)[0]
-        )
-        self.assertRegex(ci, r"UV_ALLOW_GITHUB_RELEASE: '[01]'")
-
-    def test_uv_from_another_source_is_replaced_even_at_the_pinned_version(self) -> None:
-        body = "\n".join(
-            [
-                'mkdir -p "$HOME/.local/bin"',
-                'printf \'#!/bin/sh\\necho "uv 0.13.0 (github)"\\n\' > "$HOME/.local/bin/uv"',
-                'chmod +x "$HOME/.local/bin/uv"',
-                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
-                '"$HOME/.local/bin/uv" --version',
-            ]
-        )
-        proc, root = self._run(body)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("uv 0.13.0 (fake)", proc.stdout)
-        self.assertEqual(len(self._lines(root, "curl-args")), 2)
-
     def test_uv_is_left_alone_when_the_pinned_version_is_already_installed(self) -> None:
-        proc, root = self._run(
+        proc, root = self._uv(
             f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\nensure_uv 0.13.0 {ARTIFACTORY_PYPI}"
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(len(self._lines(root, "curl-args")), 2)
 
+    def test_uv_from_another_source_is_replaced_even_at_the_pinned_version(self) -> None:
+        body = "\n".join(
+            [
+                'printf \'#!/bin/sh\\necho "uv 0.13.0 (other)"\\n\' > "$ROOT/bin/uv"',
+                'chmod +x "$ROOT/bin/uv"',
+                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
+                '"$ROOT/bin/uv" --version',
+            ]
+        )
+        proc, root = self._uv(body)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("uv 0.13.0 (fake)", proc.stdout)
+        self.assertEqual(len(self._lines(root, "curl-args")), 2)
+
     def test_uv_refuses_an_index_that_is_not_artifactory(self) -> None:
-        proc, root = self._run("ensure_uv 0.13.0 https://pypi.org/simple")
+        proc, root = self._uv("ensure_uv 0.13.0 https://pypi.org/simple")
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("not Artifactory", proc.stderr)
         self.assertEqual(self._lines(root, "curl-args"), [])
 
-    def test_setup_scripts_download_from_github_releases_only_for_the_uv_fallback(self) -> None:
-        text = "\n".join(
-            (REPO_ROOT / ".cursor" / name).read_text(encoding="utf-8")
-            for name in ("lib.sh", "install.sh", "start.sh")
-        )
-        for forbidden in ("github.com/pnpm", "api.github.com"):
-            with self.subTest(forbidden=forbidden):
-                self.assertNotIn(forbidden, text)
-        self.assertEqual(
-            re.findall(r"https://github\.com/[^\s\"]*releases/download", text),
-            ["https://github.com/astral-sh/uv/releases/download"],
-        )
-        urls = sorted(set(re.findall(r"https://[A-Za-z0-9.-]+", text)))
-        self.assertEqual(
-            urls,
-            [
-                "https://github.com",
-                "https://h.inf.workiva.net",
-                "https://raw.githubusercontent.com",
-            ],
-            "a new outside download in .cursor/ needs an Artifactory route, or a line in the PR body saying none exists",
-        )
+    def test_the_repo_pins_are_real_digests_and_the_index_comes_from_pyproject(self) -> None:
+        text = shell_source(PYTHON_TOOLING_SH)
+        shipped = dict(re.findall(r"(?m)^(UV_RELEASE_SHA256_\w+)=([0-9a-f]{64})$", text))
+        self.assertEqual(set(shipped), {"UV_RELEASE_SHA256_X86_64", "UV_RELEASE_SHA256_AARCH64"})
+        self.assertNotEqual(*shipped.values())
+        proc, _ = self._uv("pypi_prod_index")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.strip(), ARTIFACTORY_PYPI)
+
+    def test_setup_python_tooling_links_auth_installs_uv_then_syncs(self) -> None:
+        body = shell_function(shell_source(PYTHON_TOOLING_SH), "setup_python_tooling")
+        self.assertLess(body.index("link_python_registry_auth"), body.index("ensure_uv"))
+        self.assertLess(body.index("ensure_uv"), body.index("sync_python_deps"))
+        sync = shell_function(shell_source(PYTHON_TOOLING_SH), "sync_python_deps")
+        self.assertIn("uv sync --frozen --project", sync)
 
 
 if __name__ == "__main__":

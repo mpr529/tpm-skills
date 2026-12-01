@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-import { VENDOR_BUNDLES, VENDOR_COMMAND, targetPaths, vendorTargets } from './vendor-bundles.mjs';
+import { setupDepsIntegrity, setupDepsPins } from './bump-skill-release.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -47,8 +47,8 @@ const STATIC_ALLOWED_COMMANDS = [
 function expectedAllowedCommands() {
   return [
     ...STATIC_ALLOWED_COMMANDS,
-    `^${VENDOR_COMMAND}$`,
     '^pnpm run bump:hyperframes-skill$',
+    '^pnpm run bump:setup-deps-skills$',
     '^pnpm run bump:oxfmt-skills$',
   ];
 }
@@ -75,25 +75,80 @@ function collectPostUpgradeCommands(config) {
   return [...commands];
 }
 
-const VENDOR_TASKS = {
-  commands: ['pnpm install --frozen-lockfile', VENDOR_COMMAND],
-  fileFilters: vendorTargets()
-    .flatMap(targetPaths)
-    .map((path) => (path.endsWith('/references/vendor') ? `${path}/**` : path)),
-  executionMode: 'update',
-};
+function setupPyFiles() {
+  const skillsDir = join(root, 'skills');
+  return readdirSync(skillsDir)
+    .map((skill) => `skills/${skill}/scripts/setup.py`)
+    .filter((path) => existsSync(join(root, path)));
+}
 
-test('one renovate packageRule rebuilds every vendor bundle after a vendored package bump', () => {
+test('renovate bumps every scripts/setup.py DEPS pin and patch-bumps the skill', () => {
   const renovate = readRenovateConfig();
-  const packages = VENDOR_BUNDLES.flatMap((bundle) => bundle.matchPackageNames);
-  const rules = renovate.packageRules.filter((rule) =>
-    rule.postUpgradeTasks?.commands?.includes(VENDOR_COMMAND)
+  const manager = jsonataManager(renovate, '(?<depName>');
+  assert.ok(manager, 'expected a regex manager for the setup.py DEPS pins');
+  assert.equal(manager.customType, 'regex');
+  assert.equal(manager.datasourceTemplate, 'npm');
+  const files = setupPyFiles();
+  assert.ok(files.length > 0, 'expected at least one skills/*/scripts/setup.py');
+  const filePattern = new RegExp(manager.managerFilePatterns[0].slice(1, -1));
+  const pin = new RegExp(manager.matchStrings[0].replace(/\(\?<(\w+)>/g, '(?<$1>'), 'gm');
+  for (const path of files) {
+    assert.match(path, filePattern);
+    const text = readFileSync(join(root, path), 'utf8');
+    const block = text.match(/^DEPS = \{\n((?: {4}.*\n)*?)\}/m);
+    assert.ok(block, `${path}: expected a DEPS = { ... } block`);
+    const lines = block[1].split('\n').filter(Boolean);
+    const matched = [...text.matchAll(pin)].map(
+      (m) => `${m.groups.depName}@${m.groups.currentValue}`
+    );
+    assert.equal(matched.length, lines.length, `${path}: every DEPS line must match the manager`);
+    for (const entry of matched) assert.match(entry, /@\d+\.\d+\.\d+$/);
+
+    const pins = setupDepsPins(text);
+    assert.deepEqual(
+      matched.sort(),
+      Object.entries(pins)
+        .map(([name, version]) => `${name}@${version}`)
+        .sort(),
+      `${path}: the manager and setupDepsPins must read the same DEPS`
+    );
+    const integrity = setupDepsIntegrity(text);
+    assert.deepEqual(Object.keys(integrity).sort(), Object.keys(pins).sort());
+    for (const digest of Object.values(integrity)) {
+      assert.match(digest, /^sha512-[A-Za-z0-9+/]{86}==$/);
+      assert.equal(
+        [...`    "x": "${digest}",`.matchAll(pin)].length,
+        0,
+        'manager must skip INTEGRITY'
+      );
+    }
+  }
+
+  const rule = renovate.packageRules.find((candidate) =>
+    candidate.postUpgradeTasks?.commands?.includes('pnpm run bump:setup-deps-skills')
   );
-  const packageRule = rules.find((rule) => rule.matchPackageNames);
-  assert.ok(packageRule, `expected a packageRule that runs ${VENDOR_COMMAND}`);
-  assert.deepEqual([...packageRule.matchPackageNames].sort(), [...packages].sort());
-  assert.deepEqual(packageRule.matchFileNames, ['package.json']);
-  assert.deepEqual(packageRule.postUpgradeTasks, VENDOR_TASKS);
+  assert.ok(rule, 'expected a packageRule that runs bump:setup-deps-skills');
+  assert.deepEqual(rule.matchFileNames, ['skills/*/scripts/setup.py']);
+  assert.deepEqual(rule.postUpgradeTasks.fileFilters, [
+    'skills/*/SKILL.md',
+    'skills/*/references/process-reference.md',
+    'skills/*/scripts/setup.py',
+  ]);
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts['bump:setup-deps-skills'], 'node scripts/bump-setup-deps-skills.mjs');
+});
+
+test('no skill vendors a third-party bundle and no Renovate rule rebuilds one', () => {
+  const skillsDir = join(root, 'skills');
+  const vendored = readdirSync(skillsDir).filter((skill) =>
+    existsSync(join(skillsDir, skill, 'references', 'vendor'))
+  );
+  assert.deepEqual(vendored, []);
+  const commands = collectPostUpgradeCommands(readRenovateConfig());
+  assert.ok(!commands.includes('pnpm run vendor'));
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.vendor, undefined);
+  assert.equal(pkg.scripts['check:vendor'], undefined);
 });
 
 test('renovate.json syncs devEngines.packageManager.version via JSONata', () => {
@@ -211,7 +266,7 @@ test('pnpm, uv, and Renovate use the same 7 day dependency cooldown', () => {
   assert.doesNotMatch(workspace, /minimumReleaseAge/);
 });
 
-test('renovate lock file maintenance runs on the Renovate cron day and rebuilds every vendor bundle', () => {
+test('renovate lock file maintenance runs on the Renovate cron day', () => {
   const renovate = readRenovateConfig();
   assert.equal(renovate.lockFileMaintenance?.enabled, true);
   const workflow = readFileSync(join(root, '.github/workflows/renovate.yaml'), 'utf8');
@@ -221,12 +276,6 @@ test('renovate lock file maintenance runs on the Renovate cron day and rebuilds 
   // A lock refresh has no release timestamp, so Renovate's stability-days check would stay
   // pending forever. pnpm minimumReleaseAge and uv exclude-newer enforce the age instead.
   assert.equal(renovate.lockFileMaintenance.minimumReleaseAge, null);
-
-  const rule = renovate.packageRules.find((candidate) =>
-    candidate.matchUpdateTypes?.includes('lockFileMaintenance')
-  );
-  assert.ok(rule, 'expected a lockFileMaintenance packageRule in renovate.json');
-  assert.deepEqual(rule.postUpgradeTasks, VENDOR_TASKS);
 });
 
 test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () => {
@@ -337,7 +386,7 @@ test('renovate patch-bumps tpm-highlights-video when the HyperFrames pin changes
     commands: ['pnpm run bump:hyperframes-skill'],
     fileFilters: [
       'skills/tpm-highlights-video/SKILL.md',
-      'skills/tpm-highlights-video/process-reference.md',
+      'skills/tpm-highlights-video/references/process-reference.md',
     ],
     executionMode: 'update',
   });
@@ -371,26 +420,6 @@ test('package.json exposes renovate:lockfile for Renovate postUpgradeTasks', () 
   assert.equal(pkg.scripts['renovate:lockfile'], 'pnpm install --no-frozen-lockfile');
 });
 
-test('package.json exposes one vendor script that runs every registered bundle', () => {
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.equal(VENDOR_COMMAND, 'pnpm run vendor');
-  assert.equal(pkg.scripts.vendor, 'node scripts/vendor.mjs');
-  for (const { bundle, vendorScript } of VENDOR_BUNDLES) {
-    assert.ok(existsSync(join(root, vendorScript)), `${bundle}: missing ${vendorScript}`);
-  }
-});
-
-test('every skills/*/references/vendor directory is registered in VENDOR_BUNDLES', () => {
-  const skillsDir = join(root, 'skills');
-  const vendored = readdirSync(skillsDir)
-    .filter((skill) => existsSync(join(skillsDir, skill, 'references', 'vendor')))
-    .sort();
-  const registered = vendorTargets()
-    .map(({ skill }) => skill)
-    .sort();
-  assert.deepEqual(vendored, registered);
-});
-
 test('renovate bumps the Ruff and zizmor pins everywhere they are written', () => {
   const renovate = readRenovateConfig();
   const ruff = jsonataManager(renovate, 'RUFF_VERSION');
@@ -414,13 +443,13 @@ test('renovate bumps the Ruff and zizmor pins everywhere they are written', () =
   ]);
 });
 
-test('renovate bumps the uv version the Cloud Agent install pins', () => {
+test('renovate bumps the uv version the Cloud Agent Python tooling pins', () => {
   const uv = jsonataManager(readRenovateConfig(), 'UV_VERSION');
   assert.ok(uv, 'expected a regex manager for UV_VERSION');
-  assert.deepEqual(uv.managerFilePatterns, ['/^\\.cursor/install\\.sh$/']);
+  assert.deepEqual(uv.managerFilePatterns, ['/^\\.cursor/python-tooling\\.sh$/']);
   assert.equal(uv.datasourceTemplate, 'pypi');
   assert.match(
-    readFileSync(join(root, '.cursor/install.sh'), 'utf8'),
+    readFileSync(join(root, '.cursor/python-tooling.sh'), 'utf8'),
     /^UV_VERSION=\d+\.\d+\.\d+$/m
   );
 });

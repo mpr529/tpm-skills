@@ -4,17 +4,17 @@ Skill test coverage: every skill ships tests, so a change to a skill has somethi
 `validate_skills.py` calls `coverage_errors()` for every skill, so `pnpm validate:skills` (and
 `pnpm run ci`) fail when:
 
-1. A skill has no test file under `skills/<name>/test/` (`test_*.py` or `*.test.js` / `*.test.mjs`).
+1. A skill has no test file under `skills/<name>/tests/` (`test_*.py` or `*.test.js` / `*.test.mjs`).
 2. A test file defines no tests (an empty file, or only imports).
 3. A script under `skills/<name>/scripts/` (`.js`, `.mjs`, `.py`) has no test that really references
    it: an import of the script, or a string literal in code (a subprocess or exec argument, a path
    join, a `require`) ending in its file name. A mention in a comment, a docstring, a test file's
    name, or an assertion does not count.
-4. A skill carries a `test/skill_smoke.py` that differs from `templates/skill/test/skill_smoke.py`.
+4. A skill carries a `tests/skill_smoke.py` that differs from `templates/skill/tests/skill_smoke.py`.
    The harness is copied, not imported, because a skill ships alone; the copies must stay identical.
 
-A prompt-only skill starts from `templates/skill/test/`: copy `skill_smoke.py` and `test_skill.py`
-into `skills/<name>/test/`, then add the contract tests for the tables, formulas, templates, and
+A prompt-only skill starts from `templates/skill/tests/`: copy `skill_smoke.py` and `test_skill.py`
+into `skills/<name>/tests/`, then add the contract tests for the tables, formulas, templates, and
 rules that skill defines. `scripts/run_skill_tests.sh` and `scripts/run_skill_node_tests.sh` run them.
 """
 
@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HARNESS_NAME = "skill_smoke.py"
-HARNESS_TEMPLATE = ROOT / "templates" / "skill" / "test" / HARNESS_NAME
+HARNESS_TEMPLATE = ROOT / "templates" / "skill" / "tests" / HARNESS_NAME
 
 SCRIPT_SUFFIXES = {".js", ".mjs", ".py"}
 TEST_FILE_RE = re.compile(r"^(?:test_.+\.py|.+\.test\.m?js)$")
@@ -39,7 +39,7 @@ def _normalize(name: str) -> str:
 
 
 def find_test_files(skill_path: Path) -> list[Path]:
-    test_dir = skill_path / "test"
+    test_dir = skill_path / "tests"
     if not test_dir.is_dir():
         return []
     return sorted(p for p in test_dir.iterdir() if p.is_file() and TEST_FILE_RE.match(p.name))
@@ -138,13 +138,13 @@ def coverage_errors(
     files = find_test_files(skill_path)
     if not files:
         return [
-            f"{prefix} ships no tests. Add skills/{skill_dir}/test/test_*.py (or *.test.js): copy "
-            "templates/skill/test/ for a prompt-only skill, or test the scripts it ships "
+            f"{prefix} ships no tests. Add skills/{skill_dir}/tests/test_*.py (or *.test.js): copy "
+            "templates/skill/tests/ for a prompt-only skill, or test the scripts it ships "
             "(CONTRIBUTING.md, Adding a skill)"
         ]
 
     errors = [
-        f"{prefix} test/{path.name} defines no tests (expected `def test_...` or a "
+        f"{prefix} tests/{path.name} defines no tests (expected `def test_...` or a "
         "`PackageSmoke` subclass for Python, `test(...)` or `it(...)` for JavaScript)"
         for path in files
         if not defines_tests(path)
@@ -155,22 +155,22 @@ def coverage_errors(
             rel = script.relative_to(skill_path).as_posix()
             errors.append(
                 f"{prefix} {rel} has no test: import it, or run it by name (a subprocess or exec "
-                f"call, or a path join ending in {script.name}), in a test file under test/ "
-                f"(for example test/test_{script.stem}.py); a comment or an assertion that "
+                f"call, or a path join ending in {script.name}), in a test file under tests/ "
+                f"(for example tests/test_{script.stem}.py); a comment or an assertion that "
                 "mentions the name does not count"
             )
 
-    harness = skill_path / "test" / HARNESS_NAME
+    harness = skill_path / "tests" / HARNESS_NAME
     if harness.is_file() and harness_template.is_file():
         if harness.read_bytes() != harness_template.read_bytes():
             errors.append(
-                f"{prefix} test/{HARNESS_NAME} differs from templates/skill/test/{HARNESS_NAME}; "
+                f"{prefix} tests/{HARNESS_NAME} differs from templates/skill/tests/{HARNESS_NAME}; "
                 "edit the template, then copy it into every skill that ships it"
             )
     for path in files:
         uses_harness = re.search(r"^import skill_smoke\b", path.read_text("utf-8"), re.MULTILINE)
         if uses_harness and not harness.is_file():
             errors.append(
-                f"{prefix} test/{path.name} imports skill_smoke but test/{HARNESS_NAME} is missing"
+                f"{prefix} tests/{path.name} imports skill_smoke but tests/{HARNESS_NAME} is missing"
             )
     return errors

@@ -16,11 +16,11 @@ from __future__ import annotations
 
 import argparse
 import html
+import importlib.util
 import json
 import math
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -46,16 +46,24 @@ HERE = Path(__file__).resolve().parent
 REFERENCES = HERE.parent / "references"
 COMPOSITION_SRC = REFERENCES / "composition"
 BRAND_DIR = REFERENCES / "brand"
-VENDOR_DIR = REFERENCES / "vendor"
 SYNTH_SCRIPT = HERE / "synth.mjs"
+SETUP_SCRIPT = HERE / "setup.py"
+
+_SETUP_SPEC = importlib.util.spec_from_file_location("tpm_highlights_setup", SETUP_SCRIPT)
+SETUP = importlib.util.module_from_spec(_SETUP_SPEC)
+_SETUP_SPEC.loader.exec_module(SETUP)
+
+GSAP_FILE = ("gsap", "dist/gsap.min.js")
+FONT_PACKAGE = "@fontsource/source-sans-3"
 
 CANVAS_W = 1920
 CANVAS_H = 1080
 FPS = 30
 SAMPLE_RATE = 48000
 
+SECONDS_PER_MINUTE = 60
 BPM = 120
-BEAT_SECONDS = 60.0 / BPM
+BEAT_SECONDS = float(SECONDS_PER_MINUTE) / BPM
 
 THEMES = ("light", "dark")
 QUALITIES = ("draft", "delivery")
@@ -73,12 +81,32 @@ PILL_MAX_CHARS = 30
 MAX_PILLS = 12
 MAX_WALL_CARDS = 12
 
-ADELLE_FACES = (("AdelleSans-Regular.woff2", 400), ("AdelleSans-Heavy.woff2", 900))
-FALLBACK_FACES = (
-    ("source-sans-3-latin-400-normal.woff2", 400),
-    ("source-sans-3-latin-600-normal.woff2", 600),
-    ("source-sans-3-latin-900-normal.woff2", 900),
+WEIGHT_REGULAR = 400
+WEIGHT_SEMIBOLD = 600
+WEIGHT_HEAVY = 900
+ADELLE_FACES = (
+    ("AdelleSans-Regular.woff2", WEIGHT_REGULAR),
+    ("AdelleSans-Heavy.woff2", WEIGHT_HEAVY),
 )
+FALLBACK_FACES = (
+    ("source-sans-3-latin-400-normal.woff2", WEIGHT_REGULAR),
+    ("source-sans-3-latin-600-normal.woff2", WEIGHT_SEMIBOLD),
+    ("source-sans-3-latin-900-normal.woff2", WEIGHT_HEAVY),
+)
+
+SECONDS_PER_HOUR = 3600
+TIME_DECIMALS = 3
+ERROR_TAIL_LINES = 3
+BUILD_LOG_TAIL_LINES = 16
+MAX_LISTED_MESSAGES = 20
+MAX_LOG_CHARS = 2000
+WARNING_PREFIX = "WARNING: "
+WARNING_PREFIX_LEN = len(WARNING_PREFIX)
+ROUND_HALF_UP = 0.5
+BEAT_EPSILON = 1e-9
+DURATION_TOLERANCE_SECONDS = 0.25
+LOUDNESS_TOLERANCE_LU = 3
+TRIM_TOLERANCE_SECONDS = 0.05
 
 INSTALL_BLOCK = """\
   Node.js 22+:
@@ -131,6 +159,7 @@ class RenderTools:
     npx: str
     registry: str | None
     doctor: tuple[tuple[str, bool, str], ...] = ()
+    npm: str = "npm"
 
 
 @dataclass(frozen=True)
@@ -241,7 +270,7 @@ def node_version(node: str, *, runner=None) -> tuple[int, int, int] | None:
 
 
 def npm_registry(args, env) -> str | None:
-    """Registry override for the npx calls only. Never touches the user's npm config."""
+    """Registry override for the npm and npx calls only. Never touches the user's npm config."""
     return getattr(args, "npm_registry", None) or env.get("TPM_HIGHLIGHTS_NPM_REGISTRY") or None
 
 
@@ -329,18 +358,34 @@ def resolve_render_tools(
                 needed="npx (ships with Node.js)",
             )
         )
+    npm = SETUP.find_npm(node, which=which)
+    if not npm:
+        raise ToolchainError(
+            install_help(
+                "`npm` is missing.",
+                found=f"`node` at {node}, but no `npm`",
+                needed="npm (ships with Node.js)",
+            )
+        )
     render = RenderTools(
         node=node,
         node_version=".".join(str(v) for v in version),
         npx=npx,
         registry=npm_registry(args, env),
+        npm=npm,
     )
     if not run_doctor:
         return render
 
     proc = _run_quiet(runner, hyperframes_argv(render, "doctor", "--json"), cwd=neutral_cwd())
     if proc is None or not (proc.stdout or "").strip():
-        tail = "" if proc is None else " ".join((proc.stderr or "").strip().splitlines()[-3:])
+        tail = (
+            ""
+            if proc is None
+            else SETUP.redact_urls(
+                " ".join((proc.stderr or "").strip().splitlines()[-ERROR_TAIL_LINES:])
+            )
+        )
         raise ToolchainError(
             install_help(
                 "HyperFrames could not be started through npx.",
@@ -369,6 +414,7 @@ def resolve_render_tools(
         npx=render.npx,
         registry=render.registry,
         doctor=doctor,
+        npm=render.npm,
     )
 
 
@@ -377,7 +423,8 @@ def _registry_hint(stderr_tail: str) -> str:
         return (
             "\n\n  npm could not log in to your configured registry. Either refresh that\n"
             "  login, or re-run with --npm-registry https://registry.npmjs.org to fetch\n"
-            "  HyperFrames from the public registry for this command only."
+            "  HyperFrames and the build packages from the public registry for this\n"
+            "  command only."
         )
     return ""
 
@@ -405,15 +452,41 @@ def resolve_toolchain(args, *, env=None, which=None, runner=None, version_probe=
     return Toolchain(media=media, render=render)
 
 
+DEFAULT_TITLE_SECONDS = 5.0
+DEFAULT_SECTION_SECONDS = 2.5
+DEFAULT_LOWER_THIRD_IN = 0.6
+DEFAULT_LOWER_THIRD_OUT = 5.0
+DEFAULT_LOWER_THIRD_FADE = 0.3
+DEFAULT_TRANSITION_SECONDS = 0.6
+DEFAULT_END_SLATE_SECONDS = 5.0
+
+SCHEMA_1_TITLE_SECONDS = 4.0
+SCHEMA_1_SECTION_SECONDS = 2.2
+SCHEMA_1_LOWER_THIRD_IN = 0.3
+SCHEMA_1_LOWER_THIRD_OUT = 3.5
+SCHEMA_1_LOWER_THIRD_FADE = 0.25
+SCHEMA_1_TRANSITION_SECONDS = 0.4
+SCHEMA_1_END_SLATE_SECONDS = 2.0
+
+DEFAULT_TARGET_I = -16.0
+DEFAULT_TARGET_TP = -1.5
+DEFAULT_TARGET_LRA = 11.0
+DEFAULT_FADE_SECONDS = 0.2
+
+LOWER_THIRD_START_PAD = 0.1
+LOWER_THIRD_END_PAD = 0.35
+MIN_LOWER_THIRD_SECONDS = 0.8
+
+
 @dataclass
 class Timing:
-    title_seconds: float = 5.0
-    section_seconds: float = 2.5
-    lower_third_in: float = 0.6
-    lower_third_out: float = 5.0
-    lower_third_fade: float = 0.3
-    transition_seconds: float = 0.6
-    end_slate_seconds: float = 5.0
+    title_seconds: float = DEFAULT_TITLE_SECONDS
+    section_seconds: float = DEFAULT_SECTION_SECONDS
+    lower_third_in: float = DEFAULT_LOWER_THIRD_IN
+    lower_third_out: float = DEFAULT_LOWER_THIRD_OUT
+    lower_third_fade: float = DEFAULT_LOWER_THIRD_FADE
+    transition_seconds: float = DEFAULT_TRANSITION_SECONDS
+    end_slate_seconds: float = DEFAULT_END_SLATE_SECONDS
 
     def to_dict(self) -> dict:
         return {
@@ -435,22 +508,22 @@ def _copy_timing(source: Timing) -> Timing:
 
 
 SCHEMA_1_TIMING_DEFAULTS = Timing(
-    title_seconds=4.0,
-    section_seconds=2.2,
-    lower_third_in=0.3,
-    lower_third_out=3.5,
-    lower_third_fade=0.25,
-    transition_seconds=0.4,
-    end_slate_seconds=2.0,
+    title_seconds=SCHEMA_1_TITLE_SECONDS,
+    section_seconds=SCHEMA_1_SECTION_SECONDS,
+    lower_third_in=SCHEMA_1_LOWER_THIRD_IN,
+    lower_third_out=SCHEMA_1_LOWER_THIRD_OUT,
+    lower_third_fade=SCHEMA_1_LOWER_THIRD_FADE,
+    transition_seconds=SCHEMA_1_TRANSITION_SECONDS,
+    end_slate_seconds=SCHEMA_1_END_SLATE_SECONDS,
 )
 
 
 @dataclass
 class AudioSettings:
-    target_i: float = -16.0
-    target_tp: float = -1.5
-    target_lra: float = 11.0
-    fade_seconds: float = 0.2
+    target_i: float = DEFAULT_TARGET_I
+    target_tp: float = DEFAULT_TARGET_TP
+    target_lra: float = DEFAULT_TARGET_LRA
+    fade_seconds: float = DEFAULT_FADE_SECONDS
 
     def to_dict(self) -> dict:
         return {
@@ -540,10 +613,10 @@ def lower_third_window(playing: float, timing: Timing) -> tuple[float, float] | 
 
     Returns None when the clip is too short for a readable callout.
     """
-    start = max(timing.lower_third_in, timing.transition_seconds / 2 + 0.1)
-    latest = playing - timing.transition_seconds / 2 - 0.35
+    start = max(timing.lower_third_in, timing.transition_seconds / 2 + LOWER_THIRD_START_PAD)
+    latest = playing - timing.transition_seconds / 2 - LOWER_THIRD_END_PAD
     end = min(timing.lower_third_out, latest)
-    if end - start < 0.8:
+    if end - start < MIN_LOWER_THIRD_SECONDS:
         return None
     return start, end
 
@@ -778,7 +851,7 @@ def _validate_clips(raw_clips, errors: list[str], *, base_dir: Path | None, prob
                     f"{label}: in ({trim_in:g}s) is past the end of the recording ({info.duration:g}s)"
                 )
                 continue
-            if trim_out is not None and trim_out > info.duration + 0.05:
+            if trim_out is not None and trim_out > info.duration + TRIM_TOLERANCE_SECONDS:
                 errors.append(
                     f"{label}: out ({trim_out:g}s) is past the end of the recording ({info.duration:g}s)"
                 )
@@ -965,14 +1038,14 @@ def probe_clip(tools, clip: Path, *, runner=None) -> ClipInfo:
     ]
     proc = runner(argv, capture_output=True, text=True, check=False)
     if proc.returncode != 0:
-        tail = (proc.stderr or "").strip().splitlines()[-3:]
+        tail = (proc.stderr or "").strip().splitlines()[-ERROR_TAIL_LINES:]
         raise RenderError(f"ffprobe failed for {clip}: {' '.join(tail) or 'no output'}")
     return parse_probe_payload(proc.stdout)
 
 
 def snap_to_beat(seconds: float) -> float:
     """Round a card length up to a whole number of beats."""
-    return math.ceil(seconds / BEAT_SECONDS - 1e-9) * BEAT_SECONDS
+    return math.ceil(seconds / BEAT_SECONDS - BEAT_EPSILON) * BEAT_SECONDS
 
 
 def build_segment_plan(manifest: Manifest, infos: list[ClipInfo]) -> list[Segment]:
@@ -1005,12 +1078,12 @@ def build_segment_plan(manifest: Manifest, infos: list[ClipInfo]) -> list[Segmen
         segments.append(
             Segment(
                 kind=kind,
-                start=round(running, 3),
-                duration=round(duration, 3),
+                start=round(running, TIME_DECIMALS),
+                duration=round(duration, TIME_DECIMALS),
                 clip_index=index,
                 clip=clip,
                 info=info,
-                media_start=round(media_start, 3),
+                media_start=round(media_start, TIME_DECIMALS),
             )
         )
         running += duration
@@ -1021,16 +1094,16 @@ def total_duration(plan: list[Segment]) -> float:
     if not plan:
         return 0.0
     last = plan[-1]
-    return round(last.start + last.duration, 3)
+    return round(last.start + last.duration, TIME_DECIMALS)
 
 
 def format_timestamp(seconds: float) -> str:
     """Nearest-second timestamp: `m:ss`, or `h:mm:ss` past one hour."""
     if not math.isfinite(seconds) or seconds < 0:
         seconds = 0.0
-    whole = int(seconds + 0.5)
-    hours, rem = divmod(whole, 3600)
-    minutes, secs = divmod(rem, 60)
+    whole = int(seconds + ROUND_HALF_UP)
+    hours, rem = divmod(whole, SECONDS_PER_HOUR)
+    minutes, secs = divmod(rem, SECONDS_PER_MINUTE)
     if hours:
         return f"{hours}:{minutes:02d}:{secs:02d}"
     return f"{minutes}:{secs:02d}"
@@ -1065,7 +1138,7 @@ def section_colour(tokens: dict, index: int) -> dict:
 
 
 def font_faces(fonts_dir: Path | None = None) -> list[tuple[str, int]]:
-    """Adelle Sans when its files are present, otherwise the bundled Source Sans 3."""
+    """Adelle Sans when its files are present, otherwise Source Sans 3 from npm."""
     fonts_dir = fonts_dir or BRAND_DIR / "fonts"
     if all((fonts_dir / name).is_file() for name, _ in ADELLE_FACES):
         return list(ADELLE_FACES)
@@ -1081,21 +1154,31 @@ def display_date(date: str) -> str:
     return f"{parsed.strftime('%B')} {parsed.day}, {parsed.year}"
 
 
+WALL_WIDTH_PX = 1700
+WALL_HEIGHT_PX = 560
+WALL_GAP_PX = 22
+WALL_COPY_HEIGHT_PX = 72
+WALL_MAX_COLUMNS = 6
+WALL_MAX_CARD_WIDTH_PX = 560
+CARD_ASPECT_W = 16
+CARD_ASPECT_H = 9
+
+
 def wall_layout(count: int) -> tuple[int, int]:
     """`(columns, card_width_px)` for the end-slate recap wall.
 
     Picks the fewest columns whose rows still fit the 560 px wall height, so a
     three-clip reel gets big cards and a twelve-clip reel still fits.
     """
-    width, height, gap, copy_h = 1700, 560, 22, 72
+    width, height, gap, copy_h = WALL_WIDTH_PX, WALL_HEIGHT_PX, WALL_GAP_PX, WALL_COPY_HEIGHT_PX
     count = max(1, min(count, MAX_WALL_CARDS))
-    for columns in range(1, 7):
+    for columns in range(1, WALL_MAX_COLUMNS + 1):
         rows = math.ceil(count / columns)
         card_w = (width - gap * (columns - 1)) / columns
-        card_h = card_w * 9 / 16 + copy_h
-        if rows * card_h + gap * (rows - 1) <= height and card_w <= 560:
+        card_h = card_w * CARD_ASPECT_H / CARD_ASPECT_W + copy_h
+        if rows * card_h + gap * (rows - 1) <= height and card_w <= WALL_MAX_CARD_WIDTH_PX:
             return columns, int(card_w)
-    columns = 6
+    columns = WALL_MAX_COLUMNS
     return columns, int((width - gap * (columns - 1)) / columns)
 
 
@@ -1109,6 +1192,13 @@ def _e(text) -> str:
 def _words(text: str) -> str:
     """Wrap each word in a span so GSAP can stagger them in."""
     return " ".join(f'<span class="word">{_e(word)}</span>' for word in text.split())
+
+
+FIT_TITLE = (104, 56, 360)
+FIT_SECTION_ABOUT = (76, 44, 260)
+FIT_LOWER_THIRD_ABOUT = (42, 30, 96)
+FIT_END_TITLE = (72, 44, 170)
+MAX_PROGRESS_DOTS = 24
 
 
 def _fit(max_px: int, min_px: int, height_px: int) -> str:
@@ -1134,10 +1224,12 @@ def _wordmark(cls: str) -> str:
     )
 
 
+TITLE_SHAPE_GEOMETRY = ((0, 560), (150, 420), (300, 500), (450, 340))
+
+
 def title_markup(manifest: Manifest, segment: Segment, tokens: dict) -> str:
     shapes = []
-    geometry = ((0, 560), (150, 420), (300, 500), (450, 340))
-    for index, (top, width) in enumerate(geometry):
+    for index, (top, width) in enumerate(TITLE_SHAPE_GEOMETRY):
         colour = section_colour(tokens, index)["fill"]
         shapes.append(
             f'<span class="shape" style="top:{top}px;width:{width}px;background:{colour}"></span>'
@@ -1159,7 +1251,7 @@ def title_markup(manifest: Manifest, segment: Segment, tokens: dict) -> str:
         <div class="title-copy">
           {_wordmark("wordmark")}
           <span class="title-rule"></span>
-          <h1 class="display title-text" {_fit(104, 56, 360)}>{_words(manifest.title)}</h1>
+          <h1 class="display title-text" {_fit(*FIT_TITLE)}>{_words(manifest.title)}</h1>
           <p class="title-date">{_e(display_date(manifest.date))}</p>
         </div>
         <div class="pills">{"".join(pills)}</div>
@@ -1172,14 +1264,14 @@ def section_markup(manifest: Manifest, segment: Segment, tokens: dict) -> str:
     colour = section_colour(tokens, index)
     dots = "".join(
         f'<span class="dot{" is-current" if i == index else ""}"></span>'
-        for i in range(min(total, 24))
+        for i in range(min(total, MAX_PROGRESS_DOTS))
     )
     return f"""
       <section id="s-sec-{index + 1:02d}" class="clip scene" {_timed(segment)} style="color:{colour["text"]}">
         <span class="section-block" style="background:{colour["fill"]}"></span>
         <div class="section-copy">
           <p class="section-counter"><span class="section-num">{index + 1:02d}</span><span class="section-of">/ {total:02d}</span></p>
-          <h2 class="display section-about" {_fit(76, 44, 260)}>{_words(segment.clip.about)}</h2>
+          <h2 class="display section-about" {_fit(*FIT_SECTION_ABOUT)}>{_words(segment.clip.about)}</h2>
           <p class="section-by">Created by {_e(segment.clip.created_by)}</p>
           <div class="dots">{dots}</div>
         </div>
@@ -1210,7 +1302,7 @@ def clip_markup(
             <span class="lt-bar" style="background:{colour["fill"]}"></span>
             <div class="lt-body">
               <div class="lt-top">
-                <h3 class="lt-about" {_fit(42, 30, 96)}>{_e(segment.clip.about)}</h3>
+                <h3 class="lt-about" {_fit(*FIT_LOWER_THIRD_ABOUT)}>{_e(segment.clip.about)}</h3>
                 <p class="lt-counter">{n:02d} / {total:02d}</p>
               </div>
               <p class="lt-by">Created by {_e(segment.clip.created_by)}</p>
@@ -1251,7 +1343,7 @@ def end_markup(manifest: Manifest, segment: Segment, stills: list[str]) -> str:
         <div class="end-wall" style="grid-template-columns:repeat({columns},{card_w}px);justify-content:center">{"".join(cards)}</div>
         <div class="end-lockup">
           <div class="end-copy">
-            <h2 class="display end-title" {_fit(72, 44, 170)}>{_words(manifest.title)}</h2>
+            <h2 class="display end-title" {_fit(*FIT_END_TITLE)}>{_words(manifest.title)}</h2>
             <p class="end-date">{_e(display_date(manifest.date))}</p>
           </div>
           {_wordmark("end-mark")}
@@ -1323,6 +1415,17 @@ class ClipAssets:
     video_start: float | None = None
 
 
+FALLBACK_SCORE_VOLUME = 0.6
+MIN_SCORE_VOLUME = 0.05
+VOLUME_DECIMALS = 3
+DB_PER_DECADE = 20
+DECIBEL_BASE = 10
+TICK_OFFSET = 0.25
+TITLE_CHIME_OFFSET = 0.95
+END_THUD_OFFSET = 0.9
+END_CHIME_OFFSET = 1.6
+
+
 def score_volume(card_lufs: float | None, target_i: float) -> float:
     """Gain that puts the music's card sections at the reel's loudness target.
 
@@ -1331,8 +1434,9 @@ def score_volume(card_lufs: float | None, target_i: float) -> float:
     narration clear. Never boosts past unity.
     """
     if card_lufs is None or not math.isfinite(card_lufs):
-        return 0.6
-    return round(max(0.05, min(1.0, 10 ** ((target_i - card_lufs) / 20))), 3)
+        return FALLBACK_SCORE_VOLUME
+    gain = DECIBEL_BASE ** ((target_i - card_lufs) / DB_PER_DECADE)
+    return round(max(MIN_SCORE_VOLUME, min(1.0, gain)), VOLUME_DECIMALS)
 
 
 def composition_html(
@@ -1394,14 +1498,14 @@ def cue_sheet(manifest: Manifest, plan: list[Segment]) -> dict:
     ]
     hits = []
     for segment in plan[1:]:
-        hits.append({"t": round(segment.start - half, 3), "kind": "whoosh"})
+        hits.append({"t": round(segment.start - half, TIME_DECIMALS), "kind": "whoosh"})
         if segment.kind == "section":
-            hits.append({"t": round(segment.start + 0.25, 3), "kind": "tick"})
+            hits.append({"t": round(segment.start + TICK_OFFSET, TIME_DECIMALS), "kind": "tick"})
     title = plan[0]
-    hits.append({"t": round(title.start + 0.95, 3), "kind": "chime"})
+    hits.append({"t": round(title.start + TITLE_CHIME_OFFSET, TIME_DECIMALS), "kind": "chime"})
     end = plan[-1]
-    hits.append({"t": round(end.start + 0.9, 3), "kind": "thud"})
-    hits.append({"t": round(end.start + 1.6, 3), "kind": "chime"})
+    hits.append({"t": round(end.start + END_THUD_OFFSET, TIME_DECIMALS), "kind": "thud"})
+    hits.append({"t": round(end.start + END_CHIME_OFFSET, TIME_DECIMALS), "kind": "chime"})
     return {
         "bpm": BPM,
         "theme": manifest.theme,
@@ -1496,9 +1600,12 @@ def measure_loudness(tools, segment: Segment, audio: AudioSettings, *, runner=No
     return measurements
 
 
+FADE_DIVISOR = 4
+
+
 def clip_audio_filter(segment: Segment, audio: AudioSettings, loudnorm) -> str:
     duration = segment.duration
-    fade = min(audio.fade_seconds, duration / 4)
+    fade = min(audio.fade_seconds, duration / FADE_DIVISOR)
     chain = f"loudnorm={loudnorm_targets(audio)}"
     if loudnorm:
         chain += (
@@ -1550,8 +1657,11 @@ def clip_audio_command(
     return Command(label=dest.name, argv=argv)
 
 
+STILL_FRACTION = 0.4
+
+
 def still_command(tools, segment: Segment, dest: Path) -> Command:
-    at = segment.media_start + segment.duration * 0.4
+    at = segment.media_start + segment.duration * STILL_FRACTION
     argv = [
         tools.ffmpeg,
         "-y",
@@ -1710,25 +1820,44 @@ def check_argv(render: RenderTools) -> list[str]:
     return hyperframes_argv(render, "check", "--json")
 
 
+TITLE_SNAP_MIN = 0.5
+TITLE_SNAP_BACKOFF = 0.8
+SECTION_SNAP_MIN = 0.3
+SECTION_SNAP_BACKOFF = 0.5
+CLIP_SNAP_MIN = 0.5
+CLIP_SNAP_BACKOFF = 0.5
+CLIP_SNAP_LOWER_THIRD_DELAY = 1.5
+END_SNAP_BACKOFF = 0.9
+END_SNAP_MAX = 2.8
+SNAPSHOT_DECIMALS = 2
+
+
 def snapshot_times(manifest: Manifest, plan: list[Segment]) -> list[float]:
     """Settled frames worth eyeballing: title, each card, each lower-third, end."""
     times = []
     for segment in plan:
         if segment.kind == "title":
-            times.append(segment.start + max(0.5, segment.duration - 0.8))
+            times.append(segment.start + max(TITLE_SNAP_MIN, segment.duration - TITLE_SNAP_BACKOFF))
         elif segment.kind == "section":
-            times.append(segment.start + max(0.3, segment.duration - 0.5))
+            times.append(
+                segment.start + max(SECTION_SNAP_MIN, segment.duration - SECTION_SNAP_BACKOFF)
+            )
         elif segment.kind == "clip":
-            lt_mid = min(segment.duration - 0.5, manifest.timing.lower_third_in + 1.5)
-            times.append(segment.start + max(0.5, lt_mid))
+            lt_mid = min(
+                segment.duration - CLIP_SNAP_BACKOFF,
+                manifest.timing.lower_third_in + CLIP_SNAP_LOWER_THIRD_DELAY,
+            )
+            times.append(segment.start + max(CLIP_SNAP_MIN, lt_mid))
         elif segment.kind == "end":
-            times.append(segment.start + min(segment.duration - 0.9, 2.8))
-    return [round(t, 2) for t in times]
+            times.append(segment.start + min(segment.duration - END_SNAP_BACKOFF, END_SNAP_MAX))
+    return [round(t, SNAPSHOT_DECIMALS) for t in times]
 
 
 def poster_time(plan: list[Segment]) -> float:
     title = plan[0]
-    return round(title.start + max(0.5, title.duration - 0.8), 2)
+    return round(
+        title.start + max(TITLE_SNAP_MIN, title.duration - TITLE_SNAP_BACKOFF), SNAPSHOT_DECIMALS
+    )
 
 
 def poster_command(tools, rendered: Path, poster: Path, output: Path) -> Command:
@@ -1854,7 +1983,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--keep-intermediates", action="store_true", help="keep the build/ directory"
     )
-    parser.add_argument("--npm-registry", metavar="URL", help="npm registry for the npx calls only")
+    parser.add_argument(
+        "--npm-registry", metavar="URL", help="npm registry for the npm and npx calls only"
+    )
     parser.add_argument("--ffmpeg", help="override the ffmpeg binary")
     parser.add_argument("--ffprobe", help="override the ffprobe binary")
     parser.add_argument(
@@ -1984,7 +2115,7 @@ def install_plan_report(steps: list[InstallStep]) -> str:
     lines = ["tpm-highlights-video: --install would run (nothing has been run):"]
     for step in steps:
         lines.append(f"  {step.item}:")
-        lines.append("    " + shlex.join(step.argv))
+        lines.append("    " + SETUP.display_command(step.argv))
         if step.needs_sudo:
             lines.append("    needs sudo: the user runs this one; --install stops here")
         if step.note:
@@ -2006,11 +2137,11 @@ def run_install(
         if step.needs_sudo:
             raise ToolchainError(
                 f"tpm-highlights-video: installing {step.item} needs sudo, so it was not run.\n\n"
-                f"  Ask the user to run:  {shlex.join(step.argv)}\n"
+                f"  Ask the user to run:  {SETUP.display_command(step.argv)}\n"
                 "  then re-run --install."
             )
         emit(f"tpm-highlights-video: installing {step.item}")
-        emit("  " + shlex.join(step.argv))
+        emit("  " + SETUP.display_command(step.argv))
         try:
             proc = runner(step.argv, check=False, cwd=neutral_cwd())
         except OSError as exc:
@@ -2041,15 +2172,21 @@ def toolchain_report(tc: Toolchain) -> str:
         f"  ffprobe:       {tc.media.ffprobe}",
         f"  node:          {tc.render.node} (v{tc.render.node_version})",
         f"  hyperframes:   {HYPERFRAMES_VERSION} via {tc.render.npx}"
-        + (f" (registry {tc.render.registry})" if tc.render.registry else ""),
+        + (f" (registry {SETUP.redact_urls(tc.render.registry)})" if tc.render.registry else ""),
     ]
     for name, ok, detail in tc.render.doctor:
         lines.append(f"  doctor {name + ':':<8} {'ok' if ok else 'FAIL'}  {detail}")
+    lines.append(f"  npm:           {tc.render.npm}")
+    lines.append(f"  build deps:    {deps_summary()} (installed into build/deps/ at render)")
     faces = font_faces()
     lines.append(
         f"  brand font:    {'Adelle Sans' if faces == list(ADELLE_FACES) else 'Source Sans 3 (Adelle stand-in)'}"
     )
     return "\n".join(lines)
+
+
+def deps_summary() -> str:
+    return ", ".join(f"{name}@{pin}" for name, pin in SETUP.DEPS.items())
 
 
 def main(argv=None, *, env=None, out=None) -> int:
@@ -2141,7 +2278,7 @@ def run(args, *, env, emit) -> int:
 
 
 def _quote_argv(argv: list[str]) -> str:
-    return shlex.join(argv)
+    return SETUP.display_command(argv)
 
 
 def dry_run_report(
@@ -2173,6 +2310,10 @@ def dry_run_report(
     ]
     lines += [f"    {line}" for line in chapter_summary(manifest, plan).rstrip().splitlines()]
     lines += ["", f"  Commands (composition = {comp})"]
+    deps = build_dir / "deps"
+    lines.append(
+        f"    [build deps] {_quote_argv(SETUP.deps_argv(tc.render.npm, deps, tc.render.registry))}"
+    )
     for segment in plan:
         if segment.kind != "clip":
             continue
@@ -2212,10 +2353,10 @@ class BuildLog:
         self.lines.append(f"  {_quote_argv(command.argv)}")
 
     def warn(self, text: str) -> None:
-        self.lines.append(f"WARNING: {text}")
+        self.lines.append(f"{WARNING_PREFIX}{text}")
 
     def warnings(self) -> list[str]:
-        return [line[9:] for line in self.lines if line.startswith("WARNING: ")]
+        return [line[WARNING_PREFIX_LEN:] for line in self.lines if line.startswith(WARNING_PREFIX)]
 
     def save(self) -> None:
         self.path.write_text("\n".join(self.lines) + "\n", encoding="utf-8")
@@ -2242,8 +2383,12 @@ def _execute(
         sys.stderr.write(proc.stderr)
     log.command(command, command.cwd, (datetime.now() - started).total_seconds())
     if proc.returncode != 0:
-        tail = "\n".join(
-            ((proc.stderr or "") + "\n" + (proc.stdout or "")).strip().splitlines()[-16:]
+        tail = SETUP.redact_urls(
+            "\n".join(
+                ((proc.stderr or "") + "\n" + (proc.stdout or ""))
+                .strip()
+                .splitlines()[-BUILD_LOG_TAIL_LINES:]
+            )
         )
         log.record(f"  FAILED (exit {proc.returncode})\n{tail}")
         log.save()
@@ -2288,6 +2433,28 @@ def summarize_check(stdout: str) -> tuple[int, int, list[str], bool]:
     return len(errors), len(warnings), messages, True
 
 
+def install_build_deps(render: RenderTools, dest: Path, log: BuildLog, *, verbose: bool) -> Path:
+    """GSAP and Source Sans 3 from npm into `dest/node_modules`; returns that folder."""
+    command = Command(
+        label="build deps", argv=SETUP.deps_argv(render.npm, dest, render.registry), cwd=dest
+    )
+    started = datetime.now()
+    try:
+        modules = SETUP.install_deps(
+            dest, npm=render.npm, registry=render.registry, verbose=verbose
+        )
+    except SETUP.SetupError as exc:
+        log.record(f"[{command.label}] FAILED\n{exc}")
+        log.save()
+        raise ToolchainError(
+            f"tpm-highlights-video: could not install {deps_summary()}.\n\n{exc}"
+            + _registry_hint(str(exc))
+            + f"\n\n  Full log: {log.path}"
+        ) from exc
+    log.command(command, dest, (datetime.now() - started).total_seconds())
+    return modules
+
+
 def prepare_composition(
     tc: Toolchain,
     manifest: Manifest,
@@ -2295,21 +2462,28 @@ def prepare_composition(
     comp: Path,
     log: BuildLog,
     *,
+    modules: Path,
     verbose: bool,
 ) -> None:
-    """Write every asset the composition needs, then its index.html."""
+    """Write every asset the composition needs, then its index.html.
+
+    `modules` is the `node_modules` folder `install_build_deps` filled.
+    """
     assets_dir = comp / "assets"
     for sub in ("js", "fonts", "clips", "audio", "stills"):
         (assets_dir / sub).mkdir(parents=True, exist_ok=True)
     # npm reads the nearest package.json even for npx. A stub here stops an
     # output folder inside a repo (with its own devEngines) from breaking npx.
     (comp / "package.json").write_text('{"private": true}\n', encoding="utf-8")
-    shutil.copyfile(VENDOR_DIR / "gsap.min.js", assets_dir / "js" / "gsap.min.js")
+    shutil.copyfile(modules.joinpath(*GSAP_FILE), assets_dir / "js" / "gsap.min.js")
     shutil.copyfile(COMPOSITION_SRC / "reel.js", assets_dir / "reel.js")
     shutil.copyfile(COMPOSITION_SRC / "theme.css", assets_dir / "theme.css")
     faces = font_faces()
+    fonts_src = (
+        BRAND_DIR / "fonts" if faces == list(ADELLE_FACES) else modules / FONT_PACKAGE / "files"
+    )
     for name, _ in faces:
-        shutil.copyfile(BRAND_DIR / "fonts" / name, assets_dir / "fonts" / name)
+        shutil.copyfile(fonts_src / name, assets_dir / "fonts" / name)
     log.record(f"brand font: {', '.join(name for name, _ in faces)}")
 
     tokens = load_tokens()
@@ -2463,19 +2637,20 @@ def _render_body(
     comp = build_dir / "composition"
     if comp.exists():
         shutil.rmtree(comp)
-    prepare_composition(tc, manifest, plan, comp, log, verbose=verbose)
+    modules = install_build_deps(tc.render, build_dir / "deps", log, verbose=verbose)
+    prepare_composition(tc, manifest, plan, comp, log, modules=modules, verbose=verbose)
 
     check = Command(label="hyperframes check", argv=check_argv(tc.render), cwd=comp)
     started = datetime.now()
     proc = subprocess.run(check.argv, cwd=str(comp), capture_output=True, text=True, check=False)
     log.command(check, comp, (datetime.now() - started).total_seconds())
     n_errors, n_warnings, messages, parsed = summarize_check(proc.stdout or "")
-    for message in messages[:20]:
+    for message in messages[:MAX_LISTED_MESSAGES]:
         log.record(f"  {message}")
     if n_errors or proc.returncode != 0 or not parsed:
         detail = (
-            "\n".join(f"  {m}" for m in messages[:20])
-            or (proc.stderr or proc.stdout or "").strip()[-2000:]
+            "\n".join(f"  {m}" for m in messages[:MAX_LISTED_MESSAGES])
+            or (proc.stderr or proc.stdout or "").strip()[-MAX_LOG_CHARS:]
         )
         log.save()
         headline = (
@@ -2556,7 +2731,7 @@ def _render_body(
     info = probe_clip(tc.media, output)
     planned = total_duration(plan)
     log.record(f"total duration: {info.duration:.3f}s (planned {planned:.3f}s)")
-    if abs(info.duration - planned) > 0.25:
+    if abs(info.duration - planned) > DURATION_TOLERANCE_SECONDS:
         log.warn(f"rendered duration {info.duration:.2f}s differs from the planned {planned:.2f}s")
     expects_audio = manifest.music or any(
         s.info and s.info.has_audio for s in plan if s.kind == "clip"
@@ -2566,7 +2741,7 @@ def _render_body(
     loudness = measure_integrated(tc.media, output) if info.has_audio else None
     if loudness is not None:
         log.record(f"integrated loudness: {loudness:.1f} LUFS")
-        if abs(loudness - manifest.audio.target_i) > 3:
+        if abs(loudness - manifest.audio.target_i) > LOUDNESS_TOLERANCE_LU:
             log.warn(f"reel loudness is {loudness:.1f} LUFS (target {manifest.audio.target_i:g})")
 
     reclaim_build_dir(

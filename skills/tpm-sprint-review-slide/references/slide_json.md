@@ -1,6 +1,6 @@
 # slide.json
 
-Input to `scripts/slides_requests.js`. A complete example is [`example_slide.json`](example_slide.json).
+Input to `scripts/slides_requests.js`. A complete example is `assets/example_slide.json`.
 
 The CLI resolves the Jira base before it validates. `buildPlan(data, outDir, { jiraBase }, env)` applies the same order (`jira_self`, `jira_base`, `--jira-base`, `JIRA_BASE_URL`) and treats a blank value as unset. Code that calls `buildDeck` directly must pass data through `prepareData(data, { jiraBase }, env)` first.
 

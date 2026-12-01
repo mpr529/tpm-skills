@@ -64,15 +64,15 @@ class SkillPackageCatalogTests(unittest.TestCase):
             p for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()
         ):
             with self.subTest(skill=skill_dir.name):
-                has_process = (skill_dir / "process-reference.md").is_file()
+                has_process = (skill_dir / "references" / "process-reference.md").is_file()
                 exempt = (skill_dir / ".no-process-reference").is_file()
                 self.assertTrue(
                     has_process or exempt,
-                    f"{skill_dir.name} needs process-reference.md or .no-process-reference",
+                    f"{skill_dir.name} needs references/process-reference.md or .no-process-reference",
                 )
                 self.assertFalse(
                     has_process and exempt,
-                    f"{skill_dir.name} must not ship both process-reference.md and the exemption marker",
+                    f"{skill_dir.name} must not ship both references/process-reference.md and the exemption marker",
                 )
 
 
@@ -111,7 +111,7 @@ class ShippedCopyTests(unittest.TestCase):
     """The Google Slides skills each ship their own `scripts/slides_api.js` (a skill never reads
     another skill's scripts), so the copies and the test that pins them must stay identical."""
 
-    SHARED_FILES = ("scripts/slides_api.js", "test/slides_api.test.js")
+    SHARED_FILES = ("scripts/slides_api.js", "tests/slides_api.test.js")
 
     def test_slides_api_copies_are_identical(self) -> None:
         for rel in self.SHARED_FILES:
@@ -131,16 +131,15 @@ SIBLING_LINK = re.compile(r"\.\./(tpm-[a-z0-9-]+)/SKILL\.md")
 
 
 class RelatedSkillsTests(unittest.TestCase):
+    """`SKILL.md` is the only hub, so its Related skills section is where sibling links live."""
+
     def test_related_skill_links_go_both_ways(self) -> None:
         related: dict[str, set[str]] = {}
         for skill_md in sorted(SKILLS.glob("*/SKILL.md")):
             skill = skill_md.parent.name
             links: set[str] = set()
-            for name in ("SKILL.md", "process-reference.md"):
-                path = skill_md.parent / name
-                if path.is_file():
-                    for section in RELATED_SECTION.findall(path.read_text(encoding="utf-8")):
-                        links |= set(SIBLING_LINK.findall(section))
+            for section in RELATED_SECTION.findall(skill_md.read_text(encoding="utf-8")):
+                links |= set(SIBLING_LINK.findall(section))
             related[skill] = links
         for skill, links in related.items():
             for other in sorted(links & related.keys()):
@@ -196,7 +195,7 @@ class LeftoverReferenceTests(unittest.TestCase):
         for skill in validate_marketplace.installable_skills(SKILLS):
             for path in sorted((SKILLS / skill).rglob("*")):
                 rel = path.relative_to(SKILLS / skill)
-                if not path.is_file() or rel.parts[0] == "test" or "__pycache__" in rel.parts:
+                if not path.is_file() or rel.parts[0] == "tests" or "__pycache__" in rel.parts:
                     continue
                 files.append(path)
         return files
@@ -209,7 +208,7 @@ class LeftoverReferenceTests(unittest.TestCase):
             except UnicodeDecodeError:
                 continue
             rel = path.relative_to(REPO_ROOT).as_posix()
-            lowered = self._without_changelog(text).lower().replace(".cursor/install.sh", "")
+            lowered = self._without_changelog(text).lower()
             for term in self.DENYLIST:
                 if rel.startswith(self.ALLOWED.get(term, ())):
                     continue
@@ -254,6 +253,36 @@ class LeftoverReferenceTests(unittest.TestCase):
         stripped = self._without_changelog(text)
         self.assertNotIn("install.sh", stripped)
         self.assertIn("kept", stripped)
+
+
+class SkillWordingTests(unittest.TestCase):
+    """The evaluator's EA2 check flags text that says an action needs no confirmation."""
+
+    SKIPS_CONFIRMATION = re.compile(r"(?i)\b(?:no|without) confirmation\b")
+    CHANGELOG = re.compile(r"(?ms)^## Changelog\b.*?(?=^## |\Z)")
+
+    def test_no_skill_text_says_an_action_needs_no_confirmation(self) -> None:
+        hits = []
+        for path in sorted(SKILLS.glob("*/**/*.md")):
+            if "vendor" in path.parts:
+                continue
+            text = self.CHANGELOG.sub("", path.read_text(encoding="utf-8"))
+            for line in text.splitlines():
+                if self.SKIPS_CONFIRMATION.search(line):
+                    hits.append(f"{path.relative_to(REPO_ROOT)}: {line.strip()[:100]}")
+        self.assertEqual(
+            hits,
+            [],
+            "rewrite as a positive rule, for example 'ask the user to confirm the name only "
+            "when ...':\n" + "\n".join(hits),
+        )
+
+    def test_the_pattern_catches_the_wording_that_tripped_ea2(self) -> None:
+        self.assertTrue(
+            self.SKIPS_CONFIRMATION.search("is the normal case and needs no confirmation.")
+        )
+        self.assertTrue(self.SKIPS_CONFIRMATION.search("Run it without confirmation"))
+        self.assertFalse(self.SKIPS_CONFIRMATION.search("Ask the user to confirm the name."))
 
 
 if __name__ == "__main__":

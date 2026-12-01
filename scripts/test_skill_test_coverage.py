@@ -40,53 +40,55 @@ class NoTestsTests(CoverageCase):
         errors = self.errors()
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("[tpm-sample] ships no tests", errors[0])
-        self.assertIn("skills/tpm-sample/test/test_*.py", errors[0])
-        self.assertIn("templates/skill/test/", errors[0])
+        self.assertIn("skills/tpm-sample/tests/test_*.py", errors[0])
+        self.assertIn("templates/skill/tests/", errors[0])
 
     def test_a_test_directory_with_only_fixtures_or_helpers_still_fails(self) -> None:
-        self.write("test/fixtures/data.json", "{}")
-        self.write("test/helpers.py", PY_TEST)
-        self.write("test/notes.md", "tests go here")
+        self.write("tests/fixtures/data.json", "{}")
+        self.write("tests/helpers.py", PY_TEST)
+        self.write("tests/notes.md", "tests go here")
         self.assertIn("ships no tests", self.errors()[0])
 
     def test_python_and_javascript_test_files_each_count(self) -> None:
-        self.write("test/test_skill.py", PY_TEST)
+        self.write("tests/test_skill.py", PY_TEST)
         self.assertEqual(self.errors(), [])
-        self.skill.joinpath("test", "test_skill.py").unlink()
-        self.write("test/thing.test.js", JS_TEST)
+        self.skill.joinpath("tests", "test_skill.py").unlink()
+        self.write("tests/thing.test.js", JS_TEST)
         self.assertEqual(self.errors(), [])
-        self.skill.joinpath("test", "thing.test.js").rename(self.skill / "test" / "thing.test.mjs")
+        self.skill.joinpath("tests", "thing.test.js").rename(
+            self.skill / "tests" / "thing.test.mjs"
+        )
         self.assertEqual(self.errors(), [])
 
 
 class EmptyTestFileTests(CoverageCase):
     def test_a_file_that_defines_no_tests_fails(self) -> None:
-        self.write("test/test_skill.py", "import unittest\n")
+        self.write("tests/test_skill.py", "import unittest\n")
         errors = self.errors()
         self.assertEqual(len(errors), 1, errors)
-        self.assertIn("test/test_skill.py defines no tests", errors[0])
+        self.assertIn("tests/test_skill.py defines no tests", errors[0])
 
     def test_a_javascript_file_with_only_imports_fails(self) -> None:
-        self.write("test/a.test.js", "import test from 'node:test';\n")
-        self.assertIn("test/a.test.js defines no tests", self.errors()[0])
+        self.write("tests/a.test.js", "import test from 'node:test';\n")
+        self.assertIn("tests/a.test.js defines no tests", self.errors()[0])
 
     def test_a_package_smoke_subclass_counts_because_the_harness_supplies_the_tests(self) -> None:
         self.write(
-            "test/test_skill.py",
+            "tests/test_skill.py",
             "import skill_smoke\n\nclass PackageSmoke(skill_smoke.PackageSmoke):\n    skill = 1\n",
         )
-        self.write("test/skill_smoke.py", "HARNESS = 1\n")
+        self.write("tests/skill_smoke.py", "HARNESS = 1\n")
         self.assertEqual(self.errors(), [])
 
     def test_a_commented_out_test_does_not_count(self) -> None:
-        self.write("test/test_skill.py", "# def test_ok(self):\n")
+        self.write("tests/test_skill.py", "# def test_ok(self):\n")
         self.assertIn("defines no tests", self.errors()[0])
 
 
 class ScriptCoverageTests(CoverageCase):
     def test_a_script_no_test_names_fails(self) -> None:
         self.write("scripts/build.js", "export const x = 1;\n")
-        self.write("test/other.test.js", JS_TEST)
+        self.write("tests/other.test.js", JS_TEST)
         errors = self.errors()
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("[tpm-sample] scripts/build.js has no test", errors[0])
@@ -96,7 +98,7 @@ class ScriptCoverageTests(CoverageCase):
         self.write("scripts/prior_review.py", "")
         self.write("scripts/pick.py", "")
         self.write(
-            "test/test_scripts.py",
+            "tests/test_scripts.py",
             PY_TEST
             + "import extract_jira\nfrom scripts.prior_review import run\nfrom scripts import pick\n",
         )
@@ -106,7 +108,7 @@ class ScriptCoverageTests(CoverageCase):
         self.write("scripts/extract_jira.py", "")
         self.write("scripts/slides_api.js", "")
         self.write(
-            "test/test_scripts.py",
+            "tests/test_scripts.py",
             PY_TEST
             + "import subprocess\n"
             + "subprocess.run(['python3', 'scripts/extract_jira.py'])\n"
@@ -119,7 +121,7 @@ class ScriptCoverageTests(CoverageCase):
         self.write("scripts/synth.mjs", "")
         self.write("scripts/extract_jira.py", "")
         self.write(
-            "test/api.test.js",
+            "tests/api.test.js",
             JS_TEST
             + "import '../scripts/slides_api.js';\n"
             + "const synth = await import('../scripts/synth');\n"
@@ -130,7 +132,7 @@ class ScriptCoverageTests(CoverageCase):
     def test_a_url_in_javascript_is_not_mistaken_for_a_comment(self) -> None:
         self.write("scripts/slides_api.js", "")
         self.write(
-            "test/api.test.js",
+            "tests/api.test.js",
             JS_TEST + "load('https://example.com', '../scripts/slides_api.js');\n",
         )
         self.assertEqual(self.errors(), [])
@@ -138,8 +140,8 @@ class ScriptCoverageTests(CoverageCase):
     def test_a_test_file_named_for_the_script_but_never_referencing_it_fails(self) -> None:
         self.write("scripts/extract_jira.js", "")
         self.write("scripts/prior_review.py", "")
-        self.write("test/extract-jira.test.js", JS_TEST)
-        self.write("test/test_prior_review.py", PY_TEST)
+        self.write("tests/extract-jira.test.js", JS_TEST)
+        self.write("tests/test_prior_review.py", PY_TEST)
         errors = self.errors()
         self.assertEqual(len(errors), 2, errors)
         self.assertIn("scripts/extract_jira.js has no test", errors[0])
@@ -156,7 +158,7 @@ class ScriptCoverageTests(CoverageCase):
             "extract_jira = None\n",
         )
         for body in bodies:
-            self.write("test/test_skill.py", PY_TEST + body)
+            self.write("tests/test_skill.py", PY_TEST + body)
             errors = self.errors()
             self.assertEqual(len(errors), 1, (body, errors))
             self.assertIn("scripts/extract_jira.py has no test", errors[0])
@@ -170,46 +172,46 @@ class ScriptCoverageTests(CoverageCase):
             "const note = 1; // see 'slides_api.js'\n",
         )
         for body in bodies:
-            self.write("test/api.test.js", JS_TEST + body)
+            self.write("tests/api.test.js", JS_TEST + body)
             errors = self.errors()
             self.assertEqual(len(errors), 1, (body, errors))
             self.assertIn("scripts/slides_api.js has no test", errors[0])
 
     def test_the_error_says_what_counts(self) -> None:
         self.write("scripts/build.js", "")
-        self.write("test/other.test.js", JS_TEST)
+        self.write("tests/other.test.js", JS_TEST)
         self.assertIn("import it, or run it by name", self.errors()[0])
 
     def test_nested_scripts_are_covered_too(self) -> None:
         self.write("scripts/lib/parse.py", "")
-        self.write("test/test_skill.py", PY_TEST)
+        self.write("tests/test_skill.py", PY_TEST)
         self.assertIn("scripts/lib/parse.py has no test", self.errors()[0])
 
     def test_non_code_files_under_scripts_are_ignored(self) -> None:
         self.write("scripts/README.md", "notes")
         self.write("scripts/data.json", "{}")
-        self.write("test/test_skill.py", PY_TEST)
+        self.write("tests/test_skill.py", PY_TEST)
         self.assertEqual(self.errors(), [])
 
 
 class HarnessCopyTests(CoverageCase):
     def test_a_copy_that_drifted_from_the_template_fails(self) -> None:
-        self.write("test/test_skill.py", "import skill_smoke\n" + PY_TEST)
-        self.write("test/skill_smoke.py", "HARNESS = 2\n")
+        self.write("tests/test_skill.py", "import skill_smoke\n" + PY_TEST)
+        self.write("tests/skill_smoke.py", "HARNESS = 2\n")
         errors = self.errors()
         self.assertEqual(len(errors), 1, errors)
         self.assertIn(
-            "test/skill_smoke.py differs from templates/skill/test/skill_smoke.py", errors[0]
+            "tests/skill_smoke.py differs from templates/skill/tests/skill_smoke.py", errors[0]
         )
 
     def test_an_identical_copy_passes(self) -> None:
-        self.write("test/test_skill.py", "import skill_smoke\n" + PY_TEST)
-        self.write("test/skill_smoke.py", "HARNESS = 1\n")
+        self.write("tests/test_skill.py", "import skill_smoke\n" + PY_TEST)
+        self.write("tests/skill_smoke.py", "HARNESS = 1\n")
         self.assertEqual(self.errors(), [])
 
     def test_importing_the_harness_without_shipping_it_fails(self) -> None:
-        self.write("test/test_skill.py", "import skill_smoke\n" + PY_TEST)
-        self.assertIn("imports skill_smoke but test/skill_smoke.py is missing", self.errors()[0])
+        self.write("tests/test_skill.py", "import skill_smoke\n" + PY_TEST)
+        self.assertIn("imports skill_smoke but tests/skill_smoke.py is missing", self.errors()[0])
 
 
 class RepoSkillsTests(unittest.TestCase):
@@ -226,13 +228,13 @@ class RepoSkillsTests(unittest.TestCase):
 
     def test_the_template_harness_exists_and_every_shipped_copy_matches_it(self) -> None:
         template = coverage.HARNESS_TEMPLATE.read_bytes()
-        copies = sorted(SKILLS.glob("*/test/skill_smoke.py"))
+        copies = sorted(SKILLS.glob("*/tests/skill_smoke.py"))
         self.assertGreaterEqual(len(copies), 10)
         for copy in copies:
             self.assertEqual(copy.read_bytes(), template, copy.relative_to(REPO_ROOT).as_posix())
 
     def test_the_template_ships_a_starter_test_that_passes_the_rule(self) -> None:
-        starter = REPO_ROOT / "templates" / "skill" / "test" / "test_skill.py"
+        starter = REPO_ROOT / "templates" / "skill" / "tests" / "test_skill.py"
         self.assertTrue(coverage.defines_tests(starter))
 
 

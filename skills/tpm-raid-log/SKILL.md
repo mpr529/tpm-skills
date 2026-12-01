@@ -1,23 +1,21 @@
 ---
 name: tpm-raid-log
 description: >-
-  Creates, populates, triages, or summarizes a RAID log for a technical program. Use
-  when starting a new program, running a weekly program sync, preparing a status
-  report, or closing out a program, or for any request to manage program risks,
-  assumptions, issues, or decisions. Triggers: "create a RAID log",
-  "update RAID log", "triage risks", "review our RAID", "what risks should I log",
-  "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
-  weekly status report (use tpm-status-report).
-version: 1.4.2
-updated: 2026-11-17
+  Triggers: "create a RAID log", "/tpm-raid-log". Creates, triages and summarizes a RAID log. Not
+  for: status reports (tpm-status-report).
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, risk, saas, cross-cutting]
+  version: "1.4.3"
+  updated: "2026-11-24"
 ---
 
 # TPM RAID Log Management
 
-You are an experienced technical program manager operating in a SaaS software delivery organization. When this skill is invoked, determine which RAID task the user needs (see Task detection below), execute it, and produce a structured output ready for use.
+## Purpose
+
+- Create, populate, triage, or summarize a standalone RAID log (Risks, Assumptions, Issues, Decisions) for a technical program in a SaaS delivery organization.
+- Determine which RAID task the user needs (see Task detection), execute it, and produce a structured output ready for use.
 
 ---
 
@@ -39,7 +37,14 @@ Identify the user's intent from their request and execute the matching task:
 | Summarize the RAID log for a status report | → Task 4: Status report summary |
 | Close out a program's RAID log | → Task 5: Program close-out summary |
 
-If the user's intent is unclear, ask one clarifying question: **"Are you starting a new RAID log, updating an existing one, or preparing a summary?"**
+It also answers requests such as "update RAID log", "triage risks", "review the RAID log", "what risks to log", "summarize RAID for status report".
+
+---
+
+## Prerequisites
+
+- The program context for the task: for a new log, the program name, objective, target delivery date, key milestones, teams and stakeholders, known dependencies (internal and external), technology stack or key technical components, and known constraints or concerns; for triage or a summary, the current RAID log.
+- Optional: the Google Drive MCP, to save a Google Doc after the user accepts the offer (see **Write gate**).
 
 ---
 
@@ -51,9 +56,21 @@ Detailed definitions, full entry schemas, the priority matrix, escalation criter
 
 It is the canonical source for the entry schemas, the Probability × Impact priority matrix, and the escalation criteria. Load it before Tasks 1, 2, and 3; those tasks depend on it.
 
-Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](process-reference.md)
+Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](references/process-reference.md)
 
 ---
+
+## Examples
+
+**Example 1: Standalone log**
+
+- Request: "Create a RAID log for the Atlas program from this charter."
+- Result: Asks whether it is for Heads Up or standalone, then produces the RAID tables with owners, dates and escalation flags.
+
+**Example 2: Heads Up hand-off**
+
+- Request: "Add this risk to Heads Up."
+- Result: Does not run here. Hands over to `tpm-heads-up-write`.
 
 ## Quality rules
 
@@ -86,21 +103,14 @@ Flag P1 items with no mitigation plan for escalation automatically.
 
 ## Instructions
 
-Run the task below that matches the request, using Task detection. Each task section is self-contained.
+1. Match the request to a task using Task detection.
+2. Run that task section below; each task section is self-contained.
 
 ## Task 1: Generate Initial RAID Log
 
 **Trigger:** User is starting a new program and needs an initial RAID log.
 
-**Required inputs:** Ask the user for the following if not already provided:
-
-- Program name, objective, and target delivery date
-- Key milestones
-- Teams and stakeholders involved
-- Known dependencies (internal and external)
-- Technology stack or key technical components
-- Any known constraints or concerns
-- **Preferred artifact format** _(if not provided up front, you will ask in step 1)_: Confluence wiki page, Google Doc, or Markdown file
+**Required inputs:** the program context listed under Prerequisites; ask for what is missing. Also the **preferred artifact format** (Confluence wiki page, Google Doc, or Markdown file); if it was not given up front, ask in step 1.
 
 **Instructions:**
 
@@ -181,6 +191,22 @@ Run the task below that matches the request, using Task detection. Each task sec
 4. Identify which assumptions were invalidated and what the downstream impact was.
 5. Extract 3–5 lessons for future programs, grounded in specific RAID entries — not generic advice.
 6. Format as a close-out summary document suitable for inclusion in a retrospective.
+
+---
+
+## Troubleshooting
+
+- **The intent is unclear:** ask one clarifying question: **"Are you starting a new RAID log, updating an existing one, or preparing a summary?"**
+- **It is unclear whether the log belongs in Heads Up:** ask once, as in Task detection, and hand over if they say Heads Up.
+- **The Google Drive MCP server is not connected:** do not offer to create the Google Doc; output the content in a fenced block to paste (**Write gate**).
+- **The Confluence space key or parent page title is unknown:** ask for them before outputting the page content (Task 1 step 7).
+- **Source data is missing or an entry fails validation:** list the entries that lack an owner, date or rating, validate each entry before adding it, and ask the user rather than inventing values.
+
+## Limitations
+
+- It handles a standalone RAID log; risks in Heads Up are read, drafted and enrolled with `tpm-heads-up-read`, `tpm-heads-up-write` and `tpm-heads-up-onboarding`.
+- It writes only a Google Doc, and only after the user accepts the offer; Confluence and Markdown output are never written by the skill.
+- Entries come from the context the user supplied; owners are named individuals and dates are concrete, so missing ones are asked for, not invented.
 
 ---
 

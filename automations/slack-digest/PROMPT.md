@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Slack Digest" runs this prompt as written; see automations/slack-digest/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills weekday PR digest (promptVersion: slack-digest/8)
+# tpm-skills weekday PR digest (promptVersion: slack-digest/9)
 
 You are posting the weekday PR digest for the GitHub repo Workiva/tpm-skills to Slack.
 
@@ -22,13 +22,13 @@ Run:
 - Keep this full result as the stack map for Step 4: stack chains are built from every open PR, drafts included. Then drop every PR with isDraft = true from the lists you print. A dropped draft is never printed, but it still links its neighbors in a stack.
 - If any remaining PR has mergeable = "UNKNOWN", wait about 5 seconds and run the command again, up to 3 more times. If it is still UNKNOWN, treat it as not conflicting.
 - For each remaining PR, get its file list: gh pr view <number> -R Workiva/tpm-skills --json files (path, additions, deletions).
-- For any PR that changes a file under skills/<name>/ other than test/ or evals/, read the patch with gh pr diff <number> -R Workiva/tpm-skills. You need it to decide whether the skill change is trivial (Step 3). Skim it; do not quote it.
+- For any PR that changes a file under skills/<name>/ other than tests/ or evals/, read the patch with gh pr diff <number> -R Workiva/tpm-skills. You need it to decide whether the skill change is trivial (Step 3). Skim it; do not quote it.
 
 STEP 2: SPLIT OUT BOT PRS
 A PR is a bot PR when its author has is_bot = true (gh versions that print it as isBot count the same), its login starts with "app/" (for example app/btr-renovate or app/cursor), or its login ends with "[bot]" (renovate, dependabot, github-actions, cursor[bot]). Bot PRs go only in the "Bot PRs" section, whatever files they touch. Every other PR goes into exactly one of the three sections below.
 
 STEP 3: CLASSIFY HUMAN PRS BY CHANGED FILES
-Repo layout: each skill is a folder skills/<name>/ containing SKILL.md (the instructions the agent runs), process-reference.md (the companion doc for people), and optional references/ (prompts, personas, criteria, templates, vendor bundles), scripts/, test/, and evals/. marketplace.yaml lists the skills that ship. Repo tooling lives in scripts/, and CI lives in .github/.
+Repo layout: each skill is a folder skills/<name>/ containing SKILL.md (the instructions the agent runs), optional references/ (prompts, personas, criteria, templates, and process-reference.md, the companion doc for people), scripts/, tests/, and evals/. marketplace.yaml lists the skills that ship. Repo tooling lives in scripts/, and CI lives in .github/.
 
 Check every changed path. Each human PR goes in exactly one section: the first one in this precedence order that any of its files match.
   1. Needs more eyes — UI / skill behavior: any UI or non-trivial skill-behavior change, even when the PR also matches Infrastructure (for example, a PR that removes skills and also changes another skill's instructions).
@@ -42,19 +42,19 @@ Needs more eyes — Infrastructure (any one of these is enough):
 - .github/** (workflows, .github/scripts, CODEOWNERS, pyproject.toml, uv.lock, zizmor.yml). Exception: .github/ISSUE_TEMPLATE/** and .github/pull_request_template.md count as docs.
 - .cursor/** (environment.json, install.sh, lib.sh, setup.sh, wk-auth.sh, start.sh). Exception: .cursor/BUGBOT.md counts as docs.
 - Build, tooling, and dependency config: package.json, pnpm-lock.yaml, pnpm-workspace.yaml, renovate.json, knip.jsonc, ruff.toml, oxlint.config.mjs, oxlint.config.ts, tsconfig*.json, .oxfmtrc.jsonc, aviary.yaml, .husky/**, .lintstagedrc.json, .lintstagedrc.ts, .nvmrc, .gitignore.
-- Repo scripts that are not tests: scripts/** (validate_skills.py or validate-skills.ts, validate_marketplace.py or validate-marketplace.ts, validate_skills.config.json, new-skill.mjs or new-skill.ts, bump-*.mjs or bump-*.ts, vendor-*.mjs or vendor-*.ts, run_*.sh, check-vendor-manifest.mjs or check-vendor-manifest.ts, ci-format.mjs or ci-format.ts, sync-nvmrc.mjs or sync-nvmrc.ts; the repo is moving its scripts from Python and .mjs to TypeScript, so either name counts). A change only to scripts/test_*.py, scripts/*.test.mjs, or scripts/*.test.ts is a test change.
+- Repo scripts that are not tests: scripts/** (validate_skills.py or validate-skills.ts, validate_marketplace.py or validate-marketplace.ts, validate_skills.config.json, new-skill.mjs or new-skill.ts, bump-*.mjs or bump-*.ts, run_*.sh, ci-format.mjs or ci-format.ts, sync-nvmrc.mjs or sync-nvmrc.ts; the repo is moving its scripts from Python and .mjs to TypeScript, so either name counts). A change only to scripts/test_*.py, scripts/*.test.mjs, or scripts/*.test.ts is a test change.
 - The new-skill scaffold: templates/skill/**.
-- Code that runs and vendored bundles inside a skill: skills/*/scripts/**, skills/*/references/vendor/**, skills/*/vendor-manifest.json, and code files under skills/*/references/ (*.py, *.mjs, *.js, *.ts, for example tpm-highlights-video's assemble.py or assemble.ts, synth.mjs or synth.ts, composition/reel.js).
+- Code that runs inside a skill: skills/*/scripts/**, and code files under skills/*/references/ (*.py, *.mjs, *.js, *.ts, for example tpm-highlights-video's assemble.py or assemble.ts, synth.mjs or synth.ts, composition/reel.js).
 - Cursor automation prompts: automations/** (PROMPT.md files run unattended, so a prompt change changes what an automation does). A change only to an automation's README.md (automations/*/README.md) or a test file is docs or tests.
 - Auth and secrets: anything that changes how tokens, MCP auth, or credentials are handled.
 
 Needs more eyes — UI / skill behavior (any non-trivial change to what a skill does or produces):
-- Any change to skills/*/SKILL.md, skills/*/process-reference.md, or skills/*/references/** (non-code) that changes instructions, steps, triggers, the frontmatter description, tool or MCP names, model choices, the output format or templates, persona prompts, or scoring criteria.
+- Any change to skills/*/SKILL.md or skills/*/references/** (non-code, process-reference.md included) that changes instructions, steps, triggers, the frontmatter description, tool or MCP names, model choices, the output format or templates, persona prompts, or scoring criteria.
 - HTML, CSS, or slide and report templates a skill generates. assets/** (marketplace logo) and README.md changes to the skill catalog people browse.
 
 Smaller behind-the-scenes (only trivial changes, and only when nothing above matches):
-- A skill change is trivial only when its diff is just (a) the version and updated frontmatter, the **Version:** line, or a changelog row; and/or (b) spelling, grammar, broken-link, or formatting fixes that don't change what the instructions mean. Anything else under skills/<name>/ outside test/ and evals/ is non-trivial and goes in Needs more eyes.
-- Tests only: skills/*/test/**, scripts/test_*.py, scripts/*.test.mjs, scripts/*.test.ts, fixtures. Evals only: any evals/ directory.
+- A skill change is trivial only when its diff is just (a) the version and updated frontmatter, the **Version:** line, or a changelog row; and/or (b) spelling, grammar, broken-link, or formatting fixes that don't change what the instructions mean. Anything else under skills/<name>/ outside tests/ and evals/ is non-trivial and goes in Needs more eyes.
+- Tests only: skills/*/tests/**, scripts/test_*.py, scripts/*.test.mjs, scripts/*.test.ts, fixtures. Evals only: any evals/ directory.
 - Docs only: AGENTS.md, CONTRIBUTING.md, REVIEW.md, SECURITY.md, README.md wording that leaves the skill catalog alone, .cursor/BUGBOT.md, and issue and PR templates.
 
 Size decides close calls. If you can't tell whether a skill edit is trivial, it isn't trivial when it changes more than 20 lines in SKILL.md, process-reference.md, or references/ (not counting version, date, and changelog lines). Any smaller-type PR that changes more than 300 lines or more than 10 files, leaving out tests and lockfiles, moves up to Needs more eyes: UI / skill behavior if it touches a skill, otherwise Infrastructure. If you still can't decide between two sections, pick the one that comes first in the precedence order above (UI / skill behavior, Infrastructure, Smaller).
