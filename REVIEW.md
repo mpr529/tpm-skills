@@ -139,7 +139,6 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 - A changed skill bumps `metadata.version` and `metadata.updated` (a top-level `version` or `updated` is a 🔴), and the `**Version:**` line, and adds a top changelog
   row. The validator enforces this, so only check that the bump size fits: patch for wording, minor
   for behavior ([CONTRIBUTING.md — Versioning a skill change](CONTRIBUTING.md#versioning-a-skill-change)).
-- A root `package.json` `version` change in a feature PR is a 🔴: Rosie bumps it after merge.
 - A new skill follows [CONTRIBUTING.md — Adding a skill](CONTRIBUTING.md#adding-a-skill): the
   README row text is real, not the scaffold's TODO, and it gets a row in the routing clusters table
   below.
@@ -150,6 +149,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `contents: read` in every workflow with wider grants on the job that needs them,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
   runs steps. `test_repo_scripts.py` checks all of these.
+- Shell code must stay portable to a Mac (bash 3.2, BSD tools), dash and Actions: `test_posix_shell.py` (in `pnpm run test:python`) fails a `*.sh` file that neither declares bash nor avoids bashisms, and bash 4 or GNU-only flags (`sed -i` with no suffix, `date -d`, `stat -c`, `grep -P`, `readlink -f`, `timeout`) in `*.sh` files and skill shell blocks outside `.cursor/`. Push back on a `portable-ok:` marker with no real reason.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/install.sh` on every PR. Its only shim is
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
   cache, or a step that skips `wk login`, `nvm install`, `ensure_pnpm`, or `ensure_uv`. A red run on a Node or
@@ -260,7 +260,7 @@ changes a description or triggers, compare it against its row; when it adds a sk
 - Anything in BUGBOT's [Do not flag](.cursor/BUGBOT.md#do-not-flag) table.
 - Style and formatting. Oxfmt formats on commit and CI fails on any diff.
 - What `pnpm validate:skills` enforces: frontmatter keys, trigger format and uniqueness, version
-  bumps, changelog shape, README rows, the marketplace listing, and `../` links or backticked paths
+  bumps, a root `package.json` `version` change (Rosie bumps it after merge), changelog shape, README rows, the marketplace listing, and `../` links or backticked paths
   in shipped Markdown that point at files the package leaves out (`tests/`, `evals/`). If the gate is
   green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate_marketplace.py`
   needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.

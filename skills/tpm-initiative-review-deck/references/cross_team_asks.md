@@ -23,7 +23,7 @@ The dependency ticket is the first Jira key in the cell, so a browse link or a n
 
 ## Flags
 
-Each flag is a fixed rule. The red and orange flags mark an ask as slipping or no longer committed (`needs_point`), so the slide needs a talking point for it. The rest are list hygiene for the delivery note.
+Each flag is a fixed rule, and an ask shows every flag whose rule it meets: a committed ask past its need-by date whose ticket is still in To Do shows both PAST NEED-BY and NOT STARTED. The red and orange flags mark an ask as slipping or no longer committed (`needs_point`), so the slide needs a talking point for it. The rest are list hygiene for the delivery note.
 
 | Flag | Color | Rule |
 | --- | --- | --- |

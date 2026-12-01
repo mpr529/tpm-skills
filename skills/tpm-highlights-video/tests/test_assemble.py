@@ -9,6 +9,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -768,6 +769,35 @@ class ManifestValidationTests(ClipFixture):
         self.assertEqual(manifest.audio.target_i, -16.0)
         self.assertTrue(manifest.lower_thirds and manifest.section_cards)
 
+    def test_every_documented_v2_default_is_pinned(self):
+        manifest = self.manifest()
+        self.assertEqual(
+            manifest.timing.to_dict(),
+            {
+                "title_seconds": 5.0,
+                "section_seconds": 2.5,
+                "lower_third_in": 0.6,
+                "lower_third_out": 5.0,
+                "lower_third_fade": 0.3,
+                "transition_seconds": 0.6,
+                "end_slate_seconds": 5.0,
+            },
+        )
+        self.assertEqual(
+            manifest.audio.to_dict(),
+            {"target_i": -16.0, "target_tp": -1.5, "target_lra": 11.0, "fade_seconds": 0.2},
+        )
+        self.assertEqual(
+            (
+                manifest.title_card,
+                manifest.section_cards,
+                manifest.lower_thirds,
+                manifest.music,
+                manifest.theme,
+            ),
+            (True, True, True, False, "light"),
+        )
+
     def test_explicit_v1_timing_is_honoured(self):
         manifest = self.manifest(timing={"title_seconds": 4.0, "section_seconds": 2.2})
         self.assertEqual(manifest.timing.title_seconds, 4.0)
@@ -803,6 +833,17 @@ class ManifestValidationTests(ClipFixture):
     def test_slugify_collapses_punctuation_and_whitespace(self):
         self.assertEqual(ASM.slugify("  Q3: Platform — Highlights!! "), "q3-platform-highlights")
         self.assertEqual(ASM.slugify("!!!"), "highlights")
+
+    def test_derived_slug_stays_within_the_64_character_limit(self):
+        manifest = self.manifest(title="Quarterly platform highlights " * 4)
+        self.assertLessEqual(len(manifest.slug), 64)
+        self.assertRegex(manifest.slug, r"^[a-z0-9-]+$")
+
+    def test_a_slug_cut_at_a_hyphen_does_not_end_with_one(self):
+        # 63 letters then a space: the 64th character of the slug is a hyphen before the cut.
+        slug = ASM.slugify("a" * 63 + " bc")
+        self.assertEqual(slug, "a" * 63)
+        self.assertFalse(slug.endswith("-"))
 
     def test_a_manifest_supplied_slug_cannot_escape_the_output_root(self):
         manifest = self.manifest(slug="../../etc/passwd")
@@ -1120,6 +1161,18 @@ class ProbeAndPlanTests(ClipFixture):
         )
 
 
+def contrast_ratio(foreground: str, background: str) -> float:
+    """WCAG 2.x contrast ratio between two `#RRGGBB` colours."""
+
+    def luminance(hex_colour: str) -> float:
+        channels = [int(hex_colour.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    lighter, darker = sorted((luminance(foreground), luminance(background)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
 class BrandTests(unittest.TestCase):
     def test_display_date(self):
         self.assertEqual(ASM.display_date("2026-09-10"), "September 10, 2026")
@@ -1149,6 +1202,25 @@ class BrandTests(unittest.TestCase):
         themes = ASM.load_tokens()["themes"]
         self.assertEqual(set(themes["light"]), set(themes["dark"]))
 
+    def test_every_theme_token_is_written_as_a_css_variable(self):
+        tokens = ASM.load_tokens()
+        for theme, values in tokens["themes"].items():
+            css = ASM.theme_vars(tokens, theme)
+            for key, value in values.items():
+                self.assertIn(f"--{key.replace('_', '-')}: {value};", css)
+
+    def test_text_muted_and_accent_text_meet_aa_contrast_in_both_themes(self):
+        for theme, values in ASM.load_tokens()["themes"].items():
+            for key in ("text", "muted", "accent_text"):
+                ratio = contrast_ratio(values[key], values["bg"])
+                self.assertGreaterEqual(ratio, 4.5, f"{theme} {key} on bg is {ratio:.2f}:1")
+
+    def test_text_uses_accent_text_never_the_fill_accent(self):
+        # The accent is a fill colour and may be too light for text; text uses accent_text.
+        css = (ASM.COMPOSITION_SRC / "theme.css").read_text(encoding="utf-8")
+        self.assertIn("var(--accent-text)", css)
+        self.assertIsNone(re.search(r"(?<![\w-])color\s*:\s*var\(--accent\)", css))
+
     def test_font_faces_fall_back_to_source_sans(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(ASM.font_faces(Path(tmp)), list(ASM.FALLBACK_FACES))
@@ -1173,6 +1245,12 @@ class BrandTests(unittest.TestCase):
             self.assertIn(f"assets/fonts/{name}", css)
             self.assertIn(f"font-weight: {weight}", css)
         self.assertEqual(css.count("font-family: 'Brand Sans'"), len(ASM.FALLBACK_FACES))
+
+    def test_bundled_source_sans_ships_a_file_for_every_documented_weight(self):
+        self.assertEqual([weight for _, weight in ASM.FALLBACK_FACES], [400, 600, 900])
+        for name, weight in ASM.FALLBACK_FACES:
+            with self.subTest(weight=weight):
+                self.assertTrue((ASM.FONTS_DIR / name).is_file(), name)
 
 
 class _Scan(HTMLParser):
@@ -1934,6 +2012,106 @@ class DryRunTests(ClipFixture):
         code, report = self.run_main("--validate-only")
         self.assertEqual(code, ASM.EXIT_OK)
         self.assertIn("clip durations not checked", report)
+
+
+class RenderRunTests(ClipFixture):
+    """`main` through a draft render with the toolchain and renders stubbed: the output contract."""
+
+    CHECK_REPORT = json.dumps({"ok": True, "lint": {"findings": []}})
+
+    def setUp(self):
+        super().setUp()
+        self.output_dir = self.root / "project"
+        self.manifest_path = self.root / "manifest.json"
+        self.manifest_text = json.dumps(good_manifest(self.clips))
+        self.manifest_path.write_text(self.manifest_text, encoding="utf-8")
+        self.rendered_duration = 27.0
+        self.loudness = -16.0
+        self.executed: list[str] = []
+        patches = [
+            mock.patch.object(ASM, "resolve_media_tools", return_value=media_tools()),
+            mock.patch.object(ASM, "resolve_render_tools", return_value=render_tools()),
+            mock.patch.object(ASM, "probe_clip", side_effect=self.probe),
+            mock.patch.object(ASM, "prepare_composition"),
+            mock.patch.object(ASM, "_execute", side_effect=self.execute),
+            mock.patch.object(
+                ASM, "measure_integrated", side_effect=lambda *args, **kwargs: self.loudness
+            ),
+            mock.patch.object(
+                ASM.subprocess,
+                "run",
+                return_value=subprocess.CompletedProcess(
+                    [], 0, stdout=self.CHECK_REPORT, stderr=""
+                ),
+            ),
+        ]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def probe(self, tools, clip, **kwargs):
+        if Path(clip).name == "highlights.mp4":
+            return info(self.rendered_duration)
+        return info(6.0)
+
+    def execute(self, command, log, *, verbose, what="FFmpeg"):
+        self.executed.append(command.label)
+        if command.label == "render.mp4":
+            (self.output_dir / "build" / "render.mp4").write_bytes(b"reel")
+
+    def run_main(self) -> tuple[int, list[str]]:
+        out: list[str] = []
+        code = ASM.main(
+            [
+                "--manifest",
+                str(self.manifest_path),
+                "--output-dir",
+                str(self.output_dir),
+                "--quality",
+                "draft",
+            ],
+            env={},
+            out=out.append,
+        )
+        return code, out
+
+    def test_draft_render_writes_the_reel_and_prints_its_path_last(self):
+        code, out = self.run_main()
+        output = self.output_dir / "highlights.mp4"
+        self.assertEqual(code, ASM.EXIT_OK)
+        self.assertEqual(output.read_bytes(), b"reel")
+        self.assertEqual(out[-1], str(output))
+        self.assertEqual(self.executed, ["render.mp4"])
+
+    def test_the_source_manifest_is_never_rewritten(self):
+        self.run_main()
+        self.assertEqual(self.manifest_path.read_text(encoding="utf-8"), self.manifest_text)
+
+    def test_a_successful_run_removes_the_build_folder(self):
+        self.run_main()
+        self.assertFalse((self.output_dir / "build").exists())
+
+    def test_a_rendered_duration_within_a_quarter_second_is_not_warned(self):
+        self.rendered_duration = 27.2
+        code, out = self.run_main()
+        self.assertEqual(code, ASM.EXIT_OK)
+        self.assertFalse(any("differs from the planned" in line for line in out))
+
+    def test_a_rendered_duration_off_by_more_than_a_quarter_second_is_warned(self):
+        self.rendered_duration = 27.6
+        _, out = self.run_main()
+        self.assertIn("warning: rendered duration 27.60s differs from the planned 27.00s", out)
+        self.assertEqual(out[-1], str(self.output_dir / "highlights.mp4"))
+
+    def test_loudness_within_3_lu_of_the_target_is_not_warned(self):
+        self.loudness = -17.5
+        _, out = self.run_main()
+        self.assertFalse(any("reel loudness" in line for line in out))
+
+    def test_loudness_more_than_3_lu_from_the_target_is_warned(self):
+        self.loudness = -21.0
+        _, out = self.run_main()
+        self.assertIn("warning: reel loudness is -21.0 LUFS (target -16)", out)
 
 
 @unittest.skipUnless(

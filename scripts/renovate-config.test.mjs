@@ -174,11 +174,31 @@ test('renovate holds every package for 7 days, including the pnpm plugin', () =>
   assert.deepEqual(pluginRule.matchFileNames, ['pnpm-workspace.yaml']);
   assert.equal(pluginRule.matchManagers, undefined);
   assert.equal(pluginRule.matchDatasources, undefined);
-  assert.deepEqual(
-    rules.filter((rule) => !rule.matchPackageNames?.length),
-    [],
-    'no other packageRule may shorten or lengthen the 7 day cooldown'
-  );
+
+  const npmRule = rules.find((rule) => rule.matchDatasources?.includes('npm'));
+  assert.ok(npmRule, 'expected a minimumReleaseAge packageRule for the npm datasource');
+  assert.deepEqual(npmRule.matchDatasources, ['npm', 'node-version']);
+  assert.equal(npmRule.minimumReleaseAge, '7 days');
+  assert.equal(npmRule.matchPackageNames, undefined);
+  assert.equal(npmRule.matchFileNames, undefined);
+
+  const pypiRule = rules.find((rule) => rule.matchDatasources?.includes('pypi'));
+  assert.ok(pypiRule, 'expected a minimumReleaseAge packageRule for the pypi datasource');
+  assert.deepEqual(pypiRule.matchDatasources, ['pypi']);
+  assert.equal(pypiRule.minimumReleaseAge, '7 days');
+  assert.equal(pypiRule.matchPackageNames, undefined);
+  assert.equal(pypiRule.matchFileNames, undefined);
+
+  assert.equal(rules.length, 3, 'no other packageRule may shorten or lengthen the 7 day cooldown');
+  for (const rule of rules) {
+    assert.equal(rule.minimumReleaseAge, '7 days');
+  }
+
+  // Renovate applies packageRules in order and the last match wins. The preset's rules (including
+  // its @workiva/* minimumReleaseAge: null) sort before every rule here; keep the hold after the
+  // repo's own plugin rule too, as tpm-utility-apps does.
+  const index = (rule) => renovate.packageRules.indexOf(rule);
+  assert.ok(index(npmRule) > index(pluginRule), 'npm hold must follow the plugin rule');
 });
 
 test('pnpm, uv, and Renovate use the same 7 day dependency cooldown', () => {

@@ -314,7 +314,7 @@ def flags_for(row, need_by, ticket, issue, today, soon):
         flags.append("FLAGGED")
     if need_by is not None and need_by < today and status != "completed" and not done:
         flags.append("PAST NEED-BY")
-    elif status == "committed" and issue and issue["todo"] and soon_due:
+    if status == "committed" and issue and issue["todo"] and soon_due:
         flags.append("NOT STARTED")
     if status in OPEN_UNCOMMITTED and soon_due:
         flags.append("NOT COMMITTED YET")

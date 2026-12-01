@@ -39,6 +39,8 @@ On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
   either changes or is already the UTC date of a commit in the PR, so a second bump
   on the same day passes (skip one skill with a `Skill-Version-Skip: <skill>`
   commit-message trailer).
+- The root `package.json` `version` is unchanged. Rosie bumps it after merge, so a
+  version change in a feature PR double-bumps.
 
 Pairing rules (no Python edits for new skills):
 - Each skill folder should contain `references/process-reference.md`, named in
@@ -1283,6 +1285,37 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
     return errors
 
 
+def package_version_errors(base_sha: str, head_sha: str) -> list[str]:
+    """
+    Fail when the PR changes the root `package.json` `version`.
+
+    Rosie commits `Bump version to X.Y.Z` on `master` after every merge, so a feature
+    PR that edits the field double-bumps. Compares against the merge base, like
+    `version_bump_errors`, so Rosie's commits that landed on the base branch after
+    the PR branched do not count as PR changes.
+    """
+    merge_base = _git("merge-base", base_sha, head_sha)
+    base = merge_base.stdout.strip() if merge_base.returncode == 0 else base_sha
+    versions = []
+    for rev in (base, head_sha):
+        shown = _git("show", f"{rev}:package.json")
+        if shown.returncode != 0:
+            return []
+        try:
+            versions.append(json.loads(shown.stdout).get("version"))
+        except (ValueError, AttributeError):
+            return []
+    old_version, new_version = versions
+    if old_version == new_version:
+        return []
+    return [
+        f"[package.json] `version` changed in this PR ({old_version} → {new_version}). "
+        "Rosie commits `Bump version to X.Y.Z` on master after every merge, so a feature PR "
+        "must leave the root `version` alone; revert that line. Skill versions are the ones "
+        "to bump (`pnpm run bump:skill`)."
+    ]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1301,6 +1334,7 @@ def main() -> int:
     if base and head:
         errors.extend(readme_errors_for_new_skills(base, head))
         errors.extend(version_bump_errors(base, head))
+        errors.extend(package_version_errors(base, head))
 
     for w in warnings:
         print(f"WARNING: {w}", file=sys.stderr)
