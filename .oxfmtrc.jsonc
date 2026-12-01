@@ -12,7 +12,6 @@
     }
   ],
   "ignorePatterns": [
-    "pnpm-lock.yaml",
-    "skills/**/references/vendor/**"
+    "pnpm-lock.yaml"
   ]
 }

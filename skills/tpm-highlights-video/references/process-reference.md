@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.3.6
+**Version:** 2.4.0
 
 ## Overview
 
@@ -30,19 +30,22 @@ Trigger phrases are in the `description` in [SKILL.md](../SKILL.md); in Cursor o
 
 ## Prerequisites
 
-The reel needs three things. `scripts/assemble.py --check` reports them, and `--install` installs whatever is missing once you approve the plan. The approval steps, and what the agent does on an npm login error, are in [SKILL.md — Step 1](../SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing).
+The reel needs four things. `scripts/assemble.py --check` reports them, and `--install` installs whatever is missing once you approve the plan. The approval steps, and what the agent does on an npm login error, are in [SKILL.md — Step 1](../SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing).
 
 | Tool | Why | Installed by `--install` |
 | --- | --- | --- |
 | Node.js 22+ | runs HyperFrames and the music synth | `brew install node` (macOS), `winget` (Windows); Linux needs administrator rights, see below |
 | FFmpeg + ffprobe | probes clips, prepares audio, bakes the poster | `brew install ffmpeg` (macOS), `winget` (Windows); Linux needs administrator rights |
 | HyperFrames and its Chrome | renders the composition | fetched on first use through `npx` at the pinned HyperFrames version; `hyperframes browser ensure` for Chrome |
+| GSAP and Source Sans 3 | animate the composition; set its type | not by `--install`: every render has the assembler call `install_deps` from `scripts/setup.py`, which installs the pinned `gsap` and `@fontsource/source-sans-3` npm packages into `build/deps/` |
 
 Any FFmpeg build works now. The FFmpeg-era skill needed `ffmpeg-full` for `drawtext`; v2 draws text in the browser, so plain `brew install ffmpeg` is fine.
 
 The installer never uses `sudo`. On Linux, where FFmpeg and Node come from `apt` or `dnf`, it stops and prints the command for you to run. Whisper, Kokoro, MusicGen, and Remotion are never installed; the reel doesn't use them.
 
-**npm registry.** HyperFrames is fetched through `npx`, which uses your configured npm registry. `--npm-registry https://registry.npmjs.org` points the assembler's `npx` calls at the public registry for one run and never edits your npm config.
+**npm registry.** HyperFrames is fetched through `npx`, and GSAP and Source Sans 3 through `npm ci`, so both use your configured npm registry. The build packages are installed with `--prefer-offline`, so a package already in npm's cache is used without contacting the registry (its hash is still checked); HyperFrames goes through `npx` with npm's defaults. `--npm-registry https://registry.npmjs.org` points the assembler's `npm` and `npx` calls at the public registry for one run and never edits your npm config. For the build packages it also overrides the `@fontsource` scope, so a registry set for that scope in your npm config cannot send that one package elsewhere.
+
+**Build packages.** The skill ships no third-party files. At render time the assembler calls `install_deps` from `scripts/setup.py` for `build/deps` (it imports the module; it does not run the script, which you can also run by hand as `python3 scripts/setup.py --deps DIR`). That writes a private `package.json` with exact pins (`DEPS` in the script) and a lockfile with each pin's sha512 tarball integrity (`INTEGRITY`), then runs `npm ci --ignore-scripts --prefer-offline` with a 5 minute timeout. npm refuses a tarball whose hash differs from the pin, and no package runs an install script; a failure, a timeout, or a hash mismatch is a toolchain error (exit 2). The script refuses to overwrite a `package.json` it did not write. The guarantee is that the tarball for each pinned version is the one the pin names; it does not stop a bad pin (Renovate's post-upgrade task reads the hash from the registry, so review a bump like a lockfile change) and it does not re-hash a reused folder on disk. The assembler copies `gsap.min.js` and the three Source Sans 3 weights from `build/deps/node_modules/` into the composition. A kept `build/` (`--keep-intermediates`) is reused without calling npm only when every pin's recorded integrity matches and those four files exist; a partial or stale tree is reinstalled. GSAP is under the GSAP Standard License; Source Sans 3 (by Adobe) is under the SIL Open Font License 1.1, and its licence file is installed with the package.
 
 ## The interview
 
@@ -112,6 +115,8 @@ Exit codes and what the agent does for each are in [SKILL.md — Exit codes](../
 | Exit 2, "Node.js is missing" / "too old" | no Node 22+ | `--install` |
 | Exit 2, "FFmpeg is missing" | no `ffmpeg` / `ffprobe` | `--install` (any FFmpeg build works; `drawtext` is no longer needed) |
 | Exit 2, "HyperFrames could not be started", E401 | a corporate npm registry rejected an expired login | refresh the login, or add `--npm-registry https://registry.npmjs.org` |
+| Exit 2, "could not install gsap@…" | `npm install` of the build packages failed (often the same expired registry login) | refresh the login, or add `--npm-registry https://registry.npmjs.org` |
+| Exit 2, "`npm` is missing" | Node.js was installed without npm | reinstall Node.js; npm ships with it |
 | Exit 2, doctor `Chrome: FAIL` | HyperFrames' headless Chrome not downloaded yet | `--install` (runs `hyperframes browser ensure`) |
 | `--install` stops with "needs sudo" | Linux package install | run the printed command yourself, then `--check` |
 | Exit 3, `created_by is required (who made this clip?)` | the interview skipped attribution; the cards and the callout have nothing to say without it | re-interview; never invent a name |
@@ -139,7 +144,7 @@ python3 -m unittest discover -s skills/tpm-highlights-video/tests -p 'test_*.py'
 node --test skills/tpm-highlights-video/tests/*.test.js
 ```
 
-Unit tests need no FFmpeg, Node packages, or network. The end-to-end test renders two synthetic clips through HyperFrames and runs only when `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx`; set `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).
+Unit tests need no FFmpeg, Node packages, or network. The end-to-end test renders two synthetic clips through HyperFrames and runs only when `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx` and the build packages through `npm`; set `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).
 
 ## Related skills
 
@@ -149,6 +154,7 @@ Unit tests need no FFmpeg, Node packages, or network. The end-to-end test render
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.4.0 | 2026-11-30 | TPM Skills Repository | Install GSAP and Source Sans 3 from npm at render time instead of shipping them: new scripts/setup.py --deps installs the pinned packages into build/deps/ with npm install --ignore-scripts, through the same registry and --npm-registry override as HyperFrames; --check now also needs npm; the vendored gsap.min.js, Source Sans 3 fonts, vendor-manifest.json and third-party notices are gone. The install is now `npm ci` from a lockfile that pins each package's sha512 integrity (INTEGRITY in setup.py, refreshed by the Renovate post-upgrade task), with --prefer-offline, a 5 minute timeout, and a refusal to overwrite a package.json setup.py did not write; a build/deps tree is reused only when npm's record shows the pinned integrity and gsap.min.js and the three Source Sans 3 woff2 files exist, and a partial tree is reinstalled. A registry URL's user and token are masked as `//***@` in setup.py's errors, `--dry-run`, and the build log; npm still gets the real URL. |
 | 2.3.6 | 2026-11-30 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, reworded trigger phrases and the description in the third person, trimmed SKILL.md under 15,000 characters by moving detail into references/ or tightening wording, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings Named the remaining numeric literals in `assemble.py` as module constants, with no behavior change, and defined `run_script` as running a script through the host shell. Moved the bundled Source Sans 3 fonts and `OFL.txt` together from `references/brand/fonts/` to `references/vendor/fonts/` (the vendored-files folder); the assembler, vendor tooling, `vendor-manifest.json` and `renovate.json` follow. Drop Adelle Sans files into `references/vendor/fonts/` now. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
 | 2.3.5 | 2026-11-27 | TPM Skills Repository | The score_volume note in assemble.py says the bed under clips is at least 18 dB below the cards (the pad drops about 18 dB and the drums, bass and plucks stop), not about 18 dB. |
 | 2.3.4 | 2026-11-17 | TPM Skills Repository | Manifest examples use /path/to/clips instead of a home directory, administrator-rights wording replaces the elevated-command wording in the guardrails, and the preview command carries its pinned version. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |

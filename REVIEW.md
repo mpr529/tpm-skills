@@ -141,8 +141,9 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 
 - Text meets contrast, headings are real headings, charts and diagrams have a text alternative,
   and color is never the only signal.
-- Libraries are never loaded from a CDN `<script src>`, and a skill adds no new vendored bundle
-  (only the allowlisted GSAP in `tpm-highlights-video`). Decks come from the Google Slides MCP.
+- Libraries are never loaded from a CDN `<script src>`, and a skill ships no vendored bundle.
+  `tpm-highlights-video` installs GSAP and Source Sans 3 at pinned versions into its build folder
+  (`scripts/setup.py`). Decks come from the Google Slides MCP.
 - Workiva branding comes from the skill's brand tokens or theme CSS.
 
 ### Docs, changelog & versioning
@@ -161,29 +162,34 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
   runs steps. `test_repo_scripts.py` checks all of these.
 - Shell code must stay portable to a Mac (bash 3.2, BSD tools), dash and Actions: `test_posix_shell.py` (in `pnpm run test:python`) fails a `*.sh` file that neither declares bash nor avoids bashisms, and bash 4 or GNU-only flags (`sed -i` with no suffix, `date -d`, `stat -c`, `grep -P`, `readlink -f`, `timeout`) in `*.sh` files and skill shell blocks outside `.cursor/`. Push back on a `portable-ok:` marker with no real reason.
-- `checks / cloud-agent` in `ci.yml` runs the real `.cursor/install.sh` on every PR. Its only shim is
-  a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
-  cache, or a step that skips `wk login`, `nvm install`, `ensure_pnpm`, or `ensure_uv`. A red run on a Node or
-  pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
+- `checks / cloud-agent` in `ci.yml` runs the real `.cursor/setup.sh` on every PR. Its only shim is
+  `CLOUD_AGENT_CI=1` (which skips only the hostname check, and only on GitHub Actions); push back
+  on a copy of the install steps, a fake `hostname`, a path filter, a cache, or a step that skips
+  `wk login`, `ensure_node`, `ensure_pnpm`, or `ensure_uv`. A red run on a Node or pnpm bump is the
+  check working: fix `.cursor/setup.sh`, not the job. There is no nvm in `.cursor/`; push back on
+  bringing it back.
+- Everything Python in `.cursor/` stays in `python-tooling.sh` (uv, its `~/.netrc`, `uv sync`).
+  Push back on uv or PyPI code in `setup.sh`, `wk-auth.sh`, or `start.sh` beyond the one block in
+  each that sources it, so the file can be deleted with the Python plan.
 - `ensure_uv` falls back to the `astral-sh/uv` GitHub release only for a confirmed absence on
   Artifactory (index HTTP 404, or no wheel for the pin), and only to a tarball that matches the
-  SHA-256 pinned in `.cursor/install.sh` (`UV_RELEASE_SHA256_*`, bumped with `UV_VERSION`). Push
-  back on the same fallback for pnpm, a check against the release's sibling `.sha256` instead of
-  the pin, a fallback after a non-Artifactory index, a 401, 403, 5xx, transport, download,
-  SHA-256, or unpack failure, a `github-release` install that `ensure_uv` or `start.sh` does not
-  retry against Artifactory, and a `checks / cloud-agent` job that passes on a GitHub-release uv
-  without the explicit `UV_ALLOW_GITHUB_RELEASE: '1'` opt-in.
+  SHA-256 pinned in `.cursor/python-tooling.sh` (`UV_RELEASE_SHA256_*`, bumped with `UV_VERSION`).
+  Push back on the same fallback for pnpm, a check against the release's sibling `.sha256` instead
+  of the pin, and a fallback after a non-Artifactory index, a 401, 403, 5xx, transport, download,
+  SHA-256, or unpack failure.
+- A `pull_request` `branches` filter in `ci.yml` is `['**']`, never `['*']`: `*` stops at `/`, so
+  a pull request stacked on a `cursor/...` branch would get no CI.
 - The dependency cooldown is 7 days in three places: `minimumReleaseAge` in `renovate.json`,
   `minimumReleaseAge` (10080 minutes) in `.pnpmfile.mjs`, and `exclude-newer` in
   `.github/pyproject.toml`. Push back on a shorter window, a Renovate `packageRule` that sets
   another age, or a `minimumReleaseAge` in `pnpm-workspace.yaml` (the plugin overwrites it).
-  `.cursor/` setup installs pnpm and uv from Artifactory only; push back on a new outside
-  download there unless the PR says Artifactory has no route for it.
+  `.cursor/` setup installs pnpm and uv from Artifactory (Node from nodejs.org, `wk` from its pinned
+  build); push back on a new outside download there unless the PR says Artifactory has no route for it.
 - `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a pinned git
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
   github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
-  as shipped; `security` on a staged copy without `scripts/`, `tests/`, `references/vendor/` and
+  as shipped; `security` on a staged copy without `scripts/`, `tests/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
   an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author`, `tags`, `version` or `updated` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `SkillTablePaddingTests` enforces it), a
   `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
@@ -233,11 +239,16 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   in `scripts/validate_skills.config.json` or a `hygiene-ignore` marker needs a real reason; push back
   on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
 - The evaluator-regression rules (`scripts/skill_package_rules.py`, `scripts/skill_script_lint.py` and the checks in `scripts/validate_skills.py`) fail a skill that loses a cleared SkillEvaluator fix: author email, `Not for:`, the standard sections, error and validation wording in Troubleshooting, action verbs in Instructions, variation selectors, code or data in `references/`, fonts outside `references/vendor/`, built-in command words in the `Triggers:` list (TR2), `run_script`, phone-number-like text, stray emails, and script lint. A PR that deletes or weakens one of these rules or its test needs a stated reason ([CONTRIBUTING.md — Evaluator rules the validator keeps](CONTRIBUTING.md#evaluator-rules-the-validator-keeps)).
-- A change to the one vendored bundle (GSAP) moves the AGENTS.md vendor row together: the
-  `scripts/vendor-bundles.mjs` entry and the two vendor `packageRules` in `renovate.json`.
-- The three Slides skills each ship an identical `scripts/slides_api.js` and `tests/slides_api.test.js`
-  (a skill never reads another skill's scripts); `ShippedCopyTests` fails when they drift, so edit
-  all three together.
+- An npm package a skill installs at build is an exact pin in `DEPS` in its `scripts/setup.py`
+  with its sha512 in `INTEGRITY`, installed with `npm ci --ignore-scripts` from a lockfile
+  `setup.py` writes; Renovate bumps the version through the `setup.py` regex manager and
+  `pnpm run bump:setup-deps-skills` refreshes the hash and patch-bumps the skill. Push back on a
+  range, a pin with no `INTEGRITY`, a hash edited by hand, a dropped `--ignore-scripts`, or a
+  package fetched any other way.
+- Every Slides skill (`tpm-initiative-report`, `tpm-initiative-review-deck`,
+  `tpm-pillar-review-deck`, `tpm-sprint-review-slide`) ships an identical `scripts/slides_api.js`
+  and `tests/slides_api.test.js` (a skill never reads another skill's scripts); `ShippedCopyTests`
+  fails when they drift, so edit every copy together.
 
 ## Repo-specific gotchas
 
@@ -276,7 +287,7 @@ changes a description or triggers, compare it against its row; when it adds a sk
   green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate_marketplace.py`
   needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.
 - What oxlint, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),
-  zizmor, `check:vendor`, and the repo tests already enforce. That includes the required skill
+  zizmor, and the repo tests already enforce. That includes the required skill
   sections, no cross-skill file reads, and identical `<!-- shared-block:NAME -->` copies.
 
 ## Reporting findings
