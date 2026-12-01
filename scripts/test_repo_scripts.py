@@ -228,6 +228,63 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("ARTIFACTORY", text)
         self.assertNotIn("npmrc", text)
 
+    def test_skill_evaluator_installer_retries_every_network_step(self) -> None:
+        text = (REPO_ROOT / "scripts" / "install-skill-evaluator.sh").read_text(encoding="utf-8")
+        curl = re.search(r"(?m)^CURL=\((.*)\)$", text)
+        self.assertIsNotNone(curl, "no CURL array")
+        for flag in ("-fsSL", "--retry-all-errors", "--connect-timeout", "--max-time"):
+            self.assertIn(flag, curl.group(1).split())
+        self.assertNotRegex(text, r"(?m)^\s*(retry\s+)?curl\s", "download without the CURL array")
+        self.assertEqual(len(re.findall(r'(?m)^"\$\{CURL\[@\]\}" -o ', text)), 2)
+        self.assertEqual(
+            len(re.findall(r"(?m)^\s*uv pip install", text)), 0, "uv pip install without retry"
+        )
+        self.assertEqual(len(re.findall(r"(?m)^retry uv pip install ", text)), 2)
+        python = text.index('retry uv python install "$TOOL_PYTHON"')
+        self.assertLess(python, text.index("uv venv "))
+
+    def run_installer_retry(
+        self, script: str, env: dict[str, str]
+    ) -> subprocess.CompletedProcess[str]:
+        text = (REPO_ROOT / "scripts" / "install-skill-evaluator.sh").read_text(encoding="utf-8")
+        retry = re.search(r"(?ms)^retry\(\) \{\n.*?^\}\n", text)
+        self.assertIsNotNone(retry, "no retry() function")
+        with tempfile.TemporaryDirectory() as tmp:
+            body = f"set -euo pipefail\n{retry.group(0)}\nCOUNT={tmp}/count\n{script}\n"
+            return subprocess.run(
+                ["bash", "-c", body],
+                env={**os.environ, "RETRY_DELAY_SECONDS": "0", **env},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+    def test_installer_retry_succeeds_once_a_flaky_step_passes(self) -> None:
+        proc = self.run_installer_retry(
+            'flaky() { echo x >>"$COUNT"; [[ $(wc -l <"$COUNT") -ge 3 ]]; }\n'
+            "retry flaky https://example.com/asset\n"
+            'echo "calls=$(wc -l <"$COUNT" | tr -d " ")"',
+            {},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("calls=3", proc.stdout)
+        self.assertIn("attempt 1 of 3 failed (exit 1)", proc.stderr)
+        self.assertIn("attempt 2 of 3 failed", proc.stderr)
+        self.assertIn("https://example.com/asset", proc.stderr)
+
+    def test_installer_retry_stops_after_the_last_attempt_with_its_status(self) -> None:
+        proc = self.run_installer_retry(
+            'broken() { echo x >>"$COUNT"; return 7; }\n'
+            "retry broken pkg-name || status=$?\n"
+            'echo "status=${status:-0} calls=$(wc -l <"$COUNT" | tr -d " ")"',
+            {"RETRY_ATTEMPTS": "2"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("status=7 calls=2", proc.stdout)
+        self.assertIn("attempt 1 of 2 failed (exit 7)", proc.stderr)
+        self.assertIn("failed after 2 attempts (exit 7): pkg-name", proc.stderr)
+        self.assertNotIn("attempt 2 of 2 failed", proc.stderr)
+
     def test_ci_grants_id_token_per_job_only(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
         for name in ("validate", "checks", "github-python-tests", "ci-extras"):
