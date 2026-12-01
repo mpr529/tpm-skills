@@ -1,6 +1,6 @@
 # Template contract
 
-The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`scripts/build_requests.js`](../scripts/build_requests.js) expects to find in the template. Change the template, this file, the script, and `test/build_requests.test.js` together.
+The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`scripts/build_requests.js`](../scripts/build_requests.js) expects to find in the template. Change the template, this file, the script, and `tests/build_requests.test.js` together.
 
 **Template:** "Pillar Review Template (1.4.1)", Google Slides file id `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY`. On the title slide, `s01_dt` sits on the same row as `s01_eb` ("PILLAR REVIEW"), and `s01_ti` is tall enough for two lines of the 36pt title. Skill 1.4.0 and earlier used `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo`. Skill 1.1.1 and earlier used `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc` (no allocation column). Font: Inter throughout. Colors are theme colors, so a theme change recolors the whole deck.
 

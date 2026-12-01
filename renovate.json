@@ -79,13 +79,9 @@
         "fileFilters": [
           "skills/tpm-highlights-video/vendor-manifest.json",
           "skills/tpm-highlights-video/references/vendor/**",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-600-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/OFL.txt",
           "skills/tpm-highlights-video/references/third_party_notices.md",
           "skills/tpm-highlights-video/SKILL.md",
-          "skills/tpm-highlights-video/process-reference.md"
+          "skills/tpm-highlights-video/references/process-reference.md"
         ],
         "executionMode": "update"
       }
@@ -109,6 +105,16 @@
       "description": "pnpm gates configDependencies at its own 1 day default, but the Workiva/gha-renovate preset exempts them from Renovate's age gate. Hold the plugin for the same 7 days as every other package (the top-level minimumReleaseAge, which overrides the preset's 4 day default), so it follows the same supply-chain policy and always clears pnpm's 1 day floor. No manager filter: whichever manager (pnpm, npm, or the gha-renovate jsonata manager) bumps configDependencies in pnpm-workspace.yaml gets the gate.",
       "matchPackageNames": ["@workiva/pnpm-plugin-config"],
       "matchFileNames": ["pnpm-workspace.yaml"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Hold every npm package, including pnpm itself and the @workiva/* packages the preset may exempt, and every Node release for 7 days, so the preset's 4 day default and any narrower preset rule cannot shorten it.",
+      "matchDatasources": ["npm", "node-version"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "uv excludes anything newer than 7 days (exclude-newer in .github/pyproject.toml). Hold Python packages for the same 7 days so Renovate never proposes a version uv will reject. Keep this equal to exclude-newer if either changes.",
+      "matchDatasources": ["pypi"],
       "minimumReleaseAge": "7 days"
     },
     {
@@ -144,13 +150,9 @@
         "fileFilters": [
           "skills/tpm-highlights-video/vendor-manifest.json",
           "skills/tpm-highlights-video/references/vendor/**",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-600-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/OFL.txt",
           "skills/tpm-highlights-video/references/third_party_notices.md",
           "skills/tpm-highlights-video/SKILL.md",
-          "skills/tpm-highlights-video/process-reference.md"
+          "skills/tpm-highlights-video/references/process-reference.md"
         ],
         "executionMode": "update"
       }
@@ -162,7 +164,7 @@
         "commands": ["pnpm run bump:hyperframes-skill"],
         "fileFilters": [
           "skills/tpm-highlights-video/SKILL.md",
-          "skills/tpm-highlights-video/process-reference.md"
+          "skills/tpm-highlights-video/references/process-reference.md"
         ],
         "executionMode": "update"
       }

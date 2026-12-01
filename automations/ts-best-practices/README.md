@@ -31,7 +31,7 @@ The scope is every tracked `.ts` and `.tsx` file under `skills/` and `templates/
 
 The run works one group at a time: each `skills/<name>` folder, then `templates`, in path order. It resumes where the last merged run stopped. Each run that opens a PR ends with one empty marker commit, `chore: ts-best-practices pass, resume from group <folder>`, naming the first group it did not cover, or `resume from none (all groups covered)`. The repo merges with merge commits, so after the PR merges the marker is on master, and the next run finds it with `git log` and starts at that folder. The lookup is `git log`, `sed`, and `grep -F` in the prompt: it reads no PR text and runs no repo code, and the folder stays in a file. With no marker, a `none` marker, or a folder that left scope, the first group is `(year * 12 + month) mod group count`. A run keeps starting groups until its context is close to full (time and a large next group are not reasons to stop), restores a group it cannot finish, and says why it stopped.
 
-Every commit goes through a fence that unstages and reverts anything outside the scope file. After the fixes, the run bumps each changed skill with four hand edits (patch, since behavior never changes): `version` and `updated` in `SKILL.md`, the `**Version:**` line, and one changelog row in `process-reference.md`. That is the only way it touches those two files, and CI's version-bump check and the SkillEvaluator gate then run on the draft PR. It never uses a `Skill-Version-Skip` trailer, and a change under `test/`, `evals/`, or `templates/` needs no bump.
+Every commit goes through a fence that unstages and reverts anything outside the scope file. After the fixes, the run bumps each changed skill with four hand edits (patch, since behavior never changes): `version` and `updated` in `SKILL.md`, the `**Version:**` line, and one changelog row in `process-reference.md`. That is the only way it touches those two files, and CI's version-bump check and the SkillEvaluator gate then run on the draft PR. It never uses a `Skill-Version-Skip` trailer, and a change under `tests/`, `evals/`, or `templates/` needs no bump.
 
 ## What it reads
 
@@ -47,15 +47,15 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                  | Purpose                                                                                                                                                                                                                                                                                                          |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                                                                                           |
-| `test/prompt.test.ts` | Checks the installed-skill check, the scope command, the write set and what it forbids, the fence, the hand version bump, the merged-code-only input rule, the no-code-execution rule and hook-skipping commits, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
+| File                   | Purpose                                                                                                                                                                                                                                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                                                                                           |
+| `tests/prompt.test.ts` | Checks the installed-skill check, the scope command, the write set and what it forbids, the fence, the hand version bump, the merged-code-only input rule, the no-code-execution rule and hook-skipping commits, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
 
 The prompt invokes the installed pstack skill and never vendors a copy of it; a test fails if a `typescript-best-practices` skill folder or `SKILL.md` appears in the repo.
 
 ## Tests
 
 ```bash
-node --test automations/ts-best-practices/test/prompt.test.ts   # also part of pnpm run test:node
+node --test automations/ts-best-practices/tests/prompt.test.ts   # also part of pnpm run test:node
 ```

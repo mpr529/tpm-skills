@@ -16,10 +16,11 @@ function makeRepo() {
   git('config', 'user.name', 'Test User');
   git('config', 'commit.gpgsign', 'false');
   git('config', 'tag.gpgsign', 'false');
-  const writeSkill = (name, version, { ciOnly = false } = {}) => {
+  const writeSkill = (name, version, { ciOnly = false, legacy = false } = {}) => {
     const dir = join(repo, 'skills', name);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'SKILL.md'), `---\nname: ${name}\nversion: ${version}\n---\nBody\n`);
+    const fields = legacy ? `version: ${version}` : `metadata:\n  version: "${version}"`;
+    writeFileSync(join(dir, 'SKILL.md'), `---\nname: ${name}\n${fields}\n---\nBody\n`);
     if (ciOnly) writeFileSync(join(dir, '.no-process-reference'), '');
   };
   const commit = (message) => {
@@ -59,6 +60,20 @@ test('lists version changes, added and removed skills since the previous tag', (
   );
 });
 
+test('reads a top-level version on the old ref and metadata.version on the new one', (t) => {
+  const { repo, git, writeSkill, commit, notes } = makeRepo();
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+
+  writeSkill('tpm-moved', '1.0.0', { legacy: true });
+  commit('release 0.1.0');
+  git('tag', 'v0.1.0');
+
+  writeSkill('tpm-moved', '1.0.1');
+  commit('moves the fields under metadata');
+
+  assert.equal(notes(), 'Skill changes v0.1.0..HEAD:\n- tpm-moved: 1.0.0 → 1.0.1');
+});
+
 test('uses the tag before HEAD when HEAD is itself tagged, and reports no changes', (t) => {
   const { repo, git, writeSkill, commit, notes } = makeRepo();
   t.after(() => rmSync(repo, { recursive: true, force: true }));
@@ -72,4 +87,28 @@ test('uses the tag before HEAD when HEAD is itself tagged, and reports no change
 
   assert.equal(notes(), 'Skill changes v0.1.0..HEAD:\n- none');
   assert.equal(notes('--', 'v0.1.0', 'v0.1.1'), 'Skill changes v0.1.0..v0.1.1:\n- none');
+});
+
+test('fails on a ref that does not exist instead of reporting every skill as removed', (t) => {
+  const { repo, git, writeSkill, commit } = makeRepo();
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+
+  writeSkill('tpm-a', '1.0.0');
+  commit('first');
+  git('tag', 'v0.1.0');
+
+  for (const refs of [
+    ['v0.1.0', 'v9.9.9'],
+    ['v9.9.9', 'HEAD'],
+  ]) {
+    assert.throws(
+      () => execFileSync('node', [script, ...refs], { cwd: repo, encoding: 'utf8', stdio: 'pipe' }),
+      (error) => {
+        assert.equal(error.status, 1);
+        assert.equal(error.stdout, '');
+        assert.match(error.stderr, /Unknown ref v9\.9\.9.*git fetch --tags/);
+        return true;
+      }
+    );
+  }
 });
