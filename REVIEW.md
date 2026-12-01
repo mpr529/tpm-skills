@@ -73,7 +73,7 @@ In order:
 ### Tests & coverage
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` has a test in the matching
-  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/test/`, `automations/*/test/*.test.{mjs,ts}`, `.github/scripts/test_*.py`).
   Every runner discovers its files by glob, so no new test needs a `package.json` or `ci.yml` edit;
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
@@ -115,6 +115,7 @@ In order:
   new post, create, and transition steps by reading.
 - A skill that needs an MCP server says which one and what to do when it is missing.
 - Scheduled or unattended modes name exactly what they are pre-approved to do.
+- A Cursor automation under `automations/<name>/` (`PROMPT.md`, `README.md`, and a prompt test: `test/prompt.test.ts`, built on `automations/prompt_checks.ts`; `verify-maintain` uses `test/prompt.test.mjs`) goes live on merge. Check that the prompt keeps the credential bans, its read-only or post-only limits, and a bumped `promptVersion`, and that the README's paste-in stub is unchanged and the prompt test still matches the prompt. A new automation brings all three. A prompt that runs an installed plugin skill (No Comments runs pstack's `no-comments`) must invoke the installed copy; a vendored copy of the skill in the repo is a finding.
 
 ### UI & accessibility
 
@@ -135,6 +136,9 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 - A new skill follows [CONTRIBUTING.md — Adding a skill](CONTRIBUTING.md#adding-a-skill): the
   README row text is real, not the scaffold's TODO, and it gets a row in the routing clusters table
   below.
+- Comments the diff adds state a constraint or non-obvious reason; they do not narrate the next line,
+  cite where code came from, or argue the change is right (🟡). See
+  [AGENTS.md — Code comments](AGENTS.md#code-comments).
 
 ### CI & workflows
 

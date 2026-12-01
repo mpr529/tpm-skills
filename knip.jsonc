@@ -3,6 +3,7 @@
 
   "entry": [
     "automations/*/pick.mjs",
+    "automations/*/test/*.test.ts",
     "skills/*/scripts/*.{js,mjs}",
     "skills/*/references/composition/*.js",
     "scripts/vendor-*.mjs",
@@ -11,9 +12,13 @@
   ],
   "project": [
     "automations/*/pick.mjs",
+    "automations/**/*.ts",
     "skills/*/scripts/*.{js,mjs}",
     "skills/*/references/composition/*.js",
     "scripts/*.mjs",
   ],
 
+  "ignoreIssues": {
+    "automations/prompt_checks.ts": ["exports"],
+  },
 }

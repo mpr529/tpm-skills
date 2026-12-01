@@ -1,0 +1,49 @@
+# No Comments automation
+
+A monthly cleanup that runs pstack's `/no-comments` skill over every code file in the repo and opens one draft PR with the result. It uses the `no-comments` skill and `Comment Sicko` subagent that cloud agents already have installed, works in batches of 50 files, and tells #pmo-app-alerts only when it opens a PR.
+
+## Setup
+
+The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.
+
+- **Trigger:** schedule, the 1st of every month at 2:47 AM Central (cron `47 2 1 * *`, time zone `America/Chicago`). The minute is odd and the hour is the middle of the night, away from the 8 AM Cloud Build run and the repo's weekly Renovate (Saturday 00:00 UTC) and security scan (Tuesday 02:55 UTC) crons. The matching automation in Workiva/tpm-utility-apps runs at 03:23 on the 3rd (`23 3 3 * *`), so the two never overlap. Slack Digest and Nightwatch set their times in the Cursor UI, so check them there before changing this one.
+- **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)), which installs Node, pnpm, and uv, with the pstack plugin from the `workiva-ai-marketplace` plugin installed. If pstack is missing, the run stops before any git command and changes nothing.
+- **Repository:** Workiva/tpm-skills, branch `master`. The run pushes a `cursor/no-comments-<YYYYMM>` branch and opens a draft PR. The PR title is `chore(cursor-no-comments): monthly cleanup (<YYYY-MM>)`, with no Jira key. The skip check looks for an open PR by its `cursor/no-comments-` branch name, not by title, so a title change never affects it.
+- **Tools:** `git`, `gh` (read-only), the Cursor pull request tool, and the Slack MCP, which posts to #pmo-app-alerts only when the run creates a PR.
+
+### Pointing the automation at the prompt
+
+The automation reads `PROMPT.md` from master, so a change to the prompt goes live when its PR merges; there is no saved prompt to sync. Paste the stub only after the PR that adds `PROMPT.md` has merged. In the Cursor automation's settings, replace the prompt with this text:
+
+```text
+Your instructions are in automations/no-comments/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/no-comments/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.
+```
+
+## How a run ends
+
+The final message starts with `Outcome: <outcome>`. `changed` has a draft PR and one Slack message. `clean` means every batch was covered and nothing needed changing, so nothing is opened or posted. `partial` means some batches were not reached or were dropped and there is no PR to carry that, so nothing is opened or posted, but the final message says so plainly with the `NOT CLEAN:` line and names the missed batches; `partial` is never `clean`. `skipped` means last month's `cursor/no-comments-*` PR is still open, or pstack is missing. `failed` names the command or skill step that stopped it, including a failed `gh pr list`, since the run cannot tell whether last month's PR is still open, and it also adds a `NOT CLEAN:` line. None of the outcomes except `changed` posts to Slack. A partial run that does open a PR says so in the PR and in Slack: `Partial run: <T minus B> batches not covered this month.`
+
+## Scope
+
+`/no-comments` defaults to the diff against the base branch, which is empty on a fresh `master` checkout, so the prompt lists every tracked `.py`, `.js`, `.mjs`, `.cjs`, `.ts`, `.tsx`, and `.sh` file instead (73 today). It excludes `.github/`, `.cursor/`, `.husky/`, `automations/`, vendored and minified files, fixtures, and evals; `aviary.yaml` and other InfoSec-owned files are never edited. The run works in batches of 50 files, each with a fresh Comment Sicko pass and its own commit, then runs the checks once with a diff fenced against `origin/master`. The first batch rotates every month.
+
+Edits under `skills/<name>/` must be comment-only, which each fenced commit checks with `git diff --cached -w --ignore-blank-lines -U0`; only then does the commit carry a `Skill-Version-Skip: <name>` trailer, so no skill version changes. A file whose change is not comment-only needs a version bump the run cannot make, so it is dropped from the commit and reported open, and no trailer covers it. With an empty scope (`N` is 0) the run skips the monthly rotation and ends `clean`. The skill's step for constraint comments (`do not remove`, `talk to X before changing`) waits for interactive approval, and an automation has none to give: the run encodes nothing, deletes the comment, and lists each constraint under "Constraints now unenforced" in the PR for a reviewer to decide on before merging.
+
+## Credentials
+
+The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK_*` env var values, `~/.netrc`, `~/.npmrc`, `~/.wk/profile`, `gh auth token`, `git credential`, and `env` or `printenv` dumps. It still runs `git` and `gh` normally; they sign in on their own. Do not add a token to the prompt or to the automation's settings text.
+
+## Files
+
+| File                  | Purpose                                                                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                                                    |
+| `test/prompt.test.ts` | Checks the pstack-first check, the scope, batches and rotation, the fence and scope-only staging, the outcome rules, the `gh` failure handling, the draft and merge-only rules, that Slack posts once and only after the PR, the credential bans, and this README's stub. |
+
+The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts). The prompt invokes the installed pstack skill and never vendors a copy of it; a test fails if a `no-comments` skill folder or `SKILL.md` appears in the repo.
+
+## Tests
+
+```bash
+node --test automations/no-comments/test/prompt.test.ts   # also part of pnpm run test:node
+```
