@@ -62,8 +62,8 @@
     },
     {
       "customType": "regex",
-      "description": "Bump the uv version .cursor/install.sh installs from the Artifactory PyPI index",
-      "managerFilePatterns": ["/^\\.cursor/install\\.sh$/"],
+      "description": "Bump the uv version .cursor/python-tooling.sh installs from the Artifactory PyPI index",
+      "managerFilePatterns": ["/^\\.cursor/python-tooling\\.sh$/"],
       "matchStrings": ["^UV_VERSION=(?<currentValue>[^\\s]+)$"],
       "depNameTemplate": "uv",
       "datasourceTemplate": "pypi"

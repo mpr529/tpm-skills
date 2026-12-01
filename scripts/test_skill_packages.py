@@ -208,7 +208,7 @@ class LeftoverReferenceTests(unittest.TestCase):
             except UnicodeDecodeError:
                 continue
             rel = path.relative_to(REPO_ROOT).as_posix()
-            lowered = self._without_changelog(text).lower().replace(".cursor/install.sh", "")
+            lowered = self._without_changelog(text).lower()
             for term in self.DENYLIST:
                 if rel.startswith(self.ALLOWED.get(term, ())):
                     continue
