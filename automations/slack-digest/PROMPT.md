@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Slack Digest" runs this prompt as written; see automations/slack-digest/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills weekday PR digest (promptVersion: slack-digest/8)
+# tpm-skills weekday PR digest (promptVersion: slack-digest/9)
 
 You are posting the weekday PR digest for the GitHub repo Workiva/tpm-skills to Slack.
 
@@ -22,13 +22,13 @@ Run:
 - Keep this full result as the stack map for Step 4: stack chains are built from every open PR, drafts included. Then drop every PR with isDraft = true from the lists you print. A dropped draft is never printed, but it still links its neighbors in a stack.
 - If any remaining PR has mergeable = "UNKNOWN", wait about 5 seconds and run the command again, up to 3 more times. If it is still UNKNOWN, treat it as not conflicting.
 - For each remaining PR, get its file list: gh pr view <number> -R Workiva/tpm-skills --json files (path, additions, deletions).
-- For any PR that changes a file under skills/<name>/ other than test/ or evals/, read the patch with gh pr diff <number> -R Workiva/tpm-skills. You need it to decide whether the skill change is trivial (Step 3). Skim it; do not quote it.
+- For any PR that changes a file under skills/<name>/ other than tests/ or evals/, read the patch with gh pr diff <number> -R Workiva/tpm-skills. You need it to decide whether the skill change is trivial (Step 3). Skim it; do not quote it.
 
 STEP 2: SPLIT OUT BOT PRS
 A PR is a bot PR when its author has is_bot = true (gh versions that print it as isBot count the same), its login starts with "app/" (for example app/btr-renovate or app/cursor), or its login ends with "[bot]" (renovate, dependabot, github-actions, cursor[bot]). Bot PRs go only in the "Bot PRs" section, whatever files they touch. Every other PR goes into exactly one of the three sections below.
 
 STEP 3: CLASSIFY HUMAN PRS BY CHANGED FILES
-Repo layout: each skill is a folder skills/<name>/ containing SKILL.md (the instructions the agent runs), process-reference.md (the companion doc for people), and optional references/ (prompts, personas, criteria, templates, vendor bundles), scripts/, test/, and evals/. marketplace.yaml lists the skills that ship. Repo tooling lives in scripts/, and CI lives in .github/.
+Repo layout: each skill is a folder skills/<name>/ containing SKILL.md (the instructions the agent runs), references/process-reference.md (the companion doc for people), and optional other files under references/ (prompts, personas, criteria, templates, vendor bundles), scripts/, tests/, and evals/. marketplace.yaml lists the skills that ship. Repo tooling lives in scripts/, and CI lives in .github/.
 
 Check every changed path. Each human PR goes in exactly one section: the first one in this precedence order that any of its files match.
   1. Needs more eyes — UI / skill behavior: any UI or non-trivial skill-behavior change, even when the PR also matches Infrastructure (for example, a PR that removes skills and also changes another skill's instructions).
@@ -49,15 +49,15 @@ Needs more eyes — Infrastructure (any one of these is enough):
 - Auth and secrets: anything that changes how tokens, MCP auth, or credentials are handled.
 
 Needs more eyes — UI / skill behavior (any non-trivial change to what a skill does or produces):
-- Any change to skills/*/SKILL.md, skills/*/process-reference.md, or skills/*/references/** (non-code) that changes instructions, steps, triggers, the frontmatter description, tool or MCP names, model choices, the output format or templates, persona prompts, or scoring criteria.
+- Any change to skills/*/SKILL.md, skills/*/references/process-reference.md, or skills/*/references/** (non-code) that changes instructions, steps, triggers, the frontmatter description, tool or MCP names, model choices, the output format or templates, persona prompts, or scoring criteria.
 - HTML, CSS, or slide and report templates a skill generates. assets/** (marketplace logo) and README.md changes to the skill catalog people browse.
 
 Smaller behind-the-scenes (only trivial changes, and only when nothing above matches):
-- A skill change is trivial only when its diff is just (a) the version and updated frontmatter, the **Version:** line, or a changelog row; and/or (b) spelling, grammar, broken-link, or formatting fixes that don't change what the instructions mean. Anything else under skills/<name>/ outside test/ and evals/ is non-trivial and goes in Needs more eyes.
-- Tests only: skills/*/test/**, scripts/test_*.py, scripts/*.test.mjs, scripts/*.test.ts, fixtures. Evals only: any evals/ directory.
+- A skill change is trivial only when its diff is just (a) the version and updated frontmatter, the **Version:** line, or a changelog row; and/or (b) spelling, grammar, broken-link, or formatting fixes that don't change what the instructions mean. Anything else under skills/<name>/ outside tests/ and evals/ is non-trivial and goes in Needs more eyes.
+- Tests only: skills/*/tests/**, scripts/test_*.py, scripts/*.test.mjs, scripts/*.test.ts, fixtures. Evals only: any evals/ directory.
 - Docs only: AGENTS.md, CONTRIBUTING.md, REVIEW.md, SECURITY.md, README.md wording that leaves the skill catalog alone, .cursor/BUGBOT.md, and issue and PR templates.
 
-Size decides close calls. If you can't tell whether a skill edit is trivial, it isn't trivial when it changes more than 20 lines in SKILL.md, process-reference.md, or references/ (not counting version, date, and changelog lines). Any smaller-type PR that changes more than 300 lines or more than 10 files, leaving out tests and lockfiles, moves up to Needs more eyes: UI / skill behavior if it touches a skill, otherwise Infrastructure. If you still can't decide between two sections, pick the one that comes first in the precedence order above (UI / skill behavior, Infrastructure, Smaller).
+Size decides close calls. If you can't tell whether a skill edit is trivial, it isn't trivial when it changes more than 20 lines in SKILL.md, references/process-reference.md, or references/ (not counting version, date, and changelog lines). Any smaller-type PR that changes more than 300 lines or more than 10 files, leaving out tests and lockfiles, moves up to Needs more eyes: UI / skill behavior if it touches a skill, otherwise Infrastructure. If you still can't decide between two sections, pick the one that comes first in the precedence order above (UI / skill behavior, Infrastructure, Smaller).
 
 STEP 4: BUILD EACH PR LINE
 - Line shape: <url|#N> Summary sentence. `author`

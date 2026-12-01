@@ -3,7 +3,7 @@
 
   "entry": [
     "automations/*/pick.mjs",
-    "automations/*/test/*.test.ts",
+    "automations/*/tests/*.test.ts",
     "skills/*/scripts/*.{js,mjs}",
     "skills/*/references/composition/*.js",
     "scripts/vendor-*.mjs",

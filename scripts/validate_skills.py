@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Validate TPM agent skills: YAML frontmatter (name, description, semver version,
-YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
+Validate TPM agent skills: YAML frontmatter (name, description, and under metadata the
+author, tags, semver version and YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
 table, portable references, package pairing, and duplicate trigger phrases
-across descriptions. Every paired skill has `## Task detection` and `## Quality rules`
-in SKILL.md and `## Common failure modes` and `## Related skills` in process-reference.md,
+across descriptions. Every paired skill has `## Purpose`, `## Task detection`,
+`## Prerequisites`, `## Instructions` (with a list), `## Examples`, `## Quality rules`,
+`## Troubleshooting` and `## Limitations` in SKILL.md and `## Common failure modes` and `## Related skills` in process-reference.md,
 and never reads another skill's `references/` or `scripts/` at run time.
 
 Skills listed under `write_gates` in the config must have a `## Write gate`
@@ -12,8 +13,16 @@ section naming each system they write to and the approval they wait for; an
 unlisted skill with a step that looks like a post or create (in SKILL.md,
 process-reference.md, or a references/ Markdown file) gets a warning.
 
-`scripts/skill_test_coverage.py` fails a skill that ships no tests under `test/`, a test file that
-defines none, a script no test names, or a `test/skill_smoke.py` that differs from the template.
+Every SKILL.md keeps `version` and `updated` under `metadata:` only (the one place the
+agentskills.io spec allows extra fields) and fails on a top-level `version` or `updated`. It has an `## Examples` section, stays within `skill_md_max_chars` characters
+(config, 15,000), and lists every file under `scripts/` in an `## Available Scripts` table. A
+description names no first- or second-person words (I, me, my, we, our, us, you, your). A reference
+file links only to `../SKILL.md` (it names its siblings in code spans) and SKILL.md names every file
+under `references/`. `test/` is the old name for `tests/`, so a leftover `skills/*/test/` or
+`automations/*/test/` fails.
+
+`scripts/skill_test_coverage.py` fails a skill that ships no tests under `tests/`, a test file that
+defines none, a script no test names, or a `tests/skill_smoke.py` that differs from the template.
 
 `scripts/skill_hygiene.py` also fails a skill that hardcodes an internal hostname (*.workiva.net,
 *.atlassian.net, https://*.workiva.com), vendors a third-party bundle (a vendor/ directory,
@@ -34,8 +43,9 @@ On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
   version change in a feature PR double-bumps.
 
 Pairing rules (no Python edits for new skills):
-- Each skill folder should contain a `process-reference.md` co-located with
-  `SKILL.md` inside `skills/<skill-folder>/`.
+- Each skill folder should contain `references/process-reference.md`, named in
+  `SKILL.md`, inside `skills/<skill-folder>/`. A `process-reference.md` left at the
+  skill root fails (the evaluator rejects it there).
 - CI-only / single-format skills: add empty file `skills/<name>/.no-process-reference`.
 
 Tunables: `scripts/validate_skills.config.json` (optional keys merge onto defaults).
@@ -58,6 +68,8 @@ from collections import defaultdict
 from pathlib import Path
 
 import skill_hygiene
+import skill_package_rules
+import skill_script_lint
 import skill_test_coverage
 import yaml_bridge
 
@@ -77,8 +89,12 @@ CHANGELOG_HEADING_RE = re.compile(r"^##[ \t]+Changelog\s*$", re.IGNORECASE | re.
 CHANGELOG_HEADER = ["Version", "Date", "Author", "Changes"]
 TABLE_SEPARATOR_CELL_RE = re.compile(r"^:?-{3,}:?$")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
+PROCESS_REFERENCE = "references/process-reference.md"
 TRIGGERS_LABEL = "Triggers:"
 NOT_FOR_LABEL = "Not for:"
+TRIGGER_WINDOW = 60
+AUTHOR_EMAIL = "tech-pmo@workiva.com"
+AUTHOR_PATTERN = re.compile(rf"^[^<>@]*\w[^<>@]*<{re.escape(AUTHOR_EMAIL)}>$")
 _UPDATED_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 VERSION_SKIP_TRAILER_RE = re.compile(
     r"^Skill-Version-Skip:[ \t]*([a-z0-9-]+)[ \t]*$", re.IGNORECASE | re.MULTILINE
@@ -113,6 +129,9 @@ RELATED_SKILLS_RE = re.compile(
 def load_validate_config() -> dict:
     defaults = {
         "cursor_description_max": 1024,
+        "skill_md_max_chars": 15000,
+        "description_min_chars": 50,
+        "description_max_chars": 150,
         "write_gates": {},
         "third_party_bundles_allowed": {},
     }
@@ -163,17 +182,27 @@ def split_frontmatter(text: str) -> tuple[dict | None, str]:
 
 def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]:
     """
-    Parse `Triggers: "a", "b". Not for: ...` out of a description.
+    Parse `Triggers: "a", "b". Summary. Not for: ...` out of a description.
 
-    Returns (phrases, not_for_sentence, error). The list must be double-quoted
-    phrases separated by commas and closed with a period; only an optional
-    `Not for:` sentence may follow it.
+    Returns (phrases, not_for_sentence, error). The description starts with the
+    `Triggers:` list (some harnesses show only the first ~60 characters of a
+    description, so the trigger comes first). The list must be double-quoted
+    phrases separated by commas and closed with a period; a sentence on what
+    the skill does follows it, then an optional `Not for:` sentence.
     """
     count = description.count(TRIGGERS_LABEL)
     if count == 0:
         return [], None, ('description must include a `Triggers: "phrase one", "phrase two".` list')
     if count > 1:
         return [], None, f"description has {count} `Triggers:` labels; use exactly one"
+
+    if not description.lstrip().startswith(TRIGGERS_LABEL):
+        return (
+            [],
+            None,
+            "description must start with the `Triggers:` list "
+            "(some harnesses show only the first ~60 characters of a description)",
+        )
 
     malformed = (
         "`Triggers:` must be followed by comma-separated double-quoted phrases "
@@ -193,6 +222,16 @@ def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]
         phrase = text[i + 1 : end].strip()
         if not phrase:
             return [], None, "`Triggers:` contains an empty phrase"
+        if not phrases:
+            first_phrase_end = len(description) - len(text) + end + 1
+            if first_phrase_end > TRIGGER_WINDOW:
+                return (
+                    [],
+                    None,
+                    f"the first trigger phrase ends at character {first_phrase_end}; it must end "
+                    f"within the first {TRIGGER_WINDOW} characters of the description "
+                    "(some harnesses show only that much), so shorten it or lead with a shorter phrase",
+                )
         phrases.append(phrase)
         i = end + 1
         while i < len(text) and text[i].isspace():
@@ -206,38 +245,26 @@ def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]
         return [], None, malformed
 
     rest = text[i:].strip()
-    if not rest:
-        return phrases, None, None
-    if not rest.startswith(NOT_FOR_LABEL):
+    summary, label, not_for = rest.partition(NOT_FOR_LABEL)
+    if not summary.strip():
         return (
             [],
             None,
-            (
-                "only an optional `Not for:` sentence may follow the Triggers list "
-                f"(found {rest[:40]!r})"
-            ),
+            "description needs a sentence on what the skill does after the `Triggers:` list",
         )
-    return phrases, rest, None
+    return phrases, (label + not_for) if label else None, None
 
 
 def skill_body_links_process(body: str) -> bool:
-    """Check that SKILL.md links to the co-located process-reference.md."""
-    needles = (
-        "process-reference.md",
-        "./process-reference.md",
-    )
-    return any(n in body for n in needles)
+    """Check that SKILL.md links to `references/process-reference.md`."""
+    return PROCESS_REFERENCE in body
 
 
-_SELF_SKILL_LINK = re.compile(
-    r"(?<![a-z0-9_/-])"
-    r"(?:\./)?"
-    r"SKILL\.md",
-)
+_SELF_SKILL_LINK = re.compile(r"(?<![A-Za-z0-9_/.-])\.\./SKILL\.md")
 
 
 def process_links_skill(process_text: str) -> bool:
-    """Check that process-reference.md links to its own SKILL.md (not a cross-skill reference)."""
+    """Check that process-reference.md links to its own `../SKILL.md` (not a cross-skill reference)."""
     return bool(_SELF_SKILL_LINK.search(process_text))
 
 
@@ -427,9 +454,155 @@ def suspected_write_targets(text: str) -> set[str]:
     }
 
 
+# Capital `I` only, and not `I.` (so "I.e." passes); lowercase `us` only (so "US" passes); the
+# other words in any case. Each word may carry a contraction suffix: I'm, you're, we've, they'd, we'll.
+SECOND_PERSON_RE = re.compile(
+    r"(?<![\w'\u2019])(?:"
+    r"I(?:['\u2019](?i:m|ll|ve|d)|(?![.\w'\u2019]))"
+    r"|(?i:me|my|we|our|you|your)(?:['\u2019](?i:re|ve|d|ll|m))?"
+    r"|us(?:['\u2019](?i:ll|d))?"
+    r")(?![\w'\u2019])"
+)
+INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+SCRIPTS_TABLE_HEADING_RE = re.compile(r"^##[ \t]+Available Scripts[ \t]*$", re.MULTILINE)
+SCRIPTS_TABLE_HEADER_RE = re.compile(r"^\|[ \t]*Script[ \t]*\|[ \t]*Purpose[ \t]*\|", re.MULTILINE)
+LEGACY_TEST_PARENTS = ("skills", "automations")
+ERROR_HANDLING_TERMS = (
+    "error", "errors", "exception", "exceptions", "invalid", "fail", "fails", "failed", "failure",
+    "failures", "failing", "validate", "validates", "validated", "validating", "validation",
+    "validations",
+)  # fmt: skip
+ERROR_HANDLING_RE = re.compile(r"(?<!\w)(?:" + "|".join(ERROR_HANDLING_TERMS) + r")(?!\w)", re.I)
+INSTRUCTION_VERBS = (
+    "use",
+    "call",
+    "run",
+    "execute",
+    "pass",
+    "set",
+    "add",
+    "mark",
+    "update",
+    "keep",
+)
+INSTRUCTION_VERB_RE = re.compile(r"(?<!\w)(?:" + "|".join(INSTRUCTION_VERBS) + r")(?!\w)", re.I)
+
+
+def description_person_errors(description: str) -> list[str]:
+    """First- and second-person words in a description, trigger phrases included."""
+    found = sorted({m.group(0).lower() for m in SECOND_PERSON_RE.finditer(description)})
+    if not found:
+        return []
+    return [
+        "description uses first- or second-person words ("
+        + ", ".join(repr(word) for word in found)
+        + "); write it in the third person, trigger phrases included"
+    ]
+
+
+def body_guidance_errors(body: str) -> list[str]:
+    """Troubleshooting says what to do on an error; Instructions use imperative action verbs."""
+    text = _without_fenced_code(body)
+    errors = []
+    troubleshooting = _h2_section(
+        text, re.compile(r"^##[ \t]+Troubleshooting[ \t]*$", re.MULTILINE)
+    )
+    if troubleshooting is not None and not ERROR_HANDLING_RE.search(troubleshooting):
+        errors.append(
+            "SKILL.md `## Troubleshooting` never mentions an error or validation (use a word "
+            "such as error, fail, invalid or validate): say what to do when a tool call fails "
+            "or the data fails validation"
+        )
+    instructions = _h2_section(text, re.compile(r"^##[ \t]+Instructions[ \t]*$", re.MULTILINE))
+    if instructions is not None and not INSTRUCTION_VERB_RE.search(instructions):
+        errors.append(
+            "SKILL.md `## Instructions` has no action verb (use, call, run, execute, pass, set, "
+            "add, mark, update or keep); write the steps as imperatives"
+        )
+    return errors
+
+
+def skill_md_size_errors(text: str, max_chars: int) -> list[str]:
+    if len(text) <= max_chars:
+        return []
+    return [
+        f"SKILL.md is {len(text)} characters, over the {max_chars} limit "
+        "(scripts/validate_skills.config.json: skill_md_max_chars); "
+        "move long-form detail into a file under references/"
+    ]
+
+
+def scripts_table_errors(skill_path: Path, body: str) -> list[str]:
+    """A skill that ships `scripts/` lists every script file in `## Available Scripts`."""
+    scripts_dir = skill_path / "scripts"
+    if not scripts_dir.is_dir():
+        return []
+    shipped = sorted(
+        p.relative_to(skill_path).as_posix()
+        for p in scripts_dir.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+    )
+    if not shipped:
+        return []
+    section = _h2_section(_without_fenced_code(body), SCRIPTS_TABLE_HEADING_RE)
+    if section is None:
+        return ["SKILL.md has no `## Available Scripts` section listing the files under scripts/"]
+    if not SCRIPTS_TABLE_HEADER_RE.search(section):
+        return ["`## Available Scripts` needs a `| Script | Purpose |` table"]
+    return [f"`## Available Scripts` does not list {rel}" for rel in shipped if rel not in section]
+
+
+def reference_hub_errors(skill_path: Path, body: str) -> list[str]:
+    """SKILL.md is the only hub: it names every reference file, and reference files link only to it."""
+    refs_dir = skill_path / "references"
+    if not refs_dir.is_dir():
+        return []
+    skill_md = (skill_path / "SKILL.md").resolve()
+    errors: list[str] = []
+    for ref in sorted(refs_dir.rglob("*.md")):
+        rel = ref.relative_to(skill_path)
+        if under_evals(ref.relative_to(refs_dir).parts):
+            continue
+        if not re.search(rf"(?<![\w.-]){re.escape(ref.name)}(?![\w-])", body):
+            errors.append(f"SKILL.md does not name {rel.as_posix()}")
+        text = INLINE_CODE_RE.sub("", _without_fenced_code(ref.read_text(encoding="utf-8")))
+        for match in MARKDOWN_LINK_RE.finditer(text):
+            raw = match.group(1)
+            file_part = raw.split("#", 1)[0]
+            if re.match(r"^[a-z][a-z0-9+.-]*:", raw) or not file_part.endswith(".md"):
+                continue
+            if (ref.parent / file_part).resolve() != skill_md:
+                errors.append(
+                    f"{rel.as_posix()} links to {raw}; a reference file links only to "
+                    "../SKILL.md, so name other files in code spans instead"
+                )
+    return errors
+
+
+def legacy_process_reference_errors() -> list[str]:
+    """`process-reference.md` moved into `references/`: the evaluator rejects it at a skill root."""
+    return [
+        f"skills/{old.parent.name}/process-reference.md is the old location; "
+        f"move it to {PROCESS_REFERENCE}"
+        for old in sorted(SKILLS.glob("*/process-reference.md"))
+    ]
+
+
+def legacy_test_dir_errors() -> list[str]:
+    """`test/` was renamed `tests/`: the evaluator rejects `test/` at a skill root."""
+    errors = []
+    for parent in LEGACY_TEST_PARENTS:
+        for old in sorted((REPO_ROOT / parent).glob("*/test")):
+            if old.is_dir():
+                errors.append(
+                    f"{old.relative_to(REPO_ROOT).as_posix()}/ is the old name; rename it to tests/"
+                )
+    return errors
+
+
 def skill_reference_texts(skill_path: Path) -> dict[str, str]:
-    """`process-reference.md` and every Markdown file under `references/`, keyed by skill-relative path."""
-    paths = [skill_path / "process-reference.md"]
+    """Every Markdown file under `references/` (process-reference.md included), keyed by skill-relative path."""
+    paths: list[Path] = []
     refs = skill_path / "references"
     if refs.is_dir():
         paths.extend(sorted(refs.rglob("*.md")))
@@ -440,10 +613,21 @@ def skill_reference_texts(skill_path: Path) -> dict[str, str]:
     }
 
 
-REQUIRED_SKILL_HEADINGS = (
-    ("## Task detection", re.compile(r"^##[ \t]+Task detection[ \t]*$", re.MULTILINE)),
-    ("## Quality rules", re.compile(r"^##[ \t]+Quality rules[ \t]*$", re.MULTILINE)),
+REQUIRED_SKILL_SECTIONS = (
+    "Purpose",
+    "Task detection",
+    "Prerequisites",
+    "Instructions",
+    "Examples",
+    "Quality rules",
+    "Troubleshooting",
+    "Limitations",
 )
+REQUIRED_SKILL_HEADINGS = tuple(
+    (f"## {name}", re.compile(rf"^##[ \t]+{name}[ \t]*$", re.MULTILINE))
+    for name in REQUIRED_SKILL_SECTIONS
+)
+LIST_ITEM_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+\.)[ \t]+\S", re.MULTILINE)
 REQUIRED_PROCESS_HEADINGS = (
     ("## Common failure modes", re.compile(r"^##[ \t]+Common failure modes[ \t]*$", re.MULTILINE)),
     ("## Related skills", re.compile(r"^##[ \t]+Related skills[ \t]*$", re.MULTILINE)),
@@ -455,13 +639,21 @@ def structure_errors(skill_body: str, proc_text: str) -> list[str]:
     """Sections every paired skill keeps (templates/skill/), in sentence case."""
     body = _without_fenced_code(skill_body)
     proc = _without_fenced_code(proc_text)
-    errors = [
-        f"SKILL.md has no `{label}` section (see templates/skill/SKILL.md)"
-        for label, heading_re in REQUIRED_SKILL_HEADINGS
-        if not heading_re.search(body)
-    ]
+    errors = []
+    for label, heading_re in REQUIRED_SKILL_HEADINGS:
+        if not heading_re.search(body):
+            errors.append(f"SKILL.md has no `{label}` section (see templates/skill/SKILL.md)")
+            continue
+        text = _h2_section(body, heading_re) or ""
+        if not text.strip():
+            errors.append(f"SKILL.md `{label}` section is empty")
+        elif label == "## Instructions" and not LIST_ITEM_RE.search(text):
+            errors.append(
+                "SKILL.md `## Instructions` needs a numbered or bulleted list before the next "
+                "`##` heading (evaluators read only that part)"
+            )
     errors += [
-        f"process-reference.md has no `{label}` section (see templates/skill/process-reference.md)"
+        f"process-reference.md has no `{label}` section (see templates/skill/{PROCESS_REFERENCE})"
         for label, heading_re in REQUIRED_PROCESS_HEADINGS
         if not heading_re.search(proc)
     ]
@@ -540,17 +732,17 @@ def write_gate_findings(
 def discover_skills_with_process(
     errors: list[str],
 ) -> set[str]:
-    """Return the set of skill dirs that have a co-located process-reference.md."""
+    """Return the set of skill dirs that have a `references/process-reference.md`."""
     has_process: set[str] = set()
     for skill_dir in sorted(
         p.name for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()
     ):
-        proc_path = SKILLS / skill_dir / "process-reference.md"
+        proc_path = SKILLS / skill_dir / PROCESS_REFERENCE
         if proc_path.is_file():
             has_process.add(skill_dir)
         elif not dual_format_exempt(skill_dir):
             errors.append(
-                f"[{skill_dir}] Missing `skills/{skill_dir}/process-reference.md`. "
+                f"[{skill_dir}] Missing `skills/{skill_dir}/{PROCESS_REFERENCE}`. "
                 "Add a process reference doc (see CONTRIBUTING.md), or add "
                 f"`skills/{skill_dir}/.no-process-reference` if this skill is intentionally "
                 "single-format (CI-only)."
@@ -564,6 +756,8 @@ def _validate_description(
     desc_max: int,
     require_triggers: bool,
     errors: list[str],
+    desc_min: int = 0,
+    desc_target_max: int | None = None,
 ) -> list[str]:
     """Check description rules; return its trigger phrases."""
     if not isinstance(desc, str) or not desc.strip():
@@ -574,14 +768,34 @@ def _validate_description(
             f"{prefix} description length {len(desc)} exceeds "
             f"{desc_max} (see scripts/validate_skills.config.json: cursor_description_max)"
         )
+    elif desc_target_max is not None and len(desc) > desc_target_max:
+        errors.append(
+            f"{prefix} description is {len(desc)} characters; the SkillEvaluator recommends "
+            f"{desc_min}-{desc_target_max}, so it must be {desc_target_max} or fewer "
+            "(scripts/validate_skills.config.json: description_max_chars). Keep the Triggers list, "
+            "one sentence and a short `Not for:` sentence; move extra triggers and detail into "
+            "## Purpose and ## Task detection"
+        )
+    if len(desc.strip()) < desc_min:
+        errors.append(
+            f"{prefix} description is {len(desc.strip())} characters; it must be at least "
+            f"{desc_min} (scripts/validate_skills.config.json: description_min_chars)"
+        )
     if "<" in desc or ">" in desc:
         errors.append(f"{prefix} description must not contain `<` or `>`")
+    errors.extend(f"{prefix} {err}" for err in description_person_errors(desc))
     if not require_triggers:
         return []
-    phrases, _not_for, trigger_error = parse_triggers(desc)
+    errors.extend(f"{prefix} {err}" for err in skill_package_rules.shadow_command_errors(desc))
+    phrases, not_for, trigger_error = parse_triggers(desc)
     if trigger_error:
         errors.append(f"{prefix} {trigger_error}")
         return []
+    if not not_for or not not_for[len(NOT_FOR_LABEL) :].strip():
+        errors.append(
+            f"{prefix} description must end with a short `{NOT_FOR_LABEL} <nearest sibling case>.` "
+            "sentence (SkillEvaluator flags a broad description with no negative trigger)"
+        )
     seen: set[str] = set()
     for phrase in phrases:
         key = phrase.lower()
@@ -603,7 +817,7 @@ def _validate_changelog(
     heading_files: list[str] = []
     for path in sorted(package.rglob("*.md")):
         rel = path.relative_to(package)
-        if "test" not in rel.parts and not under_evals(rel.parts):
+        if "tests" not in rel.parts and not under_evals(rel.parts):
             heading_files += [rel.as_posix()] * count_changelog_headings(
                 path.read_text(encoding="utf-8")
             )
@@ -646,6 +860,11 @@ def collect_errors_and_warnings(
     warnings: list[str] = []
     cfg = load_validate_config()
     desc_max = int(cfg["cursor_description_max"])
+    skill_md_max = int(cfg["skill_md_max_chars"])
+    desc_min = int(cfg["description_min_chars"])
+    desc_target_max = int(cfg["description_max_chars"])
+    errors.extend(legacy_test_dir_errors())
+    errors.extend(legacy_process_reference_errors())
 
     if not SKILLS.is_dir():
         errors.append(f"Missing skills directory: {SKILLS}")
@@ -704,19 +923,46 @@ def collect_errors_and_warnings(
             errors.append(f"{prefix} Frontmatter missing required key: description")
         else:
             for phrase in _validate_description(
-                prefix, fm["description"], desc_max, not exempt, errors
+                prefix,
+                fm["description"],
+                desc_max,
+                not exempt,
+                errors,
+                desc_min,
+                desc_target_max,
             ):
                 trigger_to_skills[phrase.lower()].append(skill_dir)
 
+        metadata_fm = fm.get("metadata") if isinstance(fm.get("metadata"), dict) else {}
+        for key in ("version", "updated"):
+            if key in fm:
+                errors.append(
+                    f"{prefix} Frontmatter {key} must sit under the metadata: mapping, "
+                    "not at the top level"
+                )
+
         skill_version: str | None = None
-        if fm.get("version") is None or not str(fm["version"]).strip():
-            errors.append(f"{prefix} Frontmatter missing required key: version")
+        raw_version = metadata_fm.get("version")
+        if raw_version is None or not str(raw_version).strip():
+            errors.append(f"{prefix} Frontmatter missing required key: metadata.version")
         else:
-            skill_version = str(fm["version"]).strip()
-            if not isinstance(fm["version"], str) or not VERSION_PATTERN.match(skill_version):
-                errors.append(f"{prefix} version {skill_version!r} does not match semver X.Y.Z")
+            skill_version = str(raw_version).strip()
+            if not isinstance(raw_version, str) or not VERSION_PATTERN.match(skill_version):
+                errors.append(
+                    f"{prefix} metadata.version {skill_version!r} does not match semver X.Y.Z"
+                )
 
         updated: str | None = None
+        raw_updated = metadata_fm.get("updated")
+        if exempt and raw_updated is None:
+            pass
+        elif raw_updated is None:
+            errors.append(f"{prefix} Frontmatter missing required key: metadata.updated")
+        elif not isinstance(raw_updated, str) or not _is_iso_date(raw_updated):
+            errors.append(f"{prefix} metadata.updated should use YYYY-MM-DD (got {raw_updated!r})")
+        else:
+            updated = raw_updated
+
         if not exempt:
             for key in ("author", "tags"):
                 if key in fm:
@@ -738,10 +984,16 @@ def collect_errors_and_warnings(
             if "metadata" in fm and "author" not in metadata:
                 errors.append(
                     f"{prefix} Frontmatter missing required key: metadata.author "
-                    "(use author: TPM Skills Repository for product skills)"
+                    f"(use author: TPM Skills Repository <{AUTHOR_EMAIL}> for product skills)"
                 )
             elif "author" in metadata and (not isinstance(author, str) or not author.strip()):
                 errors.append(f"{prefix} Frontmatter metadata.author must be a non-empty string")
+            elif author is not None and not AUTHOR_PATTERN.match(author.strip()):
+                errors.append(
+                    f"{prefix} Frontmatter metadata.author {author!r} must be a name plus the "
+                    f"contact address in the form 'Name <{AUTHOR_EMAIL}>' "
+                    "(the skill evaluator flags an author with no email)"
+                )
             tags = metadata.get("tags")
             if "metadata" in fm and "tags" not in metadata:
                 errors.append(
@@ -756,19 +1008,15 @@ def collect_errors_and_warnings(
                 isinstance(tag, str) and tag.strip() for tag in tags
             ):
                 errors.append(f"{prefix} Frontmatter metadata.tags must be non-empty strings")
-            if "updated" not in fm:
-                errors.append(f"{prefix} Frontmatter missing required key: updated")
-            elif not isinstance(fm["updated"], str) or not _is_iso_date(fm["updated"]):
-                errors.append(f"{prefix} updated should use YYYY-MM-DD (got {fm['updated']!r})")
-            else:
-                updated = fm["updated"]
 
         refs_dir = SKILLS / skill_dir / "references"
         reference_docs = sorted(refs_dir.rglob("*.md")) if refs_dir.is_dir() else []
         for reference_doc in reference_docs:
             if under_evals(reference_doc.relative_to(refs_dir).parts):
                 continue
-            if not REFERENCE_MD_NAME_PATTERN.fullmatch(reference_doc.name):
+            if reference_doc.name != "process-reference.md" and not (
+                REFERENCE_MD_NAME_PATTERN.fullmatch(reference_doc.name)
+            ):
                 errors.append(
                     f"{prefix} Reference Markdown filename must use lowercase_snake_case: "
                     f"{reference_doc.relative_to(REPO_ROOT)}"
@@ -785,6 +1033,13 @@ def collect_errors_and_warnings(
             if not target.is_file():
                 errors.append(f"{prefix} Broken reference link: {rel} (expected file {target})")
 
+        skill_path = SKILLS / skill_dir
+        errors.extend(f"{prefix} {err}" for err in skill_md_size_errors(text, skill_md_max))
+        errors.extend(f"{prefix} {err}" for err in scripts_table_errors(skill_path, body))
+        errors.extend(f"{prefix} {err}" for err in reference_hub_errors(skill_path, body))
+        errors.extend(skill_package_rules.package_rule_errors(skill_dir, skill_path, text))
+        errors.extend(skill_script_lint.script_lint_errors(skill_dir, skill_path))
+
         if exempt:
             continue
 
@@ -800,7 +1055,7 @@ def collect_errors_and_warnings(
         if skill_dir not in skills_with_process:
             continue
 
-        proc_path = SKILLS / skill_dir / "process-reference.md"
+        proc_path = SKILLS / skill_dir / PROCESS_REFERENCE
         proc_text = proc_path.read_text(encoding="utf-8")
         process_version_match = PROCESS_VERSION_RE.search(proc_text)
         if not process_version_match:
@@ -814,17 +1069,16 @@ def collect_errors_and_warnings(
                 )
 
         if not process_links_skill(proc_text):
-            errors.append(
-                f"{prefix} process-reference.md must link to SKILL.md (or ./SKILL.md variant)."
-            )
+            errors.append(f"{prefix} process-reference.md must link to ../SKILL.md.")
 
         if not skill_body_links_process(body):
             errors.append(
-                f"{prefix} SKILL.md must point to process-reference.md "
+                f"{prefix} SKILL.md must point to {PROCESS_REFERENCE} "
                 "(canonical human doc; see CONTRIBUTING.md portable / cross-link rules)."
             )
 
         errors.extend(f"{prefix} {err}" for err in structure_errors(body, proc_text))
+        errors.extend(f"{prefix} {err}" for err in body_guidance_errors(body))
         errors.extend(
             f"{prefix} {err}"
             for err in cross_skill_file_errors(
@@ -921,7 +1175,7 @@ def commit_dates_utc(rev_range: str) -> set[str]:
 
 
 def shipped_skill_changes(paths: list[str]) -> set[str]:
-    """Skill folders with changed files that ship in the tarball (not test/, evals/, or bytecode)."""
+    """Skill folders with changed files that ship in the tarball (not tests/, evals/, or bytecode)."""
     skills: set[str] = set()
     for path in paths:
         parts = path.strip().split("/")
@@ -929,7 +1183,7 @@ def shipped_skill_changes(paths: list[str]) -> set[str]:
             continue
         inner = parts[2:]
         if (
-            inner[0] == "test"
+            inner[0] == "tests"
             or "evals" in inner
             or "__pycache__" in inner
             or path.endswith(".pyc")
@@ -942,6 +1196,18 @@ def shipped_skill_changes(paths: list[str]) -> set[str]:
 def version_skip_trailers(messages: str) -> set[str]:
     """Skill names from `Skill-Version-Skip: <skill>` commit-message trailers."""
     return {m.group(1).lower() for m in VERSION_SKIP_TRAILER_RE.finditer(messages)}
+
+
+def _release_field(fm: dict, key: str) -> object:
+    """`version` or `updated` from frontmatter: `metadata.<key>`, else the legacy top-level key.
+
+    The top-level fallback reads a base commit from before the fields moved under `metadata:`;
+    the head side never has one, because the validator rejects it.
+    """
+    metadata = fm.get("metadata")
+    if isinstance(metadata, dict) and key in metadata:
+        return metadata[key]
+    return fm.get(key)
 
 
 def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
@@ -991,10 +1257,10 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
         new_value, _ = parsed[2 * index + 1]
         old_fm = old_value if isinstance(old_value, dict) else {}
         new_fm = new_value if isinstance(new_value, dict) else {}
-        old_version = str(old_fm.get("version", ""))
-        new_version = str(new_fm.get("version", ""))
+        old_version = str(_release_field(old_fm, "version") or "")
+        new_version = str(_release_field(new_fm, "version") or "")
         hint = (
-            "Bump `version`, set `updated`, and add a changelog row — or, for a "
+            "Bump `metadata.version`, set `metadata.updated`, and add a changelog row — or, for a "
             f"typo-only edit, add a `Skill-Version-Skip: {skill}` trailer to a commit "
             "message in this PR."
         )
@@ -1004,8 +1270,8 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
                     f"[{skill}] Shipped files changed but version did not increase "
                     f"({old_version} → {new_version}). {hint}"
                 )
-        old_updated = old_fm.get("updated")
-        new_updated = new_fm.get("updated")
+        old_updated = _release_field(old_fm, "updated")
+        new_updated = _release_field(new_fm, "updated")
         if isinstance(old_updated, str) and isinstance(new_updated, str):
             if new_updated < old_updated:
                 errors.append(

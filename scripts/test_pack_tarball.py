@@ -37,7 +37,7 @@ def leaked_members(members: set[str]) -> list[str]:
     for member in members:
         parts = member.split("/")
         if (
-            (len(parts) > 3 and parts[1] == "skills" and parts[3] == "test")
+            (len(parts) > 3 and parts[1] == "skills" and parts[3] == "tests")
             or any(part.lower() == "evals" for part in parts)
             or "__pycache__" in parts
             or member.endswith(".pyc")
@@ -98,7 +98,7 @@ class PackageFilesTests(unittest.TestCase):
 
     def test_files_exclude_tests_evals_and_bytecode(self) -> None:
         files = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))["files"]
-        for entry in ("!skills/*/test", *EVALS_NEGATIONS, "!**/__pycache__", "!**/*.pyc"):
+        for entry in ("!skills/*/tests", *EVALS_NEGATIONS, "!**/__pycache__", "!**/*.pyc"):
             self.assertIn(entry, files)
         self.assertNotIn("templates", files)
 
@@ -124,7 +124,7 @@ class PackageFilesTests(unittest.TestCase):
             "package/skills/a/references/evals.md",
             "package/skills/a/evals/evals.json",
             "package/skills/b/references/Evals/case.md",
-            "package/skills/c/test/test_c.py",
+            "package/skills/c/tests/test_c.py",
             "package/skills/d/references/__pycache__/d.cpython-312.pyc",
             "package/assets/EVALS/top.json",
             "package/assets/x.pyc",
@@ -136,7 +136,7 @@ class PackageFilesTests(unittest.TestCase):
                 "package/assets/x.pyc",
                 "package/skills/a/evals/evals.json",
                 "package/skills/b/references/Evals/case.md",
-                "package/skills/c/test/test_c.py",
+                "package/skills/c/tests/test_c.py",
                 "package/skills/d/references/__pycache__/d.cpython-312.pyc",
             ],
         )

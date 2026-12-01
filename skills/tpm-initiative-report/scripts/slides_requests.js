@@ -135,7 +135,7 @@ function trimWords(text, maxChars) {
   return lastSpace > 20 ? sub.substring(0, lastSpace) : sub;
 }
 
-const CURATED_PATH = path.join(__dirname, '../references/initiatives.json');
+const CURATED_PATH = path.join(__dirname, '../assets/initiatives.json');
 const USAGE =
   'Usage: node scripts/slides_requests.js --data <live-data.json> --out-dir <dir> [--assets <urls.json>]';
 
@@ -659,7 +659,7 @@ function loadGroups(dataPath) {
   const curated = readJson(CURATED_PATH, 'curated data');
   const curatedErrors = validateCurated(curated);
   if (curatedErrors.length)
-    throw new Error(`references/initiatives.json is invalid:\n  ${curatedErrors.join('\n  ')}`);
+    throw new Error(`assets/initiatives.json is invalid:\n  ${curatedErrors.join('\n  ')}`);
   const live = readJson(dataPath, 'live data');
   const liveErrors = validateLiveData(live, curated);
   if (liveErrors.length)

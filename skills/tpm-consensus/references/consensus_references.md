@@ -1,7 +1,7 @@
 # Consensus reference
 
 > Supporting reference for `tpm-consensus` agent skill.  
-> Load when you need per-agent output schemas, framing presets, aggregation rules, or tool hints. Failure modes are in [`process-reference.md`](../process-reference.md#common-failure-modes).
+> Load when you need per-agent output schemas, framing presets, aggregation rules, or tool hints. Failure modes are in `process-reference.md#common-failure-modes`.
 
 ## Contents
 

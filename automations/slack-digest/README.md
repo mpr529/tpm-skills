@@ -25,10 +25,10 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                  | Purpose                                                                                                                                                                                                                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                                                                         |
-| `test/prompt.test.ts` | Checks that the prompt is standalone and names this repo only, the weekend check and read-only rules, both `gh` bot-author spellings, that every root config file and repo script it names still exists, the section order, the credential bans, and that this README shows the paste-in text. |
+| File                   | Purpose                                                                                                                                                                                                                                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                                                                         |
+| `tests/prompt.test.ts` | Checks that the prompt is standalone and names this repo only, the weekend check and read-only rules, both `gh` bot-author spellings, that every root config file and repo script it names still exists, the section order, the credential bans, and that this README shows the paste-in text. |
 
 The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts).
 

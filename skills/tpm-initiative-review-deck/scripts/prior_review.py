@@ -23,6 +23,11 @@ HEADING = re.compile(
 )
 CARRIED = re.compile(r"\s*\[Carried over(?: (\d+)x)?\]\s*", re.I)
 
+EXIT_BAD_INPUT = 2
+EXIT_NOT_FOUND = 4
+COL_TYPE, COL_WHEN, COL_FOCUS, COL_WHO = 0, 1, 2, 3
+MIN_ROW_CELLS = COL_WHO + 1
+
 
 def fail(code, msg):
     print(f"prior_review: {msg}", file=sys.stderr)
@@ -59,7 +64,7 @@ def table_rows(slide):
 def focus_rows(presentation):
     root = presentation.get("content", presentation) if isinstance(presentation, dict) else None
     if not isinstance(root, dict) or not isinstance(root.get("slides"), list):
-        fail(2, "input is not a read_presentation result with a slides list")
+        fail(EXIT_BAD_INPUT, "input is not a read_presentation result with a slides list")
     for slide in root["slides"]:
         if not HEADING.search(slide_text(slide)):
             continue
@@ -68,35 +73,35 @@ def focus_rows(presentation):
             continue
         out = []
         for cells in rows[1:]:
-            if len(cells) < 4 or not cells[2].strip():
+            if len(cells) < MIN_ROW_CELLS or not cells[COL_FOCUS].strip():
                 continue
-            focus = cells[2]
+            focus = cells[COL_FOCUS]
             m = CARRIED.search(focus)
             carried = (int(m.group(1)) if m and m.group(1) else 1) if m else 0
             out.append(
                 {
-                    "type": cells[0].strip(),
-                    "when": cells[1].strip(),
+                    "type": cells[COL_TYPE].strip(),
+                    "when": cells[COL_WHEN].strip(),
                     "focus": CARRIED.sub(" ", focus).strip(),
-                    "who": cells[3].strip(),
+                    "who": cells[COL_WHO].strip(),
                     "carried": carried,
                 }
             )
         return out
     fail(
-        4,
+        EXIT_NOT_FOUND,
         "no slide titled 'Focus for the next 2 weeks' (or the older 'Where will your focus be in the next 2 weeks?') with a table was found",
     )
 
 
 def main():
     if len(sys.argv) != 2:
-        fail(2, "usage: prior_review.py PRESENTATION.json")
+        fail(EXIT_BAD_INPUT, "usage: prior_review.py PRESENTATION.json")
     try:
         with open(sys.argv[1], encoding="utf-8") as fh:
             presentation = json.load(fh)
     except (OSError, ValueError) as e:
-        fail(2, f"cannot read {sys.argv[1]}: {e}")
+        fail(EXIT_BAD_INPUT, f"cannot read {sys.argv[1]}: {e}")
     print(json.dumps({"rows": focus_rows(presentation)}))
 
 
