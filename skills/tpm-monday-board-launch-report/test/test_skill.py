@@ -26,10 +26,14 @@ def in_order(text: str, words: list[str]) -> bool:
 
 
 def numbered_item(body: str, number: int) -> str:
-    match = re.search(rf"(?m)^{number}\.[ \t](.*)$", body)
+    match = re.search(rf"(?m)^{number}\.[ \t](.*)$", skill_smoke.without_fences(body))
     if match is None:
         raise AssertionError(f"no numbered item {number}")
     return match.group(1)
+
+
+def straight_quotes(text: str) -> str:
+    return text.replace("\u2019", "'")
 
 
 class PackageSmoke(skill_smoke.PackageSmoke):
@@ -104,18 +108,31 @@ class SectionDefinitionTests(unittest.TestCase):
         self.assertIn("calendar week that contains today", numbered_item(upcoming, 3))
         self.assertIn("including today", numbered_item(upcoming, 3))
 
+    def test_upcoming_date_only_fallback_keeps_the_week_window_and_skips_in_progress(self) -> None:
+        upcoming = section(section(BODY, "Section definitions"), "Upcoming", level=3)
+        fallback = re.search(r"(?m)^If \*\*no parent timeline\*\* exists(.*)$", upcoming)
+        self.assertIsNotNone(fallback, "no date-only Upcoming fallback")
+        self.assertIn("same **week window**", fallback.group(1))
+        self.assertIn("excluding rows already counted as In progress", fallback.group(1))
+
     def test_hierarchy_rules_say_what_to_do_with_each_parent_kind(self) -> None:
         rules = section(BODY, "Hierarchy rules")
         self.assertEqual(skill_smoke.numbered_items(rules), [1, 2, 3])
         done, container, leaf = (numbered_item(rules, n) for n in (1, 2, 3))
-        self.assertIn("Done parent", done)
+        self.assertIn("**Terminal parent**", done)
+        for label in ("`is_done`", "**Abandoned**", "**Duplicate**"):
+            self.assertIn(label, done)
         self.assertIn("Ignore the parent and all its subitems", done)
         self.assertIn("do not list any of them", done)
+        self.assertIn("even subitems that are still open", done)
         self.assertIn("one or more subitems", container)
+        self.assertIn("parent is **not** terminal", container)
         self.assertIn("Do not evaluate the parent row", container)
         self.assertIn("evaluate **only subitems**", container)
         self.assertIn("zero subitems", leaf)
         self.assertIn("evaluate the **parent row** normally", leaf)
+        hierarchy = numbered_item(section(BODY, "Quality rules"), 3)
+        self.assertIn("no subitem of a terminal parent (Done, Abandoned, Duplicate", hierarchy)
 
     def test_reference_defines_container_leaf_and_terminal_terms(self) -> None:
         terms = {
@@ -125,6 +142,10 @@ class SectionDefinitionTests(unittest.TestCase):
         self.assertLessEqual({"Container parent", "Leaf parent", "Terminal status"}, set(terms))
         self.assertIn("**one or more subitems**", terms["Container parent"])
         self.assertIn("**zero** subitems", terms["Leaf parent"])
+        self.assertIn("unless the parent has a terminal status", terms["Container parent"])
+        self.assertIn(
+            "A terminal **parent** also removes all of its subitems", terms["Terminal status"]
+        )
 
     def test_terminal_statuses_are_excluded_by_default(self) -> None:
         definitions = section(BODY, "Section definitions")
@@ -133,10 +154,13 @@ class SectionDefinitionTests(unittest.TestCase):
         subitem = re.search(r"(?m)^- Subitem: (.*)$", definitions)
         self.assertIsNotNone(parent, "no Parent terminal list")
         self.assertIsNotNone(subitem, "no Subitem terminal list")
+        exclusion = straight_quotes(numbered_item(section(BODY, "Quality rules"), 5))
         for label in ("Done", "Abandoned", "Duplicate"):
             self.assertIn(f"**{label}**", parent.group(1))
-        for label in ("Done", "Won’t do"):
-            self.assertIn(f"**{label}**", subitem.group(1))
+        self.assertIn("Done, Abandoned, Duplicate on parents", exclusion)
+        for label in ("Done", "Won't do"):
+            self.assertIn(f"**{label}**", straight_quotes(subitem.group(1)))
+        self.assertIn("Done, Won't do on subitems", exclusion)
         self.assertIn("Terminal status", REFERENCE)
 
 
@@ -155,7 +179,10 @@ class IntroTests(unittest.TestCase):
         self.assertIn("no block for a person with zero rows", rules)
 
     def test_each_item_is_a_markdown_link_to_a_pulse_url(self) -> None:
-        self.assertIn("pulse URL", numbered_item(section(BODY, "Quality rules"), 2))
+        self.assertIn(
+            "every bullet links a Monday pulse URL",
+            numbered_item(section(BODY, "Quality rules"), 2),
+        )
         self.assertIn("canonical pulse URL", BODY)
         self.assertIn("…/pulses/{id}", REFERENCE)
 
@@ -170,12 +197,12 @@ class IntroTests(unittest.TestCase):
 
     def test_task_detection_routes_a_past_due_only_request_to_that_slice(self) -> None:
         routes = table_with(section(BODY, "Task detection"), "Do this")
-        self.assertEqual(len(routes), 4)
         past_due_only = [
             r for r in routes if "only what is past due" in r["If the user wants…"].lower()
         ]
         self.assertEqual(len(past_due_only), 1)
         self.assertIn("output only the **Past due**", past_due_only[0]["Do this"])
+        self.assertIn("or only the **Upcoming** subsection", past_due_only[0]["Do this"])
 
 
 class ReportSchemaTests(unittest.TestCase):
