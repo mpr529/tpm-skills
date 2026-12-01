@@ -200,9 +200,29 @@ install_pnpm_from_artifactory() {
   rm -rf "${tmp}"
 }
 
+# True when the file $1 resolves to can be exec'd directly: an ELF binary or a
+# script with a shebang. `npm install --ignore-scripts` leaves a shebang-less sh
+# placeholder instead, which a shell or glibc execvp runs but a bare execve
+# (Python subprocess.run) rejects with ENOEXEC.
+pnpm_is_directly_executable() {
+  # Empty, not unset: read leaves it untouched when $1 is missing, and the
+  # callers run under set -u.
+  local magic=""
+  # stderr is redirected first so a missing or dangling $1 stays quiet.
+  LC_ALL=C IFS= read -r -n 4 magic 2>/dev/null <"$(readlink -f "$1")" || true
+  [ "${magic:0:2}" = '#!' ] || [ "$magic" = $'\177ELF' ]
+}
+
 ensure_pnpm() {
   cloud_path
-  if pnpm --version 2>/dev/null | grep -qx "${PNPM_VERSION}"; then
+  local install_dir="/usr/local/lib/pnpm-${PNPM_VERSION}" found
+  found="$(command -v pnpm 2>/dev/null || true)"
+  # A pnpm of the right version that Corepack or the image provides does not count:
+  # only the Artifactory install, run directly, ends the setup early.
+  if [ -n "${found}" ] &&
+    [ "$(readlink -f "${found}" 2>/dev/null || true)" = "${install_dir}/pnpm" ] &&
+    pnpm --version 2>/dev/null | grep -qx "${PNPM_VERSION}" &&
+    pnpm_is_directly_executable "${found}"; then
     return 0
   fi
   # Always Artifactory, never Corepack or a GitHub release: Corepack is missing

@@ -1834,21 +1834,116 @@ class CloudAgentSetupScriptTests(CloudScriptHarness):
         self.assertEqual(proc.stdout.strip(), "done")
         self.assertEqual(self._calls(root), "artifactory\n")
 
-    def test_ensure_pnpm_skips_the_install_when_the_pinned_version_is_on_path(self) -> None:
-        proc, root = self._run(
+    def _ensure_pnpm_with(self, layout: str) -> tuple[subprocess.CompletedProcess[str], Path]:
+        """Runs ensure_pnpm against a pnpm `layout` under a fake /usr/local that answers
+        the pinned version. `install_pnpm_from_artifactory` only records that it ran."""
+        return self._run(
             "\n".join(
                 [
-                    f"pnpm() {{ echo {PNPM_VERSION_UNDER_TEST}; }}",
+                    'PATH="$ROOT/bin:$PATH"',
+                    "mkdir -p $ROOT/bin $ROOT/lib $ROOT/other",
+                    layout,
                     f"PNPM_VERSION={PNPM_VERSION_UNDER_TEST}",
                     "cloud_path() { :; }",
-                    'install_pnpm_from_artifactory() { echo artifactory >> "$CALLS"; }',
-                    self._setup_functions(["ensure_pnpm"]),
-                    "ensure_pnpm",
+                    'install_pnpm_from_artifactory() { echo artifactory >> "$CALLS"; return 1; }',
+                    self._setup_functions(["pnpm_is_directly_executable", "ensure_pnpm"], True),
+                    "ensure_pnpm || true",
+                ]
+            ),
+            fake_root=True,
+        )
+
+    @staticmethod
+    def _pnpm_at(where: str, shebang: bool = True) -> str:
+        """Shell lines that write a fake pnpm, answering the pinned version, at `where`."""
+        head = "#!/bin/sh\\n" if shebang else ""
+        return "\n".join(
+            [
+                f"mkdir -p $(dirname {where})",
+                f"printf '{head}echo {PNPM_VERSION_UNDER_TEST}\\n' > {where}",
+                f"chmod +x {where}",
+            ]
+        )
+
+    def test_ensure_pnpm_skips_the_install_for_the_artifactory_install_on_path(self) -> None:
+        proc, root = self._ensure_pnpm_with(
+            "\n".join(
+                [
+                    self._pnpm_at("$ROOT/lib/pnpm-9.9.9/pnpm"),
+                    "ln -s $ROOT/lib/pnpm-9.9.9/pnpm $ROOT/bin/pnpm",
                 ]
             )
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(self._calls(root), "")
+
+    def test_ensure_pnpm_replaces_a_same_version_pnpm_from_outside_the_artifactory_dir(
+        self,
+    ) -> None:
+        proc, root = self._ensure_pnpm_with(
+            "\n".join(
+                [
+                    self._pnpm_at("$ROOT/other/pnpm"),
+                    "ln -s $ROOT/other/pnpm $ROOT/bin/pnpm",
+                ]
+            )
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self._calls(root), "artifactory\n")
+
+    def test_ensure_pnpm_replaces_a_pnpm_in_a_different_versioned_dir(self) -> None:
+        proc, root = self._ensure_pnpm_with(
+            "\n".join(
+                [
+                    self._pnpm_at("$ROOT/lib/pnpm-9.9.8/pnpm"),
+                    "ln -s $ROOT/lib/pnpm-9.9.8/pnpm $ROOT/bin/pnpm",
+                ]
+            )
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self._calls(root), "artifactory\n")
+
+    def test_ensure_pnpm_replaces_a_shebang_less_placeholder_in_the_artifactory_dir(self) -> None:
+        proc, root = self._ensure_pnpm_with(
+            "\n".join(
+                [
+                    self._pnpm_at("$ROOT/lib/pnpm-9.9.9/pnpm", shebang=False),
+                    "ln -s $ROOT/lib/pnpm-9.9.9/pnpm $ROOT/bin/pnpm",
+                ]
+            )
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self._calls(root), "artifactory\n")
+
+    def test_pnpm_is_directly_executable_accepts_only_elf_or_a_shebang(self) -> None:
+        body = "\n".join(
+            [
+                self._setup_functions(["pnpm_is_directly_executable"]),
+                'd="$(mktemp -d)"',
+                "printf '\\177ELF\\002\\001' > \"$d/elf\"",
+                "printf '#!/bin/sh\\n' > \"$d/script\"",
+                "printf 'echo 1\\n' > \"$d/placeholder\"",
+                'ln -s "$d/elf" "$d/link-to-elf"',
+                'ln -s "$d/gone" "$d/dangling"',
+                "for f in elf script placeholder link-to-elf dangling missing; do",
+                '  if pnpm_is_directly_executable "$d/$f"; then echo "$f yes"; else echo "$f no"; fi',
+                "done",
+            ]
+        )
+        proc, _ = self._run(body)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(
+            proc.stdout.splitlines(),
+            [
+                "elf yes",
+                "script yes",
+                "placeholder no",
+                "link-to-elf yes",
+                "dangling no",
+                "missing no",
+            ],
+        )
+        self.assertEqual(proc.stderr, "")
 
     def _install_pnpm(
         self, npm_stub: str = PACK_STUB, *, fake_root: bool = True, faults: list[str] | None = None
