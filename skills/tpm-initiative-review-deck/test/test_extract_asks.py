@@ -217,6 +217,13 @@ class Flags(unittest.TestCase):
         self.assertEqual(self.flags(issues=todo, **close), ["NOT STARTED"])
         self.assertEqual(self.flags(issues=todo, **later), [])
 
+    def test_a_late_ask_whose_ticket_is_not_started_shows_both_flags(self):
+        todo = [issue("AUTH-1", cat="new", status="New")]
+        late = {"Need-By (date)": "2026-11-01"}
+        self.assertEqual(self.flags(issues=todo, **late), ["PAST NEED-BY", "NOT STARTED"])
+        started = [issue("AUTH-1", cat="indeterminate", status="In Progress")]
+        self.assertEqual(self.flags(issues=started, **late), ["PAST NEED-BY"])
+
     def test_uncommitted_with_a_close_need_by(self):
         scoping = {"Ask Status": "Needs Scoping"}
         self.assertEqual(
