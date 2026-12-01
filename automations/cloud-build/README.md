@@ -37,5 +37,5 @@ If the environment is renamed or replaced, change the id and link in `PROMPT.md`
 ## Tests
 
 ```bash
-node --test automations/cloud-build/test/prompt.test.ts   # also part of pnpm run test:node
+node --test automations/cloud-build/tests/prompt.test.ts   # also part of pnpm run test:node
 ```

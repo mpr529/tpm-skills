@@ -37,5 +37,5 @@ The prompt names no repo files, so it changes only with the process: how Nightwa
 ## Tests
 
 ```bash
-node --test automations/nightwatch/test/prompt.test.ts   # also part of pnpm run test:node
+node --test automations/nightwatch/tests/prompt.test.ts   # also part of pnpm run test:node
 ```

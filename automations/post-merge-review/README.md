@@ -38,5 +38,5 @@ The review range follows the same fix as Workiva/tpm-utility-apps#925: on a two-
 ## Tests
 
 ```bash
-node --test automations/post-merge-review/test/prompt.test.ts   # also part of pnpm run test:node
+node --test automations/post-merge-review/tests/prompt.test.ts   # also part of pnpm run test:node
 ```
