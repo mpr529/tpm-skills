@@ -225,7 +225,8 @@ test('git rules: draft, merge only, signed, no PR comments', () => {
     'so the platform signs it',
     'do not change git authorship or commit-signing settings',
     'Never push to master',
-    'never with `gh`',
+    'never with `gh`, `origin`, or a personal token (`origin` here means the Origin CLI, not the git remote)',
+    'pushing the one branch named in Step 1 with `git push -u origin "$(cat /tmp/no-comments-branch.txt)"` is expected and allowed',
   ]) {
     assertIncludes(flat, anchor);
   }
