@@ -239,7 +239,7 @@ class PosixShellRepoTests(unittest.TestCase):
     def test_finds_shell_scripts_and_skill_blocks_to_scan(self) -> None:
         names = [name for name, _ in shell_sources()]
         self.assertIn("scripts/run_skill_tests.sh", names)
-        self.assertIn(".cursor/lib.sh", names)
+        self.assertIn(".cursor/setup.sh", names)
         self.assertTrue(any(name.startswith("skills/") for name in names), "no skill shell blocks")
         indented = [
             path
