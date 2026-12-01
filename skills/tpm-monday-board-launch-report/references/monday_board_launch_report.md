@@ -1,6 +1,6 @@
 # Monday board launch report — reference material
 
-> Supporting reference for `tpm-monday-board-launch-report` agent skill. Loaded on demand when detailed definitions or the output schema are needed. Quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules); prompt templates and failure modes live in [`../process-reference.md`](../process-reference.md).
+> Supporting reference for `tpm-monday-board-launch-report` agent skill. Loaded on demand when detailed definitions or the output schema are needed. Quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules); prompt templates and failure modes live in `process-reference.md`.
 
 ## Contents
 

@@ -17,7 +17,7 @@ Availability: All organizations with Workiva AI enabled, in all regions. The pro
 Resources:
 📄  Product Documentation: [Link]
 🎥  Video Demo: [Link]  (for internal use)
-ℹ️  Support Article: [Link]
+📖  Support Article: [Link]
 
 Questions & Feedback? [#channel]
 ```
@@ -27,7 +27,7 @@ Notes: the engineering reason for the move was internal-only and is left out, an
 ## Coming Soon: new capability
 
 ```
-Coming Soon 🗓️
+Coming Soon 📅
 
 Chat History
 

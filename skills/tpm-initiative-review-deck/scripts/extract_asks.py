@@ -62,32 +62,32 @@ OPEN_UNCOMMITTED = {"new", "needs scoping", "in discussion"}
 PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 KEY_RE = re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")
 QUARTER_RE = re.compile(r"q[1-4](?:\s+\d{4})?")
-MONTHS = {
-    "jan": 1,
-    "january": 1,
-    "feb": 2,
-    "february": 2,
-    "mar": 3,
-    "march": 3,
-    "apr": 4,
-    "april": 4,
-    "may": 5,
-    "jun": 6,
-    "june": 6,
-    "jul": 7,
-    "july": 7,
-    "aug": 8,
-    "august": 8,
-    "sep": 9,
-    "sept": 9,
-    "september": 9,
-    "oct": 10,
-    "october": 10,
-    "nov": 11,
-    "november": 11,
-    "dec": 12,
-    "december": 12,
-}
+MONTH_NAMES = (
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+)
+MONTH_ABBREV_LEN = 3
+MONTHS = {}
+for _number, _name in enumerate(MONTH_NAMES, start=1):
+    MONTHS[_name] = _number
+    MONTHS[_name[:MONTH_ABBREV_LEN]] = _number
+MONTHS["sept"] = MONTHS["september"]
+TWO_DIGIT_YEAR_LIMIT = 100
+TWO_DIGIT_YEAR_PIVOT = 70
+CENTURY_2000 = 2000
+CENTURY_1900 = 1900
+UNRANKED_PRIORITY = 3
+DEFAULT_SOON_DAYS = 45
 
 COLUMNS = {
     "quarter": ["quarter"],
@@ -177,18 +177,21 @@ def parse_date(text):
     s = norm(text)
     m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
     if m:
-        return ymd(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        year, month, day = (int(part) for part in m.groups())
+        return ymd(year, month, day)
     m = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})", s)
     if m:
-        year = int(m.group(3))
-        if year < 100:
-            year += 2000 if year < 70 else 1900
-        return ymd(year, int(m.group(1)), int(m.group(2)))
+        month, day, raw_year = m.groups()
+        year = int(raw_year)
+        if year < TWO_DIGIT_YEAR_LIMIT:
+            year += CENTURY_2000 if year < TWO_DIGIT_YEAR_PIVOT else CENTURY_1900
+        return ymd(year, int(month), int(day))
     m = re.fullmatch(r"([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})", s)
     if m:
-        month = MONTHS.get(m.group(1).lower())
+        month_name, day, year = m.groups()
+        month = MONTHS.get(month_name.lower())
         if month:
-            return ymd(int(m.group(3)), month, int(m.group(2)))
+            return ymd(int(year), month, int(day))
     return None
 
 
@@ -402,7 +405,7 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
             not a["needs_point"],
             first,
             a["need_by"] or "9999-12-31",
-            PRIORITY_ORDER.get(low(a["priority"]), 3),
+            PRIORITY_ORDER.get(low(a["priority"]), UNRANKED_PRIORITY),
             a["row"] or 0,
         )
 
@@ -478,7 +481,7 @@ def main():
     ap.add_argument("--label")
     ap.add_argument("--jira", nargs="*", default=[])
     ap.add_argument("--sheet-url")
-    ap.add_argument("--soon-days", type=int, default=45)
+    ap.add_argument("--soon-days", type=int, default=DEFAULT_SOON_DAYS)
     ap.add_argument("--today", help="YYYY-MM-DD; defaults to the extract's generation date")
     ap.add_argument("--list-tickets", action="store_true")
     ap.add_argument("--out", default="asks.json")

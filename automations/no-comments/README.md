@@ -25,7 +25,7 @@ The final message starts with `Outcome: <outcome>`. `changed` has a draft PR and
 
 ## Scope
 
-`/no-comments` defaults to the diff against the base branch, which is empty on a fresh `master` checkout, so the prompt lists every tracked `.py`, `.js`, `.mjs`, `.cjs`, `.ts`, `.tsx`, and `.sh` file instead (91 today). It excludes `.github/`, `.cursor/`, `.husky/`, `automations/`, vendored and minified files, fixtures, evals, and the byte-identical `test/skill_smoke.py` copies (they must match `templates/skill/test/`, so the run never edits one); `aviary.yaml` and other InfoSec-owned files are never edited. The run works in batches of 50 files, each with a fresh Comment Sicko pass and its own commit, then runs the checks once with a diff fenced against `origin/master`. The first batch rotates every month.
+`/no-comments` defaults to the diff against the base branch, which is empty on a fresh `master` checkout, so the prompt lists every tracked `.py`, `.js`, `.mjs`, `.cjs`, `.ts`, `.tsx`, and `.sh` file instead (93 today). It excludes `.github/`, `.cursor/`, `.husky/`, `automations/`, vendored and minified files, fixtures, evals, and the byte-identical `tests/skill_smoke.py` copies (they must match `templates/skill/tests/`, so the run never edits one); `aviary.yaml` and other InfoSec-owned files are never edited. The run works in batches of 50 files, each with a fresh Comment Sicko pass and its own commit, then runs the checks once with a diff fenced against `origin/master`. The first batch rotates every month.
 
 Edits under `skills/<name>/` must be comment-only, which each fenced commit checks with `git diff --cached -w --ignore-blank-lines -U0`; only then does the commit carry a `Skill-Version-Skip: <name>` trailer, so no skill version changes. A file whose change is not comment-only needs a version bump the run cannot make, so it is dropped from the commit and reported open, and no trailer covers it. With an empty scope (`N` is 0) the run skips the monthly rotation and ends `clean`. The skill's step for constraint comments (`do not remove`, `talk to X before changing`) waits for interactive approval, and an automation has none to give: the run encodes nothing, deletes the comment, and lists each constraint under "Constraints now unenforced" in the PR for a reviewer to decide on before merging.
 
@@ -35,15 +35,15 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                  | Purpose                                                                                                                                                                                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                                                    |
-| `test/prompt.test.ts` | Checks the pstack-first check, the scope, batches and rotation, the fence and scope-only staging, the outcome rules, the `gh` failure handling, the draft and merge-only rules, that Slack posts once and only after the PR, the credential bans, and this README's stub. |
+| File                   | Purpose                                                                                                                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                                                    |
+| `tests/prompt.test.ts` | Checks the pstack-first check, the scope, batches and rotation, the fence and scope-only staging, the outcome rules, the `gh` failure handling, the draft and merge-only rules, that Slack posts once and only after the PR, the credential bans, and this README's stub. |
 
 The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts). The prompt invokes the installed pstack skill and never vendors a copy of it; a test fails if a `no-comments` skill folder or `SKILL.md` appears in the repo.
 
 ## Tests
 
 ```bash
-node --test automations/no-comments/test/prompt.test.ts   # also part of pnpm run test:node
+node --test automations/no-comments/tests/prompt.test.ts   # also part of pnpm run test:node
 ```

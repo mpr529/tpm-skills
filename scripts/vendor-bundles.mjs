@@ -8,12 +8,6 @@ export const VENDOR_BUNDLES = [
     targets: [
       {
         skill: 'tpm-highlights-video',
-        extraPaths: [
-          'references/brand/fonts/source-sans-3-latin-400-normal.woff2',
-          'references/brand/fonts/source-sans-3-latin-600-normal.woff2',
-          'references/brand/fonts/source-sans-3-latin-900-normal.woff2',
-          'references/brand/fonts/OFL.txt',
-        ],
       },
     ],
   },
@@ -33,6 +27,6 @@ export function targetPaths({ skill, extraPaths = [] }) {
     ...extraPaths.map((path) => `${root}/${path}`),
     `${root}/references/third_party_notices.md`,
     `${root}/SKILL.md`,
-    `${root}/process-reference.md`,
+    `${root}/references/process-reference.md`,
   ];
 }
