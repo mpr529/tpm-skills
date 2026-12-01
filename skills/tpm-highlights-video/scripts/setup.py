@@ -41,6 +41,9 @@ INTEGRITY = {
 }
 
 NPM_TIMEOUT_SECONDS = 300
+ERROR_TAIL_LINES = 12
+LOCKFILE_VERSION = 3
+USERINFO = re.compile(r"(://)[^/\s]*@")
 EXACT_VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 
 REQUIRED_FILES = (
@@ -49,6 +52,19 @@ REQUIRED_FILES = (
     ("@fontsource/source-sans-3", "files/source-sans-3-latin-600-normal.woff2"),
     ("@fontsource/source-sans-3", "files/source-sans-3-latin-900-normal.woff2"),
 )
+
+
+def redact_urls(text: str) -> str:
+    """`text` with the userinfo of every URL masked: `//user:token@` becomes `//***@`."""
+    return USERINFO.sub(r"\1***@", text)
+
+
+def display_command(argv: list[str]) -> str:
+    """`argv` joined for a message, a log, or --dry-run, with no registry token in it.
+
+    Only this text is masked; the argv handed to npm keeps the real URL.
+    """
+    return shlex.join(redact_urls(arg) for arg in argv)
 
 
 class SetupError(Exception):
@@ -86,7 +102,10 @@ def lockfile_json() -> str:
     for name, version in DEPS.items():
         packages[f"node_modules/{name}"] = {"version": version, "integrity": INTEGRITY[name]}
     return (
-        json.dumps({"lockfileVersion": 3, "requires": True, "packages": packages}, indent=2) + "\n"
+        json.dumps(
+            {"lockfileVersion": LOCKFILE_VERSION, "requires": True, "packages": packages}, indent=2
+        )
+        + "\n"
     )
 
 
@@ -218,16 +237,19 @@ def install_deps(
         )
     except subprocess.TimeoutExpired as exc:
         raise SetupError(
-            f"npm timed out after {timeout:g}s.\n  Command: {shlex.join(argv)}\n"
+            f"npm timed out after {timeout:g}s.\n  Command: {display_command(argv)}\n"
             "  Check the network and the npm registry login, then run it again."
         ) from exc
     except OSError as exc:
-        raise SetupError(f"could not start npm: {exc}\n  Command: {shlex.join(argv)}") from exc
+        raise SetupError(
+            f"could not start npm: {redact_urls(str(exc))}\n  Command: {display_command(argv)}"
+        ) from exc
     if proc.returncode != 0:
-        tail = "\n".join(
-            ((proc.stderr or "") + "\n" + (proc.stdout or "")).strip().splitlines()[-12:]
+        output = ((proc.stderr or "") + "\n" + (proc.stdout or "")).strip()
+        tail = redact_urls("\n".join(output.splitlines()[-ERROR_TAIL_LINES:]))
+        raise SetupError(
+            f"npm exited {proc.returncode}.\n  Command: {display_command(argv)}\n\n{tail}"
         )
-        raise SetupError(f"npm exited {proc.returncode}.\n  Command: {shlex.join(argv)}\n\n{tail}")
     wrong = incomplete(modules)
     if wrong:
         raise SetupError(
@@ -258,7 +280,7 @@ def main(argv=None) -> int:
         print("setup.py: npm is missing (it ships with Node.js)", file=sys.stderr)
         return EXIT_SETUP
     if args.dry_run:
-        print(shlex.join(deps_argv(npm, dest, args.npm_registry)))
+        print(display_command(deps_argv(npm, dest, args.npm_registry)))
         return EXIT_OK
     try:
         modules = install_deps(dest, npm=npm, registry=args.npm_registry)

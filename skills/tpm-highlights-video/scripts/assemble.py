@@ -21,7 +21,6 @@ import json
 import math
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -383,7 +382,9 @@ def resolve_render_tools(
         tail = (
             ""
             if proc is None
-            else " ".join((proc.stderr or "").strip().splitlines()[-ERROR_TAIL_LINES:])
+            else SETUP.redact_urls(
+                " ".join((proc.stderr or "").strip().splitlines()[-ERROR_TAIL_LINES:])
+            )
         )
         raise ToolchainError(
             install_help(
@@ -2114,7 +2115,7 @@ def install_plan_report(steps: list[InstallStep]) -> str:
     lines = ["tpm-highlights-video: --install would run (nothing has been run):"]
     for step in steps:
         lines.append(f"  {step.item}:")
-        lines.append("    " + shlex.join(step.argv))
+        lines.append("    " + SETUP.display_command(step.argv))
         if step.needs_sudo:
             lines.append("    needs sudo: the user runs this one; --install stops here")
         if step.note:
@@ -2136,11 +2137,11 @@ def run_install(
         if step.needs_sudo:
             raise ToolchainError(
                 f"tpm-highlights-video: installing {step.item} needs sudo, so it was not run.\n\n"
-                f"  Ask the user to run:  {shlex.join(step.argv)}\n"
+                f"  Ask the user to run:  {SETUP.display_command(step.argv)}\n"
                 "  then re-run --install."
             )
         emit(f"tpm-highlights-video: installing {step.item}")
-        emit("  " + shlex.join(step.argv))
+        emit("  " + SETUP.display_command(step.argv))
         try:
             proc = runner(step.argv, check=False, cwd=neutral_cwd())
         except OSError as exc:
@@ -2171,7 +2172,7 @@ def toolchain_report(tc: Toolchain) -> str:
         f"  ffprobe:       {tc.media.ffprobe}",
         f"  node:          {tc.render.node} (v{tc.render.node_version})",
         f"  hyperframes:   {HYPERFRAMES_VERSION} via {tc.render.npx}"
-        + (f" (registry {tc.render.registry})" if tc.render.registry else ""),
+        + (f" (registry {SETUP.redact_urls(tc.render.registry)})" if tc.render.registry else ""),
     ]
     for name, ok, detail in tc.render.doctor:
         lines.append(f"  doctor {name + ':':<8} {'ok' if ok else 'FAIL'}  {detail}")
@@ -2277,7 +2278,7 @@ def run(args, *, env, emit) -> int:
 
 
 def _quote_argv(argv: list[str]) -> str:
-    return shlex.join(argv)
+    return SETUP.display_command(argv)
 
 
 def dry_run_report(
@@ -2382,10 +2383,12 @@ def _execute(
         sys.stderr.write(proc.stderr)
     log.command(command, command.cwd, (datetime.now() - started).total_seconds())
     if proc.returncode != 0:
-        tail = "\n".join(
-            ((proc.stderr or "") + "\n" + (proc.stdout or ""))
-            .strip()
-            .splitlines()[-BUILD_LOG_TAIL_LINES:]
+        tail = SETUP.redact_urls(
+            "\n".join(
+                ((proc.stderr or "") + "\n" + (proc.stdout or ""))
+                .strip()
+                .splitlines()[-BUILD_LOG_TAIL_LINES:]
+            )
         )
         log.record(f"  FAILED (exit {proc.returncode})\n{tail}")
         log.save()

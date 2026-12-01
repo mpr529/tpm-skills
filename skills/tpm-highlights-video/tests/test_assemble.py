@@ -1886,6 +1886,16 @@ class BuildDepsTests(unittest.TestCase):
         self.assertEqual(install.call_args.kwargs["registry"], "https://mirror.example")
         self.assertTrue(any(line.startswith("[build deps]") for line in self.log.lines))
 
+    def test_a_token_in_the_registry_url_is_masked_in_the_build_log(self):
+        url = "https://user:s3cr3t-token@host.example/api/npm/npm/"
+        modules = self.root / "deps" / "node_modules"
+        with mock.patch.object(ASM.SETUP, "install_deps", return_value=modules) as install:
+            ASM.install_build_deps(render_tools(url), self.root / "deps", self.log, verbose=False)
+        self.assertEqual(install.call_args.kwargs["registry"], url)
+        logged = "\n".join(self.log.lines)
+        self.assertNotIn("s3cr3t-token", logged)
+        self.assertIn("--registry 'https://***@host.example/api/npm/npm/'", logged)
+
     def test_an_npm_login_failure_exits_2_with_the_registry_hint(self):
         error = ASM.SETUP.SetupError("npm exited 1.\n\nnpm error code E401")
         with mock.patch.object(ASM.SETUP, "install_deps", side_effect=error):
@@ -2088,6 +2098,15 @@ class DryRunTests(ClipFixture):
         self.assertIn("[check]", report)
         self.assertIn("render --quality draft", report)
         self.assertFalse(self.output_dir.exists())
+
+    def test_dry_run_masks_a_token_in_the_registry_url(self):
+        code, report = self.run_main(
+            "--dry-run", "--npm-registry", "https://user:s3cr3t-token@host.example/api/npm/npm/"
+        )
+        self.assertEqual(code, ASM.EXIT_OK)
+        self.assertNotIn("s3cr3t-token", report)
+        self.assertIn("[build deps]", report)
+        self.assertIn("--registry 'https://***@host.example/api/npm/npm/'", report)
 
     def test_dry_run_timeline_matches_the_segment_math(self):
         code, report = self.run_main("--dry-run")

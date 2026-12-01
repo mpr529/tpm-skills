@@ -310,6 +310,64 @@ class SetupTests(unittest.TestCase):
         posix_node = str(bin_dir / "node")
         self.assertEqual(SETUP.find_npm(posix_node, which=lambda _: None), str(bin_dir / "npm.cmd"))
 
+    def test_redact_urls_masks_the_userinfo_of_every_url(self):
+        self.assertEqual(
+            SETUP.redact_urls("--registry https://user:tok@host.example/api/npm/"),
+            "--registry https://***@host.example/api/npm/",
+        )
+        self.assertEqual(
+            SETUP.redact_urls("a http://t@x.example/ b https://u:p@y.example/z"),
+            "a http://***@x.example/ b https://***@y.example/z",
+        )
+        self.assertEqual(
+            SETUP.redact_urls("https://user:p@ss@host.example/"), "https://***@host.example/"
+        )
+        self.assertEqual(
+            SETUP.redact_urls("https://mirror.example/a@b"), "https://mirror.example/a@b"
+        )
+
+    def test_a_token_in_the_registry_url_is_masked_in_every_message_but_not_in_argv(self):
+        url = "https://user:s3cr3t-token@host.example/api/npm/npm/"
+        npm = FakeNpm(returncode=1, stderr="npm error fetch " + url + "gsap")
+        with self.assertRaises(SETUP.SetupError) as ctx:
+            SETUP.install_deps(self.dest, npm="npm", registry=url, runner=npm)
+        text = str(ctx.exception)
+        self.assertNotIn("s3cr3t-token", text)
+        self.assertIn("--registry 'https://***@host.example/api/npm/npm/'", text)
+        self.assertIn("--@fontsource:registry=https://***@host.example/api/npm/npm/", text)
+        argv = npm.calls[0][0]
+        self.assertEqual(argv[argv.index("--registry") + 1], url)
+        self.assertIn(f"--@fontsource:registry={url}", argv)
+
+    def test_a_token_in_the_registry_url_is_masked_when_npm_cannot_start_or_times_out(self):
+        url = "https://user:s3cr3t-token@host.example/api/npm/npm/"
+        for error in (OSError("boom"), subprocess.TimeoutExpired("npm", 1)):
+            with self.subTest(error=type(error).__name__):
+                with self.assertRaises(SETUP.SetupError) as ctx:
+                    SETUP.install_deps(
+                        self.dest, npm="npm", registry=url, runner=mock.Mock(side_effect=error)
+                    )
+                self.assertNotIn("s3cr3t-token", str(ctx.exception))
+                self.assertIn("https://***@host.example", str(ctx.exception))
+
+    def test_dry_run_masks_the_token_in_the_printed_command(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = SETUP.main(
+                [
+                    "--deps",
+                    str(self.dest),
+                    "--npm",
+                    "/x/npm",
+                    "--dry-run",
+                    "--npm-registry",
+                    "https://user:s3cr3t-token@host.example/api/npm/npm/",
+                ]
+            )
+        self.assertEqual(code, SETUP.EXIT_OK)
+        self.assertNotIn("s3cr3t-token", out.getvalue())
+        self.assertIn("--registry 'https://***@host.example/api/npm/npm/'", out.getvalue())
+
     def test_dry_run_prints_the_command_and_installs_nothing(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
