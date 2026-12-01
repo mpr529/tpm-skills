@@ -1977,7 +1977,8 @@ class PackageRuleTests(unittest.TestCase):
         for name in names or ("build.py",):
             (skill / "scripts" / name).write_text(CLEAN_SCRIPT, encoding="utf-8")
         covered = "".join(
-            f"COVERS_{p.stem.upper()} = 'scripts/{p.name}'\n" for p in sorted((skill / "scripts").iterdir())
+            f"COVERS_{p.stem.upper()} = 'scripts/{p.name}'\n"
+            for p in sorted((skill / "scripts").iterdir())
         )
         (skill / "tests" / "test_script.py").write_text(
             covered + "import unittest\n\n\nclass T(unittest.TestCase):\n"
