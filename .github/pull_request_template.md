@@ -16,7 +16,7 @@ What does this PR change and why?
 - [ ] `pnpm validate:skills` passes.
 - [ ] If this adds a skill: I followed every step in [CONTRIBUTING.md — Adding a skill](../CONTRIBUTING.md#adding-a-skill).
 - [ ] [REVIEW.md](../REVIEW.md) is updated if this changes what a reviewer should check (a new skill, a CI gate or validator rule, or a convention).
-- [ ] Bumped version + changelog row for every changed skill (CI enforces): SKILL.md `version` and `updated`, the `**Version:**` line in `process-reference.md`, and a new top row in its changelog.
+- [ ] Bumped version + changelog row for every changed skill (CI enforces): SKILL.md `metadata.version` and `metadata.updated`, the `**Version:**` line in `references/process-reference.md`, and a new top row in its changelog.
 
 ## Testing
 

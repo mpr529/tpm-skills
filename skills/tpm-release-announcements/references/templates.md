@@ -9,7 +9,7 @@ Keep the emoji headers and resource icons exactly as shown.
 Send about 1 month before release. No exact date is needed; an approximate timeframe is enough.
 
 ```
-Coming Soon 🗓️
+Coming Soon 📅
 
 [Feature Name]
 
@@ -40,7 +40,7 @@ Availability: [which customers or environments]
 Resources:
 📄  Product Documentation: [Link]
 🎥  Video Demo: [Link]  (for internal use)
-ℹ️  Support Article: [Link]
+📖  Support Article: [Link]
 
 Questions & Feedback? [#channel]
 ```

@@ -1,21 +1,23 @@
 ---
 name: tpm-heads-up-read
 description: >-
-  Reads and summarizes risks in Heads Up, the Initiative Risk Ledger, from its view-only Google spreadsheet: what is open, raised to L1, materialized, high priority, stale or missing a next step for an initiative or capability. Read-only; it cannot add or change risks. Use only when the request names Heads Up, the Initiative Risk Ledger, a Heads Up link, or a risk ID like R-0042; if it could mean a standalone RAID log instead, ask which.
-  Triggers: "what's raised to L1 in Heads Up", "show the Heads Up risks for an initiative", "which Heads Up risks are stale", "which Heads Up risks have no next step", "summarize the Heads Up risk ledger", "/tpm-heads-up-read".
-  Not for: adding or changing a Heads Up risk (use tpm-heads-up-write), getting an initiative or capability onto Heads Up (use tpm-heads-up-onboarding), or a standalone RAID log outside Heads Up (use tpm-raid-log).
-version: 1.0.1
-updated: 2026-11-17
+  Triggers: "show the Heads Up risks", "/tpm-heads-up-read". Summarizes Heads Up risks, read-only.
+  Not for: changing risks (tpm-heads-up-write).
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, risk, heads-up, read-only, program-management]
+  version: "1.0.2"
+  updated: "2026-11-24"
 ---
 
 # Heads Up: read risks
 
-Answers questions about the risks in Heads Up (the Initiative Risk Ledger), reading its Google spreadsheet through the Google Sheets MCP. Full context, failure modes, and the changelog: [process-reference.md](process-reference.md).
+Full context, failure modes, and the changelog: [process-reference.md](references/process-reference.md).
 
-**Read-only.** This skill never changes Heads Up. See [Rules](#rules).
+## Purpose
+
+- Answer questions about the risks in Heads Up (the Initiative Risk Ledger), reading its Google spreadsheet through the Google Sheets MCP.
+- Stay read-only: it never changes Heads Up. See [Limitations](#limitations) and [Rules](#rules).
 
 ## Task detection
 
@@ -27,13 +29,12 @@ Do not run it, and say which skill to use instead, when the request is to:
 - get an initiative or capability onto Heads Up, or find out who can enroll it: use `tpm-heads-up-onboarding`;
 - build or triage a RAID log that is not in Heads Up: use `tpm-raid-log`.
 
-If the request says "risks" or "RAID" but never names Heads Up, an initiative key or a ledger, ask one question before reading anything: "Do you mean the risks in Heads Up, or a standalone RAID log?" Continue with this skill only if they say Heads Up.
+It also answers requests such as "show the Heads Up risks for an initiative", "which Heads Up risks are stale", "which Heads Up risks have no next step", "summarize the Heads Up risk ledger".
 
 ## Prerequisites
 
-The Google Sheets MCP must be connected. The two tools used are `get_spreadsheet` and `get_values` (Claude Code: `mcp__google-sheets__get_spreadsheet`, `mcp__google-sheets__get_values`; Cursor: the same names on the Google Sheets MCP server). If they are not available, stop and tell the user to enable the Google Sheets MCP. Do not read the spreadsheet any other way.
-
-The spreadsheet ID and app URL are in [references/heads_up_config.md](references/heads_up_config.md). If a value there is a placeholder, stop and tell the user the skill is not configured.
+- The Google Sheets MCP is connected. The two tools used are `get_spreadsheet` and `get_values` (Claude Code: `mcp__google-sheets__get_spreadsheet`, `mcp__google-sheets__get_values`; Cursor: the same names on the Google Sheets MCP server).
+- The spreadsheet ID and app URL in [references/heads_up_config.md](references/heads_up_config.md) are real values, not placeholders.
 
 ## Instructions
 
@@ -55,9 +56,8 @@ Work out which state it is in from the Ledgers and Jira cache rows (`l1_keys` is
 
 ## Rules
 
-- Use only the read tools above. Never call a tool that changes the spreadsheet; it is view-only for everyone but its owner, so a change would only fail.
+- Use only the read tools above. Do not read the spreadsheet any other way.
 - Do not read tokens or credentials, and do not call Google's REST API directly.
-- Asked to add, update, close, delete, raise or mark a risk materialized? Say this skill cannot, name `tpm-heads-up-write`, and give the change as text with the risk's link.
 - Show a person's name, never an email address, in an answer. See [People](references/data_model.md#people).
 - Keep answers short and factual. No advice unless asked.
 
@@ -72,6 +72,18 @@ Chat only: priority, impact, and flags use the labels in [references/chat_displa
 - Nothing matches: say so and what you checked.
 - More than about 10 risks: show the 10 most urgent in the [order](references/computed_rules.md#order) and give the total.
 
+## Examples
+
+**Example 1: L1 risks**
+
+- Request: "What's raised to L1 in Heads Up for TPMO-9001?"
+- Result: Leads with the count ("3 open risks are raised to L1 on TPMO-9001"), then lists each risk with its linked ID, title, status, priority, owner, description and next step.
+
+**Example 2: Ambiguous ask**
+
+- Request: "Summarize the risks for the Atlas program."
+- Result: Asks "Do you mean the risks in Heads Up, or a standalone RAID log?" before reading anything.
+
 ## Quality rules
 
 - Every count and date comes from rows you read in this run, not from memory or an earlier answer.
@@ -83,3 +95,25 @@ Chat only: priority, impact, and flags use the labels in [references/chat_displa
 - No email addresses appear in the answer.
 - No call is made that changes the spreadsheet.
 - Emojis appear only in chat per [references/chat_display.md](references/chat_display.md), never in sheet values.
+
+## Troubleshooting
+
+- **The Google Sheets MCP tools are not available:** stop and tell the user to enable the Google Sheets MCP.
+- **A value in `references/heads_up_config.md` is a placeholder:** stop and tell the user the skill is not configured.
+- **The request says "risks" or "RAID" but never names Heads Up, an initiative key or a ledger:** ask one question before reading anything: "Do you mean the risks in Heads Up, or a standalone RAID log?" Continue only if they say Heads Up.
+- **A key has no ledger:** report its state as in [When a key has no ledger](#when-a-key-has-no-ledger), never as a ledger with no risks.
+- **The Risks tab could not be read in full:** say so in the answer.
+- **A spreadsheet call fails or a row fails validation:** report the failing call and error, validate that the headers match the ledger columns before summarizing, and name any skipped rows; never fill in a missing value.
+
+## Limitations
+
+- Read only. Never call a tool that changes the spreadsheet; it is view-only for everyone but its owner, so a change would only fail.
+- Asked to add, update, close, delete, raise or mark a risk materialized? Say this skill cannot, name `tpm-heads-up-write`, and give the change as text with the risk's link.
+- Priority, stale, no-next-step and raised-to-L1 are computed from the rows read in this run; they are not stored in the spreadsheet.
+- A standalone RAID log outside Heads Up belongs to `tpm-raid-log`, and enrollment questions to `tpm-heads-up-onboarding`.
+
+## Related skills
+
+- [`tpm-heads-up-write`](../tpm-heads-up-write/SKILL.md): drafts new risks and changes for a person to accept in Heads Up.
+- [`tpm-heads-up-onboarding`](../tpm-heads-up-onboarding/SKILL.md): gets an initiative or capability onto Heads Up, and plans moving an existing RAID log in.
+- [`tpm-raid-log`](../tpm-raid-log/SKILL.md): creates and triages a standalone RAID log that is not in Heads Up.

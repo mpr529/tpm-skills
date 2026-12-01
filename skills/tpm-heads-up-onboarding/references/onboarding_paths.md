@@ -111,7 +111,7 @@ If the user cannot do something, name who can (by name from `assignee_name`) rat
 
 ## Path F: all my initiatives
 
-For a user who covers several initiatives. Match the user's full name exactly against `assignee_name` on the `Jira cache` rows whose `type` is Initiative (leave out `DEMO-` keys and initiatives Done in Jira). One person assigned to many initiatives is the normal case and needs no confirmation. Ask the user to confirm the name only when only a partial name was given and it matches more than one distinct `assignee_name`. A TPM who covers initiatives is often not their Jira assignee, so if no initiative matches, also match the name against `assignee_name` on Capability rows and list the initiatives those capabilities link to (from `l1_keys`), saying they were found through the user's capabilities. If that finds nothing either, ask for the keys of the initiatives they cover, and use those. For each matching initiative, work out its state from [Reading the state](#reading-the-state), and list its capabilities that are missing a ledger, leaving out capabilities Done in Jira (they never get one): split each capability's `l1_keys` on commas and match the initiative key exactly, never as a substring (`TPMO-90` must not match `TPMO-901`).
+For a user who covers several initiatives. Match the user's full name exactly against `assignee_name` on the `Jira cache` rows whose `type` is Initiative (leave out `DEMO-` keys and initiatives Done in Jira). One person assigned to many initiatives is the normal case; list all of them as they are. Ask the user to confirm the name only when only a partial name was given and it matches more than one distinct `assignee_name`. A TPM who covers initiatives is often not their Jira assignee, so if no initiative matches, also match the name against `assignee_name` on Capability rows and list the initiatives those capabilities link to (from `l1_keys`), saying they were found through the user's capabilities. If that finds nothing either, ask for the keys of the initiatives they cover, and use those. For each matching initiative, work out its state from [Reading the state](#reading-the-state), and list its capabilities that are missing a ledger, leaving out capabilities Done in Jira (they never get one): split each capability's `l1_keys` on commas and match the initiative key exactly, never as a substring (`TPMO-90` must not match `TPMO-901`).
 
 Show one row per initiative, then one line on what to do first:
 
@@ -120,7 +120,7 @@ Show one row per initiative, then one line on what to do first:
 | TPMO-9001 Example initiative | Enrolled | TPMO-9004 | Refresh L2 links (path C) |
 | TPMO-9010 Second initiative | Not enrolled | none | Enroll it (path B) |
 
-A TPM covering many initiatives is usually not the one logging every risk. The expected pattern is that team members log risks on their capability's ledger and the TPM reviews them as a first filter, raising what the L1 lead should see. So the first steps are to enroll every initiative and share the app link (see [Links](heads_up_config.md#links)) with the capability owners.
+A TPM covering many initiatives is usually not the one logging every risk. The expected pattern is that team members log risks on their capability's ledger and the TPM reviews them as a first filter, raising what the L1 lead should see. So the first steps are to enroll every initiative and share the app link (see the Links section of `heads_up_config.md`) with the capability owners.
 
 ## Path G: contributing to someone else's ledger
 
@@ -141,7 +141,7 @@ A capability tab can carry a notice: **Orphaned** (not linked to an initiative i
 
 End any onboarding or RAID log flow with all five:
 
-1. **Where to go:** a direct link to the ledger (`?l2=` for a capability, `?l1=` for an initiative; see [Links](heads_up_config.md#links)); opening it is what loads any drafts. Heads Up is a standalone app today, not part of the initiative dashboard.
+1. **Where to go:** a direct link to the ledger (`?l2=` for a capability, `?l1=` for an initiative; see the Links section of `heads_up_config.md`); opening it is what loads any drafts. Heads Up is a standalone app today, not part of the initiative dashboard.
 2. **How drafts are accepted:** **Accept** on each draft, or **Bulk accept** for the ledger's or initiative's assignee when 3 or more are waiting.
 3. **Expiry:** a draft not accepted or rejected within 14 days expires.
 4. **Who accepts:** the user can accept their own drafts one at a time. When they are not the assignee, also name the assignee, from `assignee_name`, who sees the drafts too and is the only one with Bulk accept.

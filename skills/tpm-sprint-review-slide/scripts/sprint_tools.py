@@ -22,6 +22,10 @@ DEFAULT_FIELDS = {
     "points": "customfield_10214",
 }
 
+STATE_ORDER = {"ACTIVE": 0, "CLOSED": 1, "FUTURE": 2}
+UNKNOWN_STATE_RANK = 3
+SUMMARY_MAX_CHARS = 90
+
 # Jira Server serialises sprints as "Sprint@hash[key=value,...]" with keys in this order.
 SPRINT_KEYS = [
     "activatedDate",
@@ -115,8 +119,10 @@ def cmd_sprints(paths, sprint_field):
             s = parse_sprint(raw)
             entry = sprints.setdefault(s["id"], {**s, "issues": 0})
             entry["issues"] += 1
-    order = {"ACTIVE": 0, "CLOSED": 1, "FUTURE": 2}
-    rows = sorted(sprints.values(), key=lambda s: (order.get(s["state"], 3), -numeric_id(s["id"])))
+    rows = sorted(
+        sprints.values(),
+        key=lambda s: (STATE_ORDER.get(s["state"], UNKNOWN_STATE_RANK), -numeric_id(s["id"])),
+    )
     print(json.dumps(rows, indent=1))
 
 
@@ -196,7 +202,7 @@ def cmd_summarize(paths, epic_field, points_field):
                 "status": (f.get("status") or {}).get("name"),
                 "bucket": bucket,
                 "points": pts,
-                "summary": (f.get("summary") or "")[:90],
+                "summary": (f.get("summary") or "")[:SUMMARY_MAX_CHARS],
             }
         )
     rows = sorted(groups.values(), key=lambda g: -g["total"])
