@@ -23,6 +23,7 @@ from validate_skills import (
     discover_skills_with_process,
     load_validate_config,
     main,
+    package_version_errors,
     parse_changelog,
     parse_triggers,
     process_links_skill,
@@ -1299,6 +1300,7 @@ class VersionBumpGateTests(unittest.TestCase):
             with_process_reference=False,
             no_process_reference_marker=True,
         )
+        self.write_package_json("0.2.2")
         self.commit("base")
         self.base = self.git("rev-parse", "HEAD")
         patcher = mock.patch.object(validate_skills, "REPO_ROOT", self.repo)
@@ -1309,6 +1311,14 @@ class VersionBumpGateTests(unittest.TestCase):
         return subprocess.run(
             ["git", *args], cwd=self.repo, check=True, capture_output=True, text=True
         ).stdout.strip()
+
+    def write_package_json(self, version: str, dev_engines_pnpm: str = "12.5.1") -> None:
+        package = {
+            "name": "@workiva/tpm-skills",
+            "version": version,
+            "devEngines": {"packageManager": {"name": "pnpm", "version": dev_engines_pnpm}},
+        }
+        (self.repo / "package.json").write_text(json.dumps(package, indent=2), encoding="utf-8")
 
     def commit(self, message: str) -> str:
         self.git("add", "-A")
@@ -1471,6 +1481,67 @@ class VersionBumpGateTests(unittest.TestCase):
             self.assertTrue(self.git("diff", "--name-only", base, head).startswith('"skills/'))
             errors = version_bump_errors(base, head)
         self.assertTrue(any("[tpm-é]" in e and "version did not increase" in e for e in errors))
+
+    def test_package_version_change_in_a_pr_fails(self) -> None:
+        """The shape of `Revert "Bump version to 0.2.2"` (be117c1): a hand edit of `version`."""
+        self.write_package_json("0.2.1")
+        head = self.commit("Revert Bump version to 0.2.2")
+        errors = package_version_errors(self.base, head)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("`version` changed in this PR (0.2.2 → 0.2.1)", errors[0])
+        self.assertIn("Rosie", errors[0])
+
+    def test_package_version_bump_in_a_pr_fails(self) -> None:
+        """The shape of Rosie's own `Bump version to X.Y.Z` commit landing inside a PR."""
+        self.write_package_json("0.2.3")
+        head = self.commit("Bump version to 0.2.3")
+        self.assertTrue(package_version_errors(self.base, head))
+
+    def test_package_version_check_ignores_other_package_json_edits(self) -> None:
+        """f088929 only repaired `devEngines`, and Renovate edits dependencies, not `version`."""
+        self.write_package_json("0.2.2", dev_engines_pnpm="12.6.0")
+        head = self.commit("Update dependency pnpm")
+        self.assertEqual(package_version_errors(self.base, head), [])
+
+    def test_package_version_check_ignores_rosie_commits_after_the_branch_point(self) -> None:
+        self.git("checkout", "-q", "-b", "feature")
+        self.edit("README.md")
+        head = self.commit("feature work")
+        self.git("checkout", "-q", "master")
+        self.write_package_json("0.2.3")
+        master_tip = self.commit("Bump version to 0.2.3")
+        self.assertEqual(package_version_errors(master_tip, head), [])
+        self.git("checkout", "-q", "feature")
+        self.git("merge", "-q", "--no-edit", "master")
+        merged = self.git("rev-parse", "HEAD")
+        self.assertEqual(package_version_errors(master_tip, merged), [])
+
+    def test_package_version_check_skips_a_missing_or_unreadable_package_json(self) -> None:
+        (self.repo / "package.json").write_text("{not json", encoding="utf-8")
+        head = self.commit("break package.json")
+        self.assertEqual(package_version_errors(self.base, head), [])
+        self.git("rm", "-q", "package.json")
+        gone = self.commit("remove package.json")
+        self.assertEqual(package_version_errors(self.base, gone), [])
+
+    def test_main_reports_a_package_version_change_on_pr_ci(self) -> None:
+        self.write_package_json("0.2.1")
+        head = self.commit("Revert Bump version to 0.2.2")
+        out, err = io.StringIO(), io.StringIO()
+        env = {"PR_BASE_SHA": self.base, "PR_HEAD_SHA": head}
+        with (
+            mock.patch.object(sys, "argv", ["validate_skills.py"]),
+            mock.patch.object(validate_skills, "SKILLS", self.skills_root),
+            mock.patch.object(
+                validate_skills, "CONFIG_PATH", self.repo / "scripts" / "none.config.json"
+            ),
+            mock.patch.dict(os.environ, env),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            rc = main()
+        self.assertEqual(rc, 1)
+        self.assertIn("ERROR: [package.json] `version` changed in this PR", err.getvalue())
 
     def test_version_skip_trailers_parses_multiple(self) -> None:
         self.assertEqual(
