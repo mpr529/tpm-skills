@@ -4,7 +4,12 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { bumpSkillRelease, formatRepoFiles, hyperframesPin } from './bump-skill-release.ts';
+import {
+  bumpSkillRelease,
+  formatRepoFiles,
+  hyperframesPin,
+  hyperframesSummary,
+} from './bump-skill-release.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const relativePath = 'skills/tpm-highlights-video/scripts/assemble.ts';
@@ -30,8 +35,7 @@ if (current === previous) {
   process.exit(0);
 }
 
-const summary = `Vendor hyperframes ${current}.`;
-const release = bumpSkillRelease(skillRoot, summary);
+const release = bumpSkillRelease(skillRoot, hyperframesSummary(current));
 if (!release) {
   process.exit(0);
 }

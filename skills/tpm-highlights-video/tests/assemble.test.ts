@@ -18,7 +18,7 @@ import {
   ADELLE_FACES,
   AssembleError,
   BPM,
-  FONTS_DIR,
+  BRAND_DIR,
   BuildLog,
   COMPOSITION_SRC,
   EXIT_INTERNAL,
@@ -27,6 +27,8 @@ import {
   EXIT_RENDER,
   EXIT_TOOLCHAIN,
   FALLBACK_FACES,
+  FONT_PACKAGE,
+  GSAP_FILE,
   FPS,
   FrameTimingUnknown,
   HELP,
@@ -38,7 +40,6 @@ import {
   SCHEMA_VERSION,
   SpawnError,
   ToolchainError,
-  VENDOR_DIR,
   charCount,
   checkArgv,
   checkFrameTiming,
@@ -63,6 +64,7 @@ import {
   general,
   guardExistingOutput,
   hyperframesArgv,
+  installBuildDeps,
   installPlan,
   isInside,
   linkOrCopy,
@@ -127,6 +129,7 @@ import {
   type MediaTools,
   type Overrun,
   type Probe,
+  REFERENCES,
   type RenderTools,
   type RunOptions,
   type RunResult,
@@ -137,6 +140,14 @@ import {
   type Toolchain,
   type Which,
 } from '../scripts/assemble.ts';
+import {
+  DEPS,
+  INTEGRITY,
+  REQUIRED_FILES,
+  SetupError,
+  type NpmResult,
+  type NpmRunner,
+} from '../scripts/setup.ts';
 
 const SCRIPT_TEXT = readFileSync(
   path.join(import.meta.dirname, '..', 'scripts', 'assemble.ts'),
@@ -248,6 +259,17 @@ function thrown<T extends Error>(fn: () => unknown, type: abstract new (...args:
   return assert.fail(`expected ${type.name} to be thrown`);
 }
 
+/** A `node_modules` folder holding the files `prepareComposition` copies. */
+function fakeModules(modules: string): string {
+  const gsap = path.join(modules, ...GSAP_FILE);
+  mkdirSync(path.dirname(gsap), { recursive: true });
+  writeFileSync(gsap, 'gsap');
+  const fonts = path.join(modules, FONT_PACKAGE, 'files');
+  mkdirSync(fonts, { recursive: true });
+  for (const [name] of FALLBACK_FACES) writeFileSync(path.join(fonts, name), name);
+  return modules;
+}
+
 function mediaTools(): MediaTools {
   return { ffmpeg: '/fake/bin/ffmpeg', ffprobe: '/fake/bin/ffprobe', version: '9.0.2' };
 }
@@ -258,6 +280,8 @@ function renderTools(registry: string | null = null): RenderTools {
     nodeVersion: '26.13.1',
     npx: '/fake/bin/npx',
     npxCommand: ['/fake/bin/npx'],
+    npm: '/fake/bin/npm',
+    npmCommand: ['/fake/bin/npm'],
     registry,
     doctor: [],
   };
@@ -415,11 +439,13 @@ describe('render tools', () => {
   let root: string;
   let node: string;
   let npx: string;
+  let npm: string;
   let env: Record<string, string>;
   beforeEach(() => {
     root = tempDir();
     node = makeExe(path.join(root, 'bin'), 'node');
     npx = makeExe(path.join(root, 'bin'), 'npx');
+    npm = makeExe(path.join(root, 'bin'), 'npm');
     env = { TPM_HIGHLIGHTS_NODE: node };
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
@@ -437,12 +463,21 @@ describe('render tools', () => {
     assert.equal(render.node, node);
     assert.equal(render.npx, npx);
     assert.deepEqual(render.npxCommand, [npx]);
+    assert.equal(render.npm, npm);
+    assert.deepEqual(render.npmCommand, [npm]);
     assert.equal(render.nodeVersion, '26.13.1');
     assert.deepEqual(
       render.doctor.map((row) => row.name),
       [...REQUIRED_DOCTOR_CHECKS]
     );
     assert.ok(render.doctor.every((row) => row.ok));
+  });
+
+  test('missing npm exits 2', () => {
+    rmSync(npm);
+    const error = thrown(() => resolveRenderTools(cliArgs(), sysWith({ env })), ToolchainError);
+    assert.equal(error.exitCode, EXIT_TOOLCHAIN);
+    assert.ok(error.message.includes('`npm` is missing'));
   });
 
   test('old node exits 2', () => {
@@ -542,6 +577,8 @@ describe('windows toolchain', () => {
   const nodeExe = `${nodeDir}\\node.exe`;
   const npxCmd = `${nodeDir}\\npx.cmd`;
   const npxCli = `${nodeDir}\\node_modules\\npm\\bin\\npx-cli.js`;
+  const npmCmd = `${nodeDir}\\npm.cmd`;
+  const npmCli = `${nodeDir}\\node_modules\\npm\\bin\\npm-cli.js`;
 
   function windows(files: readonly string[], runner = new FakeRunner()): System {
     const present = new Set(files.map((file) => file.toLowerCase()));
@@ -555,10 +592,15 @@ describe('windows toolchain', () => {
 
   test('npx cmd is run through the npx cli script with the same node', () => {
     const runner = new FakeRunner();
-    const render = resolveRenderTools(cliArgs(), windows([nodeExe, npxCmd, npxCli], runner));
+    const render = resolveRenderTools(
+      cliArgs(),
+      windows([nodeExe, npxCmd, npxCli, npmCmd, npmCli], runner)
+    );
     assert.equal(render.node, nodeExe);
     assert.equal(render.npx, npxCmd);
     assert.deepEqual(render.npxCommand, [nodeExe, npxCli]);
+    assert.equal(render.npm, npmCmd);
+    assert.deepEqual(render.npmCommand, [nodeExe, npmCli]);
     const doctorCall = runner.calls.find((call) => call.includes('doctor'));
     assert.deepEqual(doctorCall, [
       nodeExe,
@@ -580,14 +622,25 @@ describe('windows toolchain', () => {
     assert.ok(error.message.includes('npx-cli.js'));
   });
 
+  test('npm cmd without its cli script is reported as missing npm', () => {
+    const error = thrown(
+      () => resolveRenderTools(cliArgs(), windows([nodeExe, npxCmd, npxCli, npmCmd])),
+      ToolchainError
+    );
+    assert.ok(error.message.includes('`npm` is missing.'));
+    assert.ok(error.message.includes('npm-cli.js'));
+  });
+
   test('an npx exe on path is spawned directly', () => {
     const shim = 'C:\\tools\\npx.exe';
+    const npmShim = 'C:\\tools\\npm.exe';
     const sys = {
-      ...windows([nodeExe, shim]),
-      which: (name: string) => (name === 'npx' ? shim : null),
+      ...windows([nodeExe, shim, npmShim]),
+      which: (name: string) => ({ npx: shim, npm: npmShim })[name] ?? null,
     };
     const render = resolveRenderTools(cliArgs(), sys, false);
     assert.deepEqual(render.npxCommand, [shim]);
+    assert.deepEqual(render.npmCommand, [npmShim]);
   });
 
   test('ffprobe exe beside ffmpeg exe is found', () => {
@@ -728,6 +781,7 @@ describe('install', () => {
     const ffmpeg = stubFfmpeg(bin);
     const node = makeExe(bin, 'node');
     makeExe(bin, 'npx');
+    makeExe(bin, 'npm');
     return { TPM_HIGHLIGHTS_FFMPEG: ffmpeg, TPM_HIGHLIGHTS_NODE: node };
   }
 
@@ -971,6 +1025,7 @@ describe('cli', () => {
       const ffmpeg = stubFfmpeg(path.join(root, 'bin'));
       const node = makeExe(path.join(root, 'bin'), 'node');
       makeExe(path.join(root, 'bin'), 'npx');
+      makeExe(path.join(root, 'bin'), 'npm');
       const out: string[] = [];
       const code = main(['--check'], {
         env: { TPM_HIGHLIGHTS_FFMPEG: ffmpeg, TPM_HIGHLIGHTS_NODE: node },
@@ -983,6 +1038,8 @@ describe('cli', () => {
       assert.ok(report.includes('toolchain OK'));
       assert.ok(report.includes(`hyperframes:   ${HYPERFRAMES_VERSION}`));
       assert.ok(report.includes('doctor Chrome:'));
+      assert.ok(report.includes(`npm:           ${path.join(root, 'bin', 'npm')}`));
+      assert.ok(report.includes('build deps:    gsap@3.15.1, @fontsource/source-sans-3@5.3.1'));
       assert.ok(report.includes('brand font:'));
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -1957,13 +2014,14 @@ describe('brand', () => {
     assert.equal(/(?<![\w-])color\s*:\s*var\(--accent\)/.test(css), false);
   });
 
-  test('bundled Source Sans ships a file for every documented weight', () => {
+  test('installed Source Sans covers every documented weight', () => {
     assert.deepEqual(
       FALLBACK_FACES.map(([, weight]) => weight),
       [400, 600, 900]
     );
+    const required = REQUIRED_FILES.filter(([name]) => name === FONT_PACKAGE).map(([, rel]) => rel);
     for (const [name] of FALLBACK_FACES) {
-      assert.ok(existsSync(path.join(FONTS_DIR, name)), name);
+      assert.ok(required.includes(`files/${name}`), name);
     }
   });
 
@@ -1988,13 +2046,17 @@ describe('brand', () => {
     }
   });
 
-  test('bundled fonts and brand files exist', () => {
-    for (const [name] of FALLBACK_FACES) {
-      assert.ok(existsSync(path.join(FONTS_DIR, name)), name);
-    }
-    assert.ok(existsSync(path.join(FONTS_DIR, 'OFL.txt')));
-    assert.ok(existsSync(path.join(VENDOR_DIR, 'gsap.min.js')));
+  test('brand files exist and nothing is vendored', () => {
     assert.ok(wordmarkPath().startsWith('M'));
+    assert.equal(existsSync(path.join(REFERENCES, 'vendor')), false);
+    for (const [name] of FALLBACK_FACES) {
+      assert.equal(existsSync(path.join(BRAND_DIR, 'fonts', name)), false, name);
+    }
+  });
+
+  test('the build deps pin gsap and the stand-in font', () => {
+    assert.ok(GSAP_FILE[0] in DEPS);
+    assert.ok(FONT_PACKAGE in DEPS);
   });
 
   test('font face css declares every weight', () => {
@@ -2713,10 +2775,17 @@ describe('prepare composition', () => {
       linkOrCopy: (src, dest) => linked.push([path.basename(src), path.basename(dest)]),
       measureLoudness: () => null,
       measureIntegrated: () => null,
+      installBuildDeps: () => modules,
       prepareComposition,
     };
+    const modules = fakeModules(path.join(fx.root, 'deps', 'node_modules'));
     const comp = path.join(fx.root, 'comp');
-    prepareComposition(tc, manifest, plan, comp, log, { verbose: false, steps });
+    prepareComposition(tc, manifest, plan, comp, log, { verbose: false, steps, modules });
+    const assets = path.join(comp, 'assets');
+    assert.equal(readFileSync(path.join(assets, 'js', 'gsap.min.js'), 'utf8'), 'gsap');
+    for (const [name] of FALLBACK_FACES) {
+      assert.equal(readFileSync(path.join(assets, 'fonts', name), 'utf8'), name);
+    }
     return {
       html: readFileSync(path.join(comp, 'index.html'), 'utf8'),
       warnings: log.warnings(),
@@ -2762,6 +2831,143 @@ describe('prepare composition', () => {
   });
 });
 
+describe('build deps', () => {
+  let root: string;
+  let log: BuildLog;
+  beforeEach(() => {
+    root = tempDir();
+    log = new BuildLog(path.join(root, 'build-log.txt'));
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  const registryUrl = 'https://user:s3cr3t-token@host.example/api/npm/npm/';
+
+  /** An npm whose `ci` writes a complete, integrity-recorded tree, recording each argv. */
+  function fakeNpm(
+    calls: string[][],
+    overrides: { status?: number; stderr?: string } = {}
+  ): NpmRunner {
+    return (argv, { cwd }): NpmResult => {
+      calls.push([...argv]);
+      if (overrides.status) {
+        return { status: overrides.status, stdout: '', stderr: overrides.stderr ?? '' };
+      }
+      const modules = fakeModules(path.join(cwd, 'node_modules'));
+      const packages: Record<string, unknown> = {};
+      for (const [name, pin] of Object.entries(DEPS)) {
+        mkdirSync(path.join(modules, name), { recursive: true });
+        writeFileSync(
+          path.join(modules, name, 'package.json'),
+          JSON.stringify({ name, version: pin })
+        );
+        packages[`node_modules/${name}`] = { version: pin, integrity: INTEGRITY[name] };
+      }
+      writeFileSync(path.join(modules, '.package-lock.json'), JSON.stringify({ packages }));
+      return { status: 0, stdout: '', stderr: '' };
+    };
+  }
+
+  test('success returns node_modules, logs the command, and passes the registry on', () => {
+    const calls: string[][] = [];
+    const dest = path.join(root, 'deps');
+    const modules = installBuildDeps(renderTools('https://mirror.example'), dest, log, {
+      verbose: false,
+      runner: fakeNpm(calls),
+    });
+    assert.equal(modules, path.join(dest, 'node_modules'));
+    const argv = calls[0] ?? [];
+    assert.equal(argv[argv.indexOf('--registry') + 1], 'https://mirror.example');
+    assert.ok(log.lines.some((line) => line.startsWith('[build deps]')));
+  });
+
+  test('a token in the registry url is masked in the build log but not in the argv', () => {
+    const calls: string[][] = [];
+    installBuildDeps(renderTools(registryUrl), path.join(root, 'deps'), log, {
+      verbose: false,
+      runner: fakeNpm(calls),
+    });
+    const argv = calls[0] ?? [];
+    assert.equal(argv[argv.indexOf('--registry') + 1], registryUrl);
+    const logged = log.lines.join('\n');
+    assert.ok(!logged.includes('s3cr3t-token'));
+    assert.ok(logged.includes("--registry 'https://***@host.example/api/npm/npm/'"));
+  });
+
+  test('an npm login failure exits 2 with the registry hint', () => {
+    const error = thrown(
+      () =>
+        installBuildDeps(renderTools(), path.join(root, 'deps'), log, {
+          verbose: false,
+          runner: fakeNpm([], { status: 1, stderr: 'npm error code E401' }),
+        }),
+      ToolchainError
+    );
+    assert.equal(error.exitCode, EXIT_TOOLCHAIN);
+    assert.ok(error.message.includes('--npm-registry https://registry.npmjs.org'));
+    assert.ok(error.cause instanceof SetupError);
+    assert.ok(existsSync(path.join(root, 'build-log.txt')));
+  });
+
+  test('a kept build dir reuses its deps and a damaged one reinstalls', () => {
+    const build = path.join(root, 'build');
+    mkdirSync(build);
+    const deps = path.join(build, 'deps');
+    const calls: string[][] = [];
+    const options = { verbose: false, runner: fakeNpm(calls) };
+    const first = installBuildDeps(renderTools(), deps, log, options);
+    reclaimBuildDir(build, { created: true, keep: true, log });
+    assert.equal(installBuildDeps(renderTools(), deps, log, options), first);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]?.[1], 'ci');
+
+    rmSync(path.join(first, ...GSAP_FILE));
+    installBuildDeps(renderTools(), deps, log, options);
+    assert.equal(calls.length, 2);
+    assert.ok(existsSync(path.join(first, ...GSAP_FILE)));
+  });
+
+  test('a build dir that was not kept is reinstalled', () => {
+    const build = path.join(root, 'build');
+    mkdirSync(build);
+    const calls: string[][] = [];
+    const options = { verbose: false, runner: fakeNpm(calls) };
+    installBuildDeps(renderTools(), path.join(build, 'deps'), log, options);
+    reclaimBuildDir(build, { created: true, keep: false, log });
+    assert.equal(existsSync(build), false);
+    installBuildDeps(renderTools(), path.join(build, 'deps'), log, options);
+    assert.equal(calls.length, 2);
+  });
+
+  test('the required files cover everything prepareComposition copies', () => {
+    const required = REQUIRED_FILES.map(([name, rel]) => `${name}/${rel}`);
+    assert.ok(required.includes(GSAP_FILE.join('/')));
+    for (const [face] of FALLBACK_FACES) {
+      assert.ok(required.includes(`${FONT_PACKAGE}/files/${face}`), face);
+    }
+  });
+
+  test('a partial tree that npm cannot repair exits 2', () => {
+    const deps = path.join(root, 'deps');
+    for (const [name, pin] of Object.entries(DEPS)) {
+      mkdirSync(path.join(deps, 'node_modules', name), { recursive: true });
+      writeFileSync(
+        path.join(deps, 'node_modules', name, 'package.json'),
+        JSON.stringify({ name, version: pin })
+      );
+    }
+    const error = thrown(
+      () =>
+        installBuildDeps(renderTools(), deps, log, {
+          verbose: false,
+          runner: () => ({ status: 0, stdout: '', stderr: '' }),
+        }),
+      ToolchainError
+    );
+    assert.equal(error.exitCode, EXIT_TOOLCHAIN);
+    assert.ok(error.message.includes('gsap/dist/gsap.min.js'));
+  });
+});
+
 describe('check report', () => {
   let fx: ClipFixture;
   beforeEach(() => {
@@ -2779,6 +2985,7 @@ describe('check report', () => {
     const rendered: string[] = [];
     const steps: Steps = {
       runner: () => result(status, stdout),
+      installBuildDeps: () => path.join(fx.root, 'node_modules'),
       prepareComposition: () => undefined,
       execute: (command: Command, _log: BuildLog, _options: ExecuteOptions) => {
         rendered.push(command.label);
@@ -2882,6 +3089,7 @@ describe('draft render run', () => {
         : result(0, checkReport);
     const steps: Steps = {
       runner,
+      installBuildDeps: () => path.join(fx.root, 'node_modules'),
       prepareComposition: () => undefined,
       execute: (command: Command, _log: BuildLog, _options: ExecuteOptions) => {
         executed.push(command.label);
@@ -3013,6 +3221,18 @@ describe('dry run', () => {
     assert.ok(report.includes('[check]'));
     assert.ok(report.includes('render --quality draft'));
     assert.ok(!existsSync(outputDir));
+  });
+
+  test('dry run masks a token in the registry url', () => {
+    const [code, report] = runMain(
+      '--dry-run',
+      '--npm-registry',
+      'https://user:s3cr3t-token@host.example/api/npm/npm/'
+    );
+    assert.equal(code, EXIT_OK);
+    assert.ok(!report.includes('s3cr3t-token'));
+    assert.ok(report.includes('[build deps]'));
+    assert.ok(report.includes("--registry 'https://***@host.example/api/npm/npm/'"));
   });
 
   test('dry run timeline matches the segment math', () => {

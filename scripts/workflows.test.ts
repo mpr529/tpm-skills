@@ -3,11 +3,13 @@ import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -306,11 +308,14 @@ test('skill-evaluator installer pins every download', () => {
   const text = read('scripts/install-skill-evaluator.sh');
   assert.match(text, /SKILLEVALUATOR_COMMIT="[0-9a-f]{40}"/);
   assert.match(text, /SKILLSPECTOR_SHA256="[0-9a-f]{64}"/);
-  assert.match(text, /GITLEAKS_SHA256="[0-9a-f]{64}"/);
+  for (const platform of ['LINUX_X64', 'LINUX_ARM64', 'DARWIN_X64', 'DARWIN_ARM64']) {
+    assert.match(text, new RegExp(`GITLEAKS_SHA256_${platform}="[0-9a-f]{64}"`), platform);
+  }
   assert.match(text, /SKILLSPECTOR_VERSION="\d+\.\d+\.\d+"/);
   assert.match(text, /GITLEAKS_VERSION="\d+\.\d+\.\d+"/);
-  assert.equal(text.split('sha256sum --check').length - 1, 1);
-  assert.equal(text.split('verify "$').length - 1, 2);
+  assert.equal(countMatches(text, /^verify\(\) \{$/gm), 1);
+  assert.equal(countMatches(text, /^verify "\$/gm), 2);
+  assert.equal(countMatches(text, /^"\$\{CURL\[@\]\}" -o /gm), 2);
   assert.ok(!text.includes('ARTIFACTORY'));
   assert.ok(!text.includes('npmrc'));
 });
@@ -329,11 +334,69 @@ test('skill-evaluator installer retries every network step', () => {
   }
   assert.doesNotMatch(text, /^\s*(retry\s+)?curl\s/m, 'download without the CURL array');
   assert.equal(countMatches(text, /^"\$\{CURL\[@\]\}" -o /gm), 2);
-  assert.equal(countMatches(text, /^\s*uv pip install/gm), 0, 'uv pip install without retry');
-  assert.equal(countMatches(text, /^retry uv pip install /gm), 2);
-  const python = text.indexOf('retry uv python install "$TOOL_PYTHON"');
+  assert.equal(
+    countMatches(text, /^\s*(uv|uv_public) pip install/gm),
+    0,
+    'uv pip install without retry'
+  );
+  assert.equal(countMatches(text, /^\s*uv (pip|venv|python) /gm), 0, 'bare uv call');
+  assert.equal(countMatches(text, /^retry uv_public pip install /gm), 2);
+  const python = text.indexOf('retry uv_public python install "$TOOL_PYTHON"');
   assert.ok(python >= 0, 'no retried uv python install');
-  assert.ok(python < text.indexOf('uv venv '), 'uv python install runs before the first venv');
+  assert.ok(
+    python < text.indexOf('uv_public venv '),
+    'uv python install runs before the first venv'
+  );
+});
+
+function which(name: string): string | undefined {
+  const found = spawnSync('sh', ['-c', `command -v ${name}`], { encoding: 'utf8' });
+  return found.status === 0 ? found.stdout.trim() : undefined;
+}
+
+test('skill-evaluator installer verify compares hashes with either tool', () => {
+  const text = read('scripts/install-skill-evaluator.sh');
+  const start = text.indexOf('if command -v sha256sum');
+  const end = text.indexOf('\n}\n', text.indexOf('verify() {')) + 3;
+  assert.ok(start >= 0 && end > start, 'no hash tool selection and verify() in the installer');
+  const snippet = text.slice(start, end);
+  const bash = which('bash');
+  const awk = which('awk');
+  assert.ok(bash && awk, 'bash and awk are required');
+  const digest = 'ab'.repeat(32);
+  const real = '239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5';
+  const dir = mkdtempSync(join(tmpdir(), 'installer-verify-'));
+  try {
+    const target = join(dir, 'file.bin');
+    writeFileSync(target, 'payload');
+    const tools = join(dir, 'tools');
+    mkdirSync(tools);
+    symlinkSync(awk, join(tools, 'awk'));
+    writeFileSync(join(tools, 'shasum'), `#!/bin/sh\nprintf '%s  %s\\n' ${digest} "$3"\n`);
+    chmodSync(join(tools, 'shasum'), 0o755);
+
+    const verify = (pathDirs: string, expected: string) =>
+      spawnSync(bash, ['-c', `${snippet}\nverify "$1" "$2"`, 'bash', expected, target], {
+        env: { PATH: pathDirs },
+        encoding: 'utf8',
+      });
+
+    assert.equal(verify(tools, digest).status, 0, 'shasum fallback accepts its own hash');
+    const bad = verify(tools, real);
+    assert.equal(bad.status, 1);
+    assert.ok(bad.stderr.includes(`expected ${real}, got ${digest}`), bad.stderr);
+    const sha256sum = which('sha256sum');
+    if (sha256sum) {
+      symlinkSync(sha256sum, join(tools, 'sha256sum'));
+      assert.equal(verify(tools, real).status, 0, 'sha256sum accepts the real hash');
+      assert.equal(verify(tools, digest).status, 1);
+    }
+    const none = join(dir, 'none');
+    mkdirSync(none);
+    assert.equal(verify(none, real).status, 1, 'neither tool present');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 /** Runs `script` under bash after the installer's own retry() definition, with no sleep. */
@@ -449,54 +512,15 @@ test('ci runs the package.json test scripts', () => {
   assert.ok(!text.includes("-p 'test_"));
 });
 
-function testSkillsLeg(): string {
-  const legs = read('.github/workflows/ci.yml')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.includes('pnpm run check:vendor'));
-  assert.equal(legs.length, 1);
-  const [leg = ''] = legs;
-  assert.ok(leg.includes('pnpm run test:skills'));
-  return leg;
-}
-
-test('ci runs check:vendor in the test:skills leg', () => {
-  testSkillsLeg();
-});
-
-test('the test:skills leg runs the skill tests when check:vendor fails, under bash and sh', () => {
-  const leg = testSkillsLeg();
-  const cases: [boolean, number][] = [
-    [true, 0],
-    [false, 1],
-    [false, 0],
-  ];
-  for (const shell of ['bash', 'sh']) {
-    for (const [lockfile, vendorStatus] of cases) {
-      const dir = mkdtempSync(join(tmpdir(), 'test-skills-leg-'));
-      try {
-        writeFileSync(join(dir, 'calls.log'), '');
-        const shim = join(dir, 'pnpm');
-        writeFileSync(
-          shim,
-          `#!/bin/sh\necho "$*" >> calls.log\n[ "$2" = check:vendor ] && exit ${vendorStatus}\nexit 0\n`
-        );
-        chmodSync(shim, 0o755);
-        if (lockfile) writeFileSync(join(dir, 'package-lock.json'), '{}');
-        const result = spawnSync(shell, ['-e', '-c', leg], {
-          cwd: dir,
-          env: { ...process.env, PATH: `${dir}:${process.env['PATH'] ?? ''}` },
-        });
-        const calls = readFileSync(join(dir, 'calls.log'), 'utf8').split('\n');
-        const where = `${shell} lockfile=${lockfile} vendor=${vendorStatus}`;
-        assert.ok(calls.includes('run test:skills'), where);
-        assert.equal(calls.includes('run check:vendor'), !lockfile, where);
-        assert.equal(result.status === 0, !lockfile && vendorStatus === 0, where);
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
-    }
-  }
+test('each additional check is its own leg and none runs check:vendor', () => {
+  const text = read('.github/workflows/ci.yml');
+  assert.ok(!text.includes('check:vendor'));
+  const lines = text.split('\n').map((line) => line.trim());
+  assert.deepEqual(
+    lines.filter((line) => line.includes('pnpm run test:skills')),
+    ['pnpm run test:skills']
+  );
+  assert.ok(lines.includes('test ! -f package-lock.json'));
 });
 
 test('no job runs Ruff or a Python test', () => {

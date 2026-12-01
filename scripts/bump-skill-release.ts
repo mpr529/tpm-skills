@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 const AUTHOR = 'TPM Skills Repository';
@@ -16,23 +16,137 @@ export interface BumpOptions {
   level?: string | undefined;
 }
 
-export function fingerprintFiles(paths: string[]): string {
-  const hash = createHash('sha256');
-  for (const path of paths) {
-    hash.update(path);
-    hash.update('\0');
-    hash.update(existsSync(path) ? readFileSync(path) : 'missing');
-    hash.update('\0');
-  }
-  return hash.digest('hex');
-}
-
 export function hyperframesPin(text: string): string {
   const match = text.match(/^export const HYPERFRAMES_VERSION = '([^']+)';/m);
   if (!match?.[1]) {
     throw new Error('HYPERFRAMES_VERSION assignment not found');
   }
   return match[1];
+}
+
+export type PinMap = Record<string, string>;
+
+const SETUP_BLOCKS = {
+  DEPS: /^export const DEPS[^=]*= \{\n((?: {2}.*\n)*?)\};/m,
+  INTEGRITY: /^export const INTEGRITY[^=]*= \{\n((?: {2}.*\n)*?)\};/m,
+} as const;
+
+const SETUP_ENTRY = /^ {2}(?:'([^']+)'|([\w-]+)):\s*'([^']+)',$/gm;
+
+function setupBlock(text: string, name: keyof typeof SETUP_BLOCKS): PinMap {
+  const block = text.match(SETUP_BLOCKS[name]);
+  if (!block?.[1]) {
+    throw new Error(`${name} = { ... } block not found`);
+  }
+  const entries: PinMap = {};
+  for (const [, quoted, bare, value] of block[1].matchAll(SETUP_ENTRY)) {
+    const key = quoted ?? bare;
+    if (key !== undefined && value !== undefined) entries[key] = value;
+  }
+  return entries;
+}
+
+/** The `DEPS` pins in a skill's `scripts/setup.ts`, as `{ name: version }`. */
+export function setupDepsPins(text: string): PinMap {
+  return setupBlock(text, 'DEPS');
+}
+
+/** The `INTEGRITY` sha512 values in a skill's `scripts/setup.ts`, as `{ name: integrity }`. */
+export function setupDepsIntegrity(text: string): PinMap {
+  return setupBlock(text, 'INTEGRITY');
+}
+
+/** `text` with the `INTEGRITY` block rewritten to `integrity`, one line per `DEPS` pin. */
+export function withSetupIntegrity(text: string, integrity: PinMap): string {
+  const names = Object.keys(setupDepsPins(text));
+  const missing = names.filter((name) => !integrity[name]);
+  if (missing.length > 0) {
+    throw new Error(`no integrity for ${missing.join(', ')}`);
+  }
+  const lines = names.map((name) => `  '${name}': '${integrity[name]}',\n`).join('');
+  const target = /^(export const INTEGRITY[^=]*= \{\n)(?: {2}.*\n)*?\};/m;
+  if (!target.test(text)) {
+    throw new Error('INTEGRITY = { ... } block not found');
+  }
+  return text.replace(target, (_whole, head: string) => `${head}${lines}};`);
+}
+
+const INTEGRITY_RE = /^sha512-[A-Za-z0-9+/]{86}==$/;
+
+/** The registry's sha512 tarball integrity for `name@version`, from `npm view`. */
+export function npmIntegrity(
+  name: string,
+  version: string,
+  view: (name: string, version: string) => string = npmViewIntegrity
+): string {
+  const integrity = view(name, version).trim();
+  if (!INTEGRITY_RE.test(integrity)) {
+    throw new Error(`npm view ${name}@${version} did not return a sha512 integrity: ${integrity}`);
+  }
+  return integrity;
+}
+
+function npmViewIntegrity(name: string, version: string): string {
+  return npmView({ name, version, field: 'dist.integrity' });
+}
+
+interface NpmExecOptions {
+  cwd: string;
+  encoding: 'utf8';
+  stdio: ['ignore', 'pipe', 'pipe'];
+}
+
+export type NpmExec = (command: string, args: string[], options: NpmExecOptions) => string;
+
+const execNpm: NpmExec = (command, args, options) => execFileSync(command, args, options);
+
+export interface NpmViewOptions {
+  name: string;
+  version: string;
+  field: string;
+  exec?: NpmExec;
+}
+
+/**
+ * Runs `npm view` from the temp dir. npm reads the nearest package.json, and this repo's
+ * devEngines requires pnpm, so `npm view` from the repo root (where Renovate runs the
+ * post-upgrade task) exits EBADDEVENGINES.
+ */
+export function npmView({ name, version, field, exec = execNpm }: NpmViewOptions): string {
+  return exec('npm', ['view', `${name}@${version}`, field], {
+    cwd: tmpdir(),
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+/**
+ * Throws when `name@version` has runtime dependencies. The lockfile `setup.ts` writes lists the
+ * pins only, so a package with dependencies would install without them.
+ */
+export function assertNoDependencies(
+  name: string,
+  version: string,
+  view: (name: string, version: string) => string = (n, v) =>
+    npmView({ name: n, version: v, field: 'dependencies' })
+): void {
+  const listed = view(name, version).trim();
+  if (listed !== '' && listed !== '{}') {
+    throw new Error(
+      `${name}@${version} has dependencies (${listed}); setup.ts's lockfile lists the pins only`
+    );
+  }
+}
+
+export function hyperframesSummary(version: string): string {
+  return `Bump hyperframes to ${version}.`;
+}
+
+/** @param changed `{ name: version }` of the pins that changed */
+export function setupDepsSummary(changed: PinMap): string {
+  return `Install ${Object.entries(changed)
+    .map(([name, pin]) => `${name} ${pin}`)
+    .join(' and ')} at build.`;
 }
 
 export function shippedSkillChanges(paths: string[]): string[] {
@@ -50,7 +164,7 @@ export function shippedSkillChanges(paths: string[]): string[] {
 
 /**
  * Runs the installed Oxfmt binary directly. `pnpm exec` would first install pnpm's config
- * dependencies, which fails without registry credentials after a vendor script has already
+ * dependencies, which fails without registry credentials after a bump script has already
  * rewritten its files, leaving the tree dirty.
  */
 export function formatRepoFiles(repoRoot: string, paths: string[]): void {
@@ -180,23 +294,4 @@ export function bumpSkillRelease(
   writeFileSync(processPath, nextProcess);
   console.log(`Bumped ${skillName} to ${nextVersion} (${summary})`);
   return { version: nextVersion, files: [skillPath, processPath] };
-}
-
-export interface MaybeBumpInput {
-  skillRoot: string;
-  watchPaths: string[];
-  before: string;
-  summary: string;
-  today?: string;
-}
-
-export function maybeBumpSkillRelease({
-  skillRoot,
-  watchPaths,
-  before,
-  summary,
-  today,
-}: MaybeBumpInput): SkillRelease | null {
-  if (fingerprintFiles(watchPaths) === before) return null;
-  return bumpSkillRelease(skillRoot, summary, { today });
 }

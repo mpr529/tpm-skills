@@ -28,6 +28,18 @@ import {
 import { homedir, constants as osConstants, tmpdir } from 'node:os';
 import path from 'node:path';
 
+import {
+  DEPS,
+  SetupError,
+  depsArgv,
+  displayCommand,
+  installDeps,
+  redactUrls,
+  resolveNpm,
+  spawnNpm,
+  type NpmRunner,
+} from './setup.ts';
+
 type PlatformPath = typeof path.posix;
 
 export const VERSION = '2.0.0';
@@ -47,9 +59,9 @@ const HERE = import.meta.dirname;
 export const REFERENCES = path.join(HERE, '..', 'references');
 export const COMPOSITION_SRC = path.join(REFERENCES, 'composition');
 export const BRAND_DIR = path.join(REFERENCES, 'brand');
-export const VENDOR_DIR = path.join(REFERENCES, 'vendor');
-export const FONTS_DIR = path.join(VENDOR_DIR, 'fonts');
 export const SYNTH_SCRIPT = path.join(HERE, 'synth.ts');
+export const GSAP_FILE: readonly [string, string] = ['gsap', 'dist/gsap.min.js'];
+export const FONT_PACKAGE = '@fontsource/source-sans-3';
 
 export const CANVAS_W = 1920;
 export const CANVAS_H = 1080;
@@ -508,17 +520,9 @@ export function readText(file: string): string {
   return readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
 }
 
-const SHELL_SAFE = /^[\w@%+=:,./-]+$/;
-
-/** Python's `shlex.join`. */
+/** `argv` as a shell line for a message or log, with any registry token masked. */
 export function quoteArgv(argv: readonly string[]): string {
-  return argv
-    .map((arg) => {
-      if (!arg) return "''";
-      if (SHELL_SAFE.test(arg)) return arg;
-      return `'${arg.replaceAll("'", `'"'"'`)}'`;
-    })
-    .join(' ');
+  return displayCommand(argv);
 }
 
 function lastLines(text: string, count: number): string[] {
@@ -593,6 +597,10 @@ export interface RenderTools {
   npx: string;
   /** What is spawned for npx: `[npx]`, or `[node, npx-cli.js]` on Windows. */
   npxCommand: readonly string[];
+  /** Path shown to the user. */
+  npm: string;
+  /** What is spawned for npm: `[npm]`, or `[node, npm-cli.js]` on Windows. */
+  npmCommand: readonly string[];
   registry: string | null;
   doctor: readonly DoctorRow[];
 }
@@ -715,7 +723,7 @@ export function nodeVersion(
   return [Number(major), Number(minor), Number(patch)];
 }
 
-/** Registry override for the npx calls only. Never touches the user's npm config. */
+/** Registry override for the npm and npx calls only. Never touches the user's npm config. */
 export function npmRegistry(args: Pick<Args, 'npmRegistry'>, env: Env): string | null {
   return args.npmRegistry || env['TPM_HIGHLIGHTS_NPM_REGISTRY'] || null;
 }
@@ -855,11 +863,22 @@ export function resolveRenderTools(
       })
     );
   }
+  const npm = resolveNpm(node, sys);
+  if ('missing' in npm) {
+    throw new ToolchainError(
+      installHelp('`npm` is missing.', {
+        found: npm.missing,
+        needed: 'npm (ships with Node.js)',
+      })
+    );
+  }
   const render: RenderTools = {
     node,
     nodeVersion: version.join('.'),
     npx: npx.npx,
     npxCommand: npx.npxCommand,
+    npm: npm.npm,
+    npmCommand: npm.npmCommand,
     registry: npmRegistry(args, sys.env),
     doctor: [],
   };
@@ -867,7 +886,8 @@ export function resolveRenderTools(
 
   const proc = runQuiet(sys.runner, hyperframesArgv(render, 'doctor', '--json'), neutralCwd());
   if (proc === null || !strip(proc.stdout)) {
-    const tail = proc === null ? '' : lastLines(proc.stderr, ERROR_TAIL_LINES).join(' ');
+    const tail =
+      proc === null ? '' : redactUrls(lastLines(proc.stderr, ERROR_TAIL_LINES).join(' '));
     throw new ToolchainError(
       installHelp('HyperFrames could not be started through npx.', {
         found: tail || 'npx exited without output',
@@ -895,7 +915,8 @@ function registryHint(stderrTail: string): string {
     return (
       '\n\n  npm could not log in to your configured registry. Either refresh that\n' +
       '  login, or re-run with --npm-registry https://registry.npmjs.org to fetch\n' +
-      '  HyperFrames from the public registry for this command only.'
+      '  HyperFrames and the build packages from the public registry for this\n' +
+      '  command only.'
     );
   }
   return '';
@@ -1678,7 +1699,7 @@ function themeColours(tokens: Tokens, theme: Theme): Record<string, string> {
 }
 
 /** Adelle Sans when its files are present, otherwise the bundled Source Sans 3. */
-export function fontFaces(fontsDir: string = FONTS_DIR): FontFace[] {
+export function fontFaces(fontsDir: string = path.join(BRAND_DIR, 'fonts')): FontFace[] {
   if (ADELLE_FACES.every(([name]) => isFile(path.join(fontsDir, name)))) return [...ADELLE_FACES];
   return [...FALLBACK_FACES];
 }
@@ -2555,7 +2576,7 @@ options:
   --snapshots           also write key frames to <output-dir>/snapshots/
   --force               overwrite an existing output file
   --keep-intermediates  keep the build/ directory
-  --npm-registry URL    npm registry for the npx calls only
+  --npm-registry URL    npm registry for the npm and npx calls only
   --ffmpeg FFMPEG       override the ffmpeg binary
   --ffprobe FFPROBE     override the ffprobe binary
   -v, --verbose         stream FFmpeg and HyperFrames output
@@ -2932,6 +2953,21 @@ export function runInstall(
   return EXIT_OK;
 }
 
+function usesAdelle(faces: readonly FontFace[]): boolean {
+  return (
+    faces.length === ADELLE_FACES.length &&
+    faces.every(
+      ([name, weight], i) => ADELLE_FACES[i]?.[0] === name && ADELLE_FACES[i]?.[1] === weight
+    )
+  );
+}
+
+export function depsSummary(): string {
+  return Object.entries(DEPS)
+    .map(([name, pin]) => `${name}@${pin}`)
+    .join(', ');
+}
+
 export function toolchainReport(tc: Toolchain, faces: readonly FontFace[] = fontFaces()): string {
   const lines = [
     'tpm-highlights-video: toolchain OK',
@@ -2939,17 +2975,16 @@ export function toolchainReport(tc: Toolchain, faces: readonly FontFace[] = font
     `  ffprobe:       ${tc.media.ffprobe}`,
     `  node:          ${tc.render.node} (v${tc.render.nodeVersion})`,
     `  hyperframes:   ${HYPERFRAMES_VERSION} via ${tc.render.npx}` +
-      (tc.render.registry ? ` (registry ${tc.render.registry})` : ''),
+      (tc.render.registry ? ` (registry ${redactUrls(tc.render.registry)})` : ''),
   ];
   for (const { name, ok, detail } of tc.render.doctor) {
     lines.push(`  doctor ${`${name}:`.padEnd(DOCTOR_NAME_WIDTH)} ${ok ? 'ok' : 'FAIL'}  ${detail}`);
   }
-  const adelle =
-    faces.length === ADELLE_FACES.length &&
-    faces.every(
-      ([name, weight], i) => ADELLE_FACES[i]?.[0] === name && ADELLE_FACES[i]?.[1] === weight
-    );
-  lines.push(`  brand font:    ${adelle ? 'Adelle Sans' : 'Source Sans 3 (Adelle stand-in)'}`);
+  lines.push(`  npm:           ${tc.render.npm}`);
+  lines.push(`  build deps:    ${depsSummary()} (installed into build/deps/ at render)`);
+  lines.push(
+    `  brand font:    ${usesAdelle(faces) ? 'Adelle Sans' : 'Source Sans 3 (Adelle stand-in)'}`
+  );
   return lines.join('\n');
 }
 
@@ -3053,6 +3088,8 @@ export function run(args: Args, { sys, emit }: { sys: System; emit: Emit }): num
         nodeVersion: '?',
         npx: 'npx',
         npxCommand: ['npx'],
+        npm: 'npm',
+        npmCommand: ['npm'],
         registry: npmRegistry(args, sys.env),
         doctor: [],
       };
@@ -3115,6 +3152,10 @@ export function dryRunReport(
   for (const line of splitLines(chapterSummary(manifest, plan).trimEnd()))
     lines.push(`    ${line}`);
   lines.push('', `  Commands (composition = ${comp})`);
+  const depsDir = path.join(buildDir, 'deps');
+  lines.push(
+    `    [build deps] ${quoteArgv(depsArgv({ npm: tc.render.npmCommand, dest: depsDir, registry: tc.render.registry }))}`
+  );
   for (const segment of plan) {
     if (segment.kind !== 'clip' || !isClipSegment(segment)) continue;
     const n = pad2(segment.clipIndex + 1);
@@ -3212,9 +3253,11 @@ export function execute(
   if (verbose && proc.stderr) process.stderr.write(proc.stderr);
   log.command(command, command.cwd, (performance.now() - started) / MS_PER_SECOND);
   if (proc.status !== 0) {
-    const tail = splitLines(strip(`${proc.stderr}\n${proc.stdout}`))
-      .slice(-BUILD_LOG_TAIL_LINES)
-      .join('\n');
+    const tail = redactUrls(
+      splitLines(strip(`${proc.stderr}\n${proc.stdout}`))
+        .slice(-BUILD_LOG_TAIL_LINES)
+        .join('\n')
+    );
     log.record(`  FAILED (exit ${proc.status})\n${tail}`);
     log.save();
     throw new RenderError(
@@ -3283,17 +3326,23 @@ export interface Steps {
     window?: { start?: number | null; duration?: number | null }
   ) => number | null;
   linkOrCopy: (source: string, dest: string) => void;
+  installBuildDeps: (
+    render: RenderTools,
+    dest: string,
+    log: BuildLog,
+    options: { verbose: boolean }
+  ) => string;
   prepareComposition: (
     tc: Toolchain,
     manifest: Manifest,
     plan: readonly Segment[],
     comp: string,
     log: BuildLog,
-    options: { verbose: boolean; steps: Steps }
+    options: { verbose: boolean; steps: Steps; modules: string }
   ) => void;
 }
 
-export function defaultSteps(runner: Runner = spawnRunner): Steps {
+export function defaultSteps(runner: Runner = spawnRunner, npmRunner: NpmRunner = spawnNpm): Steps {
   return {
     runner,
     execute: (command, log, options) => execute(command, log, options, runner),
@@ -3301,6 +3350,8 @@ export function defaultSteps(runner: Runner = spawnRunner): Steps {
     measureLoudness: (tools, segment, audio) => measureLoudness(tools, segment, audio, runner),
     measureIntegrated: (tools, file, window) => measureIntegrated(tools, file, window, runner),
     linkOrCopy,
+    installBuildDeps: (render, dest, log, options) =>
+      installBuildDeps(render, dest, log, { ...options, runner: npmRunner }),
     prepareComposition,
   };
 }
@@ -3309,14 +3360,52 @@ function writeText(file: string, text: string): void {
   writeFileSync(file, text, 'utf8');
 }
 
-/** Write every asset the composition needs, then its index.html. */
+/** GSAP and Source Sans 3 from npm into `dest/node_modules`; returns that folder. */
+export function installBuildDeps(
+  render: RenderTools,
+  dest: string,
+  log: BuildLog,
+  { verbose, runner = spawnNpm }: { verbose: boolean; runner?: NpmRunner }
+): string {
+  const command: Command = {
+    label: 'build deps',
+    argv: depsArgv({ npm: render.npmCommand, dest, registry: render.registry }),
+    cwd: dest,
+  };
+  const started = performance.now();
+  let modules: string;
+  try {
+    modules = installDeps(dest, {
+      npm: render.npmCommand,
+      registry: render.registry,
+      runner,
+      verbose,
+    });
+  } catch (error) {
+    if (!(error instanceof SetupError)) throw error;
+    log.record(`[${command.label}] FAILED\n${error.message}`);
+    log.save();
+    throw new ToolchainError(
+      `tpm-highlights-video: could not install ${depsSummary()}.\n\n${error.message}` +
+        `${registryHint(error.message)}\n\n  Full log: ${log.path}`,
+      { cause: error }
+    );
+  }
+  log.command(command, dest, (performance.now() - started) / MS_PER_SECOND);
+  return modules;
+}
+
+/**
+ * Write every asset the composition needs, then its index.html. `modules` is the
+ * `node_modules` folder `installBuildDeps` filled.
+ */
 export function prepareComposition(
   tc: Toolchain,
   manifest: Manifest,
   plan: readonly Segment[],
   comp: string,
   log: BuildLog,
-  { verbose, steps = defaultSteps() }: { verbose: boolean; steps?: Steps }
+  { verbose, steps = defaultSteps(), modules }: { verbose: boolean; steps?: Steps; modules: string }
 ): void {
   const assetsDir = path.join(comp, 'assets');
   for (const sub of ['js', 'fonts', 'clips', 'audio', 'stills']) {
@@ -3325,12 +3414,15 @@ export function prepareComposition(
   // npm reads the nearest package.json even for npx. A stub here stops an output folder inside a
   // repo (with its own devEngines) from breaking npx.
   writeText(path.join(comp, 'package.json'), '{"private": true}\n');
-  copyFileSync(path.join(VENDOR_DIR, 'gsap.min.js'), path.join(assetsDir, 'js', 'gsap.min.js'));
+  copyFileSync(path.join(modules, ...GSAP_FILE), path.join(assetsDir, 'js', 'gsap.min.js'));
   copyFileSync(path.join(COMPOSITION_SRC, 'reel.js'), path.join(assetsDir, 'reel.js'));
   copyFileSync(path.join(COMPOSITION_SRC, 'theme.css'), path.join(assetsDir, 'theme.css'));
   const faces = fontFaces();
+  const fontsSource = usesAdelle(faces)
+    ? path.join(BRAND_DIR, 'fonts')
+    : path.join(modules, FONT_PACKAGE, 'files');
   for (const [name] of faces) {
-    copyFileSync(path.join(FONTS_DIR, name), path.join(assetsDir, 'fonts', name));
+    copyFileSync(path.join(fontsSource, name), path.join(assetsDir, 'fonts', name));
   }
   log.record(`brand font: ${faces.map(([name]) => name).join(', ')}`);
 
@@ -3508,7 +3600,8 @@ function renderBody(
 
   const comp = path.join(buildDir, 'composition');
   if (existsSync(comp)) rmSync(comp, { recursive: true, force: true });
-  steps.prepareComposition(tc, manifest, plan, comp, log, { verbose, steps });
+  const modules = steps.installBuildDeps(tc.render, path.join(buildDir, 'deps'), log, { verbose });
+  steps.prepareComposition(tc, manifest, plan, comp, log, { verbose, steps, modules });
 
   const check: Command = { label: 'hyperframes check', argv: checkArgv(tc.render), cwd: comp };
   const started = performance.now();

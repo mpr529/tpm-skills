@@ -131,8 +131,9 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 
 - Text meets contrast, headings are real headings, charts and diagrams have a text alternative,
   and color is never the only signal.
-- Libraries are never loaded from a CDN `<script src>`, and a skill adds no new vendored bundle
-  (only the allowlisted GSAP in `tpm-highlights-video`). Decks come from the Google Slides MCP.
+- Libraries are never loaded from a CDN `<script src>`, and a skill ships no vendored bundle.
+  `tpm-highlights-video` installs GSAP and Source Sans 3 at pinned versions into its build folder
+  (`scripts/setup.ts`). Decks come from the Google Slides MCP.
 - Workiva branding comes from the skill's brand tokens or theme CSS.
 
 ### Docs, changelog & versioning
@@ -213,7 +214,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
   github.com with no credentials, then runs `scripts/skill-evaluator-gate.ts`: SkillEvaluator
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
-  as shipped; `security` on a staged copy without `scripts/`, `tests/`, `references/vendor/` and
+  as shipped; `security` on a staged copy without `scripts/`, `tests/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
   an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author`, `tags`, `version` or `updated` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `scripts/docs-drift.test.ts` enforces it), a
   `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
@@ -263,8 +264,12 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   in `scripts/validate_skills.config.json` or a `hygiene-ignore` marker needs a real reason; push back
   on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
 - The evaluator-regression rules (`scripts/skill-package-rules.ts`, `scripts/skill-script-lint.ts` and the checks in `scripts/validate-skills.ts`) fail a skill that loses a cleared SkillEvaluator fix: author email, `Not for:`, the standard sections, error and validation wording in Troubleshooting, action verbs in Instructions, variation selectors, code or data in `references/`, fonts outside `references/vendor/`, built-in command words in the `Triggers:` list (TR2), `run_script`, phone-number-like text, stray emails, and script lint. A PR that deletes or weakens one of these rules or its test needs a stated reason ([CONTRIBUTING.md — Evaluator rules the validator keeps](CONTRIBUTING.md#evaluator-rules-the-validator-keeps)).
-- A change to the one vendored bundle (GSAP) moves the AGENTS.md vendor row together: the
-  `scripts/vendor-bundles.ts` entry and the two vendor `packageRules` in `renovate.json`.
+- An npm package a skill installs at build is an exact pin in `DEPS` in its `scripts/setup.ts`
+  with its sha512 in `INTEGRITY`, installed with `npm ci --ignore-scripts` from a lockfile
+  `setup.ts` writes; Renovate bumps the version through the `setup.ts` regex manager and
+  `pnpm run bump:setup-deps-skills` refreshes the hash and patch-bumps the skill. Push back on a
+  range, a pin with no `INTEGRITY`, a hash edited by hand, a dropped `--ignore-scripts`, or a
+  package fetched any other way.
 - The Slides skills each ship a copy of `scripts/slides_api` and `tests/slides_api.test` (a skill
   never reads another skill's scripts): `.ts` in the skills converted to TypeScript (`SLIDES_TS` in
   `scripts/skill-packages.test.ts`), `.js` in the rest. That test fails when two copies in one
@@ -307,7 +312,7 @@ changes a description or triggers, compare it against its row; when it adds a sk
   green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate-marketplace.ts`
   needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.
 - What oxlint, `tsc -b`, Knip (read `knip.jsonc` first),
-  zizmor, `check:vendor`, and the repo tests already enforce. That includes the required skill
+  zizmor, and the repo tests already enforce. That includes the required skill
   sections, no cross-skill file reads, and identical `<!-- shared-block:NAME -->` copies.
 
 ## Reporting findings

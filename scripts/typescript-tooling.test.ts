@@ -41,10 +41,6 @@ const JS_ALLOWLIST = new Map<string, string>([
     'skills/tpm-highlights-video/references/composition/reel.js',
     'browser runtime inlined into the HyperFrames HTML; Chromium cannot run .ts',
   ],
-  [
-    'skills/tpm-highlights-video/references/vendor/gsap.min.js',
-    'vendored bundle pinned by vendor-manifest.json',
-  ],
 ]);
 
 test('no .js, .mjs or .cjs file outside the allowlist', () => {

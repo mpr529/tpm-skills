@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
-  version: "2.4.0"
+  version: "2.5.0"
   updated: "2026-12-01"
 ---
 
@@ -26,6 +26,7 @@ Full human context, prerequisites, and failure modes: [process reference](refere
 | Script | Purpose |
 | --- | --- |
 | [`scripts/assemble.ts`](scripts/assemble.ts) | The assembler; the only thing that runs FFmpeg, Node, or HyperFrames. Node 26 or newer runs it directly, with no package install |
+| [`scripts/setup.ts`](scripts/setup.ts) | Installs the pinned GSAP and Source Sans 3 npm packages into the build folder, checking each tarball's sha512; the assembler calls its `installDeps` on every render (it does not run the script) |
 | [`scripts/synth.ts`](scripts/synth.ts) | The music bed, synthesized from scratch in Node |
 | `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
@@ -33,7 +34,7 @@ Full human context, prerequisites, and failure modes: [process reference](refere
 
 Supporting material:
 
-> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.ts` flag [`references/highlights_edit.md`](references/highlights_edit.md) — edit grammar, timing, themes, geometry, motion, music, manifest fields and an example manifest [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; wordmark and fonts sit beside it [`references/third_party_notices.md`](references/third_party_notices.md) — bundled GSAP and Source Sans 3 licences
+> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.ts` flag [`references/highlights_edit.md`](references/highlights_edit.md) — edit grammar, timing, themes, geometry, motion, music, manifest fields and an example manifest [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; wordmark sits beside it
 
 ---
 
@@ -102,7 +103,7 @@ node <path-to-this-skill>/scripts/assemble.ts --install
 
 If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs `sudo` or `nvm` (Linux), show them the printed command, ask them to run it with `! <command>`, and re-run `--check` afterwards.
 
-If `--check` fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config.
+If `--check` or a render fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames and the build packages from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config. An integrity mismatch (`EINTEGRITY`) is not a login problem: show the message to the user and stop instead of retrying against another registry.
 
 ### Step 2 — Interview
 

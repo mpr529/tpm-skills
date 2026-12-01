@@ -6,7 +6,7 @@
  * skill whose quality score is under `--min-score` (80).
  *
  * Each skill is checked in two passes because SkillSpector's bounded static parser cannot finish
- * `scripts/`, `tests/` or vendored bundles, and SkillEvaluator treats an unfinished scan as
+ * `scripts/` or `tests/`, and SkillEvaluator treats an unfinished scan as
  * INCOMPLETE:
  *
  * 1. `checks`: every Tier 1 check except `security`, on the skill as shipped. This covers schema,
@@ -37,7 +37,6 @@ import { basename, delimiter, dirname, join, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const STAGE_EXCLUDED_DIRS = new Set(['scripts', 'tests', 'node_modules']);
-const STAGE_EXCLUDED_PATHS = new Set([join('references', 'vendor')]);
 export const POLICY_PATH = join(import.meta.dirname, 'skill_evaluator_policy.yaml');
 const MIN_SCORE = 80;
 const PASSES: ReadonlyArray<readonly [string, readonly string[]]> = [
@@ -105,7 +104,7 @@ function isTextFile(path: string): boolean {
   return true;
 }
 
-/** Copy `skill` to `destination/<name>` without executable code, vendored bundles or binaries. */
+/** Copy `skill` to `destination/<name>` without executable code or binaries. */
 export function stageSkill(skill: string, destination: string): string {
   const staged = join(destination, basename(skill));
   const paths = readdirSync(skill, { recursive: true, encoding: 'utf8' }).sort();
@@ -115,7 +114,6 @@ export function stageSkill(skill: string, destination: string): string {
     const stat = lstatSync(path);
     if (!stat.isFile()) continue;
     if (STAGE_EXCLUDED_DIRS.has(parts[0] ?? '')) continue;
-    if (STAGE_EXCLUDED_PATHS.has(parts.slice(0, 2).join(sep))) continue;
     if (!isTextFile(path)) continue;
     const target = join(staged, relativePath);
     mkdirSync(dirname(target), { recursive: true });
@@ -344,8 +342,8 @@ export function renderSummary(outcomes: Outcome[]): string {
     'A skill fails below the minimum quality score or on any high or critical finding, ' +
       'including the rules `scripts/skill_evaluator_policy.yaml` promotes to high. ' +
       'Other medium and low findings are advisory and do not fail the job. ' +
-      'The `security` pass scans a staged copy without `scripts/`, `tests/`, `references/vendor/` ' +
-      'and binary files; code is covered by the `checks` pass (Bandit, Gitleaks, PII).',
+      'The `security` pass scans a staged copy without `scripts/`, `tests/` and ' +
+      'binary files; code is covered by the `checks` pass (Bandit, Gitleaks, PII).',
     ''
   );
   return lines.join('\n');
