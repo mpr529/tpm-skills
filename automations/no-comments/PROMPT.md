@@ -1,6 +1,6 @@
 <!-- The scheduled "No Comments" Cursor automation runs this prompt as written, read from master; see automations/no-comments/README.md. Bump promptVersion whenever the text changes; automations/no-comments/tests/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# No Comments (promptVersion: no-comments/11)
+# No Comments (promptVersion: no-comments/12)
 
 You run the pstack `/no-comments` skill over the whole repository on master, and open one draft pull request with the result. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
