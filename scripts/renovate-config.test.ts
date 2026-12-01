@@ -130,6 +130,12 @@ function collectPostUpgradeCommands(config: RenovateConfig): string[] {
   return [...commands];
 }
 
+const SETUP_FILE_PATTERN = /^skills\/[^/]+\/scripts\/setup\.ts$/;
+const SETUP_PIN_PATTERNS = [
+  /^ {2}(?<depName>[a-z][\w-]*): '(?<currentValue>\d[^']*)',$/gm,
+  /^ {2}'(?<depName>[^']+)': '(?<currentValue>\d[^']*)',$/gm,
+];
+
 function setupFiles(): string[] {
   const skillsDir = join(root, 'skills');
   return readdirSync(skillsDir)
@@ -145,8 +151,12 @@ test('renovate bumps every scripts/setup.ts DEPS pin and patch-bumps the skill',
   assert.equal(manager.datasourceTemplate, 'npm');
   const files = setupFiles();
   assert.ok(files.length > 0, 'expected at least one skills/*/scripts/setup.ts');
-  const filePattern = new RegExp(manager.managerFilePatterns?.[0]?.slice(1, -1) ?? '');
-  const pinPatterns = (manager.matchStrings ?? []).map((entry) => new RegExp(entry, 'gm'));
+  assert.deepEqual(manager.managerFilePatterns, ['/^skills/[^/]+/scripts/setup\\.ts$/']);
+  assert.deepEqual(
+    manager.matchStrings,
+    SETUP_PIN_PATTERNS.map((pattern) => pattern.source.replace(' {2}', '  '))
+  );
+  const pinPatterns = SETUP_PIN_PATTERNS;
   const matchPins = (text: string): string[] =>
     pinPatterns.flatMap((pattern) =>
       [...text.matchAll(pattern)].map(
@@ -154,7 +164,7 @@ test('renovate bumps every scripts/setup.ts DEPS pin and patch-bumps the skill',
       )
     );
   for (const path of files) {
-    assert.match(path, filePattern);
+    assert.match(path, SETUP_FILE_PATTERN);
     const text = readFileSync(join(root, path), 'utf8');
     const block = text.match(/^export const DEPS[^=]*= \{\n((?: {2}.*\n)*?)\};/m);
     assert.ok(block, `${path}: expected an export const DEPS = { ... } block`);

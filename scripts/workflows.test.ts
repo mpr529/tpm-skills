@@ -309,7 +309,8 @@ test('skill-evaluator installer pins every download', () => {
   assert.match(text, /SKILLEVALUATOR_COMMIT="[0-9a-f]{40}"/);
   assert.match(text, /SKILLSPECTOR_SHA256="[0-9a-f]{64}"/);
   for (const platform of ['LINUX_X64', 'LINUX_ARM64', 'DARWIN_X64', 'DARWIN_ARM64']) {
-    assert.match(text, new RegExp(`GITLEAKS_SHA256_${platform}="[0-9a-f]{64}"`), platform);
+    const line = text.split('\n').find((entry) => entry.startsWith(`GITLEAKS_SHA256_${platform}=`));
+    assert.match(line ?? '', /^GITLEAKS_SHA256_[A-Z0-9_]+="[0-9a-f]{64}"$/, platform);
   }
   assert.match(text, /SKILLSPECTOR_VERSION="\d+\.\d+\.\d+"/);
   assert.match(text, /GITLEAKS_VERSION="\d+\.\d+\.\d+"/);
