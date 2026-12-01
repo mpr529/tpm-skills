@@ -1,5 +1,6 @@
 // Tests for automations/no-comments/PROMPT.md and its README.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -19,6 +20,7 @@ import {
   loadAutomation,
   positionOf,
   repoHas,
+  sliceBetween,
 } from '../../prompt_checks.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -131,9 +133,29 @@ test('excludes what is not ours to edit', () => {
     '**/*.min.js',
     '**/fixtures/**',
     '**/evals/**',
+    '**/test/skill_smoke.py',
   ]) {
     assertIncludes(prompt, `':(exclude)${exclusion}'`);
   }
+});
+
+test('scope never lists the byte-identical skill_smoke.py copies', () => {
+  const command = prompt.split('\n').find((line) => line.startsWith('git ls-files -- '));
+  assert.ok(command, 'no scope command');
+  const pathspecs = [...command.split(' | ')[0]!.matchAll(/'([^']*)'/g)].map((match) => match[1]!);
+  const listed = (specs: string[]) =>
+    execFileSync('git', ['ls-files', '--', ...specs], { cwd: repoRoot, encoding: 'utf8' })
+      .split('\n')
+      .filter(Boolean);
+  const copies = listed(['*.py']).filter((path) => path.endsWith('/test/skill_smoke.py'));
+  assert.ok(copies.includes('templates/skill/test/skill_smoke.py'));
+  assert.ok(copies.length > 1);
+  assert.deepEqual(
+    listed(pathspecs).filter((path) => path.endsWith('skill_smoke.py')),
+    []
+  );
+  assertIncludes(flat, 'the byte-identical `test/skill_smoke.py` harness copies');
+  assertIncludes(readme, 'the byte-identical `test/skill_smoke.py` copies');
 });
 
 test('leaves tool-read markers and InfoSec files alone', () => {
@@ -404,6 +426,15 @@ test('bans credentials but keeps git, gh and Slack usable', () => {
     flat,
     "`gh` (read-only), git, and the Slack tool keep working through the environment's own logins"
   );
+});
+
+test('README says the run executes master code and the environment holds no extra secrets', () => {
+  const credentials = sliceBetween(readme, '## Credentials', '## Files').replace(/\s+/g, ' ');
+  assertIncludes(credentials, "The run executes the repo's own `master` code");
+  assertIncludes(credentials, 'the husky `prepare` step');
+  assertIncludes(credentials, '`ci:verify`');
+  assertIncludes(credentials, 'That risk is accepted because it is the same code CI runs');
+  assertIncludes(credentials, "the automation's environment must hold no extra secrets");
 });
 
 test('formatter leaves the prompt alone', () => {
