@@ -852,6 +852,16 @@ export function scriptsTableErrors(skillPath: string, body: string): string[] {
     .map((rel) => `\`## Available Scripts\` does not list ${rel}`);
 }
 
+/** Whether `text` names `fileName` as a whole token: not glued to a word character, `.` or `-` before it, or a word character or `-` after it. */
+function namesFile(text: string, fileName: string): boolean {
+  for (let at = text.indexOf(fileName); at !== -1; at = text.indexOf(fileName, at + 1)) {
+    const before = text.charAt(at - 1);
+    const after = text.charAt(at + fileName.length);
+    if (!/[\w.-]/.test(before) && !/[\w-]/.test(after)) return true;
+  }
+  return false;
+}
+
 /** SKILL.md is the only hub: it names every reference file, and reference files link only to it. */
 export function referenceHubErrors(skillPath: string, body: string): string[] {
   const refsDir = join(skillPath, 'references');
@@ -861,8 +871,7 @@ export function referenceHubErrors(skillPath: string, body: string): string[] {
   for (const ref of markdownFiles(refsDir)) {
     const rel = posixRelative(skillPath, ref);
     if (underEvals(relative(refsDir, ref).split(sep))) continue;
-    const name = basename(ref).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (!new RegExp(`(?<![\\w.-])${name}(?![\\w-])`).test(body)) {
+    if (!namesFile(body, basename(ref))) {
       errors.push(`SKILL.md does not name ${rel}`);
     }
     const text = withoutFencedCode(readText(ref)).replace(INLINE_CODE_RE, '');
@@ -916,20 +925,16 @@ export function skillReferenceTexts(skillPath: string): Record<string, string> {
   return texts;
 }
 
-const REQUIRED_SKILL_SECTIONS = [
-  'Purpose',
-  'Task detection',
-  'Prerequisites',
-  'Instructions',
-  'Examples',
-  'Quality rules',
-  'Troubleshooting',
-  'Limitations',
+const REQUIRED_SKILL_HEADINGS: ReadonlyArray<readonly [string, RegExp]> = [
+  ['## Purpose', /^##[ \t]+Purpose[ \t]*$/m],
+  ['## Task detection', /^##[ \t]+Task detection[ \t]*$/m],
+  ['## Prerequisites', /^##[ \t]+Prerequisites[ \t]*$/m],
+  ['## Instructions', /^##[ \t]+Instructions[ \t]*$/m],
+  ['## Examples', /^##[ \t]+Examples[ \t]*$/m],
+  ['## Quality rules', /^##[ \t]+Quality rules[ \t]*$/m],
+  ['## Troubleshooting', /^##[ \t]+Troubleshooting[ \t]*$/m],
+  ['## Limitations', /^##[ \t]+Limitations[ \t]*$/m],
 ];
-const REQUIRED_SKILL_HEADINGS: ReadonlyArray<readonly [string, RegExp]> =
-  REQUIRED_SKILL_SECTIONS.map(
-    (name) => [`## ${name}`, new RegExp(`^##[ \\t]+${name}[ \\t]*$`, 'm')] as const
-  );
 const LIST_ITEM_RE = /^[ \t]*(?:[-*+]|\d+\.)[ \t]+\S/m;
 const REQUIRED_PROCESS_HEADINGS: ReadonlyArray<readonly [string, RegExp]> = [
   ['## Common failure modes', /^##[ \t]+Common failure modes[ \t]*$/m],
