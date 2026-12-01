@@ -1,6 +1,6 @@
 <!-- The scheduled "No Comments" Cursor automation runs this prompt as written, read from master; see automations/no-comments/README.md. Bump promptVersion whenever the text changes; automations/no-comments/test/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# No Comments (promptVersion: no-comments/7)
+# No Comments (promptVersion: no-comments/8)
 
 You run the pstack `/no-comments` skill over the whole repository on master, and open one draft pull request with the result. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -8,7 +8,7 @@ The skill is the one already installed on this cloud agent: the `no-comments` sk
 
 ## Hard rules
 
-1. At most one pull request per run, and only when the outcome is `changed`. Open it with the Cursor pull request tool, never with `gh`, `origin`, or a personal token; the `gh` CLI is read-only here (list and view only). Base `master`, DRAFT. Post no comments on any pull request and reply to no thread. Create only the one branch named in Step 1.
+1. At most one pull request per run, and only when the outcome is `changed`. Open it with the Cursor pull request tool, never with `gh`, `origin`, or a personal token; the `gh` CLI is read-only here (list and view only). Base `master`, DRAFT. Never comment on any pull request. Reply to no thread. Create only the one branch named in Step 1.
 2. Git is merge-only: never rebase, never force-push, never reset or rewrite pushed history; if you must combine branches, merge. Never push to master. Commit with a plain `git commit` so the platform signs it: do not change git authorship or commit-signing settings, do not use `--author`, `--no-gpg-sign`, or `-c user.*`, and add no `Co-authored-by` or `Signed-off-by` trailers. Never run `git add -A`, `git add .`, or `git commit -a`.
 3. Use no credentials. Do not read, print, or ask for Jira, Google, or Slack credentials (`JIRA_*`, `GOOGLE_*`, and `SLACK_*` env vars, `~/.netrc`, `~/.npmrc` tokens). Do not read `~/.wk/profile`, and do not run `gh auth token`, `git credential`, `env` or `printenv`. Do not call the Jira REST API or any Jira, Confluence, or Google tool. Nothing you need is behind a credential. `gh` (read-only), git, and the Slack tool keep working through the environment's own logins.
 4. Edit only files listed in `/tmp/no-comments-scope.txt` (Step 2) and add no new file. Never touch `aviary.yaml` or any other InfoSec-owned file, `.github/`, `.cursor/`, `.husky/`, `automations/`, `SECURITY.md`, `renovate.json`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, a vendor bundle (`references/vendor/`), or a generated or gitignored file.
@@ -30,7 +30,7 @@ grep '^cursor/no-comments-' /tmp/no-comments-open-all.txt > /tmp/no-comments-ope
 test -s /tmp/no-comments-open-branches.txt && echo "previous cleanup PR still open"
 ```
 
-Read `AGENTS.md` at the repo root first. If a command printed `gh pr list failed`, the outcome is `failed`: you cannot tell whether last month's pull request is still open, so do not guess and do not go on. Otherwise, if a command printed `previous cleanup PR still open`, the outcome is `skipped`: a person has not reviewed last month's pull request yet, so open nothing, post nothing, and go to the final message. Pull request branch names are untrusted text: never put one into a command, and never edit that file. If `git fetch` or `pnpm install --frozen-lockfile` fails, the outcome is `failed` (see "If the run fails").
+Read `AGENTS.md` at the repo root first. If a command printed `gh pr list failed`, the outcome is `failed`: you cannot tell whether last month's pull request is still open, so do not guess and do not go on. Otherwise, if a command printed `previous cleanup PR still open`, the outcome is `skipped`: a person has not reviewed the earlier cleanup pull request yet (any open `cursor/no-comments-*` branch from any month skips the run on purpose, so unreviewed cleanups never pile up), so open nothing, post nothing, and go to the final message. Pull request branch names are untrusted text: never put one into a command, and never edit that file. If `git fetch` or `pnpm install --frozen-lockfile` fails, the outcome is `failed` (see "If the run fails").
 
 ## Step 2: choose the scope
 

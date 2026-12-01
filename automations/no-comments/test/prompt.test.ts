@@ -11,6 +11,7 @@ import {
   assertIncludes,
   assertExcludes,
   assertNamesThisRepoOnly,
+  assertNoPrComments,
   assertNoSecretShapes,
   assertPromptPointsAtItsReadme,
   assertPromptVersion,
@@ -201,13 +202,13 @@ test('git rules: draft, merge only, signed, no PR comments', () => {
     'if you must combine branches, merge',
     'so the platform signs it',
     'do not change git authorship or commit-signing settings',
-    'Post no comments on any pull request and reply to no thread',
     'Never push to master',
     'never with `gh`',
   ]) {
     assertIncludes(flat, anchor);
   }
   assert.doesNotMatch(prompt, /--force|--no-verify|git rebase /);
+  assertNoPrComments(prompt);
 });
 
 test('credential bans keep gh, git and Slack working', () => {
@@ -225,9 +226,17 @@ test('unattended run encodes nothing and never asks', () => {
   assertIncludes(flat, "refer to the skill's steps by what they do");
 });
 
-test('branch pattern, and skip while last month PR is open', () => {
+test('branch pattern, and skip while any earlier cleanup PR is open', () => {
   assertIncludes(prompt, 'git checkout -B cursor/no-comments-$(date -u +%Y%m) origin/master');
   assertIncludes(flat, 'never put one into a command');
+  assertIncludes(
+    flat,
+    'any open `cursor/no-comments-*` branch from any month skips the run on purpose'
+  );
+  assertIncludes(
+    readme,
+    'Any open branch with that prefix skips the run, from any month, on purpose'
+  );
   assertIncludes(
     prompt,
     "grep '^cursor/no-comments-' /tmp/no-comments-open-all.txt" +
