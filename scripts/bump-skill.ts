@@ -32,8 +32,10 @@ if (level !== 'patch' && level !== 'minor') fail(`level must be patch or minor, 
 if (summary.includes('|')) fail('the changelog text cannot contain `|`');
 const skillRoot = join(repoRoot, 'skills', skill);
 if (!existsSync(join(skillRoot, 'SKILL.md'))) fail(`skills/${skill}/SKILL.md does not exist`);
-if (!existsSync(join(skillRoot, 'process-reference.md'))) {
-  fail(`skills/${skill} has no process-reference.md (CI-only skills are not versioned this way)`);
+if (!existsSync(join(skillRoot, 'references', 'process-reference.md'))) {
+  fail(
+    `skills/${skill} has no references/process-reference.md (CI-only skills are not versioned this way)`
+  );
 }
 
 const release = bumpSkillRelease({ skillRoot, summary, options: { today, level } });

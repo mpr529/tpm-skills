@@ -63,7 +63,7 @@ Capitals and extra spaces do not matter for choice values (`major` is read as Ma
 | `status` | `Open` · `Responding` · `Monitoring` · `Closed` |
 | `close_reason` | `Mitigated` · `Avoided` · `Expired` · `Resolved` · `Transferred or escalated` · `Impact accepted (re-baselined)` · `No longer relevant or duplicate` |
 | `materialized` · `raised_to_l1` | `TRUE` or `FALSE`, never "yes", "x" or "1". Blank means no change |
-| `owners` | emails, or "First Last", separated by **commas**. Never "Last, First", because the comma splits it into two people. Free text is fine for people outside the company ("Vendor rep"). To look up emails, see [writing_risks.md](writing_risks.md#owners-looking-people-up) |
+| `owners` | emails, or "First Last", separated by **commas**. Never "Last, First", because the comma splits it into two people. Free text is fine for people outside the company ("Vendor rep"). To look up emails, see `writing_risks.md#owners-looking-people-up` |
 | `links` | one per line as `display text \| https://…` (for example `Roadmap \| https://docs.example.com/roadmap`). Display text at most 40 characters. For a draft built from a document, thread or notes, include a link to that source when one is available: `links` lives on the risk, so it is the durable record of where the risk came from |
 | `title` | at most 80 characters |
 | `description` · `next_step_or_outcome` | plain text, at most 2,000 characters. A line starting `- ` is a bullet, `1. ` a numbered item, `**x**` is bold |

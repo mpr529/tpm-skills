@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * Pick the Heads Up risks that belong in an initiative review deck.
  *
@@ -28,7 +29,16 @@ import {
   truthy,
   writeJsonFile,
 } from './cli.ts';
-import { addDays, daysBetween, fromIsoDate, fromIsoDateTime, utcToday } from './dates.ts';
+import {
+  addDays,
+  daysBetween,
+  fromIsoDate,
+  fromIsoDateTime,
+  fromOrdinal,
+  isoText,
+  parts,
+  toOrdinal,
+} from './dates.ts';
 
 const MAX_L1_SHOWN = 5;
 const NEXT_STEP_MAX = 100;
@@ -54,13 +64,38 @@ export const PRIORITY: Readonly<Record<string, Readonly<Record<string, string>>>
   },
   Minor: { Unlikely: 'Low', Possible: 'Low', Likely: 'Low', 'Almost certain': 'Low' },
 };
-const PRIORITY_RANK: Readonly<Record<string, number>> = { High: 0, Medium: 1, Low: 2, Unrated: 3 };
-export const STALE_DAYS: Readonly<Record<string, number>> = {
-  High: 7,
-  Medium: 14,
-  Low: 30,
-  Unrated: 7,
+const RANK_UNRATED = 3;
+const PRIORITY_RANK: Readonly<Record<string, number>> = {
+  High: 0,
+  Medium: 1,
+  Low: 2,
+  Unrated: RANK_UNRATED,
 };
+const STALE_DAYS_HIGH = 7;
+const STALE_DAYS_MEDIUM = 14;
+const STALE_DAYS_LOW = 30;
+export const STALE_DAYS_UNRATED = 7;
+export const STALE_DAYS: Readonly<Record<string, number>> = {
+  High: STALE_DAYS_HIGH,
+  Medium: STALE_DAYS_MEDIUM,
+  Low: STALE_DAYS_LOW,
+  Unrated: STALE_DAYS_UNRATED,
+};
+// America/Chicago without a tz database: CST is UTC-6, CDT is UTC-5, and since 2007 daylight time
+// runs from 2:00 local on the second Sunday in March to 2:00 local on the first Sunday in November.
+const SECONDS_PER_HOUR = 3600;
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_DAY = 86400;
+const CST_OFFSET_SECONDS = -6 * SECONDS_PER_HOUR;
+const CDT_OFFSET_SECONDS = -5 * SECONDS_PER_HOUR;
+const DST_START_MONTH = 3;
+const DST_END_MONTH = 11;
+const DST_CHANGE_HOUR = 2;
+const DAYS_PER_WEEK = 7;
+const SUNDAY = 6;
+const SECOND_SUNDAY = 2;
+const FIRST_SUNDAY = 1;
+const MS_PER_SECOND = 1000;
 
 const PROG = 'heads_up.ts';
 const USAGE = `usage: ${PROG} [-h] --l1-key L1_KEY --app-url APP_URL --ledgers LEDGERS
@@ -250,14 +285,50 @@ export function priorityOf(risk: SheetRow): string {
   return row[likelihood] ?? 'Unrated';
 }
 
-/**
- * The calendar date of a UTC timestamp in America/Chicago (a fixed -6h/-5h offset is close
- * enough for a stale-by-days check, so use -6h and avoid a tz database dependency).
- */
+function nthSunday({ year, month, nth }: { year: number; month: number; nth: number }): string {
+  const first = isoText({ year, month, day: 1 });
+  const weekday = (toOrdinal(first) - 1) % DAYS_PER_WEEK;
+  const toSunday = (((SUNDAY - weekday) % DAYS_PER_WEEK) + DAYS_PER_WEEK) % DAYS_PER_WEEK;
+  return addDays(first, toSunday + DAYS_PER_WEEK * (nth - 1));
+}
+
+/** America/Chicago's UTC offset in seconds at `utcSeconds` (seconds since 0001-01-01 UTC). */
+export function chicagoOffsetSeconds(utcSeconds: number): number {
+  const [year] = parts(fromOrdinal(Math.floor(utcSeconds / SECONDS_PER_DAY)));
+  const change = DST_CHANGE_HOUR * SECONDS_PER_HOUR;
+  const starts =
+    toOrdinal(nthSunday({ year, month: DST_START_MONTH, nth: SECOND_SUNDAY })) * SECONDS_PER_DAY +
+    change;
+  const ends =
+    toOrdinal(nthSunday({ year, month: DST_END_MONTH, nth: FIRST_SUNDAY })) * SECONDS_PER_DAY +
+    change;
+  // 2:00 local is 08:00 UTC in March (still CST) and 07:00 UTC in November (still CDT).
+  return starts - CST_OFFSET_SECONDS <= utcSeconds && utcSeconds < ends - CDT_OFFSET_SECONDS
+    ? CDT_OFFSET_SECONDS
+    : CST_OFFSET_SECONDS;
+}
+
+/** The America/Chicago calendar date at `utcSeconds` (seconds since 0001-01-01 UTC). */
+export function chicagoDateOf(utcSeconds: number): string {
+  const local = utcSeconds + chicagoOffsetSeconds(utcSeconds);
+  return fromOrdinal(Math.floor(local / SECONDS_PER_DAY));
+}
+
+/** The calendar date of a timestamp in America/Chicago; a timestamp with no offset is UTC. */
 export function chicagoDate(timestamp: unknown): string | null {
   const stamp = fromIsoDateTime(asText(timestamp, 'replace').replaceAll('Z', '+00:00'));
   if (stamp === null) return null;
-  return stamp.hour < 6 ? addDays(stamp.date, -1) : stamp.date;
+  const wallClock =
+    toOrdinal(stamp.date) * SECONDS_PER_DAY +
+    stamp.hour * SECONDS_PER_HOUR +
+    stamp.minute * SECONDS_PER_MINUTE +
+    stamp.second;
+  return chicagoDateOf(wallClock - (stamp.offsetSeconds ?? 0));
+}
+
+function chicagoToday(): string {
+  const epochSeconds = Math.floor(Date.now() / MS_PER_SECOND);
+  return chicagoDateOf(toOrdinal('1970-01-01') * SECONDS_PER_DAY + epochSeconds);
 }
 
 export function trim(value: unknown, limit: number): string {
@@ -268,7 +339,7 @@ export function trim(value: unknown, limit: number): string {
 }
 
 function compareRisks(a: ShapedRisk, b: ShapedRisk): number {
-  const rank = (r: ShapedRisk) => PRIORITY_RANK[r.priority] ?? 3;
+  const rank = (r: ShapedRisk) => PRIORITY_RANK[r.priority] ?? RANK_UNRATED;
   return (
     Number(!a.materialized) - Number(!b.materialized) ||
     Number(!a.raised) - Number(!b.raised) ||
@@ -298,7 +369,7 @@ function shape({
         'values unformatted'
     );
   }
-  const stale = daysBetween(today, updated) > (STALE_DAYS[prio] ?? 7);
+  const stale = daysBetween(today, updated) > (STALE_DAYS[prio] ?? STALE_DAYS_UNRATED);
   const isL1 = required(raw, 'tracker_key') === l1Key;
   return {
     id: required(raw, 'risk_id'),
@@ -413,7 +484,7 @@ export function main(argv: string[]): number {
       throw new Failure(2, '--app-url must be an https URL without a query string');
     }
     const todayArg = argText(args, '--today');
-    const today = todayArg ? fromIsoDate(todayArg) : utcToday(-6);
+    const today = todayArg ? fromIsoDate(todayArg) : chicagoToday();
     if (today === null) throw new Failure(2, '--today must be YYYY-MM-DD');
 
     const ledgers = loadRows(argTexts(args, '--ledgers'), 'ledgers');

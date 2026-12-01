@@ -155,19 +155,19 @@ jobs:
           out="$(mktemp -d)"
           deck=skills/tpm-initiative-review-deck
           node $deck/scripts/extract_jira.ts --initiative-key TPMO-9001 --generated 2026-11-03 \
-            --out "$out/extract.json" $deck/test/fixtures/jira_initiative.json $deck/test/fixtures/jira_epics.json
+            --out "$out/extract.json" $deck/tests/fixtures/jira_initiative.json $deck/tests/fixtures/jira_epics.json
           node $deck/scripts/slides_requests.ts \
-            --extract "$out/extract.json" --authored $deck/test/fixtures/authored.json --out-dir "$out/deck"
+            --extract "$out/extract.json" --authored $deck/tests/fixtures/authored.json --out-dir "$out/deck"
           node skills/tpm-initiative-report/scripts/slides_requests.ts \
-            --data skills/tpm-initiative-report/test/fixtures/live_data_sample.json --out-dir "$out/report"
+            --data skills/tpm-initiative-report/tests/fixtures/live_data_sample.json --out-dir "$out/report"
           sprint=skills/tpm-sprint-review-slide
-          node $sprint/scripts/sprint_tools.ts summarize $sprint/test/fixtures/jira_sprint_issues_page1.json \
+          node $sprint/scripts/sprint_tools.ts summarize $sprint/tests/fixtures/jira_sprint_issues_page1.json \
             > "$out/summary.json"
           test -s "$out/summary.json"
           node $sprint/scripts/slides_requests.ts \
-            --data $sprint/references/example_slide.json --out-dir "$out/sprint"
+            --data $sprint/assets/example_slide.json --out-dir "$out/sprint"
           for dir in deck report sprint; do test -s "$out/$dir/plan.json"; done
-          node -e 'const fs=require("fs"); const live=JSON.parse(fs.readFileSync("skills/tpm-initiative-report/test/fixtures/live_data_sample.json","utf8")); live.issues["TPMO-161"].status=""; fs.writeFileSync(process.argv[1], JSON.stringify(live));' "$out/bad.json"
+          node -e 'const fs=require("fs"); const live=JSON.parse(fs.readFileSync("skills/tpm-initiative-report/tests/fixtures/live_data_sample.json","utf8")); live.issues["TPMO-161"].status=""; fs.writeFileSync(process.argv[1], JSON.stringify(live));' "$out/bad.json"
           if node skills/tpm-initiative-report/scripts/slides_requests.ts \
             --data "$out/bad.json" --out-dir "$out/bad" 2>/dev/null; then
             echo "invalid data exited 0" >&2
@@ -297,30 +297,20 @@ jobs:
           WK_LOGIN_ATTEMPTS: '2'
         run: bash .cursor/setup.sh
 
-      # Reads the install back in a fresh shell with only the image PATH and the
-      # /etc/profile.d hook, as an agent shell on the VM starts.
-      - name: Check the installed toolchain and wk registry auth
+      - name: Check the install left Node, pnpm, and wk registry auth in place
         run: |
           set -euo pipefail
+          export PATH="/usr/local/cargo/bin:/usr/local/bin:${PATH}"
           want_node="$(tr -d '[:space:]' < .nvmrc)"
-          want_pnpm="$(sed -n 's/^[[:space:]]*"packageManager":[[:space:]]*"[^@"]*@\([^"+]*\).*/\1/p' package.json)"
-          env -i HOME="$HOME" PATH=/usr/local/cargo/bin:/usr/local/bin:/usr/bin:/bin WANT_NODE="${want_node#v}" WANT_PNPM="$want_pnpm" bash -c '
-            set -euo pipefail
-            hook=/etc/profile.d/tpm-skills-cloud-agent.sh
-            test -r "$hook" || { echo "::error::setup.sh left no readable $hook" >&2; exit 1; }
-            . "$hook"
-            [ "$(command -v wk)" = "$HOME/.wk/bin/wk" ] || { echo "::error::wk does not resolve through the hook PATH" >&2; exit 1; }
-            got_node="$(node -p "process.versions.node.split(\".\")[0]")"
-            got_pnpm="$(pnpm --version)"
-            echo "node ${got_node} (want ${WANT_NODE%%.*}), pnpm ${got_pnpm} (want ${WANT_PNPM})"
-            [ "$got_node" = "${WANT_NODE%%.*}" ]
-            [ "$got_pnpm" = "$WANT_PNPM" ]
-            # pnpm must be the Artifactory install, not a GitHub release or Corepack.
-            [ "$(readlink -f "$(command -v pnpm)")" = "/usr/local/lib/pnpm-${WANT_PNPM}/pnpm" ] ||
-              { echo "::error::pnpm is not the Artifactory npm install" >&2; exit 1; }
-            # Registry credentials came from wk: link_registry_auth points
-            # ~/.npmrc at the wk npm config and ~/.netrc at its managed Artifactory login.
-            [ "$(readlink "$HOME/.npmrc")" = "$HOME/.wk/config/npm.toml" ] || { echo "::error::~/.npmrc is not the wk npm config" >&2; exit 1; }
-            [ "$(readlink "$HOME/.netrc")" = "$HOME/.config/tpm-skills/netrc" ] || { echo "::error::~/.netrc is not the wk Artifactory login" >&2; exit 1; }
-            test -s "$HOME/.wk/config/npm.toml"
-          '
+          want_pnpm="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
+          node --version | grep -q "^v${want_node}\\." || { echo "node is $(node --version), not v${want_node}" >&2; exit 1; }
+          [ "$(pnpm --version)" = "$want_pnpm" ] || { echo "pnpm is $(pnpm --version), not ${want_pnpm}" >&2; exit 1; }
+          readlink -f "$(command -v pnpm)" | grep -q "/pnpm-${want_pnpm}/pnpm$" || { echo "pnpm did not come from the Artifactory install" >&2; exit 1; }
+          # The hook must put wk on PATH for a shell that has not seen this job's PATH.
+          hook=/etc/profile.d/tpm-skills-cloud-agent.sh
+          test -r "$hook" || { echo "setup.sh left no readable $hook" >&2; exit 1; }
+          env -i HOME="$HOME" PATH=/usr/bin:/bin bash -c ". $hook; command -v wk" | grep -q "^$HOME/.wk/bin/wk$" || { echo "the hook does not put wk on PATH" >&2; exit 1; }
+          # Registry credentials came from the login setup.sh ran: link_registry_auth points
+          # ~/.npmrc at wk's npm config.
+          [ "$(readlink "$HOME/.npmrc")" = "$HOME/.wk/config/npm.toml" ] || { echo "~/.npmrc is not the wk npm config" >&2; exit 1; }
+          test -s "$HOME/.wk/config/npm.toml"

@@ -37,13 +37,13 @@ test('run_skill_node_tests with REQUIRE_SUITES fails when no suites exist', () =
       },
     });
     assert.equal(proc.status, 1);
-    assert.ok(proc.stderr.includes('no skills/*/test/*.test.{js,ts} suites found'), proc.stderr);
+    assert.ok(proc.stderr.includes('no skills/*/tests/*.test.{js,ts} suites found'), proc.stderr);
   });
 });
 
 test('run_skill_node_tests with REQUIRE_SUITES fails when a skill with .ts scripts has no suite', () => {
   withTempRepo((dir) => {
-    const testDir = join(dir, 'skills/tpm-other/test');
+    const testDir = join(dir, 'skills/tpm-other/tests');
     mkdirSync(testDir, { recursive: true });
     writeFileSync(
       join(testDir, 'other.test.ts'),
@@ -62,7 +62,7 @@ test('run_skill_node_tests with REQUIRE_SUITES fails when a skill with .ts scrip
     });
     assert.equal(proc.status, 1);
     assert.ok(
-      proc.stderr.includes('required suite missing: skills/tpm-untested/test/*.test.{js,ts}'),
+      proc.stderr.includes('required suite missing: skills/tpm-untested/tests/*.test.{js,ts}'),
       proc.stderr
     );
   });
@@ -72,10 +72,10 @@ test('run_skill_node_tests runs a skill whose only suite is a .test.ts file', ()
   withTempRepo((dir) => {
     const skill = join(dir, 'skills/tpm-typed');
     mkdirSync(join(skill, 'scripts'), { recursive: true });
-    mkdirSync(join(skill, 'test'), { recursive: true });
+    mkdirSync(join(skill, 'tests'), { recursive: true });
     writeFileSync(join(skill, 'scripts/build.ts'), 'export const answer: number = 42;\n');
     writeFileSync(
-      join(skill, 'test/build.test.ts'),
+      join(skill, 'tests/build.test.ts'),
       "import assert from 'node:assert/strict';\nimport test from 'node:test';\n" +
         "import { answer } from '../scripts/build.ts';\n" +
         "test('typed suite ran', () => assert.equal(answer, 42));\n"
@@ -97,7 +97,7 @@ test('run_skill_node_tests runs a skill whose only suite is a .test.ts file', ()
 
 test('run_skill_node_tests with REQUIRE_SUITES fails when a skill with scripts has no suite', () => {
   withTempRepo((dir) => {
-    const testDir = join(dir, 'skills/tpm-other/test');
+    const testDir = join(dir, 'skills/tpm-other/tests');
     mkdirSync(testDir, { recursive: true });
     writeFileSync(
       join(testDir, 'other.test.js'),

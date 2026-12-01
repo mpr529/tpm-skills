@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // Assemble a Workiva-branded motion highlights reel from a manifest of local clips.
 //
 // Node built-ins only. The agent writes `manifest.json`; this script validates it, probes the
@@ -47,6 +48,7 @@ export const REFERENCES = path.join(HERE, '..', 'references');
 export const COMPOSITION_SRC = path.join(REFERENCES, 'composition');
 export const BRAND_DIR = path.join(REFERENCES, 'brand');
 export const VENDOR_DIR = path.join(REFERENCES, 'vendor');
+export const FONTS_DIR = path.join(VENDOR_DIR, 'fonts');
 export const SYNTH_SCRIPT = path.join(HERE, 'synth.ts');
 
 export const CANVAS_W = 1920;
@@ -55,7 +57,94 @@ export const FPS = 30;
 export const SAMPLE_RATE = 48000;
 
 export const BPM = 120;
-export const BEAT_SECONDS = 60.0 / BPM;
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
+const MS_PER_SECOND = 1000;
+export const BEAT_SECONDS = SECONDS_PER_MINUTE / BPM;
+const TIME_DECIMALS = 3;
+const SNAPSHOT_DECIMALS = 2;
+const VOLUME_DECIMALS = 3;
+const ERROR_TAIL_LINES = 3;
+const BUILD_LOG_TAIL_LINES = 16;
+const MAX_LISTED_MESSAGES = 20;
+const MAX_LOG_CHARS = 2000;
+const WARNING_PREFIX = 'WARNING: ';
+const WARNING_PREFIX_LEN = WARNING_PREFIX.length;
+const ROUND_HALF_UP = 0.5;
+const BEAT_EPSILON = 1e-9;
+const DURATION_TOLERANCE_SECONDS = 0.25;
+const LOUDNESS_TOLERANCE_LU = 3;
+const TRIM_TOLERANCE_SECONDS = 0.05;
+const FADE_DIVISOR = 4;
+const STILL_FRACTION = 0.4;
+const FLOAT_MIN_EXPONENT = -1074;
+const FLOAT_EXPONENT_BIAS = 1075;
+const GENERAL_PRECISION = 6;
+const GENERAL_MIN_EXPONENT = -4;
+const GREGORIAN_LEAP_CYCLE = 4;
+const GREGORIAN_CENTURY = 100;
+const GREGORIAN_LEAP_CENTURY = 400;
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const FEBRUARY = 2;
+const LEAP_FEBRUARY_DAYS = 29;
+const WEIGHT_REGULAR = 400;
+const WEIGHT_SEMIBOLD = 600;
+const WEIGHT_HEAVY = 900;
+const PLAN_KIND_WIDTH = 8;
+const PLAN_START_WIDTH = 7;
+const PLAN_DURATION_WIDTH = 8;
+const DOCTOR_NAME_WIDTH = 8;
+const MAX_BUFFER_BYTES = 1024 * 1024 * 1024;
+const DECIBEL_BASE = 10;
+const DB_PER_DECADE = 20;
+const FALLBACK_SCORE_VOLUME = 0.6;
+const MIN_SCORE_VOLUME = 0.05;
+const TICK_OFFSET = 0.25;
+const TITLE_CHIME_OFFSET = 0.95;
+const END_THUD_OFFSET = 0.9;
+const END_CHIME_OFFSET = 1.6;
+const TITLE_SNAP_MIN = 0.5;
+const TITLE_SNAP_BACKOFF = 0.8;
+const SECTION_SNAP_MIN = 0.3;
+const SECTION_SNAP_BACKOFF = 0.5;
+const CLIP_SNAP_MIN = 0.5;
+const CLIP_SNAP_BACKOFF = 0.5;
+const CLIP_SNAP_LOWER_THIRD_DELAY = 1.5;
+const END_SNAP_BACKOFF = 0.9;
+const END_SNAP_MAX = 2.8;
+const DEFAULT_TITLE_SECONDS = 5.0;
+const DEFAULT_SECTION_SECONDS = 2.5;
+const DEFAULT_LOWER_THIRD_IN = 0.6;
+const DEFAULT_LOWER_THIRD_OUT = 5.0;
+const DEFAULT_LOWER_THIRD_FADE = 0.3;
+const DEFAULT_TRANSITION_SECONDS = 0.6;
+const DEFAULT_END_SLATE_SECONDS = 5.0;
+const DEFAULT_TARGET_I = -16.0;
+const DEFAULT_TARGET_TP = -1.5;
+const DEFAULT_TARGET_LRA = 11.0;
+const DEFAULT_FADE_SECONDS = 0.2;
+const LOWER_THIRD_START_PAD = 0.1;
+const LOWER_THIRD_END_PAD = 0.35;
+const MIN_LOWER_THIRD_SECONDS = 0.8;
+const WALL_WIDTH_PX = 1700;
+const WALL_HEIGHT_PX = 560;
+const WALL_GAP_PX = 22;
+const WALL_COPY_HEIGHT_PX = 72;
+const WALL_MAX_COLUMNS = 6;
+const WALL_MAX_CARD_WIDTH_PX = 560;
+const CARD_ASPECT_W = 16;
+const CARD_ASPECT_H = 9;
+const FIT_TITLE = { maxPx: 104, minPx: 56, heightPx: 360 } as const;
+const FIT_SECTION_ABOUT = { maxPx: 76, minPx: 44, heightPx: 260 } as const;
+const FIT_LOWER_THIRD_ABOUT = { maxPx: 42, minPx: 30, heightPx: 96 } as const;
+const FIT_END_TITLE = { maxPx: 72, minPx: 44, heightPx: 170 } as const;
+const MAX_PROGRESS_DOTS = 24;
+const TITLE_SHAPE_GEOMETRY = [
+  [0, 560],
+  [150, 420],
+  [300, 500],
+  [450, 340],
+] as const;
 
 export const THEMES = ['light', 'dark'] as const;
 export const QUALITIES = ['draft', 'delivery'] as const;
@@ -83,13 +172,13 @@ export const MAX_WALL_CARDS = 12;
 
 export type FontFace = readonly [name: string, weight: number];
 export const ADELLE_FACES: readonly FontFace[] = [
-  ['AdelleSans-Regular.woff2', 400],
-  ['AdelleSans-Heavy.woff2', 900],
+  ['AdelleSans-Regular.woff2', WEIGHT_REGULAR],
+  ['AdelleSans-Heavy.woff2', WEIGHT_HEAVY],
 ];
 export const FALLBACK_FACES: readonly FontFace[] = [
-  ['source-sans-3-latin-400-normal.woff2', 400],
-  ['source-sans-3-latin-600-normal.woff2', 600],
-  ['source-sans-3-latin-900-normal.woff2', 900],
+  ['source-sans-3-latin-400-normal.woff2', WEIGHT_REGULAR],
+  ['source-sans-3-latin-600-normal.woff2', WEIGHT_SEMIBOLD],
+  ['source-sans-3-latin-900-normal.woff2', WEIGHT_HEAVY],
 ];
 
 export const INSTALL_BLOCK = `  Node.js ${NODE_MIN_MAJOR}+:
@@ -165,7 +254,7 @@ export const spawnRunner: Runner = (argv, options = {}) => {
   const proc = spawnSync(command, args, {
     cwd: options.cwd,
     encoding: 'utf8',
-    maxBuffer: 1024 * 1024 * 1024,
+    maxBuffer: MAX_BUFFER_BYTES,
     stdio: ['inherit', options.stdout ?? 'pipe', options.stderr ?? 'pipe'],
     windowsHide: true,
   });
@@ -307,10 +396,10 @@ function exactDecimal(x: number): { digits: bigint; scale: number } {
   const bits = FLOAT_VIEW.getBigUint64(0);
   const biased = Number((bits >> 52n) & 0x7ffn);
   let mantissa = bits & 0xfffffffffffffn;
-  let exponent = -1074;
+  let exponent = FLOAT_MIN_EXPONENT;
   if (biased !== 0) {
     mantissa |= 1n << 52n;
-    exponent = biased - 1075;
+    exponent = biased - FLOAT_EXPONENT_BIAS;
   }
   if (exponent >= 0) return { digits: mantissa << BigInt(exponent), scale: 0 };
   return { digits: mantissa * 5n ** BigInt(-exponent), scale: -exponent };
@@ -355,7 +444,7 @@ export function pyRound(x: number, places: number): number {
 export function general(x: number): string {
   if (!Number.isFinite(x)) return nonFinite(x);
   if (x === 0) return `${sign(x)}0`;
-  const precision = 6;
+  const precision = GENERAL_PRECISION;
   const { digits: exact, scale } = exactDecimal(x);
   let exponent = exact.toString().length - 1 - scale;
   let digits = scaledHalfEven(x, precision - 1 - exponent);
@@ -364,7 +453,7 @@ export function general(x: number): string {
     digits = scaledHalfEven(x, precision - 1 - exponent);
   }
   const text = digits.toString();
-  if (exponent >= -4 && exponent < precision) {
+  if (exponent >= GENERAL_MIN_EXPONENT && exponent < precision) {
     const places = precision - 1 - exponent;
     const padded = text.padStart(places + 1, '0');
     const body = places > 0 ? `${padded.slice(0, -places)}.${padded.slice(-places)}` : padded;
@@ -644,7 +733,8 @@ export function nodeVersion(
   }
   const match = proc.stdout.match(NODE_VERSION_RE);
   if (!match) return null;
-  return [Number(match[1]), Number(match[2]), Number(match[3])];
+  const [, major, minor, patch] = match;
+  return [Number(major), Number(minor), Number(patch)];
 }
 
 /** Registry override for the npx calls only. Never touches the user's npm config. */
@@ -807,7 +897,7 @@ export function resolveRenderTools({
     cwd: neutralCwd(),
   });
   if (proc === null || !strip(proc.stdout)) {
-    const tail = proc === null ? '' : lastLines(proc.stderr, 3).join(' ');
+    const tail = proc === null ? '' : lastLines(proc.stderr, ERROR_TAIL_LINES).join(' ');
     throw new ToolchainError(
       installHelp('HyperFrames could not be started through npx.', {
         found: tail || 'npx exited without output',
@@ -890,13 +980,13 @@ export interface Timing {
 
 export function defaultTiming(): Timing {
   return {
-    title_seconds: 5.0,
-    section_seconds: 2.5,
-    lower_third_in: 0.6,
-    lower_third_out: 5.0,
-    lower_third_fade: 0.3,
-    transition_seconds: 0.6,
-    end_slate_seconds: 5.0,
+    title_seconds: DEFAULT_TITLE_SECONDS,
+    section_seconds: DEFAULT_SECTION_SECONDS,
+    lower_third_in: DEFAULT_LOWER_THIRD_IN,
+    lower_third_out: DEFAULT_LOWER_THIRD_OUT,
+    lower_third_fade: DEFAULT_LOWER_THIRD_FADE,
+    transition_seconds: DEFAULT_TRANSITION_SECONDS,
+    end_slate_seconds: DEFAULT_END_SLATE_SECONDS,
   };
 }
 
@@ -918,7 +1008,12 @@ export interface AudioSettings {
 }
 
 export function defaultAudio(): AudioSettings {
-  return { target_i: -16.0, target_tp: -1.5, target_lra: 11.0, fade_seconds: 0.2 };
+  return {
+    target_i: DEFAULT_TARGET_I,
+    target_tp: DEFAULT_TARGET_TP,
+    target_lra: DEFAULT_TARGET_LRA,
+    fade_seconds: DEFAULT_FADE_SECONDS,
+  };
 }
 
 export interface Clip {
@@ -996,10 +1091,13 @@ export function clipSpan(clip: Clip, info: ClipInfo): [number, number] {
  * when the clip is too short for a readable callout.
  */
 export function lowerThirdWindow(playing: number, timing: Timing): [number, number] | null {
-  const start = Math.max(timing.lower_third_in, timing.transition_seconds / 2 + 0.1);
-  const latest = playing - timing.transition_seconds / 2 - 0.35;
+  const start = Math.max(
+    timing.lower_third_in,
+    timing.transition_seconds / 2 + LOWER_THIRD_START_PAD
+  );
+  const latest = playing - timing.transition_seconds / 2 - LOWER_THIRD_END_PAD;
   const end = Math.min(timing.lower_third_out, latest);
-  if (end - start < 0.8) return null;
+  if (end - start < MIN_LOWER_THIRD_SECONDS) return null;
   return [start, end];
 }
 
@@ -1275,7 +1373,7 @@ function validateClips({
         );
         continue;
       }
-      if (trimOut !== null && trimOut > info.duration + 0.05) {
+      if (trimOut !== null && trimOut > info.duration + TRIM_TOLERANCE_SECONDS) {
         errors.push(
           `${label}: out (${general(trimOut)}s) is past the end of the recording (${general(info.duration)}s)`
         );
@@ -1307,11 +1405,14 @@ const STRPTIME_DATE = /^(\d{4})-(1[0-2]|0[1-9]|[1-9])-(3[01]|[12]\d|0[1-9]|[1-9]
 function parseDate(text: string): [number, number, number] | null {
   const match = text.match(STRPTIME_DATE);
   if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(strip(match[3] ?? ''));
-  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 0;
+  const [, yearText, monthText, dayText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(strip(dayText ?? ''));
+  const leap =
+    (year % GREGORIAN_LEAP_CYCLE === 0 && year % GREGORIAN_CENTURY !== 0) ||
+    year % GREGORIAN_LEAP_CENTURY === 0;
+  const days = month === FEBRUARY && leap ? LEAP_FEBRUARY_DAYS : (DAYS_IN_MONTH[month - 1] ?? 0);
   if (year < 1 || day > days) return null;
   return [year, month, day];
 }
@@ -1510,7 +1611,7 @@ export function probeClip({
   ];
   const proc = runner(argv);
   if (proc.status !== 0) {
-    const tail = lastLines(proc.stderr, 3).join(' ');
+    const tail = lastLines(proc.stderr, ERROR_TAIL_LINES).join(' ');
     throw new RenderError(`ffprobe failed for ${clip}: ${tail || 'no output'}`);
   }
   return parseProbePayload(proc.stdout);
@@ -1518,7 +1619,7 @@ export function probeClip({
 
 /** Round a card length up to a whole number of beats. */
 export function snapToBeat(seconds: number): number {
-  return Math.ceil(seconds / BEAT_SECONDS - 1e-9) * BEAT_SECONDS;
+  return Math.ceil(seconds / BEAT_SECONDS - BEAT_EPSILON) * BEAT_SECONDS;
 }
 
 /**
@@ -1554,12 +1655,12 @@ export function buildSegmentPlan(manifest: Manifest, infos: readonly ClipInfo[])
   for (const [kind, duration, clipIndex, clip, info, mediaStart] of pieces) {
     segments.push({
       kind,
-      start: pyRound(running, 3),
-      duration: pyRound(duration, 3),
+      start: pyRound(running, TIME_DECIMALS),
+      duration: pyRound(duration, TIME_DECIMALS),
       clipIndex,
       clip,
       info,
-      mediaStart: pyRound(mediaStart, 3),
+      mediaStart: pyRound(mediaStart, TIME_DECIMALS),
     });
     running += duration;
   }
@@ -1569,17 +1670,17 @@ export function buildSegmentPlan(manifest: Manifest, infos: readonly ClipInfo[])
 export function totalDuration(plan: readonly Segment[]): number {
   const last = plan.at(-1);
   if (!last) return 0.0;
-  return pyRound(last.start + last.duration, 3);
+  return pyRound(last.start + last.duration, TIME_DECIMALS);
 }
 
 /** Nearest-second timestamp: `m:ss`, or `h:mm:ss` past one hour. */
 export function formatTimestamp(seconds: number): string {
   const safe = !Number.isFinite(seconds) || seconds < 0 ? 0.0 : seconds;
-  const whole = Math.trunc(safe + 0.5);
-  const hours = Math.floor(whole / 3600);
-  const rem = whole % 3600;
-  const minutes = Math.floor(rem / 60);
-  const secondsPart = rem % 60;
+  const whole = Math.trunc(safe + ROUND_HALF_UP);
+  const hours = Math.floor(whole / SECONDS_PER_HOUR);
+  const rem = whole % SECONDS_PER_HOUR;
+  const minutes = Math.floor(rem / SECONDS_PER_MINUTE);
+  const secondsPart = rem % SECONDS_PER_MINUTE;
   if (hours) return `${hours}:${pad2(minutes)}:${pad2(secondsPart)}`;
   return `${minutes}:${pad2(secondsPart)}`;
 }
@@ -1659,7 +1760,7 @@ function themeColours(tokens: Tokens, theme: Theme): Record<string, string> {
 }
 
 /** Adelle Sans when its files are present, otherwise the bundled Source Sans 3. */
-export function fontFaces(fontsDir: string = path.join(BRAND_DIR, 'fonts')): FontFace[] {
+export function fontFaces(fontsDir: string = FONTS_DIR): FontFace[] {
   if (ADELLE_FACES.every(([name]) => isFile(path.join(fontsDir, name)))) return [...ADELLE_FACES];
   return [...FALLBACK_FACES];
 }
@@ -1693,20 +1794,20 @@ export function displayDate(date: string): string {
  * still fits.
  */
 export function wallLayout(count: number): [number, number] {
-  const width = 1700;
-  const height = 560;
-  const gap = 22;
-  const copyH = 72;
+  const width = WALL_WIDTH_PX;
+  const height = WALL_HEIGHT_PX;
+  const gap = WALL_GAP_PX;
+  const copyH = WALL_COPY_HEIGHT_PX;
   const cards = Math.max(1, Math.min(count, MAX_WALL_CARDS));
-  for (let columns = 1; columns < 7; columns += 1) {
+  for (let columns = 1; columns <= WALL_MAX_COLUMNS; columns += 1) {
     const rows = Math.ceil(cards / columns);
     const cardW = (width - gap * (columns - 1)) / columns;
-    const cardH = (cardW * 9) / 16 + copyH;
-    if (rows * cardH + gap * (rows - 1) <= height && cardW <= 560) {
+    const cardH = (cardW * CARD_ASPECT_H) / CARD_ASPECT_W + copyH;
+    if (rows * cardH + gap * (rows - 1) <= height && cardW <= WALL_MAX_CARD_WIDTH_PX) {
       return [columns, Math.trunc(cardW)];
     }
   }
-  const columns = 6;
+  const columns = WALL_MAX_COLUMNS;
   return [columns, Math.trunc((width - gap * (columns - 1)) / columns)];
 }
 
@@ -1744,7 +1845,7 @@ function fit({
 }
 
 function timed(segment: Segment): string {
-  return `data-start="${fixed(segment.start, 3)}" data-duration="${fixed(segment.duration, 3)}"`;
+  return `data-start="${fixed(segment.start, TIME_DECIMALS)}" data-duration="${fixed(segment.duration, TIME_DECIMALS)}"`;
 }
 
 export function wordmarkPath(): string {
@@ -1772,13 +1873,7 @@ export function titleMarkup({
   segment: Segment;
   tokens: Tokens;
 }): string {
-  const geometry = [
-    [0, 560],
-    [150, 420],
-    [300, 500],
-    [450, 340],
-  ] as const;
-  const shapes = geometry.map(([top, width], index) => {
+  const shapes = TITLE_SHAPE_GEOMETRY.map(([top, width], index) => {
     const colour = sectionColour(tokens, index).fill;
     return `<span class="shape" style="top:${top}px;width:${width}px;background:${colour}"></span>`;
   });
@@ -1798,7 +1893,7 @@ export function titleMarkup({
         <div class="title-copy">
           ${wordmark('wordmark')}
           <span class="title-rule"></span>
-          <h1 class="display title-text" ${fit({ maxPx: 104, minPx: 56, heightPx: 360 })}>${wordSpans(manifest.title)}</h1>
+          <h1 class="display title-text" ${fit(FIT_TITLE)}>${wordSpans(manifest.title)}</h1>
           <p class="title-date">${e(displayDate(manifest.date))}</p>
         </div>
         <div class="pills">${pills.join('')}</div>
@@ -1818,7 +1913,7 @@ export function sectionMarkup({
   const total = manifest.clips.length;
   const colour = sectionColour(tokens, index);
   let dots = '';
-  for (let i = 0; i < Math.min(total, 24); i += 1) {
+  for (let i = 0; i < Math.min(total, MAX_PROGRESS_DOTS); i += 1) {
     dots += `<span class="dot${i === index ? ' is-current' : ''}"></span>`;
   }
   return `
@@ -1826,7 +1921,7 @@ export function sectionMarkup({
         <span class="section-block" style="background:${colour.fill}"></span>
         <div class="section-copy">
           <p class="section-counter"><span class="section-num">${pad2(index + 1)}</span><span class="section-of">/ ${pad2(total)}</span></p>
-          <h2 class="display section-about" ${fit({ maxPx: 76, minPx: 44, heightPx: 260 })}>${wordSpans(segment.clip.about)}</h2>
+          <h2 class="display section-about" ${fit(FIT_SECTION_ABOUT)}>${wordSpans(segment.clip.about)}</h2>
           <p class="section-by">Created by ${e(segment.clip.createdBy)}</p>
           <div class="dots">${dots}</div>
         </div>
@@ -1863,7 +1958,7 @@ export function clipMarkup({
             <span class="lt-bar" style="background:${colour.fill}"></span>
             <div class="lt-body">
               <div class="lt-top">
-                <h3 class="lt-about" ${fit({ maxPx: 42, minPx: 30, heightPx: 96 })}>${e(segment.clip.about)}</h3>
+                <h3 class="lt-about" ${fit(FIT_LOWER_THIRD_ABOUT)}>${e(segment.clip.about)}</h3>
                 <p class="lt-counter">${pad2(n)} / ${pad2(total)}</p>
               </div>
               <p class="lt-by">Created by ${e(segment.clip.createdBy)}</p>
@@ -1880,7 +1975,7 @@ export function clipMarkup({
   return `
       <section id="s-clip-${pad2(n)}" class="clip scene clip-bg" ${timed(segment)}><div class="fill"></div></section>
       <div class="vwrap" id="vw-${pad2(n)}">
-        <video id="v-${pad2(n)}" src="${e(videoSrc)}" ${timed(segment)} data-media-start="${fixed(start, 3)}" muted playsinline></video>
+        <video id="v-${pad2(n)}" src="${e(videoSrc)}" ${timed(segment)} data-media-start="${fixed(start, TIME_DECIMALS)}" muted playsinline></video>
       </div>
       ${audio}
       <section id="ov-${pad2(n)}" class="clip scene overlay" ${timed(segment)}>${lowerThird}
@@ -1913,7 +2008,7 @@ export function endMarkup({
         <div class="end-wall" style="grid-template-columns:repeat(${columns},${cardW}px);justify-content:center">${cards.join('')}</div>
         <div class="end-lockup">
           <div class="end-copy">
-            <h2 class="display end-title" ${fit({ maxPx: 72, minPx: 44, heightPx: 170 })}>${wordSpans(manifest.title)}</h2>
+            <h2 class="display end-title" ${fit(FIT_END_TITLE)}>${wordSpans(manifest.title)}</h2>
             <p class="end-date">${e(displayDate(manifest.date))}</p>
           </div>
           ${wordmark('end-mark')}
@@ -2021,8 +2116,9 @@ export interface ClipAssets {
  * plucks stop. So one static gain keeps narration clear. Never boosts past unity.
  */
 export function scoreVolume(cardLufs: number | null, targetI: number): number {
-  if (cardLufs === null || !Number.isFinite(cardLufs)) return 0.6;
-  return pyRound(Math.max(0.05, Math.min(1.0, 10 ** ((targetI - cardLufs) / 20))), 3);
+  if (cardLufs === null || !Number.isFinite(cardLufs)) return FALLBACK_SCORE_VOLUME;
+  const gain = DECIBEL_BASE ** ((targetI - cardLufs) / DB_PER_DECADE);
+  return pyRound(Math.max(MIN_SCORE_VOLUME, Math.min(1.0, gain)), VOLUME_DECIMALS);
 }
 
 export interface CompositionOptions {
@@ -2079,7 +2175,7 @@ export function compositionHtml({
   const total = totalDuration(plan);
   if (score) {
     scenes.push(
-      `\n      <audio id="score" src="${e(score)}" data-start="0" data-duration="${fixed(total, 3)}" data-volume="${general(scoreGain)}"></audio>`
+      `\n      <audio id="score" src="${e(score)}" data-start="0" data-duration="${fixed(total, TIME_DECIMALS)}" data-volume="${general(scoreGain)}"></audio>`
     );
   }
   scenes.push('\n      <div class="fade" id="fade" data-layout-ignore></div>');
@@ -2087,7 +2183,7 @@ export function compositionHtml({
     ['@@TITLE@@', e(manifest.title)],
     ['@@FONT_FACES@@', fontFaceCss(faces)],
     ['@@THEME_VARS@@', themeVars(tokens, manifest.theme)],
-    ['@@DURATION@@', fixed(total, 3)],
+    ['@@DURATION@@', fixed(total, TIME_DECIMALS)],
     ['@@SCENES@@', scenes.join('')],
     ['@@REEL@@', scriptJson(reelPlan({ manifest, plan, tokens }))],
   ];
@@ -2116,16 +2212,16 @@ export function cueSheet(manifest: Manifest, plan: readonly Segment[]): CueSheet
   }));
   const hits: CueSheet['hits'] = [];
   for (const segment of plan.slice(1)) {
-    hits.push({ t: pyRound(segment.start - half, 3), kind: 'whoosh' });
+    hits.push({ t: pyRound(segment.start - half, TIME_DECIMALS), kind: 'whoosh' });
     if (segment.kind === 'section')
-      hits.push({ t: pyRound(segment.start + 0.25, 3), kind: 'tick' });
+      hits.push({ t: pyRound(segment.start + TICK_OFFSET, TIME_DECIMALS), kind: 'tick' });
   }
   const title = plan[0];
   const end = plan.at(-1);
   if (!title || !end) throw new AssembleError('tpm-highlights-video: the plan has no segments');
-  hits.push({ t: pyRound(title.start + 0.95, 3), kind: 'chime' });
-  hits.push({ t: pyRound(end.start + 0.9, 3), kind: 'thud' });
-  hits.push({ t: pyRound(end.start + 1.6, 3), kind: 'chime' });
+  hits.push({ t: pyRound(title.start + TITLE_CHIME_OFFSET, TIME_DECIMALS), kind: 'chime' });
+  hits.push({ t: pyRound(end.start + END_THUD_OFFSET, TIME_DECIMALS), kind: 'thud' });
+  hits.push({ t: pyRound(end.start + END_CHIME_OFFSET, TIME_DECIMALS), kind: 'chime' });
   return {
     bpm: BPM,
     theme: manifest.theme,
@@ -2138,7 +2234,7 @@ export function cueSheet(manifest: Manifest, plan: readonly Segment[]): CueSheet
 // --- FFmpeg commands -------------------------------------------------------------------------
 
 function secs(value: number): string {
-  return fixed(value, 3);
+  return fixed(value, TIME_DECIMALS);
 }
 
 export function loudnormTargets(audio: AudioSettings): string {
@@ -2237,7 +2333,7 @@ export function clipAudioFilter({
   loudnorm: Loudnorm | null;
 }): string {
   const duration = segment.duration;
-  const fade = Math.min(audio.fade_seconds, duration / 4);
+  const fade = Math.min(audio.fade_seconds, duration / FADE_DIVISOR);
   let chain = `loudnorm=${loudnormTargets(audio)}`;
   if (loudnorm && truthy(loudnorm)) {
     chain +=
@@ -2305,7 +2401,7 @@ export function stillCommand({
   segment: ClipSegment;
   dest: string;
 }): Command {
-  const at = segment.mediaStart + segment.duration * 0.4;
+  const at = segment.mediaStart + segment.duration * STILL_FRACTION;
   const argv = [
     tools.ffmpeg,
     '-y',
@@ -2503,23 +2599,31 @@ export function snapshotTimes(manifest: Manifest, plan: readonly Segment[]): num
   const times: number[] = [];
   for (const segment of plan) {
     if (segment.kind === 'title') {
-      times.push(segment.start + Math.max(0.5, segment.duration - 0.8));
+      times.push(segment.start + Math.max(TITLE_SNAP_MIN, segment.duration - TITLE_SNAP_BACKOFF));
     } else if (segment.kind === 'section') {
-      times.push(segment.start + Math.max(0.3, segment.duration - 0.5));
+      times.push(
+        segment.start + Math.max(SECTION_SNAP_MIN, segment.duration - SECTION_SNAP_BACKOFF)
+      );
     } else if (segment.kind === 'clip') {
-      const ltMid = Math.min(segment.duration - 0.5, manifest.timing.lower_third_in + 1.5);
-      times.push(segment.start + Math.max(0.5, ltMid));
+      const ltMid = Math.min(
+        segment.duration - CLIP_SNAP_BACKOFF,
+        manifest.timing.lower_third_in + CLIP_SNAP_LOWER_THIRD_DELAY
+      );
+      times.push(segment.start + Math.max(CLIP_SNAP_MIN, ltMid));
     } else {
-      times.push(segment.start + Math.min(segment.duration - 0.9, 2.8));
+      times.push(segment.start + Math.min(segment.duration - END_SNAP_BACKOFF, END_SNAP_MAX));
     }
   }
-  return times.map((t) => pyRound(t, 2));
+  return times.map((t) => pyRound(t, SNAPSHOT_DECIMALS));
 }
 
 export function posterTime(plan: readonly Segment[]): number {
   const title = plan[0];
   if (!title) throw new AssembleError('tpm-highlights-video: the plan has no segments');
-  return pyRound(title.start + Math.max(0.5, title.duration - 0.8), 2);
+  return pyRound(
+    title.start + Math.max(TITLE_SNAP_MIN, title.duration - TITLE_SNAP_BACKOFF),
+    SNAPSHOT_DECIMALS
+  );
 }
 
 /** Bake a settled title frame in as frame 0, so thumbnails aren't a blank card. */
@@ -3050,7 +3154,7 @@ export function toolchainReport(tc: Toolchain, faces: readonly FontFace[] = font
       (tc.render.registry ? ` (registry ${tc.render.registry})` : ''),
   ];
   for (const { name, ok, detail } of tc.render.doctor) {
-    lines.push(`  doctor ${`${name}:`.padEnd(8)} ${ok ? 'ok' : 'FAIL'}  ${detail}`);
+    lines.push(`  doctor ${`${name}:`.padEnd(DOCTOR_NAME_WIDTH)} ${ok ? 'ok' : 'FAIL'}  ${detail}`);
   }
   const adelle =
     faces.length === ADELLE_FACES.length &&
@@ -3220,7 +3324,7 @@ export function dryRunReport({
   ];
   plan.forEach((segment, position) => {
     lines.push(
-      `    ${String(position).padEnd(2)} ${segment.kind.padEnd(8)} ${fixed(segment.start, 2).padStart(7)}  ${fixed(segment.duration, 2).padStart(8)}`
+      `    ${String(position).padEnd(2)} ${segment.kind.padEnd(PLAN_KIND_WIDTH)} ${fixed(segment.start, 2).padStart(PLAN_START_WIDTH)}  ${fixed(segment.duration, 2).padStart(PLAN_DURATION_WIDTH)}`
     );
   });
   lines.push(
@@ -3305,7 +3409,9 @@ export class BuildLog {
   }
 
   warnings(): string[] {
-    return this.lines.filter((line) => line.startsWith('WARNING: ')).map((line) => line.slice(9));
+    return this.lines
+      .filter((line) => line.startsWith(WARNING_PREFIX))
+      .map((line) => line.slice(WARNING_PREFIX_LEN));
   }
 
   save(): void {
@@ -3336,10 +3442,14 @@ export function execute({
     stdout: verbose ? 'inherit' : 'pipe',
   });
   if (verbose && proc.stderr) process.stderr.write(proc.stderr);
-  log.command({ command, cwd: command.cwd, seconds: (performance.now() - started) / 1000 });
+  log.command({
+    command,
+    cwd: command.cwd,
+    seconds: (performance.now() - started) / MS_PER_SECOND,
+  });
   if (proc.status !== 0) {
     const tail = splitLines({ text: strip(`${proc.stderr}\n${proc.stdout}`) })
-      .slice(-16)
+      .slice(-BUILD_LOG_TAIL_LINES)
       .join('\n');
     log.record(`  FAILED (exit ${proc.status})\n${tail}`);
     log.save();
@@ -3467,7 +3577,7 @@ export function prepareComposition({
   copyFileSync(path.join(COMPOSITION_SRC, 'theme.css'), path.join(assetsDir, 'theme.css'));
   const faces = fontFaces();
   for (const [name] of faces) {
-    copyFileSync(path.join(BRAND_DIR, 'fonts', name), path.join(assetsDir, 'fonts', name));
+    copyFileSync(path.join(FONTS_DIR, name), path.join(assetsDir, 'fonts', name));
   }
   log.record(`brand font: ${faces.map(([name]) => name).join(', ')}`);
 
@@ -3686,14 +3796,18 @@ function renderBody({
   const check: Command = { label: 'hyperframes check', argv: checkArgv(tc.render), cwd: comp };
   const started = performance.now();
   const proc = steps.runner(check.argv, { cwd: comp });
-  log.command({ command: check, cwd: comp, seconds: (performance.now() - started) / 1000 });
+  log.command({
+    command: check,
+    cwd: comp,
+    seconds: (performance.now() - started) / MS_PER_SECOND,
+  });
   const summary = summarizeCheck(proc.stdout);
-  const shown = summary.messages.slice(0, 20);
+  const shown = summary.messages.slice(0, MAX_LISTED_MESSAGES);
   for (const message of shown) log.record(`  ${message}`);
   if (summary.errors || proc.status !== 0 || !summary.parsed) {
     const detail =
       shown.map((message) => `  ${message}`).join('\n') ||
-      strip(proc.stderr || proc.stdout).slice(-2000);
+      strip(proc.stderr || proc.stdout).slice(-MAX_LOG_CHARS);
     log.save();
     const headline = summary.parsed
       ? `hyperframes check found ${summary.errors || 'blocking'} error(s) in the composition.`
@@ -3782,8 +3896,10 @@ function renderBody({
 
   const info = probeClip({ tools: tc.media, clip: output, runner: steps.runner });
   const planned = totalDuration(plan);
-  log.record(`total duration: ${fixed(info.duration, 3)}s (planned ${fixed(planned, 3)}s)`);
-  if (Math.abs(info.duration - planned) > 0.25) {
+  log.record(
+    `total duration: ${fixed(info.duration, TIME_DECIMALS)}s (planned ${fixed(planned, TIME_DECIMALS)}s)`
+  );
+  if (Math.abs(info.duration - planned) > DURATION_TOLERANCE_SECONDS) {
     log.warn(
       `rendered duration ${fixed(info.duration, 2)}s differs from the planned ${fixed(planned, 2)}s`
     );
@@ -3796,7 +3912,7 @@ function renderBody({
     : null;
   if (loudness !== null) {
     log.record(`integrated loudness: ${fixed(loudness, 1)} LUFS`);
-    if (Math.abs(loudness - manifest.audio.target_i) > 3) {
+    if (Math.abs(loudness - manifest.audio.target_i) > LOUDNESS_TOLERANCE_LU) {
       log.warn(
         `reel loudness is ${fixed(loudness, 1)} LUFS (target ${general(manifest.audio.target_i)})`
       );

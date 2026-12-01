@@ -65,7 +65,7 @@ export interface Epic {
   status: string;
 }
 
-/** One initiative in `references/initiatives.json`. */
+/** One initiative in `assets/initiatives.json`. */
 export interface CuratedInitiative {
   key: string;
   name: string;
@@ -83,7 +83,7 @@ export interface CuratedGroup {
   initiatives: CuratedInitiative[];
 }
 
-/** `references/initiatives.json` after `validateCurated` accepts it. */
+/** `assets/initiatives.json` after `validateCurated` accepts it. */
 export interface Curated {
   groups: CuratedGroup[];
 }
@@ -235,7 +235,7 @@ export function trimWords(text: Text, maxChars: number): string {
   return lastSpace > 20 ? sub.substring(0, lastSpace) : sub;
 }
 
-export const CURATED_PATH = join(import.meta.dirname, '../references/initiatives.json');
+export const CURATED_PATH = join(import.meta.dirname, '../assets/initiatives.json');
 const USAGE =
   'Usage: node scripts/slides_requests.ts --data <live-data.json> --out-dir <dir> [--assets <urls.json>]';
 
@@ -913,7 +913,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
 function assertCurated(curated: unknown): asserts curated is Curated {
   const errors = validateCurated(curated);
   if (errors.length)
-    throw new Error(`references/initiatives.json is invalid:\n  ${errors.join('\n  ')}`);
+    throw new Error(`assets/initiatives.json is invalid:\n  ${errors.join('\n  ')}`);
 }
 
 function assertLiveData(

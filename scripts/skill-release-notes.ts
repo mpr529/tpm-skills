@@ -21,7 +21,9 @@ function tryGit(args: string[]): string | null {
 
 function frontmatterVersion(yamlText: string): unknown {
   try {
-    return valueAt(parse(yamlText), 'version');
+    const frontmatter = parse(yamlText);
+    // A tag from before the field moved under `metadata:` still carries a top-level `version`.
+    return valueAt(frontmatter, 'metadata', 'version') ?? valueAt(frontmatter, 'version');
   } catch {
     return undefined;
   }

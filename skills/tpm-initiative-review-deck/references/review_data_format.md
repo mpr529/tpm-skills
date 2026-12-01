@@ -1,6 +1,6 @@
 # Generator input
 
-`scripts/slides_requests.ts` takes two JSON files: `extract.json` from `scripts/extract_jira.ts` (the Jira facts) and an authored file (the judgment), plus `asks.json` from `scripts/extract_asks.ts` when it is given `--asks`. The authored file wins on overlap. Dates are `YYYY-MM-DD`. Any problem is reported as a `slides_requests:` line and nothing is written. The agent instructions are in [SKILL.md](../SKILL.md); how to write each field is in [authoring_guide.md](authoring_guide.md).
+`scripts/slides_requests.ts` takes two JSON files: `extract.json` from `scripts/extract_jira.ts` (the Jira facts) and an authored file (the judgment), plus `asks.json` from `scripts/extract_asks.ts` when it is given `--asks`. The authored file wins on overlap. Dates are `YYYY-MM-DD`. Any problem is reported as a `slides_requests:` line and nothing is written. The agent instructions are in [SKILL.md](../SKILL.md); how to write each field is in `authoring_guide.md`.
 
 ## extract.json (written by the extractor; do not edit)
 
@@ -10,7 +10,7 @@
 | `generated` | The generation date |
 | `baseline_date` | The previous deck's date, else the generation date minus 14 days |
 | `capabilities` | One per L2 in Jira link order: `key`, `name`, `status`, `rag`, `labels` (`null` when the fetch left the field out), `em`, `pm`, `roles` (list of `role` and `name`, in the order PM, EM, Eng, UX, TPM), `eap`, `ga`, `update`, `status_update`, `blockers`, `risks`, `shared`, `moves` |
-| `groups` | `null` unless the L1 has a `Review Deck Groups` section; then `[ { "jira_label", "label", "description", "keys" } ]` in the L1's order, `label` being the heading. Rules: [deck_contract.md](deck_contract.md#review-groups) |
+| `groups` | `null` unless the L1 has a `Review Deck Groups` section; then `[ { "jira_label", "label", "description", "keys" } ]` in the L1's order, `label` being the heading. Rules: `deck_contract.md` (Review groups) |
 | `signals` | `em_load`, `role_load` (open capabilities per person for EM, Eng and UX), `quarter_clusters` (per quarter: open capabilities with an EAP or GA in it, how many are not started, and their keys), `green_with_written_risk`, `stale_updates`, `passed_dates`, `provisional_language`, `moves` (read these when writing themes) |
 
 ## asks.json (written by `scripts/extract_asks.ts`, given with `--asks`; do not edit)

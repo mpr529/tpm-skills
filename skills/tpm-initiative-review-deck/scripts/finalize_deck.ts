@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * Clean up a review deck once its leads are done and say what was uncertain.
  *
@@ -29,7 +30,13 @@ import {
   writeJsonFile,
 } from './cli.ts';
 
-const TODO_RGB = [1.0, 0xf1 / 255, 0xbf / 255];
+const RGB_MAX = 255;
+const TODO_GREEN = 0xf1;
+const TODO_BLUE = 0xbf;
+const TODO_RGB = [1.0, TODO_GREEN / RGB_MAX, TODO_BLUE / RGB_MAX];
+const SNIPPET_MAX = 70;
+const EXIT_BRACKETS_REMAIN = 3;
+const EXIT_NOT_REVIEW_DECK = 4;
 const TOLERANCE = 0.02;
 const TODO_TAG = 'TO DO';
 const GAP_MARK = '[Not in Heads Up yet';
@@ -168,7 +175,7 @@ function textOf(textBlock: unknown): string {
     .trim();
 }
 
-export function snippet(value: string, n = 70): string {
+export function snippet(value: string, n = SNIPPET_MAX): string {
   const one = value.replace(/\s+/g, ' ');
   return pyLen(one) <= n ? one : `${pySlice(one, 0, n - 1)}…`;
 }
@@ -359,7 +366,7 @@ export function main(argv: string[]): number {
     const problem = argFlag(args, '--force') ? null : checkReviewDeck(deck, texts);
     if (problem) {
       throw new Failure(
-        4,
+        EXIT_NOT_REVIEW_DECK,
         `this does not look like an initiative review deck: ${problem}. Nothing was changed.`
       );
     }
@@ -395,7 +402,7 @@ export function main(argv: string[]): number {
         value: { items, unsigned, brackets, requests: reqs.length },
       });
     }
-    return argFlag(args, '--strict') && brackets.length ? 3 : 0;
+    return argFlag(args, '--strict') && brackets.length ? EXIT_BRACKETS_REMAIN : 0;
   });
 }
 

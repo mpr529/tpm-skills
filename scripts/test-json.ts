@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 /**
  * Typed JSON reads for tests. The text is parsed as `unknown`, checked by a guard the test supplies,
  * and a mismatch fails the test with the name of the thing that was read, not a later TypeError.
- * Skills carry an identical copy in `test/test-json.ts`; `scripts/test-json.test.ts` keeps them equal.
+ * Skills carry an identical copy in `tests/test-json.ts`; `scripts/test-json.test.ts` keeps them equal.
  */
 
 export type Guard<T> = (value: unknown) => value is T;

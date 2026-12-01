@@ -91,15 +91,15 @@ describe('skill package catalog', () => {
 
   test('pairing or exemption marker', () => {
     for (const skill of skillFolders()) {
-      const hasProcess = isFile(join(SKILLS, skill, 'process-reference.md'));
+      const hasProcess = isFile(join(SKILLS, skill, 'references', 'process-reference.md'));
       const exempt = isFile(join(SKILLS, skill, '.no-process-reference'));
       assert.ok(
         hasProcess || exempt,
-        `${skill} needs process-reference.md or .no-process-reference`
+        `${skill} needs references/process-reference.md or .no-process-reference`
       );
       assert.ok(
         !(hasProcess && exempt),
-        `${skill} must not ship both process-reference.md and the exemption marker`
+        `${skill} must not ship both references/process-reference.md and the exemption marker`
       );
     }
   });
@@ -173,7 +173,7 @@ describe('shipped copies', () => {
   test('slides api copies are identical', () => {
     for (const ext of ['ts', 'js'] as const) {
       const skills = SLIDES_SKILLS.filter((skill) => extOf(skill) === ext);
-      for (const rel of [`scripts/slides_api.${ext}`, `test/slides_api.test.${ext}`]) {
+      for (const rel of [`scripts/slides_api.${ext}`, `tests/slides_api.test.${ext}`]) {
         const copies = skills.map(
           (skill) => [`skills/${skill}/${rel}`, readFileSync(join(SKILLS, skill, rel))] as const
         );
@@ -194,7 +194,7 @@ describe('related skills', () => {
     const related = new Map<string, Set<string>>();
     for (const skill of skillFolders()) {
       const links = new Set<string>();
-      for (const name of ['SKILL.md', 'process-reference.md']) {
+      for (const name of ['SKILL.md', 'references/process-reference.md']) {
         const path = join(SKILLS, skill, name);
         if (!isFile(path)) continue;
         for (const section of readFileSync(path, 'utf8').matchAll(RELATED_SECTION)) {
@@ -266,7 +266,7 @@ describe('leftover references', () => {
       for (const entry of readdirSync(root, { recursive: true, encoding: 'utf8' }).sort()) {
         const parts = entry.split(sep);
         const path = join(root, entry);
-        if (!isFile(path) || parts[0] === 'test') continue;
+        if (!isFile(path) || parts[0] === 'tests') continue;
         files.push(path);
       }
     }

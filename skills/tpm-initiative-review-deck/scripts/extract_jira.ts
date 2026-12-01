@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * Normalize Jira batch-get results into the capability data the deck generator reads.
  *
@@ -85,6 +86,16 @@ const EMPTY_SECTION = new Set([
   'none recorded.',
 ]);
 const STALE_DAYS = 14;
+const DEFAULT_BASELINE_DAYS = 14;
+const ISO_DATE_LEN = 10;
+const TWO_DIGIT_YEAR_LIMIT = 100;
+const STRPTIME_YEAR_PIVOT = 68;
+const CENTURY_2000 = 2000;
+const CENTURY_1900 = 1900;
+const FREE_TEXT_DATE_MAX_CHARS = 24;
+const MONTHS_PER_QUARTER = 3;
+const MAX_GROUP_LINE_PARTS = 3;
+const EXIT_MISSING_INPUT = 3;
 const OPEN_DONE = new Set(['Done', 'Closed']);
 
 const PROG = 'extract_jira.ts';
@@ -214,7 +225,7 @@ export function jiraBaseUrl(issue: unknown): string | null {
 /** `datetime.strptime(value[:10], "%Y-%m-%d").date()`, None for an empty value. */
 export function parseIso(value: unknown): string | null {
   if (!truthy(value)) return null;
-  const iso = strptimeYmd(pySlice(asText(value, '__getitem__'), 0, 10));
+  const iso = strptimeYmd(pySlice(asText(value, '__getitem__'), 0, ISO_DATE_LEN));
   if (iso === null)
     throw new ValueError(`time data ${repr(value)} does not match format '%Y-%m-%d'`);
   return iso;
@@ -245,7 +256,7 @@ function dayMonthYear(textValue: string, fullYear: boolean): string | null {
   const year = fullYear ? rest.match(/^\d{4}$/) : rest.match(/^\d{2}$/);
   if (!year) return null;
   let y = Number(year[0]);
-  if (!fullYear) y += y <= 68 ? 2000 : 1900;
+  if (!fullYear) y += y <= STRPTIME_YEAR_PIVOT ? CENTURY_2000 : CENTURY_1900;
   const month = ABBR_MONTHS.indexOf((head[2] ?? '').toLowerCase()) + 1;
   return ymd({ year: y, month, day: Number(head[1]) });
 }
@@ -263,9 +274,10 @@ export function parseChangelogDate(value: unknown): unknown {
 export function statusUpdateDate(textValue: string): string | null {
   const m = textValue.match(/^\s*\[(\d{1,2})\/(\d{1,2})\/(\d{2,4})\]/);
   if (!m) return null;
-  let year = Number(m[3]);
-  if (year < 100) year += 2000;
-  return ymd({ year, month: Number(m[1]), day: Number(m[2]) });
+  const [, month, day, rawYear] = m;
+  let year = Number(rawYear);
+  if (year < TWO_DIGIT_YEAR_LIMIT) year += CENTURY_2000;
+  return ymd({ year, month: Number(month), day: Number(day) });
 }
 
 /** Collapse a description section; placeholders and heading-only text count as empty. */
@@ -505,7 +517,7 @@ export function movesSince({
   for (const history of list(
     get({ obj: truthy(changelog) ? changelog : {}, key: 'histories', fallback: [] })
   )) {
-    const when = pySlice(asText(item(history, 'created'), '__getitem__'), 0, 10);
+    const when = pySlice(asText(item(history, 'created'), '__getitem__'), 0, ISO_DATE_LEN);
     if (compareText(when, baseline) < 0) continue;
     for (const change of list(item(history, 'items'))) {
       const name = get({ obj: change, key: 'field' });
@@ -561,14 +573,15 @@ export function customerZero(description: unknown): string | null {
   if (iso) return iso[0];
   const mdy = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/);
   if (mdy) {
-    const [mo, dy, yr] = [Number(mdy[1]), Number(mdy[2]), Number(mdy[3])];
-    return ymd({ year: yr < 100 ? yr + 2000 : yr, month: mo, day: dy });
+    const [, moText, dyText, yrText] = mdy;
+    const [mo, dy, yr] = [Number(moText), Number(dyText), Number(yrText)];
+    return ymd({ year: yr < TWO_DIGIT_YEAR_LIMIT ? yr + CENTURY_2000 : yr, month: mo, day: dy });
   }
   let q = raw.match(/^(\d{4})\s*-?\s*Q([1-4])\b/i);
   if (q) return `${q[1]}-Q${q[2]}`;
   q = raw.match(/^Q([1-4])\s*-?\s*(\d{4})\b/i);
   if (q) return `${q[2]}-Q${q[1]}`;
-  return pySlice(raw, 0, 24);
+  return pySlice(raw, 0, FREE_TEXT_DATE_MAX_CHARS);
 }
 
 const MONTHS: ReadonlyMap<string, number> = new Map(
@@ -626,12 +639,21 @@ export function milestoneFromDescription(description: unknown, heading: string):
 /** A full date at the start of `raw`, as ISO, else None. Text after the date is ignored. */
 export function dateFromText(raw: string): string | null {
   const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/);
-  if (iso) return ymd({ year: Number(iso[1]), month: Number(iso[2]), day: Number(iso[3]) });
+  if (iso) {
+    const [, isoYear, isoMonth, isoDay] = iso;
+    return ymd({ year: Number(isoYear), month: Number(isoMonth), day: Number(isoDay) });
+  }
   const mdy = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?!\d)/);
-  if (mdy) return ymd({ year: Number(mdy[3]), month: Number(mdy[1]), day: Number(mdy[2]) });
+  if (mdy) {
+    const [, usMonth, usDay, usYear] = mdy;
+    return ymd({ year: Number(usYear), month: Number(usMonth), day: Number(usDay) });
+  }
   const named = raw.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)/);
   const month = named ? MONTHS.get((named[1] ?? '').toLowerCase()) : undefined;
-  if (named && month) return ymd({ year: Number(named[3]), month, day: Number(named[2]) });
+  if (named && month) {
+    const [, , namedDay, namedYear] = named;
+    return ymd({ year: Number(namedYear), month, day: Number(namedDay) });
+  }
   return null;
 }
 
@@ -717,7 +739,7 @@ export function reviewGroups(
     const pieces = line.split('|').map((p) => p.trim());
     const label = pieces[0] ?? '';
     let heading = pieces[1] ?? '';
-    if (!LABEL_RE.test(label) || !heading || pieces.length > 3) {
+    if (!LABEL_RE.test(label) || !heading || pieces.length > MAX_GROUP_LINE_PARTS) {
       warnings.push(
         `\`${GROUPS_HEADING}\` line not read (write \`* <label> | <heading> | <description>\`): ${line}`
       );
@@ -851,7 +873,8 @@ export function buildCapability({
 export function quarter(iso: string | null): string | null {
   const d = parseIso(iso);
   if (d === null) return null;
-  return `${Number(d.slice(0, 4))} Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}`;
+  const [year, month] = d.split('-').map(Number) as [number, number];
+  return `${year} Q${Math.floor((month - 1) / MONTHS_PER_QUARTER) + 1}`;
 }
 
 function byCount<V>(entries: Map<unknown, V>, count: (v: V) => number): Map<unknown, V> {
@@ -978,7 +1001,7 @@ export function main(argv: string[]): number {
     const noDate = () =>
       new TypeError("unsupported operand type(s) for -: 'NoneType' and 'datetime.timedelta'");
     if (prior === null && generated === null) throw noDate();
-    const baseline = prior ?? addDays(generated ?? '', -14);
+    const baseline = prior ?? addDays(generated ?? '', -DEFAULT_BASELINE_DAYS);
     const ids: Dict = { ...DEFAULT_FIELDS };
     const fieldsPath = argText(args, '--fields');
     if (fieldsPath) Object.assign(ids, readFields(fieldsPath));
@@ -987,7 +1010,7 @@ export function main(argv: string[]): number {
     const initiative = issues.get(initiativeKey);
     if (!truthy(initiative)) {
       throw new Failure(
-        3,
+        EXIT_MISSING_INPUT,
         `${initiativeKey} is not in the inputs; fetch it with jira_batch_get_issues`
       );
     }
@@ -1003,7 +1026,7 @@ export function main(argv: string[]): number {
     const missing = keys.filter((k) => !issues.has(k));
     if (missing.length) {
       throw new Failure(
-        3,
+        EXIT_MISSING_INPUT,
         'L2 epics missing from the inputs; fetch with expand=changelog: ' +
           missing.map((k) => asText(k, 'join')).join(' ')
       );

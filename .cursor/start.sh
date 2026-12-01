@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+CURSOR_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "${CURSOR_DIR}/.."
 
-# shellcheck source=.cursor/wk-auth.sh
-. .cursor/wk-auth.sh
-cloud_agent_vm || { echo "refusing: not a Cloud Agent VM" >&2; exit 1; }
+[ "$(uname -s)" = "Linux" ] || exit 0
+[ "$(hostname)" = "cursor" ] || exit 0
 
-# Boot only refreshes the wk credentials. Without them every `pnpm` command 401s
-# on @workiva/pnpm-plugin-config, so a failed login fails the boot.
-cloud_wk_login
+# shellcheck source=wk-auth.sh
+source "${CURSOR_DIR}/wk-auth.sh"
+if ! cloud_wk_login; then
+  echo "start: wk login failed; @workiva/* installs will 401 until 'bash .cursor/start.sh' or 'wk login --force' succeeds" >&2
+  exit 1
+fi

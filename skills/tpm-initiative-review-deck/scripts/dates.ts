@@ -218,8 +218,17 @@ function clock(bytes: Uint8Array, start: number, end: number): Clock | number {
   return { values, micro, rv: byteAt(bytes, p) !== 0 ? 1 : 0 };
 }
 
-/** The wall-clock date and hour of Python 3.12 `datetime.fromisoformat(text)`, or null on ValueError. */
-export function fromIsoDateTime(text: string): { date: string; hour: number } | null {
+export interface IsoDateTime {
+  date: string;
+  hour: number;
+  minute: number;
+  second: number;
+  /** Seconds east of UTC from an explicit offset or `Z`; null for a naive timestamp. */
+  offsetSeconds: number | null;
+}
+
+/** The wall-clock fields and UTC offset of Python 3.12 `datetime.fromisoformat(text)`, or null on ValueError. */
+export function fromIsoDateTime(text: string): IsoDateTime | null {
   const chars = [...text];
   if (chars.length < 7) return null;
   for (const pos of [7, 8, 10]) {
@@ -239,6 +248,7 @@ export function fromIsoDateTime(text: string): { date: string; hour: number } | 
   let hour = 0;
   let minute = 0;
   let second = 0;
+  let offsetSeconds: number | null = null;
   if (bytes.length > sep) {
     const start = sep + 1;
     const end = bytes.length;
@@ -254,6 +264,7 @@ export function fromIsoDateTime(text: string): { date: string; hour: number } | 
       if (time.rv === 1) return null;
     } else if (byteAt(bytes, tz) === 0x5a) {
       if (byteAt(bytes, tz + 1) !== 0) return null;
+      offsetSeconds = 0;
     } else {
       const sign = byteAt(bytes, tz) === 0x2d ? -1 : 1;
       const offset = clock(bytes, tz + 1, end);
@@ -261,11 +272,12 @@ export function fromIsoDateTime(text: string): { date: string; hour: number } | 
       const [h, m, s] = offset.values;
       const micros = sign * ((h * 3600 + m * 60 + s) * 1e6 + offset.micro);
       if (micros <= -86400e6 || micros >= 86400e6) return null;
+      offsetSeconds = sign * (h * 3600 + m * 60 + s);
     }
   }
   const date = ymd({ year: found[0], month: found[1], day: found[2] });
   if (!date || hour > 23 || minute > 59 || second > 59) return null;
-  return { date, hour };
+  return { date, hour, minute, second, offsetSeconds };
 }
 
 /** Python `date.today()`: the local calendar date. */
