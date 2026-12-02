@@ -2917,4 +2917,79 @@ test('the usage text names the TypeScript script', () => {
   assert.equal(result.status, 0);
   assert.match(result.stdout, /node scripts\/build_requests\.ts --data/);
   assert.doesNotMatch(result.stdout, /build_requests\.js/);
+
+  function reviewJsonDoc(): string {
+    return readFileSync(join(SKILL, 'references', 'review_json.md'), 'utf8');
+  }
+
+  function askStatusLabelsInSource(): string[] {
+    const source = readFileSync(SCRIPT, 'utf8');
+    const start = source.indexOf('function askStatus(');
+    assert.ok(start >= 0, 'build_requests.ts has no askStatus function');
+    const end = source.indexOf('\nfunction ', start + 1);
+    const body = source.slice(start, end);
+    return [...body.matchAll(/'([^'\n]*)'/g)]
+      .map((match) => match[1] ?? '')
+      .filter((literal) => /^[A-Z]/.test(literal) && !/^ACCENT\d+$/.test(literal));
+  }
+
+  test('the asks status list in review_json.md matches every status the slide can show', () => {
+    const sentence = reviewJsonDoc().match(/and the status as (.+?)\. Each `not_committed/);
+    assert.ok(sentence, 'review_json.md has no "the status as ..." list for asks');
+    const documented = must(sentence[1]).split(/, or |, /);
+    const base = at(asksData().asks.items, 0);
+    const forecast = { earliest: '2026-11-01', average: '2026-11-10', latest: '2026-11-15' };
+    const cases: Ask[] = [
+      { ...base, state: 'no_ticket', ticket: '', verdict: 'unknown' },
+      { ...base, state: 'not_found', ticket: '', verdict: 'unknown' },
+      { ...base, state: 'delivered', verdict: 'delivered_late', delivered_on: '2026-11-25' },
+      { ...base, state: 'forecast', verdict: 'on_track', forecast },
+      { ...base, state: 'forecast', verdict: 'at_risk', forecast },
+      { ...base, state: 'forecast', verdict: 'at_risk', forecast, needs_optimistic: true },
+      { ...base, state: 'forecast', verdict: 'at_risk', forecast, beyond_cone: true },
+      { ...base, state: 'forecast', verdict: 'at_risk', forecast, overdue: true },
+      { ...base, state: 'delivered', verdict: 'delivered', delivered_on: '2026-11-10' },
+      { ...base, state: 'no_children', verdict: 'unknown' },
+      { ...base, state: 'no_history', verdict: 'unknown' },
+      { ...base, state: 'not_epic', verdict: 'unknown' },
+      { ...base, state: 'forecast', need_by: '', verdict: '' },
+    ];
+    const labels = cases.map((item) => {
+      const data = asksData();
+      data.asks.items = [item];
+      return must(insertedText(requests(build.buildDeck(data), 'asks table'), 'ak_tb', 1).at(-1));
+    });
+    assert.equal(new Set(labels).size, cases.length, `each case shows its own label: ${labels}`);
+    const sorted = (list: readonly string[]) => [...new Set(list)].sort();
+    assert.deepEqual(
+      sorted(labels),
+      sorted(askStatusLabelsInSource()),
+      'a case per askStatus label'
+    );
+    assert.deepEqual(sorted(documented), sorted(labels), 'review_json.md lists each label once');
+    assert.equal(documented.length, labels.length, 'review_json.md lists each label once');
+  });
+
+  test('an L1 with no vision, leads, or tagline prints the placeholders review_json.md names', () => {
+    const doc = reviewJsonDoc();
+    const vision = doc.match(/`vision` \(≤ \d+; empty prints "([^"]+)"\)/);
+    const leads = doc.match(/`tpm` \(each ≤ \d+; empty prints `([^`]+)`\)/);
+    const tagline = doc.match(/`tagline` \(≤ \d+; `""` leaves it blank\)/);
+    assert.ok(vision && leads && tagline, 'review_json.md no longer names the L1 placeholders');
+    const data = example();
+    Object.assign(at(data.initiatives, 0), {
+      vision: '',
+      pm: '',
+      eng: '',
+      uxd: '',
+      tpm: '',
+      tagline: '',
+    });
+    const tokens = tokenValues(data);
+    assert.equal(tokens.on('l1_01_pg', 'L1_VISION'), vision[1]);
+    for (const token of ['L1_PM', 'L1_ENG', 'L1_UXD', 'L1_TPM']) {
+      assert.equal(tokens.on('l1_01_pg', token), leads[1], token);
+    }
+    assert.equal(tokens.on('l1_01_pg', 'L1_TAGLINE'), '');
+  });
 });

@@ -88,8 +88,10 @@ In order:
 - Eval content lives only in lowercase `evals/` directories (no `Evals/`, no root-level
   `evals.json` or `*.eval.*`); `files` negations and the version-bump skip stay case-sensitive.
   `test:node` sets `REQUIRE_PNPM=1`, so a PR that removes it lets the pack tests skip: 🔴.
-- Every skill ships tests; `pnpm validate:skills` fails a skill with none. A prompt-only skill's
-  `tests/skill.test.ts` is `registerPackageSmoke(SKILL)` plus contract tests for the tables,
+- Every skill ships tests; `pnpm validate:skills` fails a skill with none. Every skill's
+  `tests/skill.test.ts` calls `registerPackageSmoke(SKILL)`, so the structural checks run for
+  skills with scripts too (`pnpm validate:skills` fails a skill that has tests but no such call in
+  `tests/skill.test.ts`); a prompt-only skill's `skill.test.ts` adds contract tests for the tables,
   formulas, templates, and rules the skill defines. Check that a changed doc rule or table still
   has a test that fails when it breaks, and that a test is not weakened to make a changed doc
   pass. Each `tests/skill-smoke.ts` is an identical copy of `templates/skill/tests/skill-smoke.ts`, and each `tests/test-json.ts` and `tests/assert-defined.ts` is an identical copy of the file in `scripts/` (`scripts/test-json.test.ts`); tests read JSON through `parseJson`/`readJson`, not `JSON.parse(...) as T`.

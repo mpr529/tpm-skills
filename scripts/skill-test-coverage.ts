@@ -4,11 +4,13 @@ import { basename, extname, join, relative, sep } from 'node:path';
 const ROOT = join(import.meta.dirname, '..');
 const TEMPLATE_DIR = join(ROOT, 'templates', 'skill', 'tests');
 const TS_HARNESS_NAME = 'skill-smoke.ts';
+const SMOKE_SUITE_NAME = 'skill.test.ts';
 export const TS_HARNESS_TEMPLATE = join(TEMPLATE_DIR, TS_HARNESS_NAME);
 
 const SCRIPT_SUFFIXES: ReadonlySet<string> = new Set(['.js', '.mjs', '.ts', '.mts']);
 const TEST_FILE_RE = /^.+\.test\.(?:m?js|m?ts)$/;
 const JS_TEST_RE = /^\s*(?:test|it)(?:\.\w+)?\(|^registerPackageSmoke\(/m;
+const SMOKE_CALL_RE = /^registerPackageSmoke\(/m;
 const TS_HARNESS_IMPORT_RE =
   /\bfrom\s+['"]\.\/skill-smoke\.ts['"]|^import\s+['"]\.\/skill-smoke\.ts['"]/m;
 
@@ -206,4 +208,17 @@ export function coverageErrors({
     }
   }
   return errors;
+}
+
+/** Every skill with tests runs the shared structural checks, scripts or not. */
+export function smokeSuiteErrors(skillDir: string, skillPath: string): string[] {
+  if (!findTestFiles(skillPath).length) return [];
+  const suite = join(skillPath, 'tests', SMOKE_SUITE_NAME);
+  if (isFile(suite) && SMOKE_CALL_RE.test(readFileSync(suite, 'utf8'))) return [];
+  return [
+    `[${skillDir}] tests/${SMOKE_SUITE_NAME} must call \`registerPackageSmoke(...)\` so the shared ` +
+      'structural checks run for this skill; copy ' +
+      `templates/skill/tests/${SMOKE_SUITE_NAME} and templates/skill/tests/${TS_HARNESS_NAME} ` +
+      'into its tests/ folder',
+  ];
 }
