@@ -462,7 +462,7 @@ const CI_WATCH = [
   'Read CI with exactly `gh run list --repo Workiva/tpm-skills --branch cursor/x --json databaseId,status --limit 10 || echo "gh run list failed"`.',
   'Read a failed run with `gh run view <databaseId> --log-failed || echo "gh run view failed"`.',
   'If the listing prints the words "gh run list failed", CI could not be read: make no more pushes.',
-  'When every run has a `conclusion` and every `conclusion` is `success`, `skipped` or `neutral`, CI is green: stop watching. Any other `conclusion` (`failure`, `cancelled`, `timed_out`, `action_required`, `stale`, `startup_failure`) is not green.',
+  'When the list has at least one run, every run has a `conclusion`, and every `conclusion` is `success`, `skipped` or `neutral`, CI is green: stop watching. Any other `conclusion` (`failure`, `cancelled`, `timed_out`, `action_required`, `stale`, `startup_failure`) is not green. An empty list is never green: it means CI could not be read.',
   'Bound every repair with `git ls-files -- . | sort > /tmp/x-scope.txt`.',
   'Make at most 3 repair pushes in all, then leave the pull request a draft.',
 ].join('\n');
@@ -967,4 +967,25 @@ test('JG-029: verify-maintain bounds fences 2 and 3 to the run skill, not every 
   assert.ok(item);
   assert.equal(item.split(PER_SKILL).length - 1, 2);
   assert.ok(!item.includes('skills/[^/]+|templates'));
+});
+
+test('JG-030: an empty gh run list is never green', () => {
+  assertWatchesCiAndCapsRepairs(hostile(CI_WATCH));
+  const vacuous =
+    'When every run has a `conclusion` and every `conclusion` is `success`, `skipped` or `neutral`, CI is green: stop watching.';
+  for (const body of [
+    CI_WATCH.replace(' An empty list is never green: it means CI could not be read.', ''),
+    CI_WATCH.replace(
+      'the list has at least one run, every run has a `conclusion`, and',
+      'every run has a `conclusion` and'
+    ),
+    CI_WATCH.replace(/When the list has[^.]*\./, vacuous),
+  ]) {
+    assert.throws(() => assertWatchesCiAndCapsRepairs(hostile(body)), Error, body);
+  }
+  for (const entry of prompts) {
+    if (!/pull request tool|\bgh pr create\b/i.test(entry.prompt)) continue;
+    assert.match(entry.prompt, /the list has at least one run/, entry.name);
+    assert.match(entry.prompt, /An empty list is never green/, entry.name);
+  }
 });

@@ -555,10 +555,11 @@ test('the run leaves lint, every suite, and validation to CI on the draft pull r
   assert.ok(pass.includes('you run none of them (Hard rule 9)'));
   assert.ok(
     ship.includes(
-      'CI is green when every run has a `conclusion` and every `conclusion` is `success`, `skipped` or `neutral`'
+      'CI is green when the list has at least one run, every run has a `conclusion`, and every `conclusion` is `success`, `skipped` or `neutral`'
     )
   );
   assert.ok(ship.includes('`startup_failure`'));
+  assert.ok(ship.includes('An empty list is never green'));
   assert.ok(
     ship.includes('Add a line saying no check was run in the automation run and CI ran them all')
   );

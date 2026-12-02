@@ -556,6 +556,7 @@ const CI_LIST_COMMAND = /(?:^|[\s;&|(])gh run list\b.*\|\|\s*echo\s+"gh run list
 
 const GREEN_EXIT =
   /every `conclusion` is `success`, `skipped` or `neutral`[\s\S]*`startup_failure`[\s\S]*not green/;
+const EMPTY_LIST_NEVER_GREEN = /An empty list is never green/;
 const OLD_GREEN_EXIT =
   /every `conclusion` is `success`(?!,)|no `conclusion` is `failure`|every check passes|CI is settled when/;
 const FILE_SCOPES = [
@@ -604,6 +605,16 @@ export function assertWatchesCiAndCapsRepairs(prompt: string): void {
     prompt,
     OLD_GREEN_EXIT,
     'the prompt waits for every run to conclude `success`, which a skipped run never does, or admits a conclusion that is not green'
+  );
+  assert.match(
+    prompt,
+    EMPTY_LIST_NEVER_GREEN,
+    'the prompt does not say an empty `gh run list` is never green (CI could not be read), so a run that never starts would read as green'
+  );
+  assert.match(
+    prompt,
+    /the list has at least one run/,
+    'the prompt does not require the list to hold at least one run before CI is green'
   );
   assert.match(
     prompt,
