@@ -125,7 +125,7 @@ test('the only gh commands are the fixed read-only listings', () => {
   );
   assert.equal(
     invocations[1],
-    'gh run list --branch cursor/test-upkeep-<skill>-<YYYYMMDD> --json databaseId,headSha,status,conclusion --limit 10 || echo "gh run list failed"'
+    'gh run list --branch cursor/verify-maintain-<skill>-<YYYYMMDD> --json databaseId,headSha,status,conclusion --limit 10 || echo "gh run list failed"'
   );
   assert.ok(
     prompt.includes(
@@ -141,7 +141,7 @@ test('the only gh commands are the fixed read-only listings', () => {
 });
 
 test('the branch the prompt creates is one the inline pick script recognizes as an open upkeep branch', () => {
-  const shape = 'cursor/test-upkeep-<skill>-<YYYYMMDD>';
+  const shape = 'cursor/verify-maintain-<skill>-<YYYYMMDD>';
   assert.ok(prompt.includes(shape));
   const match =
     /node --input-type=module - --open-branches-file [^\n]* <<'JS'\n([\s\S]*?)\nJS\n/.exec(prompt);
@@ -231,7 +231,7 @@ test('the run skips while any upkeep PR is open, and a failed read stops it inst
   const pick = section(prompt, 'Step 2: choose the skill').replace(/\s+/g, ' ');
   const [listing, , skip] = [
     'gh pr list --repo Workiva/tpm-skills --state open',
-    "grep '^cursor/test-upkeep-'",
+    "grep -E '^cursor/(verify-maintain|test-upkeep)-'",
     'test -s /tmp/verify-maintain-open-branches.txt && echo "previous upkeep PR still open"',
   ].map((command) => pick.indexOf(command));
   assert.ok(listing >= 0 && skip > listing, 'the three commands run in order');
@@ -388,7 +388,7 @@ test('the README setup matches the prompt: repo, branch shape, tools, and the on
   );
   assert.ok(setup.includes('git show origin/master:automations/verify-maintain/PROMPT.md'));
   assert.ok(setup.includes('target: tpm-raid-log'));
-  assert.ok(readme.includes('cursor/test-upkeep-<skill>-<YYYYMMDD>'));
+  assert.ok(readme.includes('cursor/verify-maintain-<skill>-<YYYYMMDD>'));
   assert.ok(existsSync(join(repoRoot, '.cursor', 'environment.json')));
 });
 
@@ -871,10 +871,12 @@ test('a failed gh pr list blocks the run instead of reading as no open upkeep PR
     'no gh output is piped into || true'
   );
 
-  const grepLine = step.split('\n').find((line) => line.startsWith("grep '^cursor/test-upkeep-'"));
+  const grepLine = step
+    .split('\n')
+    .find((line) => line.startsWith("grep -E '^cursor/(verify-maintain|test-upkeep)-'"));
   assert.equal(
     grepLine,
-    "grep '^cursor/test-upkeep-' /tmp/verify-maintain-open-all.txt > /tmp/verify-maintain-open-branches.txt || true"
+    "grep -E '^cursor/(verify-maintain|test-upkeep)-' /tmp/verify-maintain-open-all.txt > /tmp/verify-maintain-open-branches.txt || true"
   );
   assert.ok(step.indexOf(ghLine) < step.indexOf(grepLine), 'gh runs before grep');
 

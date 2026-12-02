@@ -75,13 +75,13 @@ test('skips git hooks on every checkout, reset, commit, merge, and push', () => 
   assertGitHooksSkipped(prompt, readme);
   for (const command of [
     'git -c core.hooksPath=/dev/null checkout -B work origin/master',
-    'git -c core.hooksPath=/dev/null checkout -b cursor/test-upkeep-<skill>-<YYYYMMDD>',
+    'git -c core.hooksPath=/dev/null checkout -b cursor/verify-maintain-<skill>-<YYYYMMDD>',
     'git -c core.hooksPath=/dev/null checkout -- <path>',
     'git -c core.hooksPath=/dev/null checkout origin/master -- <path>',
     "git -c core.hooksPath=/dev/null commit --no-verify -m 'chore(cursor-verify): <skill> proof state, tests with mutated or unfixed files'",
     "git -c core.hooksPath=/dev/null commit --no-verify -m 'chore(cursor-verify): <skill> tests, drift and bug fixes'",
-    'git -c core.hooksPath=/dev/null push --no-verify -u origin cursor/test-upkeep-<skill>-<YYYYMMDD>',
-    'git -c core.hooksPath=/dev/null push --no-verify origin cursor/test-upkeep-<skill>-<YYYYMMDD>',
+    'git -c core.hooksPath=/dev/null push --no-verify -u origin cursor/verify-maintain-<skill>-<YYYYMMDD>',
+    'git -c core.hooksPath=/dev/null push --no-verify origin cursor/verify-maintain-<skill>-<YYYYMMDD>',
     'git -c core.hooksPath=/dev/null merge --no-verify <branch>',
     'git -c core.hooksPath=/dev/null reset --hard origin/master',
   ]) {

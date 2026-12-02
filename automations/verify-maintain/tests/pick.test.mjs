@@ -120,7 +120,7 @@ test('a skill with an open upkeep PR is skipped and the next one is picked', () 
     const second = picked(root, [
       '--date',
       '2026-11-16',
-      ...branchesFile(root, `cursor/test-upkeep-${first.skill}-20261116\n`),
+      ...branchesFile(root, `cursor/verify-maintain-${first.skill}-20261116\n`),
     ]);
     assert.equal(second.index, (first.index + 1) % SKILLS.length);
     assert.deepEqual(second.skipped, [first.skill]);
@@ -133,13 +133,33 @@ test('open branches map to skills by exact name, not by prefix', () =>
     const skipped = (lines) => picked(root, args(lines)).skipped;
     assert.deepEqual(skipped(''), []);
     const other = ['tpm-dev', 'tpm-dev-team', 'tpm-raid-log'].find((name) => name !== base.skill);
-    assert.deepEqual(skipped(`cursor/test-upkeep-${other}-20261116\n`), []);
-    assert.deepEqual(skipped(`cursor/test-upkeep-${base.skill}-20261116\n`), [base.skill]);
+    assert.deepEqual(skipped(`cursor/verify-maintain-${other}-20261116\n`), []);
+    assert.deepEqual(skipped(`cursor/verify-maintain-${base.skill}-20261116\n`), [base.skill]);
+  }));
+
+test('a still-open branch from before the rename (cursor/test-upkeep-*) counts as open too', () =>
+  withRoot(SKILLS, (root) => {
+    const first = picked(root, ['--date', '2026-11-16']);
+    const second = picked(root, [
+      '--date',
+      '2026-11-16',
+      ...branchesFile(root, `cursor/test-upkeep-${first.skill}-20261116\n`),
+    ]);
+    assert.deepEqual(second.skipped, [first.skill]);
+    const both = picked(root, [
+      '--date',
+      '2026-11-16',
+      ...branchesFile(
+        root,
+        `cursor/test-upkeep-${first.skill}-20261116\ncursor/verify-maintain-${second.skill}-20261118\n`
+      ),
+    ]);
+    assert.deepEqual(both.skipped, [first.skill, second.skill]);
   }));
 
 test('when every skill has an open PR the pick fails', () =>
   withRoot(SKILLS, (root) => {
-    const lines = SKILLS.map((name) => `cursor/test-upkeep-${name}-20261116\n`).join('');
+    const lines = SKILLS.map((name) => `cursor/verify-maintain-${name}-20261116\n`).join('');
     const done = pick(root, ['--date', '2026-11-16', ...branchesFile(root, lines)]);
     assert.equal(done.status, 1);
     assert.match(done.stderr, /open upkeep PR/);
@@ -160,7 +180,7 @@ test('--target overrides the rotation and the skip list, and must name a skill',
       '2026-11-16',
       '--target',
       'tpm-c',
-      ...branchesFile(root, 'cursor/test-upkeep-tpm-c-20261116\n'),
+      ...branchesFile(root, 'cursor/verify-maintain-tpm-c-20261116\n'),
     ]);
     assert.deepEqual(entry, { skill: 'tpm-c', index: 2, count: 4, reason: 'target', skipped: [] });
     const bad = pick(root, ['--target', 'tpm-z']);
@@ -176,7 +196,7 @@ test('the branch file only accepts upkeep branch names, and tolerates blanks and
       '2026-11-16',
       ...branchesFile(
         root,
-        'cursor/test-upkeep-tpm-a-20261116\n\n  cursor/test-upkeep-tpm-b-20261117  \r\n'
+        'cursor/verify-maintain-tpm-a-20261116\n\n  cursor/test-upkeep-tpm-b-20261117  \r\n'
       ),
     ]);
     assert.ok(!['tpm-a', 'tpm-b'].includes(good.skill) || good.skipped.length > 0);
@@ -186,14 +206,20 @@ test('the branch file only accepts upkeep branch names, and tolerates blanks and
     );
     for (const bad of [
       'cursor/other-branch',
-      'cursor/test-upkeep-tpm-raid-log',
-      'cursor/test-upkeep-x-20261116; rm -rf /',
+      'cursor/verify-maintain-tpm-raid-log',
+      'cursor/verify-maintain-x-20261116; rm -rf /',
+      'cursor/verify-maintain-$(whoami)-20261116',
       'cursor/test-upkeep-$(whoami)-20261116',
-      'cursor/test-upkeep-TPM-20261116',
+      'cursor/test-upkeep-tpm-raid-log',
+      'cursor/verify-maintain-TPM-20261116',
     ]) {
       const done = pick(root, ['--date', '2026-11-16', ...branchesFile(root, `${bad}\n`)]);
       assert.equal(done.status, 1, bad);
-      assert.match(done.stderr, /not a cursor\/test-upkeep-\* name/, bad);
+      assert.match(
+        done.stderr,
+        /not a cursor\/verify-maintain-\* or cursor\/test-upkeep-\* name/,
+        bad
+      );
       assert.equal(done.stdout, '', bad);
     }
   }));

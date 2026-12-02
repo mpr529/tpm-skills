@@ -360,8 +360,10 @@ export function runsOnAFixedDay(readme: string): boolean {
 /** Daily runs that still wait for a person to deal with their previous PR. */
 const SKIPS_WHILE_OPEN_EVERY_RUN = ['verify-maintain'];
 
-/** Automations whose branches do not start with their own name. */
-const BRANCH_PREFIX: Record<string, string> = { 'verify-maintain': 'cursor/test-upkeep-' };
+/** The branch pattern an automation greps for, where it is not just its own name (here, a rename in progress). */
+const BRANCH_PATTERN: Record<string, string> = {
+  'verify-maintain': '^cursor/(verify-maintain|test-upkeep)-',
+};
 
 const OPEN_PR_LIST =
   /(?:^|[\s;&|(])gh pr list\b.*--state (?:open|all)\b.*\|\|\s*echo\s+"gh pr list failed"\s*$/;
@@ -377,10 +379,12 @@ export function assertSkipsWhileOwnPrIsOpen(name: string, prompt: string, readme
     commandsIn(prompt).some((command) => OPEN_PR_LIST.test(command)),
     `${name} runs on a fixed day but never lists open PRs with \`gh pr list --state open ... || echo "gh pr list failed"\``
   );
-  const prefix = BRANCH_PREFIX[name] ?? `cursor/${name}-`;
+  const pattern = BRANCH_PATTERN[name] ?? `^cursor/${name}-`;
   assert.ok(
-    prompt.includes(`grep '^${prefix}'`) || prompt.includes(`startswith(\\"${prefix}\\")`),
-    `${name} does not pick its open PRs by the ${prefix} branch prefix`
+    prompt.includes(`grep '${pattern}'`) ||
+      prompt.includes(`grep -E '${pattern}'`) ||
+      prompt.includes(`startswith(\\"${pattern.slice(1)}\\")`),
+    `${name} does not pick its open PRs by the ${pattern} branch pattern`
   );
   assert.match(
     prompt,
