@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Unit tests for validate_marketplace."""
 
 from __future__ import annotations
 
@@ -41,7 +40,6 @@ def _write_skill(skills_root: Path, name: str, *, ci_only: bool = False) -> None
 
 @contextlib.contextmanager
 def _repo(manifest_text: str, skills: dict[str, bool] | None = None):
-    """Build a tmp repo with a manifest and skill folders; yield its paths."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         skills_root = root / "skills"
@@ -286,8 +284,6 @@ class CollectErrorsTests(unittest.TestCase):
 
 
 class PublishedLinkTests(unittest.TestCase):
-    """Mirrors checkComponentLinks in Workiva/ai-marketplace scripts/validate-marketplace.ts."""
-
     REF = "skills/tpm-status-report/references/guide.md"
 
     def _errors(self, text: str, files: dict[str, str] | None = None, dangling=()):

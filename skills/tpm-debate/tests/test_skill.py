@@ -1,6 +1,3 @@
-"""tpm-debate contract: the persona table, the cost rule, the transcript rules, and the
-synthesizer's required sections."""
-
 from __future__ import annotations
 
 import re
@@ -22,7 +19,6 @@ def personas() -> list[dict[str, str]]:
 
 
 def call_count(n: int, r: int) -> int:
-    """N persona calls per round for R rounds, plus one synthesis call."""
     return n * r + 1
 
 

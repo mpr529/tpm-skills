@@ -269,6 +269,19 @@ class Flags(unittest.TestCase):
         self.assertFalse(written["outbound"][0]["need_missing"])
         self.assertTrue(all(a["need"] for a in without["outbound"] + without["inbound"]))
 
+    def test_the_placeholder_stays_bracketed_so_finalize_keeps_it_for_the_leads(self):
+        finalize_spec = importlib.util.spec_from_file_location(
+            "finalize_deck", os.path.join(HERE, "..", "scripts", "finalize_deck.py")
+        )
+        fd = importlib.util.module_from_spec(finalize_spec)
+        finalize_spec.loader.exec_module(fd)
+        cell = {
+            "text": {"textElements": [{"textRun": {"content": f"{ea.NO_NEED_TEXT}  CUBE-11\n"}}]}
+        }
+        items = []
+        fd.scan_cell(7, {"objectId": "asks_tb"}, 1, 0, cell, items, [])
+        self.assertEqual([item["kind"] for item in items], ["bracket"])
+
     def test_the_first_key_in_a_ticket_cell_is_the_ticket(self):
         cell = "https://jira.example.com/browse/CUBE-1105 (epic)"
         out = run(

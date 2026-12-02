@@ -1,5 +1,3 @@
-"""tpm-status-report contract: RAG criteria, the overall derivation rule, and the report schema."""
-
 from __future__ import annotations
 
 import re
@@ -19,7 +17,6 @@ def colour(cell: str) -> str:
 
 
 def derive_overall(statuses: list[str]) -> str:
-    """The documented rule: Overall is the worst of the six dimensions."""
     return max(statuses, key=RANK.__getitem__)
 
 

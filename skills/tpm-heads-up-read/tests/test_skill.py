@@ -1,6 +1,3 @@
-"""tpm-heads-up-read contract: the computed rules are exact, the skill stays read-only, and the
-vocabularies agree across its reference files."""
-
 from __future__ import annotations
 
 import re
@@ -32,7 +29,6 @@ def priority_matrix() -> dict[tuple[str, str], str]:
 
 
 def priority(severity: str, likelihood: str) -> str:
-    """The documented rule: Unrated when either is blank, else the matrix cell."""
     if not severity or not likelihood:
         return "Unrated"
     return priority_matrix()[(severity, likelihood)]
@@ -45,12 +41,10 @@ def thresholds() -> dict[str, int]:
 
 
 def update_due(days_since_update: int, level: str) -> bool:
-    """Exactly the threshold is not due; one more day is."""
     return days_since_update > thresholds()[level]
 
 
 def display_name(email: str) -> str:
-    """The shared 'names from email' rule in references/data_model.md."""
     local = email.split("@")[0]
     words = [w for w in re.split(r"[._]", local) if w]
     return " ".join(_capitalize(w) for w in words)
@@ -61,12 +55,10 @@ def _capitalize(word: str) -> str:
 
 
 def chat_name(cell: str) -> str:
-    """A chat label with its leading emoji and any '(no emoji)' note removed."""
     return re.sub(r"\s*\(no emoji\)$", "", re.sub(r"^[^\w(]+", "", clean(cell))).strip()
 
 
 def chat_emoji(cell: str) -> str:
-    """The leading emoji of a chat label; empty when it has none."""
     return re.match(r"^[^\w(]*", clean(cell)).group(0).strip()
 
 
@@ -76,7 +68,6 @@ def stored_value(column: str) -> str:
 
 
 def stored_list(column: str) -> list[str]:
-    """A '·'-separated stored-values cell as a list, without emphasis marks."""
     return [s.strip() for s in clean(stored_value(column)).split("·")]
 
 

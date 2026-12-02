@@ -1,6 +1,3 @@
-"""tpm-critique contract: the rating scale is a total function of the score, every persona prompt
-asks for the same review shape, and the artifact types the skill detects all have calibrations."""
-
 from __future__ import annotations
 
 import re
@@ -49,7 +46,6 @@ def grade(score: int) -> str:
 
 
 def synthesis_priority(flags: dict[str, str]) -> str:
-    """The documented priority derivation; flags map persona to red, yellow, or clear."""
     red = [p for p, f in flags.items() if f == "red"]
     yellow = [p for p, f in flags.items() if f == "yellow"]
     if len(red) >= 2 or "VP" in red:

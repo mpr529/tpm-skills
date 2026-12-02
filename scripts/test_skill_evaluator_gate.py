@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Tests for scripts/skill_evaluator_gate.py, with a stand-in `skillevaluator` executable."""
 
 from __future__ import annotations
 

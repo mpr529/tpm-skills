@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Unit tests for validate_skills helpers."""
 
 from __future__ import annotations
 
@@ -49,7 +48,6 @@ CLEAN_SCRIPT = (
 
 @contextlib.contextmanager
 def _patched_repo(tmp_path: Path):
-    """Patch validate_skills' module-level Path globals onto an isolated tmp tree."""
     tmp_path = tmp_path.resolve()
     skills_root = tmp_path / "skills"
     skills_root.mkdir(parents=True, exist_ok=True)
@@ -92,7 +90,6 @@ def write_skill(
     reference_link_in_body: str | None = None,
     with_tests: bool = True,
 ) -> Path:
-    """Write a minimal (optionally defective) skill package for tests."""
     skill_dir = skills_root / (dir_name or name)
     skill_dir.mkdir(parents=True, exist_ok=True)
 
@@ -748,7 +745,6 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         self.assertTrue(any("Broken reference link" in e for e in errors))
 
     def test_nested_path_references_not_matched_by_ref_link_re(self) -> None:
-        """REF_LINK_RE negative lookbehind excludes foo/references/bar.md."""
         from validate_skills import REF_LINK_RE
 
         self.assertTrue(REF_LINK_RE.search("See references/real_file.md for details"))
@@ -1292,8 +1288,6 @@ class WriteGateTests(unittest.TestCase):
 
 
 class TestCoverageGateTests(unittest.TestCase):
-    """`collect_errors_and_warnings` fails a skill that ships no tests."""
-
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -1334,8 +1328,6 @@ class TestCoverageGateTests(unittest.TestCase):
 
 
 class HygieneGateTests(unittest.TestCase):
-    """`collect_errors_and_warnings` runs scripts/skill_hygiene.py on every skill."""
-
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -1445,7 +1437,6 @@ class VersionBumpGateTests(unittest.TestCase):
         return self.git("rev-parse", "HEAD")
 
     def commit_at(self, message: str, timestamp: int, offset: str) -> str:
-        """Commit the index with a fixed committer date and UTC offset, built as a raw commit object."""
         self.git("add", "-A")
         tree = self.git("write-tree")
         parent = self.git("rev-parse", "HEAD")
@@ -1630,7 +1621,6 @@ class VersionBumpGateTests(unittest.TestCase):
         self.assertTrue(any("[tpm-é]" in e and "version did not increase" in e for e in errors))
 
     def test_package_version_change_in_a_pr_fails(self) -> None:
-        """The shape of `Revert "Bump version to 0.2.2"` (be117c1): a hand edit of `version`."""
         self.write_package_json("0.2.1")
         head = self.commit("Revert Bump version to 0.2.2")
         errors = package_version_errors(self.base, head)
@@ -1639,13 +1629,11 @@ class VersionBumpGateTests(unittest.TestCase):
         self.assertIn("Rosie", errors[0])
 
     def test_package_version_bump_in_a_pr_fails(self) -> None:
-        """The shape of Rosie's own `Bump version to X.Y.Z` commit landing inside a PR."""
         self.write_package_json("0.2.3")
         head = self.commit("Bump version to 0.2.3")
         self.assertTrue(package_version_errors(self.base, head))
 
     def test_package_version_check_ignores_other_package_json_edits(self) -> None:
-        """f088929 only repaired `devEngines`, and Renovate edits dependencies, not `version`."""
         self.write_package_json("0.2.2", dev_engines_pnpm="12.6.0")
         head = self.commit("Update dependency pnpm")
         self.assertEqual(package_version_errors(self.base, head), [])
@@ -1700,8 +1688,6 @@ class VersionBumpGateTests(unittest.TestCase):
 
 
 class NewSkillRepoCase(unittest.TestCase):
-    """A temp git repo whose head commit adds skills/new-skill/SKILL.md."""
-
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -1859,8 +1845,6 @@ class StructureTests(unittest.TestCase):
 
 
 class PackageRuleTests(unittest.TestCase):
-    """Rules that keep a skill within the skill evaluator's expectations."""
-
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)

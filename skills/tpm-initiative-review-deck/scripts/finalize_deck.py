@@ -97,7 +97,6 @@ def snippet(text, n=SNIPPET_MAX):
 
 
 def scan(deck):
-    """Returns (items, deletions, texts). Items are dicts; deletions are object ids."""
     items, deletions, texts = [], [], []
     for number, slide in enumerate(deck["slides"], start=1):
         for el in slide.get("pageElements", []):
@@ -162,7 +161,6 @@ def _item(slide, kind, text, where):
 
 
 def clear_requests(items):
-    """Requests that turn each yellow box or cell white and drop its dashed outline."""
     reqs = []
     white = {"solidFill": {"color": {"rgbColor": WHITE}}}
     for item in items:
@@ -209,7 +207,6 @@ def clear_requests(items):
 
 
 def check_review_deck(deck, texts):
-    """A message when this is not an initiative review deck built by this skill, else None."""
     title = deck.get("title")
     if isinstance(title, str) and not TITLE_MARK.match(title.strip()):
         return f'the deck title "{title}" is not "<KEY> Initiative Review <YYYY-MM-DD>"'

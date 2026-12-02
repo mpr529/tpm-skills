@@ -14,20 +14,10 @@ export function hyperframesPin(text) {
   return match[1];
 }
 
-/**
- * The `DEPS` pins in a skill's `scripts/setup.py`, as `{ name: version }`.
- *
- * @param {string} text
- */
 export function setupDepsPins(text) {
   return setupBlock(text, 'DEPS');
 }
 
-/**
- * The `INTEGRITY` sha512 values in a skill's `scripts/setup.py`, as `{ name: integrity }`.
- *
- * @param {string} text
- */
 export function setupDepsIntegrity(text) {
   return setupBlock(text, 'INTEGRITY');
 }
@@ -37,10 +27,6 @@ const SETUP_BLOCKS = {
   INTEGRITY: /^INTEGRITY = \{\n((?: {4}.*\n)*?)\}/m,
 };
 
-/**
- * @param {string} text
- * @param {'DEPS' | 'INTEGRITY'} name
- */
 function setupBlock(text, name) {
   const pattern = SETUP_BLOCKS[name];
   if (!pattern) {
@@ -57,12 +43,6 @@ function setupBlock(text, name) {
   return entries;
 }
 
-/**
- * `text` with the `INTEGRITY` block rewritten to `integrity`, one line per `DEPS` pin.
- *
- * @param {string} text
- * @param {Record<string, string>} integrity
- */
 export function withSetupIntegrity(text, integrity) {
   const names = Object.keys(setupDepsPins(text));
   const missing = names.filter((name) => !integrity[name]);
@@ -78,13 +58,6 @@ export function withSetupIntegrity(text, integrity) {
 
 const INTEGRITY_RE = /^sha512-[A-Za-z0-9+/]{86}==$/;
 
-/**
- * The registry's sha512 tarball integrity for `name@version`, from `npm view`.
- *
- * @param {string} name
- * @param {string} version
- * @param {(name: string, version: string) => string} [view]
- */
 export function npmIntegrity(name, version, view = npmViewIntegrity) {
   const integrity = view(name, version).trim();
   if (!INTEGRITY_RE.test(integrity)) {
@@ -115,14 +88,6 @@ export function npmView(name, version, field, exec = execFileSync) {
   });
 }
 
-/**
- * Throws when `name@version` has runtime dependencies. The lockfile `setup.py` writes lists
- * the pins only, so a package with dependencies would install without them.
- *
- * @param {string} name
- * @param {string} version
- * @param {(name: string, version: string) => string} [view]
- */
 export function assertNoDependencies(
   name,
   version,
@@ -136,14 +101,10 @@ export function assertNoDependencies(
   }
 }
 
-/** @param {string} version */
 export function hyperframesSummary(version) {
   return `Bump hyperframes to ${version}.`;
 }
 
-/**
- * @param {Record<string, string>} changed `{ name: version }` of the pins that changed
- */
 export function setupDepsSummary(changed) {
   return `Install ${Object.entries(changed)
     .map(([name, pin]) => `${name} ${pin}`)
