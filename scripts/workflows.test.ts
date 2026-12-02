@@ -273,6 +273,16 @@ test('ci packages and stores only after validation', () => {
   assert.ok(pack < store, 'pnpm pack runs before gha-store-artifacts');
 });
 
+test('ci smoke-tests a skill script from the packed tarball before storing it', () => {
+  const order = jobSteps(ci, 'validate').map((step) => step.run || step.uses || '');
+  const pack = order.indexOf('pnpm pack');
+  const smoke = order.indexOf('node scripts/smoke-installed-package.ts workiva-tpm-skills-*.tgz');
+  const store = order.findIndex((ref) => ref.includes('gha-store-artifacts'));
+  assert.ok(pack !== -1 && smoke !== -1 && store !== -1, order.join(' | '));
+  assert.ok(pack < smoke, 'the smoke runs on the tarball pnpm pack built');
+  assert.ok(smoke < store, 'a tarball that fails the smoke is never stored');
+});
+
 test('skill-evaluator job blocks and holds no credentials', () => {
   const evaluator = job(ci, 'skill-evaluator');
   assert.equal(evaluator.name, 'checks / skill-evaluator');

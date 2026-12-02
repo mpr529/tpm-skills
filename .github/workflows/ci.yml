@@ -54,6 +54,12 @@ jobs:
       - name: Build the marketplace tarball
         run: pnpm pack
 
+      # Node refuses to strip types for files under node_modules, so a skill script run in place
+      # from the installed tarball fails; a copy outside node_modules, which is how Cursor and the
+      # marketplace consume the skills, runs. This pins both.
+      - name: Smoke test a skill script from the installed tarball
+        run: node scripts/smoke-installed-package.ts workiva-tpm-skills-*.tgz
+
       # `pnpm pack` flattens the scope: @workiva/tpm-skills becomes
       # workiva-tpm-skills-<version>.tgz. Keep this glob in step with
       # the package name in package.json.
