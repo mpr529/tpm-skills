@@ -92,6 +92,19 @@ function ported(text: string): string {
       /^ {4}sudo (?:apt-get|dnf) install -y nodejs\n {4}needs sudo: the user runs this one; --install stops here$/gm,
       '    nvm install 26\n    nvm is a shell function: the user runs this one; --install stops here'
     )
+    .replaceAll(
+      'needs sudo: the user runs this one',
+      'needs administrator rights (sudo): the user runs this one'
+    )
+    .replaceAll(
+      'stops\n  before anything that needs sudo.',
+      'stops\n  before anything that needs administrator rights (sudo).'
+    )
+    .replaceAll(
+      'needs sudo, so it was not run',
+      'needs administrator rights (sudo), so it was not run'
+    )
+    .replaceAll('(never sudo) and exit', '(never as administrator) and exit')
     .replace(
       '  HyperFrames from the public registry for this command only.\n',
       '  HyperFrames and the build packages from the public registry for this\n  command only.\n'

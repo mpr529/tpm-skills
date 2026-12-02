@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
-  version: "1.4.5"
-  updated: "2026-11-25"
+  version: "1.4.6"
+  updated: "2026-12-02"
 ---
 
 # TPM Status Reporting & Program Health
@@ -40,7 +40,7 @@ Do not run it, and say which skill to use instead, when the request is for:
 - a share-out for one named initiative: use `tpm-initiative-review-deck`;
 - reviewing a draft before sending: use `tpm-critique`;
 - a Monday launch-board past-due report: use `tpm-monday-board-launch-report`;
-- creating and triaging the RAID log: use `tpm-raid-log`;
+- creating, triaging or summarizing the RAID log, including a RAID summary to paste into this report: use `tpm-raid-log`;
 - a share-out of several named initiatives: no skill in this library covers that.
 
 ---

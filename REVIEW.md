@@ -107,6 +107,18 @@ In order:
   `nightwatch`, `post-merge-review`) test through `automations/*/tests/prompt.test.ts` and the shared
   `automations/prompt_checks.ts` (`pnpm run test:node`); keep it TypeScript, with no Python test.
 
+- `automations/prose-pass/` holds the monthly prose pass (`/unslop`, `/technical-writing`). A change to
+  its `PROMPT.md` bumps `promptVersion`. The prompt keeps the credential bans, the one-PR rule, the
+  installed-skill check, the PR title (`chore(cursor-prose): monthly prose pass (<YYYY-MM>)`, no Jira
+  or TPMO key), and a write set of `README.md`, `CONTRIBUTING.md`, and `process-reference.md` files that excludes
+  `AGENTS.md`, `REVIEW.md`, `SKILL.md` bodies, `references/`, `.github/`, `scripts/`, `package.json`, lockfiles, and InfoSec files. It
+  runs no code from the checkout (no install, tests, `ci`, format, `bump:skill`, SkillEvaluator, or
+  `preserved.ts`; version bumps are hand edits) and skips git hooks (`-c core.hooksPath=/dev/null`, plus
+  `--no-verify` on commit and push), because the VM holds the git, gh, and Slack logins; CI checks the draft
+  PR. A change that makes it run repo code, or that reads PR text, is a finding. A weaker counts check (fewer
+  guarded words, counts, or no word-level diff in the PR body) is a finding. Step 2 resumes from the marker commit the last merged run left on master (`git log`, `sed`, and `grep -F`; no PR text is read) and otherwise uses the calendar rotation. Slack posts only for a created PR
+  or a failed run.
+
 ### Security, secrets & logging
 
 - Apply every blocking rule in [BUGBOT.md](.cursor/BUGBOT.md), including rule 6 for skill

@@ -909,7 +909,7 @@ describe('install', () => {
       () => runInstall(cliArgs(), { emit: (line) => out.push(line), sys }),
       ToolchainError
     );
-    assert.ok(error.message.includes('needs sudo'));
+    assert.ok(error.message.includes('needs administrator rights (sudo)'));
     assert.ok(error.message.includes('sudo apt-get install -y ffmpeg'));
     assert.deepEqual(runner.calls, []);
   });
@@ -960,7 +960,7 @@ describe('install', () => {
     assert.equal(code, EXIT_OK);
     const report = out.join('\n');
     assert.ok(report.includes('sudo apt-get install -y ffmpeg'));
-    assert.ok(report.includes('needs sudo'));
+    assert.ok(report.includes('needs administrator rights (sudo)'));
     assert.ok(!runner.calls.some((call) => call.includes('install')));
   });
 
