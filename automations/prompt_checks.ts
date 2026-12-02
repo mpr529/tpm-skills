@@ -188,8 +188,6 @@ function countOf(text: string, needle: string): number {
   return text.split(needle).length - 1;
 }
 
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 /**
  * Each flag that takes a text file as data is tied to the one command it means it for: gh's
  * `--body-file`, `gh release`'s `--notes-file`, and `git commit`'s `-F` or `--file`. Other tools
@@ -197,13 +195,15 @@ const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/
  * for nothing on their own.
  */
 function dataUses(text: string, path: string): number {
-  const file = escapeRegExp(path);
-  const noBreak = String.raw`[^|;&\n]*?`;
-  return [
-    String.raw`\bgh\s+${noBreak}--body-file(?:=|\s+)${file}(?![\w./-])`,
-    String.raw`\bgh\s+release\s+${noBreak}--notes-file(?:=|\s+)${file}(?![\w./-])`,
-    String.raw`\bgit\s+${noBreak}\bcommit\b${noBreak}(?:-F|--file)(?:=|\s+)${file}(?![\w./-])`,
-  ].reduce((sum, pattern) => sum + (text.match(new RegExp(pattern, 'g'))?.length ?? 0), 0);
+  const flagged = [
+    /\bgh\s+[^|;&\n]*?--body-file(?:=|\s+)(\/tmp\/[\w.-]+)(?![\w./-])/g,
+    /\bgh\s+release\s+[^|;&\n]*?--notes-file(?:=|\s+)(\/tmp\/[\w.-]+)(?![\w./-])/g,
+    /\bgit\s+[^|;&\n]*?\bcommit\b[^|;&\n]*?(?:-F|--file)(?:=|\s+)(\/tmp\/[\w.-]+)(?![\w./-])/g,
+  ];
+  return flagged.reduce(
+    (sum, pattern) => sum + [...text.matchAll(pattern)].filter((match) => match[1] === path).length,
+    0
+  );
 }
 
 /** A way to reach a `/tmp` file that a literal-path count cannot see: a `cd` into `/tmp`, or a glob under it. */
@@ -651,7 +651,7 @@ function startsWithTestsOnly(filter: string): boolean {
   return (
     filter === TESTS_ONLY ||
     filter.startsWith(`${TESTS_ONLY} | `) ||
-    new RegExp(`^${PER_SKILL_TESTS_ONLY.source}(?: \\| |$)`).test(filter)
+    /^grep -vE '\^\(skills\/<[a-z-]+>\|templates\/skill\)\/tests\/'(?: \| |$)/.test(filter)
   );
 }
 
