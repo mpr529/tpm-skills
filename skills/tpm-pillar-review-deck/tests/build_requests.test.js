@@ -2474,3 +2474,51 @@ test('an overdue ask reads Overdue in red, ranks with the asks out of reach, and
   flag.asks.items[0].overdue = 'yes';
   assert.match(errorsFor(flag), /asks\.items\[0\]\.overdue: expected true or false/);
 });
+
+test('every asks status the slide can show is listed in review_json.md', () => {
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'references', 'review_json.md'), 'utf8');
+  const base = asksData().asks.items[0];
+  const forecast = { earliest: '2026-11-01', average: '2026-11-10', latest: '2026-11-15' };
+  const cases = [
+    { ...base, state: 'no_ticket', ticket: '', verdict: 'unknown' },
+    { ...base, state: 'not_found', ticket: '', verdict: 'unknown' },
+    { ...base, state: 'delivered', verdict: 'delivered_late', delivered_on: '2026-11-25' },
+    { ...base, state: 'forecast', verdict: 'on_track', forecast },
+    { ...base, state: 'forecast', verdict: 'at_risk', forecast },
+    { ...base, state: 'forecast', verdict: 'at_risk', forecast, needs_optimistic: true },
+    { ...base, state: 'forecast', verdict: 'at_risk', forecast, beyond_cone: true },
+    { ...base, state: 'forecast', verdict: 'at_risk', forecast, overdue: true },
+    { ...base, state: 'delivered', verdict: 'delivered', delivered_on: '2026-11-10' },
+    { ...base, state: 'no_children', verdict: 'unknown' },
+    { ...base, state: 'no_history', verdict: 'unknown' },
+    { ...base, state: 'not_epic', verdict: 'unknown' },
+    { ...base, state: 'forecast', need_by: '', verdict: '' },
+  ];
+  const labels = cases.map((item) => {
+    const data = asksData();
+    data.asks.items = [item];
+    return insertedText(requests(build.buildDeck(data), 'asks table'), 'ak_tb', 1).at(-1);
+  });
+  assert.equal(new Set(labels).size, cases.length, `each case shows its own label: ${labels}`);
+  for (const label of labels) {
+    assert.ok(doc.includes(label), `review_json.md does not list the asks status "${label}"`);
+  }
+});
+
+test('an L1 with no vision, leads, or tagline prints the placeholders review_json.md names', () => {
+  const data = example();
+  Object.assign(data.initiatives[0], {
+    vision: '',
+    pm: '',
+    eng: '',
+    uxd: '',
+    tpm: '',
+    tagline: '',
+  });
+  const tokens = tokenValues(data);
+  assert.equal(tokens.on('l1_01_pg', 'L1_VISION'), 'Vision not documented in Jira.');
+  for (const token of ['L1_PM', 'L1_ENG', 'L1_UXD', 'L1_TPM']) {
+    assert.equal(tokens.on('l1_01_pg', token), '—', token);
+  }
+  assert.equal(tokens.on('l1_01_pg', 'L1_TAGLINE'), '');
+});
