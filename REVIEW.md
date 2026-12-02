@@ -309,6 +309,13 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   never reads another skill's scripts): `.ts` in the skills converted to TypeScript (`SLIDES_TS` in
   `scripts/skill-packages.test.ts`), `.js` in the rest. That test fails when two copies in one
   language drift, so edit them together.
+- Each Slides skill's `tests/payload_snapshot.test.ts` compares everything its script writes to
+  `--out-dir` for the example data with the approved copy in
+  `tests/payload_snapshot.test.ts.snapshot` (Node's built-in snapshots). A PR that changes that
+  file must explain the payload change, and the diff should touch only the requests the change
+  meant to touch; push back on a regenerated snapshot with no reason, or one that hides an
+  unrelated change. Regenerate with
+  `node --test --test-update-snapshots skills/<name>/tests/payload_snapshot.test.ts`.
 
 ## Repo-specific gotchas
 

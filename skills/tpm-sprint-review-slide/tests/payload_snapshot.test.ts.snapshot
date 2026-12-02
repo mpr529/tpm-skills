@@ -1,0 +1,149 @@
+exports[`the payload for assets/example_slide.json matches the approved snapshot 1`] = `
+== plan.json
+{
+  "title": "Wdata / Cube sprint review",
+  "slideCount": 1,
+  "pageEmu": {
+    "w": 9144000,
+    "h": 5143500
+  },
+  "warnings": [],
+  "slides": [
+    {
+      "n": 1,
+      "objectId": "sprint01",
+      "label": "Wdata / Cube sprint review",
+      "batch": "batch-01.json",
+      "requests": 125,
+      "bytes": 27585,
+      "notes": "Optional speaker notes. Put the ticket keys behind each result here, not on the slide."
+    }
+  ]
+}
+== batch-01.json
+{"createSlide":{"objectId":"sprint01","slideLayoutReference":{"predefinedLayout":"BLANK"}}}
+{"updatePageProperties":{"objectId":"sprint01","pageProperties":{"pageBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.988235294,"green":0.956862745,"blue":0.909803922}}}}},"fields":"pageBackgroundFill.solidFill.color"}}
+{"createShape":{"objectId":"sprint01-01","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":3593682,"unit":"EMU"},"height":{"magnitude":5143629,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":-480072,"translateY":0,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-01","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-02","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2548949,"unit":"EMU"},"height":{"magnitude":434349,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402348,"translateY":297189,"unit":"EMU"}}}}
+{"insertText":{"objectId":"sprint01-02","text":"SPRINT REVIEW  ·  WDATA / CUBE\\nOct 14 – Oct 28, 2026"}}
+{"updateTextStyle":{"objectId":"sprint01-02","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.88,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.768627451,"green":0.88627451,"blue":1}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTextStyle":{"objectId":"sprint01-02","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":30},"style":{"bold":true},"fields":"bold"}}
+{"createShape":{"objectId":"sprint01-03","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2548949,"unit":"EMU"},"height":{"magnitude":3932016,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402348,"translateY":811551,"unit":"EMU"}}}}
+{"insertText":{"objectId":"sprint01-03","text":"L1  ·  Analytics Repositories  TPMO-1270\\nBuilder Data Hub\\nTPMO-1401\\nGive customers and partners a no-code way to bring their own data in, prepare it, and promote it to the semantic layer for BI.\\nThis milestone: Snowflake shared tables flow through the Wdata Catalog into BDH and Cube."}}
+{"updateTextStyle":{"objectId":"sprint01-03","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":9,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTextStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":31},"style":{"fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.768627451,"green":0.88627451,"blue":1}}},"bold":true},"fields":"fontSize,foregroundColor,bold"}}
+{"updateTextStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":31,"endIndex":40},"style":{"fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.768627451,"green":0.88627451,"blue":1}}},"bold":true,"underline":true,"link":{"url":"https://jira.example.com/browse/TPMO-1270"}},"fields":"fontSize,foregroundColor,bold,underline,link"}}
+{"updateTextStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":41,"endIndex":57},"style":{"fontSize":{"magnitude":30,"unit":"PT"},"bold":true},"fields":"fontSize,bold"}}
+{"updateTextStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":58,"endIndex":67},"style":{"fontSize":{"magnitude":16.5,"unit":"PT"},"bold":true,"underline":true,"link":{"url":"https://jira.example.com/browse/TPMO-1401"}},"fields":"fontSize,bold,underline,link"}}
+{"updateTextStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":68,"endIndex":194},"style":{"fontSize":{"magnitude":13.5,"unit":"PT"}},"fields":"fontSize"}}
+{"updateTextStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":195,"endIndex":284},"style":{"fontSize":{"magnitude":13.5,"unit":"PT"}},"fields":"fontSize"}}
+{"updateParagraphStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":40},"style":{"lineSpacing":95},"fields":"lineSpacing"}}
+{"updateParagraphStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":41,"endIndex":57},"style":{"lineSpacing":95,"spaceAbove":{"magnitude":6,"unit":"PT"}},"fields":"lineSpacing,spaceAbove"}}
+{"updateParagraphStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":58,"endIndex":67},"style":{"lineSpacing":95,"spaceAbove":{"magnitude":1.5,"unit":"PT"}},"fields":"lineSpacing,spaceAbove"}}
+{"updateParagraphStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":68,"endIndex":194},"style":{"lineSpacing":100,"spaceAbove":{"magnitude":13.5,"unit":"PT"}},"fields":"lineSpacing,spaceAbove"}}
+{"updateParagraphStyle":{"objectId":"sprint01-03","textRange":{"type":"FIXED_RANGE","startIndex":195,"endIndex":284},"style":{"lineSpacing":100,"spaceAbove":{"magnitude":7.5,"unit":"PT"}},"fields":"lineSpacing,spaceAbove"}}
+{"createShape":{"objectId":"sprint01-04","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2468942,"unit":"EMU"},"height":{"magnitude":1234471,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":3573107,"translateY":425207,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-04","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-05","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2350062,"unit":"EMU"},"height":{"magnitude":1051584,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":3632547,"translateY":502934,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-05","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-05","text":"Sprint Goal: Productionize the Wdata Catalog list and describe APIs for BDH"}}
+{"updateTextStyle":{"objectId":"sprint01-05","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":12,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.137254902,"green":0.137254902,"blue":0.137254902}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTextStyle":{"objectId":"sprint01-05","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":13},"style":{"bold":true},"fields":"bold"}}
+{"updateParagraphStyle":{"objectId":"sprint01-05","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-06","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2468942,"unit":"EMU"},"height":{"magnitude":1234471,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6240936,"translateY":425207,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-06","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-07","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":833268,"unit":"EMU"},"height":{"magnitude":164596,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6378099,"translateY":521221,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-07","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.984313725,"green":0.678431373,"blue":0.0901960784}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-08","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":1016148,"unit":"EMU"},"height":{"magnitude":256036,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6286659,"translateY":475501,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-08","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-08","text":"PARTIALLY MET"}}
+{"updateTextStyle":{"objectId":"sprint01-08","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.137254902,"green":0.137254902,"blue":0.137254902}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"sprint01-08","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-09","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2350062,"unit":"EMU"},"height":{"magnitude":694959,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6300376,"translateY":667530,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-09","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-09","text":"Result: List API shipped; describe endpoint in code review."}}
+{"updateTextStyle":{"objectId":"sprint01-09","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":12,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.137254902,"green":0.137254902,"blue":0.137254902}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTextStyle":{"objectId":"sprint01-09","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":8},"style":{"bold":true},"fields":"bold"}}
+{"updateParagraphStyle":{"objectId":"sprint01-09","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-10","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":1309911,"unit":"EMU"},"height":{"magnitude":61724,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6391816,"translateY":1474507,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-10","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.925490196,"green":0.901960784,"blue":0.862745098}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-11","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":654955,"unit":"EMU"},"height":{"magnitude":61724,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6391816,"translateY":1474507,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-11","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.984313725,"green":0.678431373,"blue":0.0901960784}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-12","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":971570,"unit":"EMU"},"height":{"magnitude":276611,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":7678868,"translateY":1367063,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-12","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-12","text":"1 of 2 tickets done"}}
+{"updateTextStyle":{"objectId":"sprint01-12","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.38,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.4,"green":0.4,"blue":0.4}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateParagraphStyle":{"objectId":"sprint01-12","textRange":{"type":"ALL"},"style":{"alignment":"END"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-13","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2468942,"unit":"EMU"},"height":{"magnitude":1234471,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":3573107,"translateY":1865423,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-13","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-14","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2350062,"unit":"EMU"},"height":{"magnitude":1051584,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":3632547,"translateY":1943150,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-14","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-14","text":"Sprint Goal: Ship the BDH fast follows: upload size messaging, data source block, nav rename"}}
+{"updateTextStyle":{"objectId":"sprint01-14","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":12,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.137254902,"green":0.137254902,"blue":0.137254902}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTextStyle":{"objectId":"sprint01-14","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":13},"style":{"bold":true},"fields":"bold"}}
+{"updateParagraphStyle":{"objectId":"sprint01-14","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-15","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2468942,"unit":"EMU"},"height":{"magnitude":1234471,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6240936,"translateY":1865423,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-15","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-16","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":318905,"unit":"EMU"},"height":{"magnitude":164596,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6378099,"translateY":1961437,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-16","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.4,"green":0.8,"blue":0.4}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-17","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":501785,"unit":"EMU"},"height":{"magnitude":256036,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6286659,"translateY":1915717,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-17","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-17","text":"MET"}}
+{"updateTextStyle":{"objectId":"sprint01-17","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.137254902,"green":0.137254902,"blue":0.137254902}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"sprint01-17","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-18","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2350062,"unit":"EMU"},"height":{"magnitude":694959,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6300376,"translateY":2107746,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-18","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-18","text":"Result: All three shipped."}}
+{"updateTextStyle":{"objectId":"sprint01-18","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":12,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.137254902,"green":0.137254902,"blue":0.137254902}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTextStyle":{"objectId":"sprint01-18","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":8},"style":{"bold":true},"fields":"bold"}}
+{"updateParagraphStyle":{"objectId":"sprint01-18","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-19","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":1309911,"unit":"EMU"},"height":{"magnitude":61724,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6391816,"translateY":2914723,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-19","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.925490196,"green":0.901960784,"blue":0.862745098}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-20","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":1309911,"unit":"EMU"},"height":{"magnitude":61724,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6391816,"translateY":2914723,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-20","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.4,"green":0.8,"blue":0.4}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-21","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":971570,"unit":"EMU"},"height":{"magnitude":276611,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":7678868,"translateY":2807279,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-21","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-21","text":"3 of 3 tickets done"}}
+{"updateTextStyle":{"objectId":"sprint01-21","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.38,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.4,"green":0.4,"blue":0.4}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateParagraphStyle":{"objectId":"sprint01-21","textRange":{"type":"ALL"},"style":{"alignment":"END"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-22","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2468942,"unit":"EMU"},"height":{"magnitude":1234471,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":3573107,"translateY":3305639,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-22","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-23","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2350062,"unit":"EMU"},"height":{"magnitude":1051584,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":3632547,"translateY":3383366,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-23","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-23","text":"Sprint Goal: Register catalog tables in custom-models and attach them to a cube"}}
+{"updateTextStyle":{"objectId":"sprint01-23","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":12,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.137254902,"green":0.137254902,"blue":0.137254902}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTextStyle":{"objectId":"sprint01-23","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":13},"style":{"bold":true},"fields":"bold"}}
+{"updateParagraphStyle":{"objectId":"sprint01-23","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-24","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2468942,"unit":"EMU"},"height":{"magnitude":1234471,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6240936,"translateY":3305639,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-24","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-25","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":524650,"unit":"EMU"},"height":{"magnitude":164596,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6378099,"translateY":3401653,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-25","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.776470588,"green":0.156862745,"blue":0.156862745}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-26","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":707530,"unit":"EMU"},"height":{"magnitude":256036,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6286659,"translateY":3355933,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-26","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-26","text":"NOT MET"}}
+{"updateTextStyle":{"objectId":"sprint01-26","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"sprint01-26","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-27","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":2350062,"unit":"EMU"},"height":{"magnitude":694959,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6300376,"translateY":3547962,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-27","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-27","text":"Result: Not started; blocked on the describe endpoint. Moves to next sprint."}}
+{"updateTextStyle":{"objectId":"sprint01-27","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":12,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.137254902,"green":0.137254902,"blue":0.137254902}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTextStyle":{"objectId":"sprint01-27","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":8},"style":{"bold":true},"fields":"bold"}}
+{"updateParagraphStyle":{"objectId":"sprint01-27","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-28","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":1309911,"unit":"EMU"},"height":{"magnitude":61724,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6391816,"translateY":4354939,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-28","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.925490196,"green":0.901960784,"blue":0.862745098}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"sprint01-29","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":971570,"unit":"EMU"},"height":{"magnitude":276611,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":7678868,"translateY":4247495,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-29","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-29","text":"0 of 3 tickets done"}}
+{"updateTextStyle":{"objectId":"sprint01-29","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.38,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.4,"green":0.4,"blue":0.4}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateParagraphStyle":{"objectId":"sprint01-29","textRange":{"type":"ALL"},"style":{"alignment":"END"},"fields":"alignment"}}
+{"createShape":{"objectId":"sprint01-30","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":4400655,"unit":"EMU"},"height":{"magnitude":297185,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":3481667,"translateY":4700135,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-30","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-30","text":"Cube 10/14/26 - 10/28/26  ·  Board 23122  ·  Source: Jira, Oct 27, 2026"}}
+{"updateTextStyle":{"objectId":"sprint01-30","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.38,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.4,"green":0.4,"blue":0.4}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createShape":{"objectId":"sprint01-31","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"sprint01","size":{"width":{"magnitude":1211606,"unit":"EMU"},"height":{"magnitude":540650,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":7749507,"translateY":4562971,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"sprint01-31","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"sprint01-31","text":"workiva"}}
+{"updateTextStyle":{"objectId":"sprint01-31","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":13.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"sprint01-31","textRange":{"type":"ALL"},"style":{"alignment":"END"},"fields":"alignment"}}
+`;
