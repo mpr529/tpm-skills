@@ -56,7 +56,6 @@ SLIPPING = [
     "RE-CONFIRM",
 ]
 SKIP_STATUSES = {"not an ask - intra-pillar"}
-# Bracketed, so the slide shows it as a yellow box for the leads and finalize leaves it in place.
 NO_NEED_TEXT = "[Dependency not written on the list]"
 OPEN_UNCOMMITTED = {"new", "needs scoping", "in discussion"}
 PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
@@ -173,7 +172,6 @@ def ymd(year, month, day):
 
 
 def parse_date(text):
-    """ISO, US M/D/YYYY or M/D/YY, or 'Nov 15, 2026'. Anything else is not a date."""
     s = norm(text)
     m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
     if m:
@@ -210,7 +208,6 @@ def require_day(text, label):
 
 
 def jira_issues(paths):
-    """Map key -> {summary, status, done, labels, links} from batch-get or search results."""
     out = {}
     for path in paths or []:
         payload = load_json(path, "--jira")
@@ -253,7 +250,6 @@ def team_parts(text):
 
 
 def classify(row, key, l2s, pillar, teams):
-    """Return 'out', 'in' or None, and whether the dependent pillar disagrees with Jira."""
     l1 = row["l1"].upper()
     l2 = row["l2"].upper()
     ticket = ticket_key(row["ticket"])

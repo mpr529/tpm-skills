@@ -1,6 +1,3 @@
-"""tpm-release-announcements contract: the Slack templates, the examples that follow them, and
-the draft-only rule."""
-
 from __future__ import annotations
 
 import re

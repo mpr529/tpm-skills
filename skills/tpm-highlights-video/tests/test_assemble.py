@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Unit tests for the tpm-highlights-video v2 assembler (stdlib unittest)."""
 
 from __future__ import annotations
 
@@ -60,7 +59,6 @@ def make_exe(directory: Path, name: str, body: str = "exit 0") -> Path:
 
 
 def stub_ffmpeg(directory: Path, version: str = "9.0.2") -> Path:
-    """A fake `ffmpeg` that answers `-version`, plus a sibling `ffprobe`."""
     ffmpeg = make_exe(
         directory,
         "ffmpeg",
@@ -75,7 +73,6 @@ def no_which(_name):
 
 
 def quiet_main(argv, **kwargs) -> tuple[int, str]:
-    """Run the CLI with stderr captured, for the cases that are meant to fail."""
     stderr = io.StringIO()
     with contextlib.redirect_stderr(stderr):
         code = ASM.main(argv, **kwargs)
@@ -89,8 +86,6 @@ def cli_args(**overrides) -> argparse.Namespace:
 
 
 class FakeRunner:
-    """Stands in for `subprocess.run`, answering by argv shape and recording calls."""
-
     def __init__(self, *, node_version="v25.9.0", doctor=DOCTOR_OK, doctor_stderr=""):
         self.node_version = node_version
         self.doctor = doctor
@@ -120,7 +115,6 @@ def fake_modules_at(modules: Path) -> Path:
 
 
 def fake_modules(dest: Path) -> Path:
-    """A `node_modules` folder holding the files `prepare_composition` copies."""
     return fake_modules_at(dest / "node_modules")
 
 
@@ -153,8 +147,6 @@ def good_manifest(clip_files, **overrides) -> dict:
 
 
 class ClipFixture(unittest.TestCase):
-    """Temp dir with fake recording files; probes are injected, never run."""
-
     clip_names = ("a.mp4", "b.mov")
 
     def setUp(self):
@@ -866,7 +858,6 @@ class ManifestValidationTests(ClipFixture):
         self.assertRegex(manifest.slug, r"^[a-z0-9-]+$")
 
     def test_a_slug_cut_at_a_hyphen_does_not_end_with_one(self):
-        # 63 letters then a space: the 64th character of the slug is a hyphen before the cut.
         slug = ASM.slugify("a" * 63 + " bc")
         self.assertEqual(slug, "a" * 63)
         self.assertFalse(slug.endswith("-"))
@@ -1188,8 +1179,6 @@ class ProbeAndPlanTests(ClipFixture):
 
 
 def contrast_ratio(foreground: str, background: str) -> float:
-    """WCAG 2.x contrast ratio between two `#RRGGBB` colours."""
-
     def luminance(hex_colour: str) -> float:
         channels = [int(hex_colour.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
         linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
@@ -1242,7 +1231,6 @@ class BrandTests(unittest.TestCase):
                 self.assertGreaterEqual(ratio, 4.5, f"{theme} {key} on bg is {ratio:.2f}:1")
 
     def test_text_uses_accent_text_never_the_fill_accent(self):
-        # The accent is a fill colour and may be too light for text; text uses accent_text.
         css = (ASM.COMPOSITION_SRC / "theme.css").read_text(encoding="utf-8")
         self.assertIn("var(--accent-text)", css)
         self.assertIsNone(re.search(r"(?<![\w-])color\s*:\s*var\(--accent\)", css))
@@ -1284,8 +1272,6 @@ class BrandTests(unittest.TestCase):
 
 
 class _Scan(HTMLParser):
-    """Collects media elements and whether any non-root ancestor is timed."""
-
     VOID = {"img", "br", "meta", "link", "input", "source", "hr", "wbr"}
 
     def __init__(self):
@@ -1716,8 +1702,6 @@ class MediaPrepTests(unittest.TestCase):
         self.assertEqual(cmd.argv[-1], "/o/h.mp4")
 
     def test_frame_overrun_is_a_duration_that_runs_past_the_next_frame(self):
-        # From a real screen recording: the frame at 15.275 s claims 13.425 s,
-        # the next arrives 25 ms later.
         listing = (
             "15.241667,0.033333\n15.275000,13.425000\n15.300000,0.016667\n15.316667,0.025000,\n"
         )
@@ -1794,8 +1778,6 @@ class MediaPrepTests(unittest.TestCase):
 
 
 class PrepareCompositionTests(ClipFixture):
-    """`prepare_composition` with every FFmpeg call stubbed out."""
-
     def prepare(self, timing):
         raw = good_manifest(self.clips)
         for clip in raw["clips"]:
@@ -1868,8 +1850,6 @@ class PrepareCompositionTests(ClipFixture):
 
 
 class BuildDepsTests(unittest.TestCase):
-    """`install_build_deps` turning a setup.py failure into a toolchain error."""
-
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -1906,8 +1886,6 @@ class BuildDepsTests(unittest.TestCase):
         self.assertTrue((self.root / "build-log.txt").is_file())
 
     def fake_npm(self, calls):
-        """A `subprocess.run` whose `npm ci` writes a complete, integrity-recorded tree."""
-
         def run(argv, **kwargs):
             calls.append(list(argv))
             dest = Path(kwargs["cwd"])
@@ -1986,8 +1964,6 @@ class BuildDepsTests(unittest.TestCase):
 
 
 class CheckReportTests(ClipFixture):
-    """`_render_body` reading the `hyperframes check --json` report."""
-
     def run_check(self, stdout, returncode=0):
         manifest, errors = self.validate(good_manifest(self.clips), infos=[info(), info()])
         self.assertEqual(errors, [])
@@ -2180,8 +2156,6 @@ class DryRunTests(ClipFixture):
 
 
 class RenderRunTests(ClipFixture):
-    """`main` through a draft render with the toolchain and renders stubbed: the output contract."""
-
     CHECK_REPORT = json.dumps({"ok": True, "lint": {"findings": []}})
 
     def setUp(self):

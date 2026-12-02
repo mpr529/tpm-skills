@@ -211,16 +211,15 @@ class ChicagoDateTest(unittest.TestCase):
         self.hu = load_heads_up()
 
     def test_summer_timestamps_use_central_daylight_time(self):
-        # 05:30 UTC is 00:30 CDT on July 10, but 23:30 CST on January 9.
         self.assertEqual(str(self.hu.chicago_date("2026-07-10T05:30:00Z")), "2026-07-10")
         self.assertEqual(str(self.hu.chicago_date("2026-01-10T05:30:00Z")), "2026-01-09")
 
     def test_daylight_time_starts_and_ends_at_two_in_the_morning_local(self):
         cases = {
-            "2026-03-08T07:59:00Z": -6,  # 01:59 CST, second Sunday in March
-            "2026-03-08T08:00:00Z": -5,  # 03:00 CDT
-            "2026-11-01T06:59:00Z": -5,  # 01:59 CDT, first Sunday in November
-            "2026-11-01T07:00:00Z": -6,  # 01:00 CST
+            "2026-03-08T07:59:00Z": -6,
+            "2026-03-08T08:00:00Z": -5,
+            "2026-11-01T06:59:00Z": -5,
+            "2026-11-01T07:00:00Z": -6,
         }
         for stamp, hours in cases.items():
             utc = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))

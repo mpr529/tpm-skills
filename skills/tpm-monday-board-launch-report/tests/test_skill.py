@@ -1,6 +1,3 @@
-"""tpm-monday-board-launch-report contract: read-only MCP use, one definition of each section,
-and the per-assignee intro that people paste word for word."""
-
 from __future__ import annotations
 
 import re

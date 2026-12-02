@@ -1,5 +1,3 @@
-"""Unit tests for scripts/setup.py. No npm or network: npm is a fake runner."""
-
 from __future__ import annotations
 
 import contextlib
@@ -48,8 +46,6 @@ def write_complete_tree(modules: Path, versions=None, integrity=None) -> None:
 
 
 class FakeNpm:
-    """Stands in for `subprocess.run`; on success it writes the pinned packages and their files."""
-
     def __init__(self, *, returncode=0, stderr="", versions=None, integrity=None):
         self.returncode = returncode
         self.stderr = stderr
