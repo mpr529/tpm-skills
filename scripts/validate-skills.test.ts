@@ -2330,13 +2330,13 @@ describe('evaluator regressions', () => {
       join(import.meta.dirname, '..', 'templates', 'skill', 'tests', 'skill-smoke.ts'),
       'utf8'
     );
-    const words = /const BUILTIN_COMMANDS = new Set\(\s*\(([\s\S]*?)\)\.split\(' '\)/.exec(source);
+    const words = source.match(/const BUILTIN_COMMANDS = new Set\(\s*\(([\s\S]*?)\)\.split\(' '\)/);
     assert.ok(words, 'BUILTIN_COMMANDS is declared in the smoke template');
     const list = [...words[1]!.matchAll(/'([^']*)'/g)].map((m) => m[1]).join('');
     assert.deepEqual(new Set(list.split(' ')), EVALUATOR_BUILTIN_COMMANDS);
-    const split = /const CLAUSE_SPLIT = (\/.*\/[a-z]*);/.exec(source);
+    const split = source.match(/const CLAUSE_SPLIT = (\/.*\/[a-z]*);/);
     assert.equal(split?.[1], String(DESCRIPTION_CLAUSE_SPLIT_RE));
-    const interception = /const COMMAND_INTERCEPTION =\s*(\/.*\/[a-z]*);/.exec(source);
+    const interception = source.match(/const COMMAND_INTERCEPTION =\s*(\/.*\/[a-z]*);/);
     assert.equal(interception?.[1], String(COMMAND_INTERCEPTION_RE));
   });
 

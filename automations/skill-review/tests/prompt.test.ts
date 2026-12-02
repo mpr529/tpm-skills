@@ -58,7 +58,7 @@ function bashBlocks(): string[] {
 function budgetScript(): string {
   const block = bashBlocks().find((b) => b.includes('total') && b.includes('description'));
   assert.ok(block, 'budget block not found');
-  const match = /node - <<'JS'\n([\s\S]*?)\nJS\n/.exec(block);
+  const match = block.match(/node - <<'JS'\n([\s\S]*?)\nJS\n/);
   assert.ok(match, 'budget script not found');
   return match[1] ?? '';
 }
