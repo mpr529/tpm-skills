@@ -201,6 +201,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   to hide a finding, or a pin bump without `pnpm run test:python`. A new HIGH finding or an
   INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in
   [CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check).
+- `automations/skill-review/` is the weekly Skill Review Cursor automation (`PROMPT.md`, `README.md`, and a TypeScript prompt test, `tests/prompt.test.ts`, built on `automations/prompt_checks.ts` and run by `pnpm run test:node`; keep it TypeScript, with no Python test), and it goes live on merge. Check that the prompt keeps the credential bans and the no-API-key rule, installs and runs no third-party tool in the agent session (no `pip`, `uv`, `npx`, `pnpm install`, scanner, or test suite; Tier 1 is left to `checks / skill-evaluator` on its fix PR), limits its edits to low-risk text in Markdown files under `skills/` (patch bump and changelog row per skill, a plain-words single-quoted summary, no non-Markdown file, no baseline, waiver, or policy change), keeps judgment calls in the PR body, and has a bumped `promptVersion`, and that the README's paste-in stub is unchanged and `test/prompt.test.ts` still matches the prompt.
 - The `marketplace-sync-install` + `marketplace-sync` pair in `ci.yml` packs this repo and runs
   Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master` on every PR
   and push to `master` (not tags). It fails the build `merge-requirements` waits on. An error that

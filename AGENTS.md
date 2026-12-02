@@ -50,6 +50,8 @@ The weekday upkeep automation in `automations/verify-maintain/` re-reads one ski
 
 The scheduled pstack automation `automations/ts-best-practices/` (`/typescript-best-practices`, the 11th) opens one draft PR from the installed pstack skill, never a vendored copy. Its prompt allows edits only to code under `skills/` and `templates/` (never `.github/`, `scripts/`, `aviary.yaml`, or any credential or permissions change), and its test (`tests/prompt.test.ts`) runs in `pnpm run test:node`; change a prompt and bump its `promptVersion` together, and keep the README's paste-in stub and cron in step.
 
+The weekly Skill Review Cursor automation (`automations/skill-review/`: `PROMPT.md`, `README.md`, `tests/prompt.test.ts`; shared checks in `automations/prompt_checks.ts`) installs and runs no third-party tool in the agent session, SkillEvaluator included (its fix PR gets `checks / skill-evaluator` from CI), reviews every skill for overlap and against a short rubric, and opens one draft PR of low-risk fixes with the findings in its body. Its test is TypeScript (`node:test`, `node --test automations/*/tests/*.test.ts` through `pnpm run test:node`, Node's built-in type stripping, no build step), with no Python test. Change it by editing `PROMPT.md`: bump the title's `promptVersion`, keep the README's paste-in stub and the `tests/prompt.test.ts` anchors in step, and keep the credential bans. A prompt change goes live on merge. Do not touch `aviary.yaml`.
+
 Repo `scripts/` is validation, packaging, scaffolding, and release tooling. Leave those paths flat.
 
 ## Validation
