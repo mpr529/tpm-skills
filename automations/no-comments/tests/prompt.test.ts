@@ -191,6 +191,29 @@ test('never goes quiet about a partial run', () => {
   assertIncludes(flat, 'a plain sentence saying whether the run covered the whole repo');
 });
 
+test('the trailer command lists a skill only for a shipped path, not tests/ or evals/', () => {
+  const command = sliceBetween(prompt, 'List the names with `', '`');
+  assertIncludes(command, 'git diff --cached --name-only');
+  const listed = (paths: string[]): string[] =>
+    execFileSync(
+      'sh',
+      [
+        '-c',
+        command.replace('git diff --cached --name-only', `printf '%s\\n' "$@"`),
+        'sh',
+        ...paths,
+      ],
+      { encoding: 'utf8' }
+    )
+      .split('\n')
+      .filter(Boolean);
+  assert.deepEqual(listed(['skills/x/tests/test_a.py', 'skills/y/evals/case.md']), []);
+  assert.deepEqual(
+    listed(['skills/x/tests/test_a.py', 'skills/x/scripts/run.py', 'skills/y/tests/b.js']),
+    ['x']
+  );
+});
+
 test('skill folders get comment-only edits and version-skip trailers', () => {
   assertIncludes(prompt, 'Under `skills/<name>/`');
   assertIncludes(flat, 'make comment-only edits');

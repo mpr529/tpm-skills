@@ -1,6 +1,6 @@
 <!-- The scheduled "No Comments" Cursor automation runs this prompt as written, read from master; see automations/no-comments/README.md. Bump promptVersion whenever the text changes; automations/no-comments/tests/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# No Comments (promptVersion: no-comments/12)
+# No Comments (promptVersion: no-comments/13)
 
 You run the pstack `/no-comments` skill over the whole repository on master, and open one draft pull request with the result. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -66,7 +66,7 @@ Never ask the user anything. Where the skill would wait for an answer, take its 
 2. Stage only what is left: `git diff --name-only | xargs -r git add --`.
 3. Check the index: `git diff --cached --name-only | grep -vxFf /tmp/no-comments-scope.txt` must print nothing. If it prints a path, `git reset -q -- <path>`, then go back to item 1.
 4. Check that every shipped-skill edit is comment-only. For each staged path under `skills/<name>/` outside `tests/` and `evals/`, run `git diff --cached -w --ignore-blank-lines -U0 -- <path>`: every changed line that remains must be a comment, or a code line whose only difference is a trailing comment that was removed or reworded. A file with any other change (a code fix, a rename, a changed string or condition) is not comment-only: it needs a skill version bump, which this run cannot make, so drop it from this commit with `git checkout origin/master -- <path>` (which stages the restore), list it as open work in the pull request, and run item 3 again. Never add a trailer to cover a change that is not comment-only.
-5. Commit with the message the step asks for, plus one `Skill-Version-Skip: <name>` trailer line (after a blank line in the message) for each skill folder the commit still touches outside `tests/` and `evals/`; item 4 has confirmed those edits are comment-only, so they must not ship a new skill version. List the names with `git diff --cached --name-only | grep -v '^skills/[^/]*/\(test\|evals\)/' | sed -n 's#^skills/\([^/]*\)/.*#\1#p' | sort -u`. If the pre-commit hook fails, fix the cause in your own edit and commit again; never bypass it. If nothing is staged, there is nothing to commit; skip it.
+5. Commit with the message the step asks for, plus one `Skill-Version-Skip: <name>` trailer line (after a blank line in the message) for each skill folder the commit still touches outside `tests/` and `evals/`; item 4 has confirmed those edits are comment-only, so they must not ship a new skill version. List the names with `git diff --cached --name-only | grep -v '^skills/[^/]*/\(tests\|evals\)/' | sed -n 's#^skills/\([^/]*\)/.*#\1#p' | sort -u`. If the pre-commit hook fails, fix the cause in your own edit and commit again; never bypass it. If nothing is staged, there is nothing to commit; skip it.
 
 After each batch, if `git diff --name-only` prints something, make a fenced commit with the message `chore: no-comments cleanup, batch <i> of <N>` before starting the next batch. Do not push yet.
 

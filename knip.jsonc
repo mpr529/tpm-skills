@@ -15,8 +15,4 @@
     "skills/*/references/composition/*.js",
     "scripts/*.mjs",
   ],
-
-  "ignoreIssues": {
-    "automations/prompt_checks.ts": ["exports"],
-  },
 }
