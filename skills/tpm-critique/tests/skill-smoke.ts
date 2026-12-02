@@ -567,12 +567,12 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       assert.deepEqual(stray, [], 'move code to scripts/ and data to assets/');
     });
 
-    test('fonts live under references/vendor', () => {
+    test('fonts live under references/brand/fonts', () => {
       const stray = filesUnder(skill.root)
         .filter(
           (rel) =>
             rel[0] !== 'tests' &&
-            !(rel[0] === 'references' && rel[1] === 'vendor') &&
+            !(rel[0] === 'references' && rel[1] === 'brand' && rel[2] === 'fonts') &&
             (FONT_SUFFIXES.has(extname(rel[rel.length - 1]!)) ||
               rel[rel.length - 1]!.toUpperCase().startsWith('OFL'))
         )
@@ -580,7 +580,7 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       assert.deepEqual(
         stray,
         [],
-        'move font files and their licence under references/vendor/fonts/'
+        'move font files and their licence under references/brand/fonts/'
       );
     });
 

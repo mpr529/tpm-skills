@@ -147,6 +147,21 @@ describe('bundles', () => {
     assert.ok(found[0]!.includes('third_party_bundles_allowed'));
   });
 
+  test('a font and its licence under references/brand/fonts pass', () => {
+    write('references/brand/fonts/SourceSans3-Regular.woff2', new Uint8Array([0, 1, 2, 255]));
+    write('references/brand/fonts/AdelleSans-Heavy.woff2', new Uint8Array([119, 79, 70, 50]));
+    write('references/brand/fonts/OFL.txt', 'SIL Open Font License, Version 1.1\n');
+    assert.deepEqual(errors(), []);
+  });
+
+  test('a font under a vendor directory is still flagged', () => {
+    write('references/vendor/fonts/SourceSans3-Regular.woff2', new Uint8Array([0, 1, 2, 255]));
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('references/vendor/fonts/SourceSans3-Regular.woff2'));
+    assert.ok(found[0]!.includes('`vendor/` directory'));
+  });
+
   test('other vendor style directories', () => {
     for (const name of ['third_party', 'node_modules', 'vendored']) {
       write(`references/${name}/x.js`, 'var x = 1;\n');

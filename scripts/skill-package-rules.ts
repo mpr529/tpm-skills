@@ -9,7 +9,8 @@
  * 2. Keeps a code or data file (.py, .sh, .json, .csv, .yaml, .yml, .toml) directly in
  *    `references/`. Code belongs in `scripts/`, data in `assets/`; `references/` holds Markdown.
  * 3. Keeps a font file (.woff, .woff2, .ttf, .otf, .eot) or its `OFL` licence text outside
- *    `references/vendor/`.
+ *    `references/brand/fonts/`, the one place a skill may keep fonts (the vendor hygiene scan
+ *    rejects any `vendor/` directory).
  * 4. Ships a Python or shell script without `run_script` in SKILL.md. The evaluator looks for that
  *    word in a skill whose scripts are not all Node scripts; define it as running the script
  *    through the host shell.
@@ -24,7 +25,7 @@
  *    description, with the evaluator's own clause split, word list and word matching.
  *
  * A skill's `tests/` folder is not shipped, so the unicode and phone rules skip it. Both rules
- * also skip `references/vendor/` (third-party bundles).
+ * also skip `references/brand/fonts/` (font files and their licence text).
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -100,10 +101,16 @@ function filesUnder(root: string): string[][] {
     .sort(compareParts);
 }
 
+const FONTS_FOLDER = 'references/brand/fonts';
+
+function inFontsFolder(rel: readonly string[]): boolean {
+  return rel[0] === 'references' && rel[1] === 'brand' && rel[2] === 'fonts';
+}
+
 function shippedTextFiles(skillPath: string): string[][] {
   return filesUnder(skillPath).filter((rel) => {
     if (rel.includes('__pycache__') || rel[0] === 'tests') return false;
-    if (rel[0] === 'references' && rel[1] === 'vendor') return false;
+    if (inFontsFolder(rel)) return false;
     const name = rel[rel.length - 1]!;
     return (
       SCAN_SUFFIXES.has(suffixOf(name)) && statSync(join(skillPath, ...rel)).size <= MAX_SCAN_BYTES
@@ -163,12 +170,12 @@ export function fontLocationErrors(skillDir: string, skillPath: string): string[
   const errors: string[] = [];
   for (const rel of filesUnder(skillPath)) {
     if (rel.includes('__pycache__') || rel[0] === 'tests') continue;
-    if (rel[0] === 'references' && rel[1] === 'vendor') continue;
+    if (inFontsFolder(rel)) continue;
     const name = rel[rel.length - 1]!;
     if (FONT_SUFFIXES.has(suffixOf(name)) || name.toUpperCase().startsWith('OFL')) {
       errors.push(
         `[${skillDir}] ${rel.join('/')} is a font or font licence file outside ` +
-          'references/vendor/; move it under references/vendor/fonts/'
+          `${FONTS_FOLDER}/; move it under ${FONTS_FOLDER}/`
       );
     }
   }

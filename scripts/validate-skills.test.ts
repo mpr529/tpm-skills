@@ -2424,10 +2424,10 @@ describe('evaluator regressions', () => {
     assert.equal(errors().length, 2);
   });
 
-  test('a variation selector in tests or vendor is ignored', () => {
+  test('a variation selector in tests or the fonts folder is ignored', () => {
     const skill = writeSkill(skillsRoot, 'tpm-sample');
     write(join(skill, 'tests', 'emoji.test.ts'), '// \u2139\ufe0f\n');
-    write(join(skill, 'references', 'vendor', 'lib.js'), '// \ufe0f\n');
+    write(join(skill, 'references', 'brand', 'fonts', 'OFL.txt'), 'licence \ufe0f\n');
     assert.deepEqual(variationSelectorErrors('tpm-sample', skill), []);
   });
 
@@ -2450,7 +2450,7 @@ describe('evaluator regressions', () => {
     assert.deepEqual(errors(), []);
   });
 
-  test('fonts and their licence must live under references/vendor', () => {
+  test('fonts and their licence must live under references/brand/fonts', () => {
     const skill = writeSkill(skillsRoot, 'tpm-sample');
     for (const folder of [join(skill, 'references', 'brand'), join(skill, 'assets', 'fonts')]) {
       write(join(folder, 'sans.woff2'), '\0');
@@ -2458,15 +2458,16 @@ describe('evaluator regressions', () => {
     }
     const found = errors();
     assert.equal(found.length, 4, found.join('\n'));
-    assert.ok(found.every((e) => e.includes('outside references/vendor/')));
+    assert.ok(found.every((e) => e.includes('outside references/brand/fonts/')));
   });
 
-  test('fonts under references/vendor pass', () => {
+  test('fonts under references/brand/fonts pass', () => {
     const skill = writeSkill(skillsRoot, 'tpm-sample');
-    const folder = join(skill, 'references', 'vendor', 'fonts');
+    const folder = join(skill, 'references', 'brand', 'fonts');
     write(join(folder, 'sans.woff2'), '\0');
     write(join(folder, 'OFL.txt'), 'licence\n');
     assert.deepEqual(fontLocationErrors('tpm-sample', skill), []);
+    assert.deepEqual(errors(), []);
   });
 
   test('shell scripts need run_script in SKILL.md', () => {
