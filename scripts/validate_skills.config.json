@@ -8,14 +8,30 @@
   "skill_md_max_chars": 15000,
   "_write_gates": "Skills that write to a system outside the chat, and which ones. Each needs a `## Write gate` section in SKILL.md that names those systems and the approval it waits for. Targets: jira, slack, github, monday, confluence, google-drive.",
   "write_gates": {
-    "tpm-async-standup-threads": ["slack"],
-    "tpm-heads-up-write": ["google-drive"],
-    "tpm-initiative-report": ["google-drive"],
-    "tpm-initiative-review-deck": ["google-drive"],
-    "tpm-pillar-review-deck": ["google-drive"],
-    "tpm-program-plan": ["jira"],
-    "tpm-raid-log": ["google-drive"],
-    "tpm-sprint-review-slide": ["google-drive"]
+    "tpm-async-standup-threads": [
+      "slack"
+    ],
+    "tpm-heads-up-write": [
+      "google-drive"
+    ],
+    "tpm-initiative-report": [
+      "google-drive"
+    ],
+    "tpm-initiative-review-deck": [
+      "google-drive"
+    ],
+    "tpm-pillar-review-deck": [
+      "google-drive"
+    ],
+    "tpm-program-plan": [
+      "jira"
+    ],
+    "tpm-raid-log": [
+      "google-drive"
+    ],
+    "tpm-sprint-review-slide": [
+      "google-drive"
+    ]
   },
   "_third_party_bundles_allowed": "Vendored third-party files allowed to stay, one per entry as `<skill>/<path inside the skill>`, each with the reason. Everything else fails `skill-hygiene.ts`; a second file in the same skill is not covered. Do not add an entry without TPMO review: the ai-marketplace scan flags vendored bundles.",
   "third_party_bundles_allowed": {},

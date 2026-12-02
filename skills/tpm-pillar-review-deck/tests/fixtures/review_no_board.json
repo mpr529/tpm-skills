@@ -58,11 +58,18 @@
   "groups": [
     {
       "name": "Regulatory reporting",
-      "l2s": ["TPMO-1101", "TPMO-1103", "TPMO-1104"]
+      "l2s": [
+        "TPMO-1101",
+        "TPMO-1103",
+        "TPMO-1104"
+      ]
     },
     {
       "name": "Carbon accounting",
-      "l2s": ["TPMO-1102", "TPMO-1106"]
+      "l2s": [
+        "TPMO-1102",
+        "TPMO-1106"
+      ]
     }
   ],
   "product_reviews": [
