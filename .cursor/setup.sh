@@ -19,6 +19,11 @@ PNPM_VERSION="$(sed -n 's/^[[:space:]]*"packageManager":[[:space:]]*"[^@"]*@\([^
 [ -n "${PNPM_VERSION}" ] || { echo "no pnpm version in package.json packageManager" >&2; exit 1; }
 [[ "${PNPM_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "packageManager pnpm version must be X.Y.Z, got: ${PNPM_VERSION}" >&2; exit 1; }
 
+# Residual: NODE_MAJOR and PNPM_VERSION are read from the checkout and reach the sudo paths
+# below. The two patterns above admit only digits and dots, so a value cannot add a path
+# part or a shell word, and the Node tarball is checked against the release checksum. No other
+# value read from the checkout may reach sudo unless it is validated the same way first.
+
 # The helpers below move a finished build into /usr/local only after it is complete, so a
 # failed copy or move never leaves a tool half-written or missing.
 
