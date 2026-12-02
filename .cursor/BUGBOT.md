@@ -83,6 +83,10 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
   is green.
 - A heavy table or schema in `SKILL.md` that belongs in `references/`, or runtime content outside the
   skill folder.
+- A comment the diff adds that narrates what the next line does, says where code came from, or
+  argues why the change is correct. A comment is for a constraint or non-obvious reason the code
+  cannot show ([AGENTS.md — Code comments](../AGENTS.md#code-comments)). Tool-read markers
+  (shebangs, `hygiene-ignore:`, `shared-block:`, lint and type pragmas) are not comments to flag.
 
 ## Do not flag
 
