@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.2.5
+**Version:** 1.2.6
 
 ---
 
@@ -29,7 +29,7 @@ This was built and validated against a live sprint (Workiva's `AIEI` project, 11
 
 | Term | Definition |
 | --- | --- |
-| **Swim lane** | An epic with at least one ticket in the Jira project's **pinned** active sprint. Not a literal Jira field, derived by grouping sprint issues on their Epic Link (and parent epic for sub-tasks). |
+| **Swim lane** | An epic with at least one ticket in the Jira project's **pinned** active sprint. Not a literal Jira field; it is derived by grouping sprint issues on their Epic Link (and parent epic for sub-tasks). |
 | **Lead lane** | The standing `Async Stand Up` lane, always posted first, not tied to any Jira epic. |
 | **Thread-starter** | A single top-level Slack message, bare (lane name + emoji only), that becomes a reply thread. |
 | **Epic Link** | Jira custom field (schema `com.pyxis.greenhopper.jira:gh-epic-link`) connecting a sprint issue to its epic. Field ID is per-Jira-instance: never hardcode it. |
@@ -213,6 +213,7 @@ not reused.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.6 | 2026-12-02 | TPM Skills Repository | Swim lane definition reads as one sentence with a semicolon |
 | 1.2.5 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.2.4 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, trimmed SKILL.md under 15,000 characters by moving detail into references/ or tightening wording, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
 | 1.2.3 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |

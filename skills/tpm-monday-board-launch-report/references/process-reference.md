@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md). This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
 
-**Version:** 1.2.3 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
+**Version:** 1.2.4 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
 **AI-boost type:** Draft generation · Triage · Summarization
 
@@ -65,7 +65,7 @@ using the Monday MCP (read tool schemas first).
 
 Inputs:
 - Board (approximate title ok): [BOARD_TITLE_OR_FRAGMENT]
-- Today’s date for comparisons (if not in user context): [YYYY-MM-DD]
+- Today's date for comparisons (if not in user context): [YYYY-MM-DD]
 - Optional: only search within workspace IDs [LIST_OR_OMIT]
 
 Deliverables:
@@ -135,7 +135,7 @@ Confirm the week window you used (Mon–Sun) in a single line at the top.
 
 ---
 
-### 5. Policy tweak request (e.g. include “Blocked” as in-progress)
+### 5. Policy tweak request (e.g. include "Blocked" as in-progress)
 
 **When:** Program wants to **expand or narrow** which statuses count as in progress.
 
@@ -165,7 +165,7 @@ footer so recipients understand the delta.
 | **In progress too narrow** | Many "active" rows missing (e.g. Blocked) | TPM defines expanded status list (see AI prompt #5) and documents in program norms |
 | **Ambiguous statuses** | Board status labels don't map cleanly to In progress or terminal | Quote the actual labels from `get_board_info` column settings in an output footnote |
 | **"Today" ambiguity** | Off-by-one on week boundary | State `today` explicitly at top of report; align timezone with team |
-| **Signing / paste issues** | Owners reply “which board?” | Ensure `{board name}` in intro matches `get_board_info` exactly; include board URL in global header |
+| **Signing / paste issues** | Owners reply "which board?" | Ensure `{board name}` in intro matches `get_board_info` exactly; include board URL in global header |
 
 ---
 
@@ -180,6 +180,7 @@ footer so recipients understand the delta.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.4 | 2026-12-02 | TPM Skills Repository | Straight quotes in SKILL.md and process-reference.md |
 | 1.2.3 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.2.2 | 2026-12-02 | TPM Skills Repository | Purpose says terminal parents (Done, Abandoned or Duplicate) instead of Done parents, and a bullet that repeated the description was merged into the others |
 | 1.2.1 | 2026-12-01 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
