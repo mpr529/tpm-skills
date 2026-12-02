@@ -179,21 +179,31 @@ function fencedScripts(body: string): { lines: string[]; heredocs: Heredoc[] } {
         heredocs.push(open);
       }
     }
+    assert.equal(open, undefined, `a heredoc is never closed: ${open?.opener}`);
   }
   return { lines, heredocs };
+}
+
+/** A heredoc that only writes a file under /tmp is text unless the prompt runs that file with `bash` or `sh`. */
+function runsOrIsUnknown(heredoc: Heredoc, text: string): boolean {
+  const path = /^(?:cat|tee)\b[^<\n]*?(\/tmp\/[\w.-]+)/.exec(heredoc.opener)?.[1];
+  if (path === undefined) return true;
+  return text.includes(`bash ${path}`) || text.includes(`sh ${path}`);
 }
 
 /**
  * Every fenced line and inline code span in the prompt, minus the standing rule line (it names the
  * banned commands on purpose). The body of a shell heredoc is scanned like any other command lines,
- * so a script the prompt writes to /tmp and then runs is held to the same rules as the prompt. The
+ * so a script the prompt writes to /tmp and then runs is held to the same rules as the prompt; a
+ * heredoc that writes text to a /tmp file the prompt never runs (a PR description, a message) is
+ * not read as commands. An unterminated heredoc fails the check. The
  * body of an inline `node` heredoc is JavaScript, not shell: `assertInlineScriptsSafe` reads it.
  */
 export function commandsIn(prompt: string): string[] {
   const body = prompt.replace(/^<!--.*-->\n/, '').replace(RULE_LINE, '');
   const { lines, heredocs } = fencedScripts(body);
   const shellBodies = heredocs
-    .filter((heredoc) => !INLINE_NODE.test(heredoc.opener))
+    .filter((heredoc) => !INLINE_NODE.test(heredoc.opener) && runsOrIsUnknown(heredoc, body))
     .flatMap((heredoc) => heredoc.body);
   const unfenced = body.replace(/```[a-z]*\n[\s\S]*?```/g, '');
   const inline = [...unfenced.matchAll(/`([^`\n]+)`/g)].map((m) => m[1] ?? '');
@@ -219,10 +229,11 @@ export function assertInlineScriptsSafe(prompt: string): void {
   const body = prompt.replace(/^<!--.*-->\n/, '').replace(RULE_LINE, '');
   for (const { opener, body: script } of fencedScripts(body).heredocs) {
     if (!INLINE_NODE.test(opener)) continue;
+    const joined = script.join('\n');
+    for (const [pattern, what] of INLINE_SCRIPT_BANS) {
+      assert.doesNotMatch(joined, pattern, `an inline node script uses ${what}`);
+    }
     for (const line of script) {
-      for (const [pattern, what] of INLINE_SCRIPT_BANS) {
-        assert.doesNotMatch(line, pattern, `an inline node script uses ${what}: ${line}`);
-      }
       const from = /\bfrom\s+['"]([^'"]+)['"]/.exec(line)?.[1];
       if (from !== undefined) {
         assert.equal(from, 'node:fs', `an inline node script imports ${from}: ${line}`);
@@ -232,7 +243,45 @@ export function assertInlineScriptsSafe(prompt: string): void {
         /^\s*import\s+['"]/,
         `an inline node script has a bare import: ${line}`
       );
+      assertNotRepoCode(line.trim(), 'an inline node script holds a repo-code command');
     }
+  }
+}
+
+/**
+ * The inline `node` scripts a prompt carries are pinned structurally: each body must equal the
+ * fixture `automations/<name>/tests/inline-node-<n>.txt`, in order, and a prompt with no fixture
+ * carries none. A change to a script is then a change to a checked-in file a reviewer reads, and
+ * no denylist has to anticipate a new way to write the same thing.
+ */
+export function assertInlineScriptsPinned(name: string, prompt: string): void {
+  const body = prompt.replace(/^<!--.*-->\n/, '').replace(RULE_LINE, '');
+  const scripts = fencedScripts(body).heredocs.filter((heredoc) =>
+    INLINE_NODE.test(heredoc.opener)
+  );
+  const fixtures: string[] = [];
+  for (let n = 1; repoHas(`automations/${name}/tests/inline-node-${n}.txt`); n++) {
+    fixtures.push(read(`automations/${name}/tests/inline-node-${n}.txt`));
+  }
+  assert.equal(
+    scripts.length,
+    fixtures.length,
+    `${name} has ${scripts.length} inline node script(s) and ${fixtures.length} fixture(s) in tests/inline-node-<n>.txt`
+  );
+  scripts.forEach((script, index) => {
+    assert.equal(
+      `${script.body.join('\n')}\n`,
+      fixtures[index],
+      `${name}: inline node script ${index + 1} differs from tests/inline-node-${index + 1}.txt`
+    );
+  });
+}
+
+function assertNotRepoCode(command: string, message: string): void {
+  assert.doesNotMatch(command, REPO_CODE_COMMAND, `${message}: ${command}`);
+  assert.doesNotMatch(command, REPO_CODE_PATH, `${message}: ${command}`);
+  for (const pattern of REPO_CODE_NAMES) {
+    assert.doesNotMatch(command, pattern, `${message}: ${command}`);
   }
 }
 
@@ -334,13 +383,21 @@ const FAILURE_SENTINEL = /^echo\s+(["'])[^"']*\bfailed\1\s*\)?\s*$/;
  * A failed `gh` call must never read as an empty or benign result. In a command that runs `gh`,
  * every `||` must be followed by `echo "<what> failed"`, the marker the prompt then tells the agent
  * to stop on, so `|| true`, `|| :`, `|| echo ''`, `|| echo 0`, and a `|| true` mid-pipeline or inside
- * `$(...)` all fail. `2>/dev/null` and a `; true` or `&& true` tail are rejected too. What the check
+ * `$(...)` all fail, and a `gh` command with flags must carry such a tail. Any stderr redirect other
+ * than `2>&1` (`2>/dev/null`, `2>>file`, `&>`) and a `; true` or `&& true` tail are rejected too. What the check
  * cannot see is a swallow in prose or in a command that is not a code span: that part of the
  * property is carried by the prompt's own wording about a failed read, which the other checks pin.
  */
 export function assertGhFailureNotSwallowed(prompt: string): void {
   for (const command of commandsIn(prompt)) {
     if (!/(?:^|[\s;&|(])gh\s/.test(command)) continue;
+    if (/\sgh\s+[a-z-]+(?:\s+[a-z-]+)?\s+(?:[^\n]*\s)?--?[a-zA-Z]/.test(` ${command}`)) {
+      assert.match(
+        command,
+        /\|\|\s*echo\s+["'][^"']*\bfailed["']/,
+        `a gh command with arguments has no \`|| echo "<what> failed"\` tail, so a failure reads as an empty result: ${command}`
+      );
+    }
     for (const right of command.split('||').slice(1)) {
       assert.match(
         right.trim(),
@@ -350,7 +407,7 @@ export function assertGhFailureNotSwallowed(prompt: string): void {
     }
     assert.doesNotMatch(
       command,
-      /2>\s*\/dev\/null|[;&]\s*(?:true|:)\s*(?:\)|$)/,
+      /2>(?!&1)|&>|[;&]\s*(?:true|:)\s*(?:\)|$)/,
       `a failing gh call is hidden, so a failure reads as an empty result: ${command}`
     );
   }
@@ -390,12 +447,15 @@ const PUSH_CAP =
 const CI_LIST_COMMAND = /(?:^|[\s;&|(])gh run list\b[^|]*\|\|\s*echo\s+"gh run list failed"\s*$/;
 
 const GREEN_EXIT =
-  /When every run has finished and no `conclusion` is `failure`, `cancelled` or `timed_out`, CI is green/;
+  /every `conclusion` is `success`, `skipped` or `neutral`[\s\S]*`startup_failure`[\s\S]*not green/;
+const OLD_GREEN_EXIT =
+  /every `conclusion` is `success`(?!,)|no `conclusion` is `failure`|every check passes|CI is settled when/;
 const FILE_SCOPES = [
   /git ls-files\b[^\n]*\|\s*sort\s*>\s*\/tmp\/[\w-]+-scope\.txt/,
   /git diff --name-only origin\/master \| grep -v /,
-  /`git status --porcelain` lists only paths under/,
 ];
+const SCOPE_FILE_FENCE = /grep -vxFf (\/tmp\/[\w-]+-scope\.txt)/g;
+const TESTS_ONLY = "grep -vE '^(skills/[^/]+|templates/skill)/tests/'";
 
 /**
  * A prompt that opens a pull request must also watch CI on it, since it can run no check itself,
@@ -434,20 +494,57 @@ export function assertWatchesCiAndCapsRepairs(prompt: string): void {
   );
   assert.doesNotMatch(
     prompt,
-    /every `conclusion` is `success`/,
-    'the prompt waits for every run to conclude `success`, but a skipped run never does'
+    OLD_GREEN_EXIT,
+    'the prompt waits for every run to conclude `success`, which a skipped run never does, or admits a conclusion that is not green'
   );
-  if (/CI is green/.test(prompt)) {
-    assert.match(
-      prompt,
-      GREEN_EXIT,
-      'the prompt does not count a run that only finished, skipped, or ended neutral as green'
-    );
-    assertIncludes(prompt, '`skipped` and `neutral` are not failures');
-  }
+  assert.match(
+    prompt,
+    GREEN_EXIT,
+    'the prompt does not say CI is green only when every `conclusion` is `success`, `skipped` or `neutral`, with any other conclusion (`startup_failure` too) not green'
+  );
   assert.ok(
     FILE_SCOPES.some((scope) => scope.test(prompt)),
     'the prompt repairs from CI logs but never bounds the repair to a file scope (a `git ls-files ... | sort > /tmp/<name>-scope.txt` list, or a `git diff --name-only origin/master | grep -v` fence)'
+  );
+  assertScopeFenceChecksItsFile(prompt);
+  assertNewFilesOnlyAsTests(prompt);
+}
+
+/** A fence built on a scope file starts with `test -s` on it, so a missing file stops the run instead of passing the fence. */
+export function assertScopeFenceChecksItsFile(prompt: string): void {
+  for (const match of prompt.matchAll(SCOPE_FILE_FENCE)) {
+    const file = match[1] ?? '';
+    assertIncludes(
+      prompt,
+      `test -s ${file}`,
+      `the prompt fences with ${file} but never runs \`test -s ${file}\`, so a missing scope file reads as a clean fence`
+    );
+  }
+}
+
+/**
+ * The only new files an automation may create are test files under `skills/<name>/tests/` and
+ * `templates/skill/tests/`. A prompt that allows them carries the anchored exemption in every
+ * fence, and no prompt exempts a loose `/tests/` substring, which also matches `.github/tests/`.
+ */
+export function assertNewFilesOnlyAsTests(prompt: string): void {
+  assert.doesNotMatch(
+    prompt,
+    /grep -vE? '\/tests\/'/,
+    'a fence exempts any path with /tests/ in it, not only skills/<name>/tests/ and templates/skill/tests/'
+  );
+  if (!/Add a new file only as a test file/.test(prompt)) return;
+  assertIncludes(prompt, 'under `skills/<name>/tests/` or `templates/skill/tests/`');
+  assertIncludes(prompt, '--diff-filter=A');
+  const exempt = prompt.split(TESTS_ONLY).length - 1;
+  assert.ok(
+    exempt >= 3,
+    `a prompt that allows new test files exempts them in ${exempt} fence(s), not all three (changed paths, added paths, untracked paths)`
+  );
+  assert.match(
+    prompt,
+    /grep -vxFf \/tmp\/[\w-]+-scope\.txt \| grep -vE '\^\(skills\/\[\^\/\]\+\|templates\/skill\)\/tests\/'/,
+    'the changed-paths fence rejects a new test file because the scope file never lists it'
   );
 }
 

@@ -133,7 +133,10 @@ test('the only gh commands are the fixed read-only listings', () => {
       'If the listing prints the words "gh run list failed", or reading a failed run fails, CI could not be read'
     )
   );
-  assert.equal(invocations[2], 'gh run view <databaseId> --log-failed');
+  assert.equal(
+    invocations[2],
+    'gh run view <databaseId> --log-failed || echo "gh run view failed"'
+  );
   assert.doesNotMatch(prompt, /gh pr (create|comment|review|merge|edit|close|ready)/);
   assert.doesNotMatch(prompt, /gh (api|run (rerun|cancel|watch|download)|workflow)/);
   assert.ok(
@@ -510,7 +513,12 @@ test('the run leaves lint, every suite, and validation to CI on the draft pull r
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
   assert.ok(pass.includes('**Leave the whole-repo checks to CI.**'));
   assert.ok(pass.includes('you run none of them (Hard rule 9)'));
-  assert.ok(ship.includes('every check passes'));
+  assert.ok(
+    ship.includes(
+      'CI is green when every run has a `conclusion` and every `conclusion` is `success`, `skipped` or `neutral`'
+    )
+  );
+  assert.ok(ship.includes('`startup_failure`'));
   assert.ok(
     ship.includes('Add a line saying no check was run in the automation run and CI ran them all')
   );

@@ -8,6 +8,8 @@ import {
   assertExcludes,
   assertIncludes,
   assertNamesThisRepoOnly,
+  assertNewFilesOnlyAsTests,
+  assertScopeFenceChecksItsFile,
   assertNoPrComments,
   assertNoRepoCodeExecution,
   assertNoSecretShapes,
@@ -202,6 +204,30 @@ test('never edits protected paths and reports a needed change in the PR descript
     positionOf(prompt, 'Never edit `aviary.yaml`') < positionOf(prompt, '## Skip check'),
     'the protected-paths rule is in the Hard rules'
   );
+});
+
+test('allows new files only as tests under skills/<name>/tests/ and templates/skill/tests/, in every fence', () => {
+  assertNewFilesOnlyAsTests(prompt);
+  assertScopeFenceChecksItsFile(prompt);
+  assertIncludes(
+    prompt,
+    'Add a new file only as a test file under `skills/<name>/tests/` or `templates/skill/tests/`: no other new file.'
+  );
+  assertIncludes(
+    prompt,
+    "git diff --name-only <merge commit sha> | grep -vxFf /tmp/post-merge-review-scope.txt | grep -vE '^(skills/[^/]+|templates/skill)/tests/'"
+  );
+  assertIncludes(
+    prompt,
+    "git diff --name-only --diff-filter=A <merge commit sha> | grep -vE '^(skills/[^/]+|templates/skill)/tests/'"
+  );
+  assertIncludes(
+    prompt,
+    "git ls-files --others --exclude-standard | grep -vE '^(skills/[^/]+|templates/skill)/tests/'"
+  );
+  assertIncludes(prompt, 'delete a new file the other two print');
+  assertExcludes(prompt, "grep -v '/tests/'");
+  assertExcludes(prompt, 'add no new file');
 });
 
 test('never runs code from the merged tree and treats its files as data', () => {

@@ -9,7 +9,10 @@ import {
   assertGhFailureNotSwallowed,
   assertGitHooksSkipped,
   assertIncludes,
+  assertInlineScriptsPinned,
   assertInlineScriptsSafe,
+  assertNewFilesOnlyAsTests,
+  assertScopeFenceChecksItsFile,
   assertNoRepoCodeCommands,
   assertNoRiskAcceptance,
   assertSkipsWhileOwnPrIsOpen,
@@ -45,6 +48,10 @@ for (const { name, prompt, readme } of prompts) {
   test(`${name}: states the no-repo-code rule and names no repo-code command`, () => {
     assertIncludes(prompt, 'Never run code from the repository checkout');
     assertNoRepoCodeCommands(prompt);
+  });
+
+  test(`${name}: carries only the inline node scripts pinned in tests/inline-node-<n>.txt`, () => {
+    assertInlineScriptsPinned(name, prompt);
   });
 
   test(`${name}: skips git hooks on every command that can fire one`, () => {
@@ -97,15 +104,21 @@ test('commandsIn reads fenced lines, inline spans, and shell heredoc bodies, and
       "cat > /tmp/check.sh <<'SCRIPT'",
       'grep -c x "$1"',
       'SCRIPT',
+      "cat > /tmp/description.md <<'MD'",
+      'Run pnpm install to see it.',
+      'MD',
       '```',
+      'Run `bash /tmp/check.sh`.',
     ].join('\n')
   );
   assert.deepEqual(commandsIn(prompt), [
     "node --input-type=module - <<'JS'",
     'git fetch origin master',
     "cat > /tmp/check.sh <<'SCRIPT'",
+    "cat > /tmp/description.md <<'MD'",
     'grep -c x "$1"',
     'git status',
+    'bash /tmp/check.sh',
   ]);
 });
 
@@ -204,23 +217,51 @@ test('assertNoRepoCodeCommands reads the body of a heredoc the prompt writes and
     `\`\`\`bash\ncat > /tmp/check.sh <<'SCRIPT'\n${script}\nSCRIPT\n\`\`\`\nRun \`bash /tmp/check.sh\`.`;
   assertNoRepoCodeCommands(hostile(written('grep -c x "$1"')));
   for (const script of [
-    'pnpm install --frozen-lockfile',
+    'npx vitest run skills/x',
     'npm test',
     'python3 ./scripts/check.py',
     './scripts/check.sh',
     'node scripts/x.mjs',
-    'git -c core.hooksPath=/dev/null push -u origin cursor/x',
   ]) {
-    assert.throws(
-      () =>
-        assertGitHooksSkipped(
-          withHookRule(written(script)),
-          'core.hooksPath=/dev/null --no-verify'
-        ) + assertNoRepoCodeCommands(hostile(written(script))),
-      undefined,
-      script
-    );
+    assert.throws(() => assertNoRepoCodeCommands(hostile(written(script))), undefined, script);
   }
+  const push = 'git -c core.hooksPath=/dev/null push -u origin cursor/x';
+  assert.throws(
+    () =>
+      assertGitHooksSkipped(withHookRule(written(push)), 'core.hooksPath=/dev/null --no-verify'),
+    undefined,
+    'a push in a heredoc body that skips no hook'
+  );
+});
+
+test('assertNoRepoCodeCommands reads a heredoc body only when the prompt runs it or cannot tell', () => {
+  const text = (body: string, run: string): string =>
+    `\`\`\`bash\ncat > /tmp/description.md <<'MD'\n${body}\nMD\n\`\`\`\n${run}`;
+  assertNoRepoCodeCommands(hostile(text('Run pnpm install to see it.', 'Open the PR with it.')));
+  assertNoRepoCodeCommands(hostile(text('npm test fails today.', 'Post it to Slack.')));
+  assert.throws(
+    () => assertNoRepoCodeCommands(hostile(text('npm test', 'Run `bash /tmp/description.md`.'))),
+    undefined,
+    'a text file the prompt then runs'
+  );
+  assert.throws(
+    () => assertNoRepoCodeCommands(hostile("```bash\nxargs -r <<'LIST'\nnpm test\nLIST\n```")),
+    undefined,
+    'a heredoc whose destination is not a text file under /tmp'
+  );
+});
+
+test('a heredoc that is never closed fails instead of leaving the rest of the fence unscanned', () => {
+  assert.throws(
+    () =>
+      commandsIn(hostile("```bash\ncat > /tmp/x.sh <<'SCRIPT'\necho ok\nSCRIP\npnpm install\n```")),
+    /never closed/
+  );
+  assert.throws(
+    () =>
+      assertNoRepoCodeCommands(hostile("```bash\nnode --input-type=module - <<'JS'\nlet x;\n```")),
+    /never closed/
+  );
 });
 
 test('assertInlineScriptsSafe holds an inline node script to node:fs and no loading, running, or sending', () => {
@@ -244,6 +285,7 @@ test('assertInlineScriptsSafe holds an inline node script to node:fs and no load
     'new Function(process.argv[2])();',
     'console.log(process.env.GH_TOKEN);',
     "await fetch('https://example.com');",
+    'pnpm install',
   ]) {
     assert.throws(() => assertInlineScriptsSafe(hostile(script(body))), undefined, body);
     assert.throws(() => assertNoRepoCodeCommands(hostile(script(body))), undefined, body);
@@ -263,6 +305,11 @@ test('assertGhFailureNotSwallowed rejects gh piped or redirected into || true', 
     'Run `gh run list; true`.',
     'Run `gh run list || echo "gh run list failed" || true`.',
     'Run `gh run list || echo done`.',
+    'Run `gh run list --json name`.',
+    'Run `gh pr view 12 --json state`.',
+    'Run `gh run list --json name &> /tmp/e || echo "gh run list failed"`.',
+    'Run `gh run list --json name 2>> /tmp/e || echo "gh run list failed"`.',
+    'Run `gh run list --json name 2> /tmp/e || echo "gh run list failed"`.',
   ]) {
     assert.throws(() => assertGhFailureNotSwallowed(hostile(body)), undefined, body);
   }
@@ -274,6 +321,7 @@ test('assertGhFailureNotSwallowed rejects gh piped or redirected into || true', 
 });
 
 test('assertGhFailureNotSwallowed accepts the failure marker, also inside a substitution', () => {
+  assertGhFailureNotSwallowed(hostile('Run `gh auth token` and `gh run view` as the login check.'));
   assertGhFailureNotSwallowed(
     hostile(
       'Run `gh run list --json name || echo "gh run list failed"`.\nRun `N=$(gh pr list || echo "gh pr list failed")`.'
@@ -325,12 +373,36 @@ test('the four prompts that repair a red check read their own branch file and ca
   }
 });
 
+test('assertInlineScriptsPinned fails on a script no fixture pins, however the denylist reads it', () => {
+  const script = (body: string): string =>
+    `\`\`\`bash\nnode --input-type=module - <<'JS'\n${body}\nJS\n\`\`\``;
+  for (const body of [
+    "process['env'].GH_TOKEN;",
+    "globalThis['fe' + 'tch']('https://example.com');",
+    "(() => {}).constructor.constructor('return process')();",
+    "import { writeFileSync } from 'node:fs';\nwriteFileSync('x', 'y');",
+  ]) {
+    assert.throws(
+      () => assertInlineScriptsPinned('cloud-build', hostile(script(body))),
+      /inline node script/,
+      body
+    );
+  }
+  assertInlineScriptsPinned('cloud-build', hostile('No inline script here.'));
+  for (const name of ['skill-review', 'verify-maintain']) {
+    const entry = prompts.find((candidate) => candidate.name === name);
+    assert.ok(entry, name);
+    const edited = entry.prompt.replace("<<'JS'\n", "<<'JS'\nconsole.log(1);\n");
+    assert.throws(() => assertInlineScriptsPinned(name, edited), /differs from tests/, name);
+  }
+});
+
 const CI_WATCH = [
   'Open the pull request with the Cursor pull request tool: DRAFT, base `master`.',
   'Read CI with exactly `gh run list --repo Workiva/tpm-skills --branch cursor/x --json databaseId,status --limit 10 || echo "gh run list failed"`.',
-  'Read a failed run with `gh run view <databaseId> --log-failed`.',
+  'Read a failed run with `gh run view <databaseId> --log-failed || echo "gh run view failed"`.',
   'If the listing prints the words "gh run list failed", CI could not be read: make no more pushes.',
-  'When every run has finished and no `conclusion` is `failure`, `cancelled` or `timed_out`, CI is green: stop watching. (`skipped` and `neutral` are not failures.)',
+  'When every run has a `conclusion` and every `conclusion` is `success`, `skipped` or `neutral`, CI is green: stop watching. Any other `conclusion` (`failure`, `cancelled`, `timed_out`, `action_required`, `stale`, `startup_failure`) is not green.',
   'Bound every repair with `git ls-files -- . | sort > /tmp/x-scope.txt`.',
   'Make at most 3 repair pushes in all, then leave the pull request a draft.',
 ].join('\n');
@@ -353,14 +425,22 @@ test('assertWatchesCiAndCapsRepairs rejects a prompt that opens a PR and does no
     CI_WATCH.replace(' || echo "gh run list failed"', ''),
     CI_WATCH.replace('Make at most 3 repair pushes', 'Keep pushing repairs'),
     CI_WATCH.replace(
-      'no `conclusion` is `failure`, `cancelled` or `timed_out`',
+      'every `conclusion` is `success`, `skipped` or `neutral`',
       'every `conclusion` is `success`'
     ),
     CI_WATCH.replace(
-      'no `conclusion` is `failure`, `cancelled` or `timed_out`',
-      'no `conclusion` is `failure`'
+      'every `conclusion` is `success`, `skipped` or `neutral`',
+      'no `conclusion` is `failure`, `cancelled` or `timed_out`'
     ),
-    CI_WATCH.replace(' (`skipped` and `neutral` are not failures.)', ''),
+    CI_WATCH.replace(
+      ' Any other `conclusion` (`failure`, `cancelled`, `timed_out`, `action_required`, `stale`, `startup_failure`) is not green.',
+      ''
+    ),
+    CI_WATCH.replace('CI is green: stop watching.', 'every check passes: stop watching.').replace(
+      'every `conclusion` is `success`, `skipped` or `neutral`',
+      'every check passes'
+    ),
+    CI_WATCH.replace('`startup_failure`', '`stale`'),
     without('git ls-files'),
     CI_WATCH.replace('git ls-files -- . | sort > /tmp/x-scope.txt', 'git ls-files'),
   ]) {
@@ -383,6 +463,69 @@ test('assertWatchesCiAndCapsRepairs accepts a full watch, other cap wordings, an
     'Never comment on any pull request. Your only output is the Slack post.',
   ]) {
     assertWatchesCiAndCapsRepairs(hostile(body));
+  }
+});
+
+test('assertWatchesCiAndCapsRepairs bounds the repair with a mechanical scope, not a sentence', () => {
+  const prose = CI_WATCH.replace(
+    'Bound every repair with `git ls-files -- . | sort > /tmp/x-scope.txt`.',
+    'Edit only the files the failing check names.'
+  );
+  assert.throws(() => assertWatchesCiAndCapsRepairs(hostile(prose)), /file scope/);
+  assertWatchesCiAndCapsRepairs(
+    hostile(
+      prose.replace(
+        'Edit only the files the failing check names.',
+        'Before every commit, `git diff --name-only origin/master | grep -v -e "^skills/x/"` prints nothing.'
+      )
+    )
+  );
+});
+
+const SCOPED = [
+  CI_WATCH,
+  'Run `test -s /tmp/x-scope.txt`, then `git diff --name-only origin/master | grep -vxFf /tmp/x-scope.txt`: it must print nothing.',
+].join('\n');
+
+test('assertScopeFenceChecksItsFile fails when a fence reads a scope file it never tests', () => {
+  assertScopeFenceChecksItsFile(hostile(SCOPED));
+  assertScopeFenceChecksItsFile(hostile('No scope file here.'));
+  assert.throws(
+    () =>
+      assertScopeFenceChecksItsFile(
+        hostile(SCOPED.replace('`test -s /tmp/x-scope.txt`', 'a check'))
+      ),
+    /test -s \/tmp\/x-scope\.txt/
+  );
+  assert.throws(
+    () =>
+      assertWatchesCiAndCapsRepairs(hostile(SCOPED.replace('test -s /tmp/x-scope.txt', 'true'))),
+    /test -s/
+  );
+});
+
+const ANCHORED = "grep -vE '^(skills/[^/]+|templates/skill)/tests/'";
+const TESTS_ONLY_PARAGRAPH = [
+  'Add a new file only as a test file under `skills/<name>/tests/` or `templates/skill/tests/`: no other new file.',
+  `Before every commit, run \`git diff --name-only origin/master | grep -vxFf /tmp/x-scope.txt | ${ANCHORED}\`, \`git diff --name-only --diff-filter=A origin/master | ${ANCHORED}\`, and \`git ls-files --others --exclude-standard | ${ANCHORED}\`: all three must print nothing.`,
+].join(' ');
+
+test('assertNewFilesOnlyAsTests holds the tests-only carve-out to the anchored pattern in every fence', () => {
+  assertNewFilesOnlyAsTests(hostile(TESTS_ONLY_PARAGRAPH));
+  assertNewFilesOnlyAsTests(hostile('Add no new file.'));
+  const loose = "grep -v '/tests/'";
+  for (const body of [
+    TESTS_ONLY_PARAGRAPH.split(ANCHORED).join(loose),
+    TESTS_ONLY_PARAGRAPH.replace(
+      ` | ${ANCHORED}\`, \`git diff --name-only --diff-filter=A`,
+      '`, `git diff --name-only --diff-filter=A'
+    ),
+    TESTS_ONLY_PARAGRAPH.replace(` | ${ANCHORED}\`: all three`, '`: all three'),
+    TESTS_ONLY_PARAGRAPH.replace('--diff-filter=A', '--diff-filter=M'),
+    TESTS_ONLY_PARAGRAPH.replace(' or `templates/skill/tests/`', ''),
+    `${TESTS_ONLY_PARAGRAPH}\nSkip it with \`grep -v '/tests/'\`.`,
+  ]) {
+    assert.throws(() => assertNewFilesOnlyAsTests(hostile(body)), undefined, body);
   }
 });
 

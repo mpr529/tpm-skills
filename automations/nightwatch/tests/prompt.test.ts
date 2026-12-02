@@ -9,6 +9,8 @@ import {
   assertGitHooksSkipped,
   assertIncludes,
   assertNamesThisRepoOnly,
+  assertNewFilesOnlyAsTests,
+  assertScopeFenceChecksItsFile,
   assertNoPrComments,
   assertNoRepoCodeCommands,
   assertNoSecretShapes,
@@ -89,6 +91,30 @@ test('never edits protected paths and reports a needed change in the PR descript
     'Never edit `aviary.yaml` or any other InfoSec-owned file, `.github/`, `.cursor/`, `.husky/`, or `automations/`.'
   );
   assertIncludes(prompt, 'describe the needed change in the PR description instead');
+});
+
+test('allows new files only as tests under skills/<name>/tests/ and templates/skill/tests/, in every fence', () => {
+  assertNewFilesOnlyAsTests(prompt);
+  assertScopeFenceChecksItsFile(prompt);
+  assertIncludes(
+    prompt,
+    'Add a new file only as a test file under `skills/<name>/tests/` or `templates/skill/tests/`: no other new file.'
+  );
+  assertIncludes(
+    prompt,
+    "git diff --name-only origin/master | grep -vxFf /tmp/nightwatch-scope.txt | grep -vE '^(skills/[^/]+|templates/skill)/tests/'"
+  );
+  assertIncludes(
+    prompt,
+    "git diff --name-only --diff-filter=A origin/master | grep -vE '^(skills/[^/]+|templates/skill)/tests/'"
+  );
+  assertIncludes(
+    prompt,
+    "git ls-files --others --exclude-standard | grep -vE '^(skills/[^/]+|templates/skill)/tests/'"
+  );
+  assertIncludes(prompt, 'delete a new file the other two print');
+  assertExcludes(prompt, "grep -v '/tests/'");
+  assertExcludes(prompt, 'add no new file');
 });
 
 test('caps the rebuild loop at 5 pushes and leaves a draft that says so', () => {
