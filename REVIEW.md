@@ -121,6 +121,19 @@ In order:
 - No tokens, private URLs, or signed links in skill text or references. Env var names go in
   `.github/scripts/.env.example`.
 - `.agents/` planning files are never committed.
+- `automations/ts-best-practices/` holds the scheduled pstack automation (monthly). A
+  change to its `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans, the one-PR
+  rule, the installed-skill check (a vendored copy of the skill is a finding), the PR title
+  (`chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)`, no
+  Jira or TPMO key), and a write set of code under `skills/` and `templates/` that excludes
+  `.github/`, `scripts/`, `aviary.yaml`, and any credential or permissions change. It skips git hooks
+  (checkout, commit, and push use `-c core.hooksPath=/dev/null` and `--no-verify`) and makes version bumps
+  as hand edits. It reads only merged repo code, never PR or comment text, so it runs the repo's
+  checks on the VM (typecheck and skill tests per group, `pnpm run ci`, the SkillEvaluator gate), a risk
+  accepted because it is the same code CI runs and the environment must hold no extra secrets; a check that
+  fails for a reason other than the run's edits ends the run `failed`, not a red draft; a change
+  that makes it read PR text while it still runs code is a finding. Slack posts only
+  for a created PR or a failed run. The README's stub and cron match the prompt and the test.
 
 ### External APIs & side effects
 
@@ -132,7 +145,7 @@ In order:
   new post, create, and transition steps by reading.
 - A skill that needs an MCP server says which one and what to do when it is missing.
 - Scheduled or unattended modes name exactly what they are pre-approved to do.
-- A Cursor automation under `automations/<name>/` (`PROMPT.md`, `README.md`, and a prompt test: `tests/prompt.test.ts`, built on `automations/prompt_checks.ts`; `verify-maintain` still uses `tests/prompt.test.mjs`) goes live on merge. Check that the prompt keeps the credential bans, its read-only or post-only limits, and a bumped `promptVersion`, and that the README's paste-in stub is unchanged and the prompt test still matches the prompt. A new automation brings all three.
+- A Cursor automation under `automations/<name>/` (`PROMPT.md`, `README.md`, and a prompt test: `tests/prompt.test.ts`, built on `automations/prompt_checks.ts`; `verify-maintain` still uses `tests/prompt.test.mjs`) goes live on merge. Check that the prompt keeps the credential bans, its read-only or post-only limits, and a bumped `promptVersion`, and that the README's paste-in stub is unchanged and the prompt test still matches the prompt. A new automation brings all three. A prompt that runs an installed plugin skill (No Comments runs pstack's `no-comments`) must invoke the installed copy; a vendored copy of the skill in the repo is a finding.
 
 ### UI & accessibility
 
@@ -154,6 +167,9 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 - A new skill follows [CONTRIBUTING.md — Adding a skill](CONTRIBUTING.md#adding-a-skill): the
   README row text is real, not the scaffold's TODO, and it gets a row in the routing clusters table
   below.
+- Comments the diff adds state a constraint or non-obvious reason; they do not narrate the next line,
+  cite where code came from, or argue the change is right (🟡). See
+  [AGENTS.md — Code comments](AGENTS.md#code-comments).
 
 ### CI & workflows
 
