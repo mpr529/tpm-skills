@@ -14,6 +14,8 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { SCOPE_RE } from '../preserved.ts';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, '..');
 const repoRoot = join(dir, '..', '..');
@@ -133,8 +135,8 @@ test('the scope command lists the human prose files and nothing else', () => {
   try {
     const files: Record<string, number> = {
       'README.md': 1,
-      'AGENTS.md': 1,
-      'REVIEW.md': 1,
+      'AGENTS.md': 0,
+      'REVIEW.md': 0,
       'CONTRIBUTING.md': 1,
       'skills/tpm-a/references/process-reference.md': 1,
       'templates/skill/references/process-reference.md': 1,
@@ -425,8 +427,9 @@ test('the write set is the prose files, never SKILL.md bodies or anything InfoSe
   const rule4 = rules.split('\n').find((line) => line.startsWith('4. ')) ?? '';
   for (const required of [
     'Edit only the prose files listed in `/tmp/prose-pass-scope.txt`',
-    '`README.md`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, each `skills/<name>/references/process-reference.md`, and `templates/skill/references/process-reference.md`',
+    '`README.md`, `CONTRIBUTING.md`, each `skills/<name>/references/process-reference.md`, and `templates/skill/references/process-reference.md`',
     'Add no new file',
+    'Never edit `AGENTS.md` or `REVIEW.md`',
     '`pnpm run bump:skill`',
     "Never edit a `SKILL.md` body or anything under a skill's `references/`, `scripts/`, or `tests/`",
     '`.github/`',
@@ -471,6 +474,11 @@ test('meaning never changes, and preserved.ts checks every file before it is com
     'The edit changes wording, never meaning',
     'command, code span, code block, number, link, URL, heading, table row and column, frontmatter line, changelog row, and tool-read marker',
     'keep every negation, quantifier, and `must`/`only`',
+    'every modal (`should`, `may`, `can`), `required` and `optional`',
+    'every condition and order word (`if`, `when`, `before`, `after`, `then`)',
+    'every spelled-out number and ordinal, the order of those words, the number of paragraphs and sentences, and the word count to within about 10%',
+    'Never add, delete, or merge a sentence or paragraph',
+    'it does not read meaning, so a file it passes can still be wrong',
     '`node automations/prose-pass/preserved.ts`',
     'A sentence whose meaning you are not sure of is left alone',
   ]) {
@@ -483,7 +491,9 @@ test('meaning never changes, and preserved.ts checks every file before it is com
   assert.ok(step3.includes('Do not rename a heading, even to sentence case'));
   assert.ok(step3.includes('Do not apply the Diátaxis mode split'));
   assert.ok(step3.includes('Use a colon when what follows explains or lists what came before'));
-  assert.ok(step3.includes('a period only when both sides are full sentences'));
+  assert.ok(step3.includes('Never replace a dash with a period'));
+  assert.ok(step3.includes('`preserved.ts` rejects a changed sentence count'));
+  assert.ok(!step3.includes('a period only when both sides are full sentences'));
   assert.ok(step3.includes('Never leave a fragment'));
   assert.ok(step3.includes('Never edit a test.'));
   assert.ok(
@@ -917,5 +927,117 @@ test('each run gives bump:skill a new summary, so a skill edited again in a late
     assert.equal(version(), '1.0.3', 'a repeated summary is why the run label is in it');
   } finally {
     rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('AGENTS.md and REVIEW.md are out of the write set and out of the scope command', () => {
+  const rule4 = section(prompt, 'Hard rules')
+    .split('\n')
+    .find((line) => line.startsWith('4. '));
+  assert.ok(rule4?.includes('Never edit `AGENTS.md` or `REVIEW.md`'));
+  const list = rule4?.match(/prose files listed in[^:]*: (.*?)\. Add no new file/)?.[1] ?? '';
+  assert.doesNotMatch(list, /AGENTS\.md|REVIEW\.md/);
+  const block = bashBlocks(section(prompt, 'Step 2: choose the scope'))[0] ?? '';
+  assert.doesNotMatch(block, /AGENTS\.md|REVIEW\.md/);
+  assert.ok(
+    section(prompt, 'Step 1: get ready').includes('Read `AGENTS.md` at the repo root first.')
+  );
+  assert.doesNotMatch(
+    readme.match(/The run edits only these files:[^\n]*/)?.[0] ?? '',
+    /AGENTS\.md|REVIEW\.md/
+  );
+  assert.match(readme, /`AGENTS\.md` and `REVIEW\.md` are out of scope too/);
+  assert.ok(!SCOPE_RE.test('AGENTS.md') && !SCOPE_RE.test('REVIEW.md'));
+});
+
+test('Step 3 runs a baseline of pnpm test on the clean branch and uses it to place a failure', () => {
+  const step3 = section(prompt, 'Step 3: edit the prose, one file at a time');
+  const baseline =
+    'pnpm test > /tmp/prose-pass-baseline.log 2>&1; echo $? > /tmp/prose-pass-baseline.txt';
+  assert.ok(step3.includes(baseline));
+  assert.ok(step3.includes('while the branch still equals `origin/master`'));
+  assert.ok(step3.indexOf(baseline) < step3.indexOf('Read the installed `unslop` skill in full'));
+  assert.ok(step3.indexOf(baseline) < step3.indexOf('chore: prose pass, <path>'));
+  assert.ok(
+    step3.includes(
+      'the outcome is `failed`, naming `pnpm test` on a clean `origin/master` as the command that failed'
+    )
+  );
+  assert.ok(
+    step3.includes(
+      'run the same test command once more on the restored file: if it still fails, your edit is not the cause'
+    )
+  );
+  assert.ok(pkg.scripts.test);
+  const tmp = mkdtempSync(join(tmpdir(), 'prose-baseline-'));
+  try {
+    for (const [code, expected] of [
+      [0, '0'],
+      [3, '3'],
+    ] as const) {
+      writeFileSync(join(tmp, 'pnpm'), `#!/bin/sh\necho "tests ran"\nexit ${code}\n`, {
+        mode: 0o755,
+      });
+      const run = spawnSync('bash', ['-c', baseline.replaceAll('/tmp/', `${tmp}/`)], {
+        cwd: tmp,
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${tmp}:${process.env.PATH ?? ''}` },
+      });
+      assert.equal(run.status, 0, run.stderr);
+      assert.equal(readFileSync(join(tmp, 'prose-pass-baseline.txt'), 'utf8').trim(), expected);
+      assert.match(readFileSync(join(tmp, 'prose-pass-baseline.log'), 'utf8'), /tests ran/);
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('the PR body carries a word-level diff and says what the check does not cover', () => {
+  const step5 = section(prompt, 'Step 5: check and ship (only when files changed)');
+  const diffCommand =
+    "git diff --name-only origin/master | grep -v '/SKILL\\.md$' | xargs -r node automations/prose-pass/preserved.ts --base origin/master --diff";
+  assert.ok(step5.includes(diffCommand));
+  assert.ok(step5.indexOf(diffCommand) > step5.indexOf('git push -u origin'));
+  for (const required of [
+    '**Word-level diff:**',
+    '`<details><summary>path</summary>` block',
+    '`[-removed words-]{+added words+}`',
+    "Show a file's diff whole or not at all",
+    '**What the check does not cover:**',
+    'It does not read meaning',
+    'A person reads the word-level diff below before merging',
+    'as a check of counts and word lists and not a proof that meaning is kept',
+  ]) {
+    assert.ok(step5.includes(required), `Step 5 lacks: ${required}`);
+  }
+  assert.ok(readme.includes('### What the check does not cover'));
+  assert.ok(readme.includes('a pass is not an assurance that meaning is kept'));
+  assert.ok(readme.includes('`--diff`'));
+  assert.ok(
+    readme.includes('`[-removed words-]{+added words+}`') ||
+      readme.includes('[-removed words-]{+added words+}')
+  );
+});
+
+test('the README states the risk acceptance in the same words as the other automations', () => {
+  const sentence =
+    "That risk is accepted because it is the same code CI runs, and the automation's environment must hold no extra secrets beyond the logins it needs for `git`, `gh`, and Slack.";
+  const credentials = section(readme, 'Credentials');
+  assert.ok(credentials.includes(sentence));
+  assert.ok(credentials.includes("The run executes the repo's own `master` code:"));
+  for (const command of ['`pnpm install`', '`pnpm test`', '`pnpm run ci`', '`bump:skill`']) {
+    assert.ok(credentials.includes(command), `README credentials lacks ${command}`);
+  }
+});
+
+test('the README names the meaning-word, order, sentence, and word-count checks', () => {
+  const keeping = section(readme, 'Keeping meaning fixed');
+  for (const required of [
+    'the count of meaning words',
+    'the order of the guard and meaning words',
+    'the number of paragraphs',
+    'about 10%',
+  ]) {
+    assert.ok(keeping.includes(required), `README lacks: ${required}`);
   }
 });

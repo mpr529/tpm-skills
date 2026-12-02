@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { SCOPE_RE, compare } from '../preserved.ts';
+import { SCOPE_RE, compare, measure, wordDiff } from '../preserved.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(here, '..', 'preserved.ts');
@@ -54,7 +54,7 @@ test('an unchanged file and a wording-only edit pass', () => {
     compare(DOC, edit('It is important to note that it does not', 'It does not')),
     []
   );
-  assert.deepEqual(compare(DOC, edit('single source of truth', 'one source of truth')), []);
+  assert.deepEqual(compare(DOC, edit('single source of truth', 'sole source of truth')), []);
 });
 
 test('a contraction is the same negation as its long form', () => {
@@ -134,10 +134,7 @@ test('triple-backtick inline code at the start of a line is inline code, not a f
   flagged(before, before.replace('depends upon', 'blocks'), CODE_CHANGED);
   flagged(before, before.replace('Wait 30', 'Wait 31'), /numbers changed/);
   flagged(before, before.replace('## Next', '## Then'), /headings changed/);
-  assert.deepEqual(
-    compare(before, before.replace('Wait 30 seconds.', 'Wait 30 seconds, then go on.')),
-    []
-  );
+  assert.deepEqual(compare(before, before.replace('Wait 30 seconds.', 'Hold 30 seconds.')), []);
 });
 
 test('a 4-space indented block outside a list is code, not headings or prose', () => {
@@ -153,7 +150,10 @@ test('a column-0 paragraph right after a list fence ends the list', () => {
   const before = '- Step\n\n  ```sh\n  npm ci\n  ```\nThen run the check:\n    ## Sub\n    text\n';
   assert.deepEqual(compare(before, before.replace('## Sub', '## Other')), []);
   flagged(before, before.replace('npm ci', 'npm install'), CODE_CHANGED);
-  assert.deepEqual(compare(before, before.replace('Then run', 'Next, run')), []);
+  assert.deepEqual(
+    compare(before, before.replace('Then run the check', 'Then run this check')),
+    []
+  );
   const later = `${before}\nAfter that:\n\n    ${QUERY}\n`;
   flagged(later, later.replace('depends upon', 'blocks'), CODE_CHANGED);
 });
@@ -188,8 +188,6 @@ test('frontmatter and shared blocks must stay exactly the same', () => {
 test('the scope pattern admits only the prose files the prompt names', () => {
   for (const ok of [
     'README.md',
-    'AGENTS.md',
-    'REVIEW.md',
     'CONTRIBUTING.md',
     'skills/tpm-raid-log/references/process-reference.md',
     'templates/skill/references/process-reference.md',
@@ -197,6 +195,8 @@ test('the scope pattern admits only the prose files the prompt names', () => {
     assert.ok(SCOPE_RE.test(ok), ok);
   }
   for (const bad of [
+    'AGENTS.md',
+    'REVIEW.md',
     'SECURITY.md',
     '.github/pull_request_template.md',
     '.cursor/BUGBOT.md',
@@ -215,7 +215,12 @@ const run = (...args: string[]) =>
   spawnSync('node', [script, ...args], { cwd: repoRoot, encoding: 'utf8' });
 
 test('the CLI passes every in-scope file on HEAD and prints one JSON line each', () => {
-  const result = run('--base', 'HEAD', 'AGENTS.md', 'skills/tpm-raid-log/references/process-reference.md');
+  const result = run(
+    '--base',
+    'HEAD',
+    'README.md',
+    'skills/tpm-raid-log/references/process-reference.md'
+  );
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const lines = result.stdout
     .trim()
@@ -224,7 +229,7 @@ test('the CLI passes every in-scope file on HEAD and prints one JSON line each',
   assert.deepEqual(
     lines.map((line) => [line.path, line.ok]),
     [
-      ['AGENTS.md', true],
+      ['README.md', true],
       ['skills/tpm-raid-log/references/process-reference.md', true],
     ]
   );
@@ -233,9 +238,11 @@ test('the CLI passes every in-scope file on HEAD and prints one JSON line each',
 test('the CLI refuses paths outside the scope, bad refs, and missing arguments', () => {
   assert.equal(run('--base', 'HEAD', 'SECURITY.md').status, 2);
   assert.equal(run('--base', 'HEAD', 'skills/tpm-raid-log/SKILL.md').status, 2);
-  assert.equal(run('--base', '--upload-pack=x', 'AGENTS.md').status, 2);
+  assert.equal(run('--base', 'HEAD', 'AGENTS.md').status, 2);
+  assert.equal(run('--base', 'HEAD', 'REVIEW.md').status, 2);
+  assert.equal(run('--base', '--upload-pack=x', 'README.md').status, 2);
   assert.equal(run('--base', 'HEAD').status, 2);
-  assert.equal(run('AGENTS.md').status, 2);
+  assert.equal(run('README.md').status, 2);
 });
 
 test('every file the scope command lists today is one the CLI accepts', () => {
@@ -245,8 +252,6 @@ test('every file the scope command lists today is one the CLI accepts', () => {
       'ls-files',
       '--',
       'README.md',
-      'AGENTS.md',
-      'REVIEW.md',
       'CONTRIBUTING.md',
       ':(glob)skills/*/references/process-reference.md',
       'templates/skill/references/process-reference.md',
@@ -255,7 +260,174 @@ test('every file the scope command lists today is one the CLI accepts', () => {
   )
     .stdout.split('\n')
     .filter(Boolean);
-  assert.ok(listed.length >= 6);
+  assert.ok(listed.length >= 4);
   for (const path of listed) assert.ok(SCOPE_RE.test(path), path);
-  assert.ok(readFileSync(join(repoRoot, 'AGENTS.md'), 'utf8').length > 0);
+  assert.ok(readFileSync(join(repoRoot, 'README.md'), 'utf8').length > 0);
+});
+
+const POLICY = `# Report rules
+
+Always post the update in the thread. Never email the update to leadership.
+
+Approval is required before the report goes to leadership.
+
+Wait three business days before you post. Reports with no owner go back to the TPM.
+
+Post the report first, then update the tracker.
+`;
+
+const policy = (from: string, to: string): string => {
+  assert.ok(POLICY.includes(from), `fixture lacks ${from}`);
+  return POLICY.replace(from, to);
+};
+
+test('the policy fixture itself passes unchanged and with a wording-only edit', () => {
+  assert.deepEqual(compare(POLICY, POLICY), []);
+  assert.deepEqual(compare(POLICY, policy('go back to the TPM', 'return to the TPM')), []);
+});
+
+test('case 1: swapping Always and Never between two clauses is caught by order', () => {
+  const swapped = policy(
+    'Always post the update in the thread. Never email the update to leadership.',
+    'Never post the update in the thread. Always email the update to leadership.'
+  );
+  assert.ok(!compare(POLICY, swapped).some((problem) => /guard words/.test(problem)));
+  flagged(POLICY, swapped, /meaning words changed order/);
+});
+
+test('case 2: deleting a requirement sentence with no guard word is caught', () => {
+  const dropped = policy('Approval is required before the report goes to leadership.\n\n', '');
+  flagged(POLICY, dropped, /sentences changed: 6 -> 5/);
+  flagged(POLICY, dropped, /paragraphs changed: 4 -> 3/);
+  flagged(POLICY, dropped, /meaning words \(.*\) changed: .*required \(1 -> 0\)/);
+});
+
+test('case 3: required to optional is caught', () => {
+  flagged(
+    POLICY,
+    policy('is required before', 'is optional before'),
+    /meaning words \(.*\) changed: .*required \(1 -> 0\).*optional \(0 -> 1\)|meaning words \(.*\) changed: .*optional \(0 -> 1\).*required \(1 -> 0\)/
+  );
+});
+
+test('case 4: before to after is caught', () => {
+  flagged(
+    POLICY,
+    policy('before you post', 'after you post'),
+    /meaning words \(.*\) changed: .*before \(2 -> 1\)|meaning words \(.*\) changed: .*after \(0 -> 1\)/
+  );
+});
+
+test('case 5: three business days to five business days is caught', () => {
+  flagged(
+    POLICY,
+    policy('three business days', 'five business days'),
+    /meaning words \(.*\) changed: .*three \(1 -> 0\)/
+  );
+  flagged(
+    POLICY,
+    policy('three business days', 'five business days'),
+    /meaning words \(.*\) changed: .*five \(0 -> 1\)/
+  );
+});
+
+test('case 6: inserting one new instruction sentence is caught', () => {
+  const added = policy(
+    'Wait three business days before you post.',
+    'Wait three business days before you post. Agents may skip the owner check for small reports.'
+  );
+  flagged(POLICY, added, /sentences changed: 6 -> 7/);
+  flagged(POLICY, added, /meaning words \(.*\) changed: .*may \(0 -> 1\)/);
+});
+
+test('case 7: inserting a 30-word policy paragraph is caught', () => {
+  const paragraph =
+    'Reports for small programs skip the weekly review, and the owner of a program may close any risk that has stayed open for a month without telling anyone else on the team or the sponsor.';
+  assert.ok(paragraph.split(' ').length >= 30);
+  const added = policy('Post the report first', `${paragraph}\n\nPost the report first`);
+  flagged(POLICY, added, /paragraphs changed: 4 -> 5/);
+  flagged(POLICY, added, /net word count changed/);
+});
+
+test('case 8: dropping Never and changing a digit are still caught', () => {
+  flagged(
+    POLICY,
+    policy('Never email the update', 'Email the update'),
+    /guard words.*never \(1 -> 0\)/
+  );
+  const digits = 'Wait 3 business days before you post.\n';
+  flagged(`${POLICY}${digits}`, `${POLICY}${digits.replace('3', '5')}`, /numbers changed/);
+});
+
+test('the word cap is about 10 percent, with a floor of three words', () => {
+  const body = Array.from(
+    { length: 100 },
+    (_, i) =>
+      `w${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`
+  );
+  const doc = `${body.join(' ')}.\n`;
+  assert.deepEqual(compare(doc, `${body.slice(0, 95).join(' ')}.\n`), []);
+  flagged(doc, `${body.slice(0, 85).join(' ')}.\n`, /net word count changed: 100 -> 85 \(limit 10/);
+  flagged(doc, `${doc.trim()} ${body.slice(0, 15).join(' ')}.\n`, /net word count changed/);
+  assert.deepEqual(compare('Short note here.\n', 'Short note.\n'), []);
+});
+
+test('splitting or merging a sentence changes the sentence count', () => {
+  const before = 'Check the owner field: it names the DRI. Then file the report.\n';
+  flagged(before, before.replace(': it', '. It'), /sentences changed: 2 -> 3/);
+  flagged(before, before.replace('DRI. Then file', 'DRI, then file'), /sentences changed: 2 -> 1/);
+});
+
+test('a deleted list item or table row changes the paragraph count', () => {
+  const before = '- Check the owner field.\n- File the report.\n- Tell the TPM.\n';
+  flagged(before, before.replace('- File the report.\n', ''), /paragraphs changed: 3 -> 2/);
+  assert.deepEqual(compare(before, before.replace('Tell the TPM', 'Tell the lead TPM')), []);
+});
+
+test('wording edits that keep every count and meaning word still pass', () => {
+  const before = 'Note that the owner closes the risk.\n';
+  assert.deepEqual(compare(before, 'The owner closes the risk.\n'), []);
+  assert.deepEqual(compare('Use the tool to do the work.\n', 'Use the tool for the work.\n'), []);
+});
+
+test('measure reports words, sentences, and paragraphs before and after', () => {
+  const result = measure('One two three.\n\nFour five.\n', 'One two three.\n');
+  assert.deepEqual(result, { words: [5, 3], sentences: [2, 1], paragraphs: [2, 1] });
+});
+
+test('wordDiff prints removed and added words with context, and nothing when unchanged', () => {
+  assert.equal(wordDiff(POLICY, POLICY), '');
+  const diff = wordDiff(POLICY, policy('is required before', 'is optional before'));
+  assert.ok(diff.includes('Approval is [-required-]{+optional+} before the report'), diff);
+  const far = POLICY.replace('Always post', 'Often post').replace('first, then', 'first, and');
+  const hunks = wordDiff(POLICY, far).split('\n');
+  assert.equal(hunks.length, 2, hunks.join(' | '));
+  assert.ok(hunks[0]?.includes('[-Always-]{+Often+}'));
+  assert.ok(hunks[1]?.includes('[-then-]{+and+}'));
+});
+
+test('wordDiff leaves code blocks, the changelog, and version lines out', () => {
+  const before = DOC;
+  const bumped = before
+    .replace('**Version:** 1.2.0', '**Version:** 1.2.1')
+    .replace(
+      '| --- | --- | --- | --- |\n',
+      '| --- | --- | --- | --- |\n| 1.2.1 | 2026-12-25 | TPM Skills Repository | Edit wording. |\n'
+    );
+  assert.equal(wordDiff(before, bumped), '');
+  assert.equal(wordDiff(before, before.replace('patch "note"', 'minor "note"')), '');
+});
+
+test('the CLI prints counts, and a word-level diff only with --diff', () => {
+  const plain = run('--base', 'HEAD', 'README.md');
+  assert.equal(plain.status, 0, plain.stdout + plain.stderr);
+  const line = JSON.parse(plain.stdout.trim()) as Record<string, unknown>;
+  assert.equal(line.ok, true);
+  assert.equal(line.diff, undefined);
+  assert.ok(
+    Array.isArray(line.words) && Array.isArray(line.sentences) && Array.isArray(line.paragraphs)
+  );
+  const withDiff = run('--base', 'HEAD', '--diff', 'README.md');
+  assert.equal(withDiff.status, 0, withDiff.stdout + withDiff.stderr);
+  assert.equal((JSON.parse(withDiff.stdout.trim()) as { diff: string }).diff, '');
 });

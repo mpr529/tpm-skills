@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const repoRoot = join(import.meta.dirname, '..', '..');
 
 export const SCOPE_RE =
-  /^(?:README\.md|AGENTS\.md|REVIEW\.md|CONTRIBUTING\.md|skills\/[a-z0-9-]+\/references\/process-reference\.md|templates\/skill\/references\/process-reference\.md)$/;
+  /^(?:README\.md|CONTRIBUTING\.md|skills\/[a-z0-9-]+\/references\/process-reference\.md|templates\/skill\/references\/process-reference\.md)$/;
 const BASE_RE = /^[A-Za-z0-9][\w./-]*$/;
 
 const GUARD_WORDS = [
@@ -27,7 +27,78 @@ const GUARD_WORDS = [
   'each',
 ];
 
-const USAGE = 'usage: node automations/prose-pass/preserved.ts --base <ref> <path> [<path>...]';
+const MEANING_WORDS = new Set([
+  'should',
+  'may',
+  'can',
+  'required',
+  'optional',
+  'before',
+  'after',
+  'if',
+  'when',
+  'then',
+  'until',
+  'next',
+  'last',
+  'previous',
+  'earlier',
+  'later',
+  'finally',
+  'twice',
+  'half',
+  'both',
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+  'twenty',
+  'thirty',
+  'forty',
+  'fifty',
+  'sixty',
+  'seventy',
+  'eighty',
+  'ninety',
+  'hundred',
+  'thousand',
+  'million',
+  'billion',
+  'first',
+  'second',
+  'third',
+  'fourth',
+  'fifth',
+  'sixth',
+  'seventh',
+  'eighth',
+  'ninth',
+  'tenth',
+]);
+
+const MAX_WORD_CHANGE = 0.1;
+const MIN_WORD_SLACK = 3;
+const DIFF_CONTEXT = 5;
+const DIFF_CELL_LIMIT = 36_000_000;
+
+const USAGE =
+  'usage: node automations/prose-pass/preserved.ts --base <ref> [--diff] <path> [<path>...]';
 
 function stripReleaseLines(lines: string[]): string[] {
   const out: string[] = [];
@@ -219,6 +290,55 @@ function diffCounts(a: string[], b: string[]): string[] {
     .map((key) => `${key} (${left.get(key) ?? 0} -> ${right.get(key) ?? 0})`);
 }
 
+function dropFrontmatter(lines: string[]): string[] {
+  const head = frontmatter(lines);
+  return head.length === 0 ? lines : lines.slice(head.length);
+}
+
+/**
+ * Split prose into paragraphs: blank lines, headings, table rows, and list items each end or start
+ * one, so deleting a bullet or a row changes the count. Table delimiter rows and comments are not
+ * paragraphs.
+ */
+function paragraphs(prose: string[]): string[] {
+  const out: string[] = [];
+  let current: string[] = [];
+  const flush = (): void => {
+    if (current.length > 0) out.push(current.join(' '));
+    current = [];
+  };
+  for (const raw of prose) {
+    const line = raw.trim();
+    if (line === '') {
+      flush();
+      continue;
+    }
+    if (/^#{1,6} /.test(line) || /^\|[\s:|-]+\|?$/.test(line) || /^<!--.*-->$/.test(line)) {
+      flush();
+      continue;
+    }
+    const row = line.startsWith('|');
+    if (row || LIST_ITEM.test(line)) flush();
+    current.push(line);
+    if (row) flush();
+  }
+  flush();
+  return out;
+}
+
+function sentencesIn(paragraph: string): number {
+  const text = paragraph
+    .replace(INLINE_CODE, ' CODE ')
+    .replace(/\[([^\]]*)\]\([^)\s]*\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, 'URL')
+    .replace(/^(?:[-*+]|\d{1,9}[.)])\s+/, '')
+    .replace(/[*_|]/g, ' ')
+    .replace(/\b(e\.g|i\.e|vs|etc|approx|cf)\./gi, '$1')
+    .trim();
+  if (text === '') return 0;
+  return text.split(/(?<=[.!?][)"']*)\s+(?=[^a-z\s])/).length;
+}
+
 interface Facts {
   frontmatter: string;
   headings: string[];
@@ -229,11 +349,17 @@ interface Facts {
   urls: string[];
   numbers: string[];
   guards: string[];
+  meaning: string[];
+  ordered: string[];
+  words: number;
+  paragraphs: number;
+  sentences: number;
+  tokens: string[];
   markers: string[];
   changelog: string[];
 }
 
-type CountedFact = 'codeSpans' | 'links' | 'urls' | 'numbers' | 'guards' | 'markers';
+type CountedFact = 'codeSpans' | 'links' | 'urls' | 'numbers' | 'guards' | 'meaning' | 'markers';
 
 function facts(text: string): Facts {
   const lines = stripReleaseLines(text.replace(/\r\n/g, '\n').split('\n'));
@@ -250,9 +376,15 @@ function facts(text: string): Facts {
   const words =
     plain
       .toLowerCase()
+      .replace(/\bcan['’]t\b/g, 'cannot')
+      .replace(/\bwon['’]t\b/g, 'will not')
       .replace(/n['’]t\b/g, ' not')
       .match(/[a-z]+/g) ?? [];
   const guards = words.filter((word) => GUARD_WORDS.includes(word));
+  const meaning = words.filter((word) => MEANING_WORDS.has(word));
+  const ordered = words.filter((word) => GUARD_WORDS.includes(word) || MEANING_WORDS.has(word));
+  const prosePlain = dropFrontmatter(prose);
+  const units = paragraphs(prosePlain);
   return {
     frontmatter: frontmatter(lines).join('\n'),
     headings: prose.filter((line) => /^ {0,3}#{1,6} /.test(line)).map((line) => line.trim()),
@@ -263,6 +395,12 @@ function facts(text: string): Facts {
     urls,
     numbers,
     guards,
+    meaning,
+    ordered,
+    words: (plain.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length,
+    paragraphs: units.length,
+    sentences: units.reduce((total, unit) => total + sentencesIn(unit), 0),
+    tokens: dropFrontmatter(prose).join('\n').split(/\s+/).filter(Boolean),
     markers: [...markerRegions(body), ...prose.filter((line) => line.includes('hygiene-ignore:'))],
     changelog,
   };
@@ -288,6 +426,7 @@ export function compare(oldText: string, newText: string): string[] {
     ['urls', 'URLs'],
     ['numbers', 'numbers'],
     ['guards', 'guard words (negations, quantifiers, must/only)'],
+    ['meaning', 'meaning words (modals, conditions, order words, spelled-out numbers)'],
     ['markers', 'tool-read markers'],
   ];
   for (const [name, label] of counted) {
@@ -295,13 +434,145 @@ export function compare(oldText: string, newText: string): string[] {
       problems.push(`${label} changed: ${diffCounts(before[name], after[name]).join(', ')}`);
     }
   }
+  if (
+    sameCounts(before.ordered, after.ordered) &&
+    before.ordered.join(' ') !== after.ordered.join(' ')
+  ) {
+    problems.push('meaning words changed order (a swap such as always and never)');
+  }
+  if (before.paragraphs !== after.paragraphs) {
+    problems.push(`paragraphs changed: ${before.paragraphs} -> ${after.paragraphs}`);
+  }
+  if (before.sentences !== after.sentences) {
+    problems.push(`sentences changed: ${before.sentences} -> ${after.sentences}`);
+  }
+  const slack = Math.max(Math.floor(before.words * MAX_WORD_CHANGE), MIN_WORD_SLACK);
+  if (Math.abs(after.words - before.words) > slack) {
+    problems.push(
+      `net word count changed: ${before.words} -> ${after.words} (limit ${slack}, about 10%)`
+    );
+  }
   const missing = before.changelog.filter((line) => !after.changelog.includes(line));
   if (missing.length > 0) problems.push(`changelog lines changed or removed: ${missing.length}`);
   return problems;
 }
 
+export interface Measure {
+  words: [number, number];
+  sentences: [number, number];
+  paragraphs: [number, number];
+}
+
+export function measure(oldText: string, newText: string): Measure {
+  const before = facts(oldText);
+  const after = facts(newText);
+  return {
+    words: [before.words, after.words],
+    sentences: [before.sentences, after.sentences],
+    paragraphs: [before.paragraphs, after.paragraphs],
+  };
+}
+
+type Op = [kind: ' ' | '-' | '+', word: string];
+
+function diffOps(a: string[], b: string[]): Op[] | null {
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start += 1;
+  let endA = a.length;
+  let endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+    endA -= 1;
+    endB -= 1;
+  }
+  const n = endA - start;
+  const m = endB - start;
+  if (n * m > DIFF_CELL_LIMIT) return null;
+  const width = m + 1;
+  const table = new Uint16Array((n + 1) * width);
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      table[i * width + j] =
+        a[start + i] === b[start + j]
+          ? (table[(i + 1) * width + j + 1] ?? 0) + 1
+          : Math.max(table[(i + 1) * width + j] ?? 0, table[i * width + j + 1] ?? 0);
+    }
+  }
+  const ops: Op[] = a.slice(0, start).map((word): Op => [' ', word]);
+  let i = 0;
+  let j = 0;
+  while (i < n || j < m) {
+    const left = a[start + i];
+    const right = b[start + j];
+    if (i < n && j < m && left === right) {
+      ops.push([' ', left ?? '']);
+      i += 1;
+      j += 1;
+    } else if (
+      j >= m ||
+      (i < n && (table[(i + 1) * width + j] ?? 0) >= (table[i * width + j + 1] ?? 0))
+    ) {
+      ops.push(['-', left ?? '']);
+      i += 1;
+    } else {
+      ops.push(['+', right ?? '']);
+      j += 1;
+    }
+  }
+  for (const word of a.slice(endA)) ops.push([' ', word]);
+  return ops;
+}
+
+/**
+ * A word-level diff of the prose, outside code blocks, the changelog, and the version lines:
+ * `[-removed-]{+added+}` with a few words of context, one hunk per changed region.
+ */
+export function wordDiff(oldText: string, newText: string): string {
+  const before = facts(oldText).tokens;
+  const after = facts(newText).tokens;
+  const ops = diffOps(before, after);
+  if (ops === null) {
+    return `(diff too large to print: ${before.length} words before, ${after.length} after)`;
+  }
+  const changed = ops.flatMap(([kind], index) => (kind === ' ' ? [] : [index]));
+  if (changed.length === 0) return '';
+  const hunks: [number, number][] = [];
+  for (const index of changed) {
+    const last = hunks.at(-1);
+    if (last && index - last[1] <= 2 * DIFF_CONTEXT) last[1] = index;
+    else hunks.push([index, index]);
+  }
+  return hunks
+    .map(([first, last]) => {
+      const from = Math.max(0, first - DIFF_CONTEXT);
+      const to = Math.min(ops.length - 1, last + DIFF_CONTEXT);
+      const parts: string[] = [];
+      let removed: string[] = [];
+      let added: string[] = [];
+      const flush = (): void => {
+        const change =
+          (removed.length > 0 ? `[-${removed.join(' ')}-]` : '') +
+          (added.length > 0 ? `{+${added.join(' ')}+}` : '');
+        if (change !== '') parts.push(change);
+        removed = [];
+        added = [];
+      };
+      for (const [kind, word] of ops.slice(from, to + 1)) {
+        if (kind === '-') removed.push(word);
+        else if (kind === '+') added.push(word);
+        else {
+          flush();
+          parts.push(word);
+        }
+      }
+      flush();
+      return `${from > 0 ? '… ' : ''}${parts.join(' ')}${to < ops.length - 1 ? ' …' : ''}`;
+    })
+    .join('\n');
+}
+
 function main(argv: string[]): number {
-  const args = argv.filter((arg) => arg !== '--');
+  const withDiff = argv.includes('--diff');
+  const args = argv.filter((arg) => arg !== '--' && arg !== '--diff');
   const at = args.indexOf('--base');
   if (at === -1 || !args[at + 1]) {
     console.error(USAGE);
@@ -329,8 +600,16 @@ function main(argv: string[]): number {
       failed = true;
       continue;
     }
-    const problems = compare(shown.stdout, readFileSync(full, 'utf8'));
-    console.log(JSON.stringify({ path, ok: problems.length === 0, problems }));
+    const current = readFileSync(full, 'utf8');
+    const problems = compare(shown.stdout, current);
+    const report = {
+      path,
+      ok: problems.length === 0,
+      problems,
+      ...measure(shown.stdout, current),
+      ...(withDiff ? { diff: wordDiff(shown.stdout, current) } : {}),
+    };
+    console.log(JSON.stringify(report));
     if (problems.length > 0) failed = true;
   }
   return failed ? 1 : 0;
