@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md). This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
 
-**Version:** 1.2.2 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
+**Version:** 1.2.3 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
 **AI-boost type:** Draft generation · Triage · Summarization
 
@@ -10,7 +10,7 @@
 
 ## Purpose
 
-Launch and program boards in Monday.com often mix **parent rows** (themes or containers) with **subitems** (real tasks), multiple **status** taxonomies, and **timeline vs. date** fields that differ by board. Stakeholders need a **consistent, assignee-grouping view** of what is **in progress**, **past due**, and **starting this week**—with **clickable links** and **copy-paste-ready intro text** so TPMs can nudge owners without reformatting.
+Launch and program boards in Monday.com often mix **parent rows** (themes or containers) with **subitems** (real tasks), multiple **status** taxonomies, and **timeline vs. date** fields that differ by board. Stakeholders need a **consistent, assignee-grouping view** of what is **in progress**, **past due**, and **starting this week**, with **clickable links** and **copy-paste-ready intro text** so TPMs can nudge owners without reformatting.
 
 This skill defines that report: how to resolve a board by fuzzy name, how to interpret hierarchy and dates, how to deduplicate sections, and how to package output for **per-person** distribution.
 
@@ -19,7 +19,7 @@ This skill defines that report: how to resolve a board by fuzzy name, how to int
 ## When to use this skill
 
 - Standing **launch readiness** or **workstream health** reviews before a milestone (GA, beta exit, etc.)
-- When a TPM needs **“who owes what, what’s late, what’s landing this week”** from a Monday board without manually scanning every group
+- When a TPM needs **"who owes what, what's late, what's landing this week"** from a Monday board without manually scanning every group
 - After board restructuring (new columns, new subitem board) to **re-baseline** how work is classified
 - When preparing **individual Slack/email pings** to owners (uses the standard per-assignee intro block)
 
@@ -41,7 +41,7 @@ This skill defines that report: how to resolve a board by fuzzy name, how to int
 | `get_board_items_page` | Paginated items; use **`columnIds`** to limit cost; set **`includeSubItems: true`** when hierarchy matters. |
 | Complexity errors | Reduce `limit` and/or column set; paginate with `cursor` / `nextCursor`. |
 
-**Never hardcode** column IDs from one board onto another—always re-read `get_board_info`.
+**Never hardcode** column IDs from one board onto another: always re-read `get_board_info`.
 
 ---
 
@@ -87,7 +87,7 @@ Tone: concise, operational. Audience: TPM pasting sections to owners.
 
 ### 2. Board structure only (before a big board meeting)
 
-**When:** TPM needs a quick **schema** of a board they’re about to review live.
+**When:** TPM needs a quick **schema** of a board they're about to review live.
 
 **Prompt template:**
 
@@ -156,23 +156,23 @@ footer so recipients understand the delta.
 
 | Failure mode | Signs | Corrective action |
 | --- | --- | --- |
-| **Wrong board picked** | Report title doesn’t match TPM intent; items “from another program” | Re-run `search` with a tighter fragment; disambiguate with user; optionally pass workspace IDs |
+| **Wrong board picked** | Report title doesn't match TPM intent; items "from another program" | Re-run `search` with a tighter fragment; disambiguate with user; optionally pass workspace IDs |
 | **Board search capped** | `search` returns a truncated list without the target board | Broaden the term, or ask the TPM to narrow the workspace or title |
 | **Column IDs from the wrong board** | Odd statuses, empty columns, API errors | Always call `get_board_info` for **this** `boardId` before `get_board_items_page` |
 | **REQUEST_MAX_COMPLEXITY_EXCEEDED** | 422 / complexity error from MCP | Reduce `limit`; pass explicit `columnIds`; paginate |
-| **Container double-count** | Parent and subitems both listed for same workstream | Re-apply hierarchy rules: subitems-only when parent has children and isn’t terminal |
-| **Stale work under a terminal parent** | Subitems still “open” but parent marked Done, Abandoned, or Duplicate | By design, subtree is hidden—if that’s wrong, fix Monday parent status, not the report |
-| **In progress too narrow** | Many “active” rows missing (e.g. Blocked) | TPM defines expanded status list (see AI prompt #5) and documents in program norms |
+| **Container double-count** | Parent and subitems both listed for same workstream | Re-apply hierarchy rules: subitems-only when parent has children and isn't terminal |
+| **Stale work under a terminal parent** | Subitems still "open" but parent marked Done, Abandoned, or Duplicate | By design, subtree is hidden: if that's wrong, fix Monday parent status, not the report |
+| **In progress too narrow** | Many "active" rows missing (e.g. Blocked) | TPM defines expanded status list (see AI prompt #5) and documents in program norms |
 | **Ambiguous statuses** | Board status labels don't map cleanly to In progress or terminal | Quote the actual labels from `get_board_info` column settings in an output footnote |
-| **“Today” ambiguity** | Off-by-one on week boundary | State `today` explicitly at top of report; align timezone with team |
+| **"Today" ambiguity** | Off-by-one on week boundary | State `today` explicitly at top of report; align timezone with team |
 | **Signing / paste issues** | Owners reply “which board?” | Ensure `{board name}` in intro matches `get_board_info` exactly; include board URL in global header |
 
 ---
 
 ## Related skills
 
-- `tpm-status-report` — consumes similar Monday state for program-level narrative; use this launch report as input to status sections or RAID follow-ups
-- `tpm-raid-log` — past-due or stuck items may become risks or actions
+- `tpm-status-report`: consumes similar Monday state for program-level narrative; use this launch report as input to status sections or RAID follow-ups
+- `tpm-raid-log`: past-due or stuck items may become risks or actions
 
 ---
 
@@ -180,6 +180,7 @@ footer so recipients understand the delta.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.3 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.2.2 | 2026-12-02 | TPM Skills Repository | Purpose says terminal parents (Done, Abandoned or Duplicate) instead of Done parents, and a bullet that repeated the description was merged into the others |
 | 1.2.1 | 2026-12-01 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
 | 1.2.0 | 2026-12-01 | TPM Skills Repository | A terminal parent (Done, Abandoned, Duplicate, or the board's equivalent) now drops its whole subtree, so open subitems under an abandoned or duplicate parent no longer appear in the report. Hierarchy rule 1, quality rule 3, the reference definitions and the process prompts say the same. |

@@ -808,6 +808,7 @@ def collect_errors_and_warnings(
         errors.extend(evals_case_errors(skill_dir))
         errors.extend(skill_hygiene.hygiene_errors(skill_dir, SKILLS / skill_dir, allowed_bundles))
         errors.extend(skill_test_coverage.coverage_errors(skill_dir, SKILLS / skill_dir))
+        errors.extend(skill_test_coverage.smoke_suite_errors(skill_dir, SKILLS / skill_dir))
 
         if skill_dir not in parsed:
             errors.append(f"{prefix} SKILL.md must start with YAML frontmatter (---).")

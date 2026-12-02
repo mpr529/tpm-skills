@@ -2,17 +2,17 @@
 
 > For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.4.7
+**Version:** 2.4.9
 
 ---
 
 ## Purpose
 
-The TPMO runs 20+ active initiatives across GRC, Sustainability, Platform & Infrastructure, Product Experience, and AI & Intelligence. Manually assembling a status deck from Jira every week is slow and error-prone — data goes stale, epics get missed, and formatting is inconsistent.
+The TPMO runs 20+ active initiatives across GRC, Sustainability, Platform & Infrastructure, Product Experience, and AI & Intelligence. Manually assembling a status deck from Jira every week is slow and error-prone: data goes stale, epics get missed, and formatting is inconsistent.
 
 This skill automates the full pipeline: fetch live status updates and epic data from Jira into a JSON file, build a Workiva-branded Google Slides deck from that file plus the curated initiative list, and hand back the Slides link. A run never edits the builder.
 
-The slides the deck contains and the design decisions behind them are in [SKILL.md — What it produces](../SKILL.md#what-it-produces) and [SKILL.md — Design decisions](../SKILL.md#design-decisions-change-only-after-the-user-confirms).
+The slides the deck contains and the design decisions behind them are in [SKILL.md — Purpose](../SKILL.md#purpose) and [SKILL.md — Design decisions](../SKILL.md#design-decisions-change-only-after-the-user-confirms).
 
 ---
 
@@ -59,10 +59,10 @@ To change layout or design, edit `scripts/slides_requests.js` and the design dec
 
 ## Dependencies
 
-- **Atlassian MCP server (Jira tools)** — Workiva org access to fetch live initiative and epic data.
-- **Google Drive MCP and Google Slides MCP** — create the deck and send the Slides requests. The flow, and what the Slides version cannot match, are in `slides_flow.md`.
-- **Brand image URLs** (optional) — a small JSON file mapping image names to public `https` URLs, passed as `--assets`. Slides cannot load a local file.
-- **Node.js** — runs `scripts/slides_requests.js`. Nothing is installed or vendored.
+- **Atlassian MCP server (Jira tools)**: Workiva org access to fetch live initiative and epic data.
+- **Google Drive MCP and Google Slides MCP**: create the deck and send the Slides requests. The flow, and what the Slides version cannot match, are in `slides_flow.md`.
+- **Brand image URLs** (optional): a small JSON file mapping image names to public `https` URLs, passed as `--assets`. Slides cannot load a local file.
+- **Node.js**: runs `scripts/slides_requests.js`. Nothing is installed or vendored.
 
 What the agent does when one of these is missing is in [SKILL.md — Instructions](../SKILL.md#instructions).
 
@@ -89,12 +89,14 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](..
 
 ## Related skills
 
-- `tpm-status-report` — a written program status report. Use that when the output is a document rather than the portfolio deck.
+- `tpm-status-report`: a written program status report. Use that when the output is a document rather than the portfolio deck.
 
 ## Changelog
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.4.9 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
+| 2.4.8 | 2026-12-02 | TPM Skills Repository | Fixed the process-reference link to a What it produces section that no longer exists; it now points at Purpose, which lists the slides |
 | 2.4.7 | 2026-11-30 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, listed every script in the Available Scripts table, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings Moved `initiatives.json` from `references/` to `assets/`; the builder, tests and docs follow. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
 | 2.4.6 | 2026-11-27 | TPM Skills Repository | SKILL.md describes the epic name size as it is built: one size per section, the largest from 7 to 15pt that fits the section's longest name, instead of a fixed 7pt. |
 | 2.4.5 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |

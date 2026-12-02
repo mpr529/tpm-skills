@@ -213,6 +213,37 @@ class HarnessCopyTests(CoverageCase):
         self.assertIn("imports skill_smoke but tests/skill_smoke.py is missing", self.errors()[0])
 
 
+class SmokeSuiteTests(CoverageCase):
+    SMOKE = "import skill_smoke\n\nclass PackageSmoke(skill_smoke.PackageSmoke):\n    skill = 1\n"
+
+    def smoke_errors(self) -> list[str]:
+        return coverage.smoke_suite_errors("tpm-sample", self.skill)
+
+    def test_a_skill_with_only_script_tests_must_still_run_the_smoke_checks(self) -> None:
+        self.write("scripts/build.js", "")
+        self.write("tests/build.test.js", JS_TEST + "require('../scripts/build.js');\n")
+        errors = self.smoke_errors()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("[tpm-sample] tests/test_skill.py must define a", errors[0])
+        self.assertIn("templates/skill/tests/test_skill.py", errors[0])
+
+    def test_a_test_skill_file_without_the_subclass_fails(self) -> None:
+        for body in (PY_TEST, "# class PackageSmoke(skill_smoke.PackageSmoke):\n" + PY_TEST):
+            self.write("tests/test_skill.py", body)
+            self.assertEqual(len(self.smoke_errors()), 1, body)
+
+    def test_the_subclass_in_another_file_does_not_count(self) -> None:
+        self.write("tests/test_other.py", self.SMOKE)
+        self.assertEqual(len(self.smoke_errors()), 1)
+
+    def test_a_subclass_in_test_skill_py_passes(self) -> None:
+        self.write("tests/test_skill.py", self.SMOKE + PY_TEST)
+        self.assertEqual(self.smoke_errors(), [])
+
+    def test_a_skill_with_no_tests_is_left_to_the_ships_no_tests_error(self) -> None:
+        self.assertEqual(self.smoke_errors(), [])
+
+
 class RepoSkillsTests(unittest.TestCase):
     def skill_paths(self) -> list[Path]:
         return sorted(p.parent for p in SKILLS.glob("*/SKILL.md"))
@@ -221,6 +252,10 @@ class RepoSkillsTests(unittest.TestCase):
         paths = self.skill_paths()
         self.assertGreaterEqual(len(paths), 15)
         problems = [e for p in paths for e in coverage.coverage_errors(p.name, p)]
+        self.assertEqual(problems, [])
+
+    def test_every_skill_runs_the_shared_smoke_checks(self) -> None:
+        problems = [e for p in self.skill_paths() for e in coverage.smoke_suite_errors(p.name, p)]
         self.assertEqual(problems, [])
 
     def test_the_template_harness_exists_and_every_shipped_copy_matches_it(self) -> None:

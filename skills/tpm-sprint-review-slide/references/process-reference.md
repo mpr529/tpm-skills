@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.2.6
+**Version:** 1.2.7
 
 ---
 
@@ -77,12 +77,13 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 ## Related skills
 
-- **`tpm-async-standup-threads`** — groups the same active sprint by epic for daily async standups. See `tpm-async-standup-threads`.
+- **`tpm-async-standup-threads`**: groups the same active sprint by epic for daily async standups. See `tpm-async-standup-threads`.
 
 ## Changelog
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.7 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.2.6 | 2026-11-25 | TPM Skills Repository | Trigger phrase "sprint review slide" becomes "sprint review" so the evaluator no longer reads the bare word review as a shadowed built-in command (TR2); the old phrase moves into Task detection. |
 | 1.2.5 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, listed every script in the Available Scripts table, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings Moved `example_slide.json` from `references/` to `assets/`, named the numeric literals in `sprint_tools.py` as constants, and defined `run_script` as running a script through the host shell. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
 | 1.2.4 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
