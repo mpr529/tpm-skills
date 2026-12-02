@@ -1,0 +1,82 @@
+{
+ "tickets": 8,
+ "done": 2,
+ "epics": [
+  {
+   "epic": "no-epic",
+   "total": 8,
+   "done": 2,
+   "in_progress": 2,
+   "to_do": 4,
+   "points_total": 0.0,
+   "points_done": 0.0,
+   "pointed": 0,
+   "tickets": [
+    {
+     "key": "A-1",
+     "type": "Task",
+     "status": "Done",
+     "bucket": "done",
+     "points": null,
+     "summary": "A-1 summary"
+    },
+    {
+     "key": "A-2",
+     "type": "Task",
+     "status": "New",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "A-2 summary"
+    },
+    {
+     "key": "A-3",
+     "type": "Story",
+     "status": "Indeterminate",
+     "bucket": "in_progress",
+     "points": null,
+     "summary": "A-3 summary"
+    },
+    {
+     "key": "A-4",
+     "type": "Task",
+     "status": "New",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "A-4 summary"
+    },
+    {
+     "key": "A-5",
+     "type": "Task",
+     "status": "New",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "A-5 summary"
+    },
+    {
+     "key": "A-6",
+     "type": "Bug",
+     "status": "Done",
+     "bucket": "done",
+     "points": null,
+     "summary": "A-6 summary"
+    },
+    {
+     "key": "A-7",
+     "type": "Task",
+     "status": "Indeterminate",
+     "bucket": "in_progress",
+     "points": null,
+     "summary": "A-7 summary"
+    },
+    {
+     "key": "A-8",
+     "type": "Task",
+     "status": "New",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "A-8 summary"
+    }
+   ]
+  }
+ ]
+}

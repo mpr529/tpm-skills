@@ -142,7 +142,6 @@ test('the scope command lists TypeScript under skills and templates and nothing 
       'skills/tpm-a/scripts/view.tsx': 1,
       'templates/skill/scripts/sample.ts': 1,
       'skills/tpm-a/scripts/plain.js': 0,
-      'skills/tpm-a/scripts/plain.py': 0,
       'skills/tpm-a/references/vendor/lib.ts': 0,
       'skills/tpm-a/scripts/bundle.min.ts': 0,
       'skills/tpm-a/tests/fixtures/sample.ts': 0,

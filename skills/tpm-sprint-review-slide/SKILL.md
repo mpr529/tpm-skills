@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
-  version: "1.2.7"
+  version: "1.3.0"
   updated: "2026-12-02"
 ---
 
@@ -33,7 +33,7 @@ It also answers requests such as "sprint review slide", "sprint goals slide", "e
 
 - Atlassian Jira MCP with read access to the team's project and to `TPMO`.
 - Google Drive MCP and Google Slides MCP, signed in. The Slides flow is in [references/slides_flow.md](references/slides_flow.md).
-- `node` (the repo's `.nvmrc` major or newer) to build the Slides requests, and `python3` (standard library only) for the helper scripts. No package install is needed.
+- Node 26 or newer, which runs the TypeScript scripts in `$SK/scripts/` directly. No package install is needed.
 
 ## Write gate
 
@@ -43,11 +43,12 @@ Writes to **Google Drive** only: one new Google Slides file in `My Drive/Sprint 
 
 | Script | Purpose |
 | --- | --- |
-| [`scripts/sprint_tools.py`](scripts/sprint_tools.py) | Parses saved Jira search results into the distinct sprints and the sprint tickets grouped by epic |
-| [`scripts/slides_requests.js`](scripts/slides_requests.js) | Builds the Google Slides requests for the one-slide sprint review |
-| [`scripts/slides_api.js`](scripts/slides_api.js) | Drawing helper the builder uses (identical copy in each Slides skill) |
+| [`scripts/sprint_tools.ts`](scripts/sprint_tools.ts) | Parses saved Jira search results into the distinct sprints and the sprint tickets grouped by epic |
+| [`scripts/slides_requests.ts`](scripts/slides_requests.ts) | Builds the Google Slides requests for the one-slide sprint review |
+| [`scripts/slides_api.ts`](scripts/slides_api.ts) | Drawing helper the builder uses (identical copy in each Slides skill) |
+| `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
-`run_script` below means running the file with `python3` or `node` in the host shell (Claude Code `Bash`, Cursor `Shell`); it is not a separate tool.
+`run_script` below means running the file with `node` in the host shell (Claude Code `Bash`, Cursor `Shell`); it is not a separate tool.
 
 ## Instructions
 
@@ -59,12 +60,12 @@ Ask first, as a single-choice question, unless the user already named a team, pr
 
 1. Call `jira_get_fields` with filters `sprint`, `epic`, and `effort` to read the ids of the Sprint field (`gh-sprint`), Epic Link (`gh-epic-link`), and the points field. Pass non-default ids to the helper with `--sprint-field`, `--epic-field`, `--points-field`.
 2. `jira_search_issues`: `project in (<keys>) AND sprint in openSprints()`, fields = the Sprint field, `max_results` 100. This query only discovers sprints; Step 3 pins one.
-3. Read the sprints. When the MCP saved the result to a file, run `python3 $SK/scripts/sprint_tools.py sprints <file>`. When it came back inline, read the Sprint strings directly (`goal=…,id=…,name=…,rapidViewId=<board>,…,state=ACTIVE`); do not rewrite an inline result to a file just to run the helper.
+3. Read the sprints. When the MCP saved the result to a file, run `node $SK/scripts/sprint_tools.ts sprints <file>`. When it came back inline, read the Sprint strings directly (`goal=…,id=…,name=…,rapidViewId=<board>,…,state=ACTIVE`); do not rewrite an inline result to a file just to run the helper.
 4. Keep ACTIVE sprints (only the given board, if one was given). One → use it and say which. Several → ask. None, or the user says it closed → rerun with `sprint in closedSprints() AND updated >= -21d` and offer the CLOSED sprint with the latest end date.
 
 ### Step 3 — Pull the sprint's work
 
-`jira_search_issues`: `sprint = <id> ORDER BY key`, fields summary, status, issuetype, Epic Link, parent, and the points field. Paginate until a page returns fewer than `max_results`. Group tickets by epic: saved file → `sprint_tools.py summarize <files…>`; inline → tally the same way. Done = status category Done. Sub-tasks count toward their parent's epic; a ticket whose parent is an Epic (Jira Cloud) belongs to that epic; an epic in the sprint is its own group.
+`jira_search_issues`: `sprint = <id> ORDER BY key`, fields summary, status, issuetype, Epic Link, parent, and the points field. Paginate until a page returns fewer than `max_results`. Group tickets by epic: saved file → `node $SK/scripts/sprint_tools.ts summarize <files…>`; inline → tally the same way. Done = status category Done. Sub-tasks count toward their parent's epic; a ticket whose parent is an Epic (Jira Cloud) belongs to that epic; an epic in the sprint is its own group.
 
 The helper puts tickets it cannot place in a leftover group: `no-epic` (no Epic Link and no parent) or `parent:<KEY>` (a sub-task whose parent is not an Epic and not in the sprint). No goal's epic covers them, so they would count toward no goal and stay off the slide. List them (key, summary, status) and ask the user which goal each belongs to, or whether it belongs to none. Do not drop them silently.
 
@@ -112,7 +113,7 @@ Links come from the Jira data you already fetched, with no prompt for a URL. Cop
 Write `slide.json` as described in [references/slide_json.md](references/slide_json.md), then:
 
 ```bash
-node $SK/scripts/slides_requests.js --data slide.json --out-dir "$WORK/slides" [--jira-base <url>]
+node $SK/scripts/slides_requests.ts --data slide.json --out-dir "$WORK/slides" [--jira-base <url>]
 ```
 
 Do not edit the script. Then follow [references/slides_flow.md](references/slides_flow.md): create the deck in `Sprint Reviews/` under the Step 6 title. If Step 6 found no folder, create it first (`create_file` with `contentMimeType` `application/vnd.google-apps.folder`); then `parentId` = the folder's id. Send `batch-01.json`, add the speaker notes, delete the starting slide, and check the slide. Hand the user the deck link.
@@ -120,7 +121,7 @@ Do not edit the script. Then follow [references/slides_flow.md](references/slide
 ## Troubleshooting
 
 - **The Atlassian, Drive or Slides MCP is missing:** stop and tell the user; there is no PPTX fallback.
-- **`slides_requests.js` exits non-zero:** fix each `slides_requests:` line in `slide.json` and rerun; do not edit the script.
+- **`slides_requests.ts` exits non-zero:** fix each `slides_requests:` line in `slide.json` and rerun; do not edit the script.
 - **The Drive refuses the `Sprint Reviews` folder:** create the deck in My Drive and say so.
 - **No sprint is active:** rerun with `closedSprints()` and offer the closed sprint with the latest end date (Step 2).
 - **Tickets land in a leftover group (`no-epic` or `parent:<KEY>`):** list them and ask which goal each belongs to; never drop them silently (Step 3).

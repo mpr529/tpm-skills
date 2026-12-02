@@ -1,6 +1,6 @@
 # Deck contract
 
-The agent instructions are in [SKILL.md](../SKILL.md). This file is the slide, field and naming contract that `scripts/slides_requests.js` implements.
+The agent instructions are in [SKILL.md](../SKILL.md). This file is the slide, field and naming contract that `scripts/slides_requests.ts` implements.
 
 ## Naming
 
@@ -83,7 +83,7 @@ Everything a lead has to resolve is marked the same way, so nothing is left behi
 - **A "Before you send" box** on the intro slide, itself a yellow `TO DO` box.
 - **Speaker notes** on the intro slide (`speaker-notes.json`, written next to the batches) that say how to clear the material with the skill's finalize mode.
 
-Finalize mode (`scripts/finalize_deck.py`) first checks the title and a footer marker (exit 4 on a deck that is not an initiative review), then clears the yellow fill and dashed outline on drafted boxes and cells (a bracketed box stays yellow), drops every `TO DO` tag and the "confirm or delete" line, deletes the intro note and rewrites the footer clause and the "· draft" column labels. It never deletes or rewrites text, and it leaves text that starts with `[` untouched. What it cleared without a sign-off and any bracketed text left are reported in the chat reply, not in the deck.
+Finalize mode (`scripts/finalize_deck.ts`) first checks the title and a footer marker (exit 4 on a deck that is not an initiative review), then clears the yellow fill and dashed outline on drafted boxes and cells (a bracketed box stays yellow), drops every `TO DO` tag and the "confirm or delete" line, deletes the intro note and rewrites the footer clause and the "· draft" column labels. It never deletes or rewrites text, and it leaves text that starts with `[` untouched. What it cleared without a sign-off and any bracketed text left are reported in the chat reply, not in the deck.
 
 ## Links
 
@@ -98,7 +98,7 @@ Every Jira key printed on a slide, in a text box or a table cell, links to its i
 - **Italic means drafted.** Text the skill wrote from Jira (status bullets, why text, theme evidence and questions, draft lines, likely-focus rows, outcome notes, milestone descriptions, ask talking points) is italic. Values read straight from Jira fields or the asks list (names, dates, statuses, health, flags) and text the leads wrote are regular. Every slide footer says so. Footnotes are regular.
 
 - Authored on a 13.33 by 7.5 inch canvas and scaled by 0.75 onto the 10 by 5.625 inch Slides page, so every point size is 25% smaller. Font Roboto, the brand fallback for Adelle Sans; say so in the delivery note. Google Slides has it built in.
-- Palette only: Warm Light `FCF4E8` background, paper `FFFFFF`, steel `333333`, blue `0074E8`, purple `8C4CBD`, zesty green `66CC66`, orange `FBAD17`, red `C0392B` for Critical, and dark green `1F7A3D` for Done or Closed. No greys, shadows, gradients, or centered titles. `tests/slides_requests.test.js` fails on any other color.
+- Palette only: Warm Light `FCF4E8` background, paper `FFFFFF`, steel `333333`, blue `0074E8`, purple `8C4CBD`, zesty green `66CC66`, orange `FBAD17`, red `C0392B` for Critical, and dark green `1F7A3D` for Done or Closed. No greys, shadows, gradients, or centered titles. `tests/slides_requests.test.ts` fails on any other color.
 - The flag mark top left is a steel right triangle, and the Workiva wordmark bottom right is steel text. The Slides API cannot place a local image, so the logo file is not used.
 - Tables are real Slides tables with one row per item. Slides pads every cell by 0.1 in at the sides and 0.05 in above and below and the API cannot change it, so a row never gets shorter than its text plus that padding; shorten the text rather than expecting a row to fit.
 - Health words: On Track (green), At Risk (orange), Critical (red). An unset or N/A health is a dash. The leads' boxes are dashed blue and stay in square brackets.

@@ -227,7 +227,7 @@ test('the CLI passes every in-scope file on HEAD and prints one JSON line each',
     .split('\n')
     .map((line) => JSON.parse(line) as { path: string; ok: boolean });
   assert.deepEqual(
-    lines.map((line) => [line.path, line.ok]),
+    lines.map((line) => [line.path, line['ok']]),
     [
       ['README.md', true],
       ['skills/tpm-raid-log/references/process-reference.md', true],
@@ -422,10 +422,12 @@ test('the CLI prints counts, and a word-level diff only with --diff', () => {
   const plain = run('--base', 'HEAD', 'README.md');
   assert.equal(plain.status, 0, plain.stdout + plain.stderr);
   const line = JSON.parse(plain.stdout.trim()) as Record<string, unknown>;
-  assert.equal(line.ok, true);
-  assert.equal(line.diff, undefined);
+  assert.equal(line['ok'], true);
+  assert.equal(line['diff'], undefined);
   assert.ok(
-    Array.isArray(line.words) && Array.isArray(line.sentences) && Array.isArray(line.paragraphs)
+    Array.isArray(line['words']) &&
+      Array.isArray(line['sentences']) &&
+      Array.isArray(line['paragraphs'])
   );
   const withDiff = run('--base', 'HEAD', '--diff', 'README.md');
   assert.equal(withDiff.status, 0, withDiff.stdout + withDiff.stderr);

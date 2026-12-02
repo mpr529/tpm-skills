@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import {
+  clean,
+  headings,
+  numberedItems,
+  registerPackageSmoke,
+  section,
+  Skill,
+  tableWith,
+} from './skill-smoke.ts';
+
+const SKILL = new Skill(import.meta.filename);
+const REFERENCE = SKILL.read('references/status_references.md');
+const DIMENSIONS = ['Schedule', 'Scope', 'Quality', 'Resources', 'Dependencies', 'Risks'];
+const RANK: Record<string, number> = { Green: 0, Amber: 1, Red: 2 };
+const MILESTONE_STATUSES = ['✅ Done', '🟢 On track', '🟡 At risk', '🔴 Slipped'];
+
+function colour(cell: string): string {
+  const name = Object.keys(RANK).find((n) => cell.includes(n));
+  assert.ok(name, `no RAG colour in ${JSON.stringify(cell)}`);
+  return name;
+}
+
+function rank(status: string): number {
+  const value = RANK[status];
+  assert.ok(value !== undefined, `${status} is not a RAG colour`);
+  return value;
+}
+
+/** The documented rule: Overall is the worst of the six dimensions. */
+function deriveOverall(statuses: string[]): string {
+  return statuses.reduce((worst, status) => (rank(status) > rank(worst) ? status : worst));
+}
+
+function criteriaTable(dimension: string): Record<string, string>[] {
+  const spec = section(REFERENCE, 'RAG Criteria');
+  return tableWith(section(spec, dimension, 3), 'Status', 'Criteria');
+}
+
+function headerFields(): Record<string, string>[] {
+  return tableWith(section(REFERENCE, 'Header fields', 3), 'Field');
+}
+
+registerPackageSmoke(SKILL);
+
+describe('rag criteria', () => {
+  test('six dimensions each define green amber and red', () => {
+    const spec = section(REFERENCE, 'RAG Criteria');
+    assert.deepEqual(headings(spec, 3), [...DIMENSIONS, 'Overall RAG Derivation Rule']);
+    for (const dimension of DIMENSIONS) {
+      assert.deepEqual(
+        criteriaTable(dimension).map((r) => colour(r['Status'] ?? '')),
+        ['Green', 'Amber', 'Red'],
+        dimension
+      );
+    }
+  });
+
+  test('every criterion is filled in', () => {
+    for (const dimension of DIMENSIONS) {
+      for (const row of criteriaTable(dimension)) {
+        assert.ok([...clean(row['Criteria'] ?? '')].length > 20, dimension);
+      }
+    }
+  });
+
+  test('skill assigns all six dimensions', () => {
+    assert.ok(SKILL.read().includes('six dimensions'));
+  });
+});
+
+describe('overall rag', () => {
+  test('derivation follows the worst dimension', () => {
+    assert.equal(deriveOverall(Array<string>(6).fill('Green')), 'Green');
+    assert.equal(deriveOverall([...Array<string>(5).fill('Green'), 'Amber']), 'Amber');
+    assert.equal(deriveOverall(['Amber', 'Amber', 'Green', 'Green', 'Green', 'Red']), 'Red');
+  });
+
+  test('rule text states the same derivation', () => {
+    const rule = section(REFERENCE, 'Overall RAG Derivation Rule', 3);
+    assert.ok(rule.includes('worst of all six dimension RAGs'));
+    assert.match(rule, /any dimension is Red.*Overall is Red/);
+    assert.match(rule, /at least one is Amber.*Overall is Amber/);
+    assert.match(rule, /all six dimensions are Green.*Overall is Green/);
+  });
+
+  test('dashboard example covers the same dimensions', () => {
+    const example = tableWith(section(REFERENCE, 'RAG dashboard', 3), 'Dimension', 'Status');
+    assert.deepEqual(
+      example.map((r) => r['Dimension']),
+      DIMENSIONS
+    );
+    const statuses = example.map((r) => colour(r['Status'] ?? ''));
+    assert.equal(deriveOverall(statuses), 'Amber');
+  });
+
+  test('skill makes the worst dimension win', () => {
+    const body = SKILL.read();
+    assert.ok(body.includes('worst dimension wins'));
+    assert.ok(body.includes('more optimistic than the worst dimension'));
+  });
+});
+
+describe('report schema', () => {
+  test('report sections are numbered and start with the header and dashboard', () => {
+    const sections = section(REFERENCE, 'Report sections', 3);
+    assert.deepEqual(numberedItems(sections), [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.match(sections, /1\. \*\*Header\*\*/);
+    assert.match(sections, /2\. \*\*RAG dashboard\*\*/);
+  });
+
+  test('header fields include overall rag and trend', () => {
+    const fields = headerFields().map((r) => r['Field']);
+    assert.ok(fields.includes('Overall RAG'));
+    assert.ok(fields.includes('Trend'));
+  });
+
+  test('milestone statuses are a closed set', () => {
+    const rows = tableWith(section(REFERENCE, 'Milestone tracker fields', 3), 'Field', 'Values');
+    const status = rows.find((r) => r['Field'] === 'Status');
+    assert.ok(status, 'Milestone tracker fields has no Status row');
+    assert.deepEqual(
+      (status['Values'] ?? '').split('·').map((s) => s.trim()),
+      MILESTONE_STATUSES
+    );
+  });
+
+  test('milestone example only uses documented statuses', () => {
+    const example = tableWith(section(REFERENCE, 'Milestone tracker (example)', 3), 'Milestone');
+    for (const row of example) {
+      assert.ok(MILESTONE_STATUSES.includes(row['Status'] ?? ''), row['Status'] ?? '');
+    }
+  });
+
+  test('trend arrows are defined', () => {
+    const row = headerFields().find((r) => r['Field'] === 'Trend');
+    assert.ok(row, 'Header fields has no Trend row');
+    for (const arrow of ['↑ Improving', '→ Stable', '↓ Declining']) {
+      assert.ok((row['Description'] ?? '').includes(arrow), arrow);
+    }
+  });
+});
+
+describe('escalation and tasks', () => {
+  test('escalation criteria have five numbered items', () => {
+    const body = section(REFERENCE, 'RAID escalation criteria');
+    assert.deepEqual(numberedItems(body), [1, 2, 3, 4, 5]);
+    assert.ok(body.includes('tpm-raid-log'));
+  });
+
+  test('six tasks cover the documented deliverables', () => {
+    const titles = [...SKILL.read().matchAll(/^## Task \d+: (.+)$/gm)].map((m) => m[1]!);
+    assert.equal(titles.length, 6);
+    assert.ok((titles[4] ?? '').includes('Executive Summary'));
+  });
+});

@@ -1,0 +1,70 @@
+{
+  "jira_base": "https://jira.example.com",
+  "generated": "Oct 27, 2026",
+  "sprint": {
+    "name": "Cube 10/14/26 - 10/28/26",
+    "dates": "Oct 14 – Oct 28, 2026",
+    "board_id": 23122,
+    "id": 49124
+  },
+  "anchor": {
+    "level": "L2",
+    "key": "TPMO-1401",
+    "title": "Builder Data Hub",
+    "description": "Give customers and partners a no-code way to bring their own data in, prepare it, and promote it to the semantic layer for BI.\nThis milestone: Snowflake shared tables flow through the Wdata Catalog into BDH and Cube.",
+    "parent": {
+      "level": "L1",
+      "key": "TPMO-1270",
+      "name": "Analytics Repositories"
+    }
+  },
+  "goals": [
+    {
+      "goal": "Productionize the Wdata Catalog list and describe APIs for BDH",
+      "result": "List API shipped; describe endpoint in code review.",
+      "status": "green",
+      "done": 1,
+      "total": 2,
+      "l2": {
+        "key": "TPMO-1401",
+        "name": "Builder Data Hub"
+      },
+      "l1": {
+        "key": "TPMO-1270",
+        "name": "Analytics Repositories"
+      }
+    },
+    {
+      "goal": "Ship the BDH fast follows: upload size messaging, data source block, nav rename",
+      "result": "x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x ",
+      "status": "met",
+      "done": 3,
+      "total": 3,
+      "l2": {
+        "key": "TPMO-1401",
+        "name": "Builder Data Hub"
+      },
+      "l1": {
+        "key": "TPMO-1270",
+        "name": "Analytics Repositories"
+      }
+    },
+    {
+      "goal": "Register catalog tables in custom-models and attach them to a cube",
+      "result": "Not started; blocked on the describe endpoint. Moves to next sprint.",
+      "status": "missed",
+      "done": 0,
+      "total": 3,
+      "l2": {
+        "key": "TPMO-1401",
+        "name": "Builder Data Hub"
+      },
+      "l1": {
+        "key": "TPMO-1270",
+        "name": "Analytics Repositories"
+      }
+    }
+  ],
+  "notes": "Optional speaker notes. Put the ticket keys behind each result here, not on the slide.",
+  "logo_url": "http://assets.example/logo.png"
+}

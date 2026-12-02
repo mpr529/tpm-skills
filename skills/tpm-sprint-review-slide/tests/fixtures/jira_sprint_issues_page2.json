@@ -1,0 +1,59 @@
+[
+  {
+    "key": "C-4",
+    "fields": {
+      "issuetype": {
+        "name": "Sub-task"
+      },
+      "status": {
+        "name": "New",
+        "statusCategory": {
+          "key": "new"
+        }
+      },
+      "summary": "C-4 summary",
+      "customfield_13721": null,
+      "customfield_10214": null,
+      "customfield_12020": null,
+      "parent": {
+        "key": "C-999"
+      }
+    }
+  },
+  {
+    "key": "C-5",
+    "fields": {
+      "issuetype": {
+        "name": "Bug"
+      },
+      "status": {
+        "name": "New",
+        "statusCategory": {
+          "key": "new"
+        }
+      },
+      "summary": "C-5 summary",
+      "customfield_13721": null,
+      "customfield_10214": null,
+      "customfield_12020": null
+    }
+  },
+  {
+    "key": "C-1",
+    "fields": {
+      "issuetype": {
+        "name": "Task"
+      },
+      "status": {
+        "name": "Done",
+        "statusCategory": {
+          "key": "done"
+        }
+      },
+      "summary": "C-1 summary, re-fetched",
+      "customfield_13721": "C-100",
+      "customfield_10214": 5,
+      "customfield_12020": null
+    }
+  }
+]

@@ -1,0 +1,150 @@
+{
+  "total": 1,
+  "successful": 1,
+  "failed": 0,
+  "results": [
+    {
+      "success": true,
+      "item_id": "TPMO-9001",
+      "data": {
+        "key": "TPMO-9001",
+        "fields": {
+          "summary": "Example Platform Reliability",
+          "issuetype": {
+            "name": "Initiative"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_37121": {
+            "value": "On Track (Green)"
+          },
+          "customfield_24320": "[11/02/2026] Example status.",
+          "description": "h2. Overview\nExample.\nh2. Elevated Risks & Issues\n * *(Rising Concern):* ownership transfer.\nh2. Product Lead\n\nPat Morgan\nh2. Engineering Lead\n\nJordan Lee\nh2. UXD Lead\n\nCasey Kim\nh2. TPM Lead\n\nRiley Park\nh2. Review Deck Groups\n\n* track-a | Platform work | Our teams own it.\n* track-b | Contributing\n* not a label | Broken line\n* track-a | Repeated | Ignored\n* track-c | Nobody | Empty group\nh2. Priorities\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9101",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9102",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9103",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9104",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9105",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9106",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9107",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9108",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Relationships"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9999",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

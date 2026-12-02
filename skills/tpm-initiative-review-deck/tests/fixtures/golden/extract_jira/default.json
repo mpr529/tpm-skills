@@ -1,0 +1,376 @@
+{
+  "initiative": {
+    "key": "TPMO-9001",
+    "title": "Example Platform Reliability",
+    "status": "In Progress",
+    "rag": "On Track (Green)",
+    "assignee": "Riley Park",
+    "status_update": "[11/02/2026] Example status.",
+    "leads": {
+      "pmo": "Riley Park",
+      "product": "Pat Morgan",
+      "engineering": "Jordan Lee",
+      "ux": "Casey Kim"
+    },
+    "risks": "*(Rising Concern):* ownership transfer."
+  },
+  "jira_base_url": null,
+  "generated": "2026-11-03",
+  "baseline_date": "2026-10-20",
+  "capabilities": [
+    {
+      "key": "TPMO-9101",
+      "name": "API latency budget",
+      "status": "In Progress",
+      "rag": "At Risk (Yellow)",
+      "labels": null,
+      "em": "Alex Rivera",
+      "pm": "Pat Morgan",
+      "roles": [
+        {
+          "role": "PM",
+          "name": "Pat Morgan"
+        },
+        {
+          "role": "EM",
+          "name": "Alex Rivera"
+        },
+        {
+          "role": "Eng",
+          "name": "Sam Ortiz"
+        },
+        {
+          "role": "UX",
+          "name": "Dana Cho"
+        },
+        {
+          "role": "TPM",
+          "name": "Riley Park"
+        }
+      ],
+      "assignee": "Riley Park",
+      "co": null,
+      "eap": null,
+      "ga": "2027-01-31",
+      "update": "2026-11-02",
+      "status_update": "[11/02/2026]: Engineering capacity is not ready until mid-November. Path to Green: start work by 11/15.",
+      "blockers": "",
+      "risks": "",
+      "shared": ["TPMO-9001"],
+      "moves": [
+        {
+          "date": "2026-10-28",
+          "field": "GA Date",
+          "from": "2026-12-31",
+          "to": "2027-01-31"
+        }
+      ]
+    },
+    {
+      "key": "TPMO-9102",
+      "name": "Legacy cache retirement",
+      "status": "On Hold",
+      "rag": "Critical (Red)",
+      "labels": null,
+      "em": "Sam Chen",
+      "pm": "Pat Morgan",
+      "roles": [
+        {
+          "role": "PM",
+          "name": "Pat Morgan"
+        },
+        {
+          "role": "EM",
+          "name": "Sam Chen"
+        },
+        {
+          "role": "TPM",
+          "name": "Riley Park"
+        }
+      ],
+      "assignee": "Riley Park",
+      "co": null,
+      "eap": "2026-08-03",
+      "ga": "2026-10-30",
+      "update": "2026-10-26",
+      "status_update": "[10/26/2026]: Requirements are open; closure is on hold.",
+      "blockers": "On hold until requirements are written.",
+      "risks": "",
+      "shared": ["TPMO-9001"],
+      "moves": []
+    },
+    {
+      "key": "TPMO-9103",
+      "name": "Dashboard load time",
+      "status": "In Progress",
+      "rag": "On Track (Green)",
+      "labels": null,
+      "em": "Alex Rivera",
+      "pm": "Pat Morgan",
+      "roles": [
+        {
+          "role": "PM",
+          "name": "Pat Morgan"
+        },
+        {
+          "role": "EM",
+          "name": "Alex Rivera"
+        },
+        {
+          "role": "TPM",
+          "name": "Riley Park"
+        }
+      ],
+      "assignee": "Riley Park",
+      "co": null,
+      "eap": "2026-12-15",
+      "ga": "2026-12-31",
+      "update": "2026-11-03",
+      "status_update": "[11/3/26] On track. Dates provisional until QA signs off.",
+      "blockers": "",
+      "risks": "",
+      "shared": ["TPMO-9001"],
+      "moves": []
+    },
+    {
+      "key": "TPMO-9104",
+      "name": "Search index rebuild",
+      "status": "In Progress",
+      "rag": "On Track (Green)",
+      "labels": null,
+      "em": "Sam Chen",
+      "pm": "Pat Morgan",
+      "roles": [
+        {
+          "role": "PM",
+          "name": "Pat Morgan"
+        },
+        {
+          "role": "EM",
+          "name": "Sam Chen"
+        },
+        {
+          "role": "TPM",
+          "name": "Riley Park"
+        }
+      ],
+      "assignee": "Riley Park",
+      "co": null,
+      "eap": null,
+      "ga": "2026-12-31",
+      "update": "2026-11-02",
+      "status_update": "[11/02/2026]: Rebuild is progressing.",
+      "blockers": "",
+      "risks": "",
+      "shared": ["TPMO-9001"],
+      "moves": []
+    },
+    {
+      "key": "TPMO-9105",
+      "name": "Capacity forecasting",
+      "status": "In Progress",
+      "rag": "On Track (Green)",
+      "labels": null,
+      "em": "Alex Rivera",
+      "pm": "Pat Morgan",
+      "roles": [
+        {
+          "role": "PM",
+          "name": "Pat Morgan"
+        },
+        {
+          "role": "EM",
+          "name": "Alex Rivera"
+        },
+        {
+          "role": "TPM",
+          "name": "Riley Park"
+        }
+      ],
+      "assignee": "Riley Park",
+      "co": null,
+      "eap": null,
+      "ga": "2027-03-31",
+      "update": "2026-10-01",
+      "status_update": "[10/01/2026]: Kickoff done.",
+      "blockers": "",
+      "risks": "Vendor support load competes with roadmap work.",
+      "shared": ["TPMO-9001"],
+      "moves": []
+    },
+    {
+      "key": "TPMO-9106",
+      "name": "Alert tuning",
+      "status": "Not Started",
+      "rag": null,
+      "labels": null,
+      "em": "Sam Chen",
+      "pm": "Pat Morgan",
+      "roles": [
+        {
+          "role": "PM",
+          "name": "Pat Morgan"
+        },
+        {
+          "role": "EM",
+          "name": "Sam Chen"
+        },
+        {
+          "role": "TPM",
+          "name": "Riley Park"
+        }
+      ],
+      "assignee": "Riley Park",
+      "co": null,
+      "eap": null,
+      "ga": "2027-03-31",
+      "update": null,
+      "status_update": "",
+      "blockers": "",
+      "risks": "",
+      "shared": ["TPMO-9001"],
+      "moves": []
+    },
+    {
+      "key": "TPMO-9107",
+      "name": "Baseline measurement",
+      "status": "Done",
+      "rag": "On Track (Green)",
+      "labels": null,
+      "em": "Taylor Brooks",
+      "pm": "Pat Morgan",
+      "roles": [
+        {
+          "role": "PM",
+          "name": "Pat Morgan"
+        },
+        {
+          "role": "EM",
+          "name": "Taylor Brooks"
+        },
+        {
+          "role": "TPM",
+          "name": "Riley Park"
+        }
+      ],
+      "assignee": "Riley Park",
+      "co": null,
+      "eap": null,
+      "ga": null,
+      "update": "2026-09-30",
+      "status_update": "[09/30/2026] Complete.",
+      "blockers": "",
+      "risks": "",
+      "shared": ["TPMO-9001"],
+      "moves": []
+    },
+    {
+      "key": "TPMO-9108",
+      "name": "Runbook automation",
+      "status": "In Progress",
+      "rag": "At Risk (Yellow)",
+      "labels": null,
+      "em": "Alex Rivera",
+      "pm": "Pat Morgan",
+      "roles": [
+        {
+          "role": "PM",
+          "name": "Pat Morgan"
+        },
+        {
+          "role": "EM",
+          "name": "Alex Rivera"
+        },
+        {
+          "role": "TPM",
+          "name": "Riley Park"
+        }
+      ],
+      "assignee": "Riley Park",
+      "co": null,
+      "eap": "2026-09-30",
+      "ga": "2027-01-31",
+      "update": "2026-11-02",
+      "status_update": "[11/02/2026]: Waiting on the security review. EAP has passed.",
+      "blockers": "",
+      "risks": "Security review is not scheduled.",
+      "shared": ["TPMO-9001"],
+      "moves": []
+    }
+  ],
+  "groups": null,
+  "signals": {
+    "em_load": {
+      "Alex Rivera": {
+        "open": 4,
+        "at_risk": 2,
+        "keys": ["TPMO-9101", "TPMO-9103", "TPMO-9105", "TPMO-9108"]
+      },
+      "Sam Chen": {
+        "open": 3,
+        "at_risk": 1,
+        "keys": ["TPMO-9102", "TPMO-9104", "TPMO-9106"]
+      }
+    },
+    "role_load": {
+      "EM": {
+        "Alex Rivera": {
+          "open": 4,
+          "keys": ["TPMO-9101", "TPMO-9103", "TPMO-9105", "TPMO-9108"]
+        },
+        "Sam Chen": {
+          "open": 3,
+          "keys": ["TPMO-9102", "TPMO-9104", "TPMO-9106"]
+        }
+      },
+      "Eng": {
+        "Sam Ortiz": {
+          "open": 1,
+          "keys": ["TPMO-9101"]
+        }
+      },
+      "UX": {
+        "Dana Cho": {
+          "open": 1,
+          "keys": ["TPMO-9101"]
+        }
+      }
+    },
+    "quarter_clusters": {
+      "2026 Q3": {
+        "capabilities": 2,
+        "not_started": 0,
+        "keys": ["TPMO-9102", "TPMO-9108"]
+      },
+      "2026 Q4": {
+        "capabilities": 3,
+        "not_started": 0,
+        "keys": ["TPMO-9102", "TPMO-9103", "TPMO-9104"]
+      },
+      "2027 Q1": {
+        "capabilities": 4,
+        "not_started": 1,
+        "keys": ["TPMO-9101", "TPMO-9105", "TPMO-9106", "TPMO-9108"]
+      }
+    },
+    "green_with_written_risk": ["TPMO-9105"],
+    "stale_updates": ["TPMO-9105"],
+    "passed_dates": [
+      {
+        "key": "TPMO-9108",
+        "field": "eap",
+        "date": "2026-09-30"
+      }
+    ],
+    "provisional_language": ["TPMO-9103"],
+    "moves": [
+      {
+        "key": "TPMO-9101",
+        "date": "2026-10-28",
+        "field": "GA Date",
+        "from": "2026-12-31",
+        "to": "2027-01-31"
+      }
+    ]
+  }
+}

@@ -171,8 +171,7 @@ wk_login() {
 # Agent shells replay environment captured when the session started, which can
 # predate install or the boot-time wk login, so NPM_CONFIG_USERCONFIG may be
 # missing or stale there. pnpm reads ~/.npmrc on every run, so it follows each
-# wk login. A ~/.npmrc this function did not create is left alone. The Python
-# tooling's ~/.netrc lives in python-tooling.sh, not here.
+# wk login. A ~/.npmrc this function did not create is left alone.
 link_registry_auth() {
   local npmrc="$HOME/.npmrc" npm_config="$HOME/.wk/config/npm.toml"
   if owned_or_absent "$npmrc" "$npm_config"; then

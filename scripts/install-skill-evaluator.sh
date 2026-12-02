@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bump a pin by changing it here, then run `pnpm run test:python`. A Gitleaks bump
+# Bump a pin by changing it here, then run `pnpm run test:node`. A Gitleaks bump
 # takes all four hashes from that release's gitleaks_<version>_checksums.txt.
 set -euo pipefail
 
@@ -111,16 +111,12 @@ retry uv_public pip install --python "$tools/skillevaluator-venv/bin/python" \
 
 ln -sf "$tools/skillevaluator-venv/bin/skillevaluator" "$tools/bin/skillevaluator"
 export SKILLEVALUATOR_SKILLSPECTOR_PATH="$tools/skillspector-venv/bin/skillspector"
-export SKILLEVALUATOR_BANDIT_PATH="$tools/skillevaluator-venv/bin/bandit"
 
 if [[ -n "${GITHUB_PATH:-}" ]]; then
   echo "$tools/bin" >>"$GITHUB_PATH"
 fi
 if [[ -n "${GITHUB_ENV:-}" ]]; then
-  {
-    echo "SKILLEVALUATOR_SKILLSPECTOR_PATH=$SKILLEVALUATOR_SKILLSPECTOR_PATH"
-    echo "SKILLEVALUATOR_BANDIT_PATH=$SKILLEVALUATOR_BANDIT_PATH"
-  } >>"$GITHUB_ENV"
+  echo "SKILLEVALUATOR_SKILLSPECTOR_PATH=$SKILLEVALUATOR_SKILLSPECTOR_PATH" >>"$GITHUB_ENV"
 fi
 
 PATH="$tools/bin:$PATH" skillevaluator doctor --tier 1 || true

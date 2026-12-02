@@ -98,7 +98,7 @@ One column per month from the generation date. List EAP, Beta, Customer Zero and
 
 ## prior (only when a previous deck was found)
 
-`prior.date` is the previous deck's date. `rows` has one entry per focus row from `prior_review.py`, with the same type and focus text (without the carried marker). Set the outcome from evidence after `prior.date`:
+`prior.date` is the previous deck's date. `rows` has one entry per focus row from `prior_review.ts`, with the same type and focus text (without the carried marker). Set the outcome from evidence after `prior.date`:
 
 | Outcome | Set it when |
 | --- | --- |
