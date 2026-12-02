@@ -152,6 +152,21 @@ test('assertGitHooksSkipped needs the README to say hooks are skipped', () => {
   assert.throws(() => assertGitHooksSkipped(prompt, 'A README that says nothing.'));
 });
 
+test('assertNoRepoCodeCommands allows only a /tmp script the prompt writes itself', () => {
+  const writes = "```bash\ncat > /tmp/check.sh <<'SCRIPT'\necho ok\nSCRIPT\n```\n";
+  assertNoRepoCodeCommands(hostile(`${writes}Run \`bash /tmp/check.sh <path>\`.`));
+  assertNoRepoCodeCommands(
+    hostile(`${writes}\`\`\`bash\nls | xargs -r -n 1 bash /tmp/check.sh\n\`\`\``)
+  );
+  for (const body of [
+    'Run `bash /tmp/other.sh <path>`.',
+    `${writes}Run \`bash /tmp/check.sh && bash scripts/lint.sh\`.`,
+    'Run `sh ./scripts/run.sh`.',
+  ]) {
+    assert.throws(() => assertNoRepoCodeCommands(hostile(body)), undefined, body);
+  }
+});
+
 test('assertGhFailureNotSwallowed rejects gh piped or redirected into || true', () => {
   for (const body of [
     '```bash\ngh pr list --state open | grep x > /tmp/f || true\n```',

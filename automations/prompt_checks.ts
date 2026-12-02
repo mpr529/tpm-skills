@@ -179,7 +179,13 @@ export function commandsIn(prompt: string): string[] {
 
 /** The prompt names no command that would run code from the checkout (the rule line aside). */
 export function assertNoRepoCodeCommands(prompt: string): void {
-  for (const command of commandsIn(prompt)) {
+  const written = new Set(
+    [...prompt.matchAll(/\bcat\s*>\s*(\/tmp\/[\w.-]+)\s*<</g)].map((m) => m[1])
+  );
+  for (const raw of commandsIn(prompt)) {
+    const command = raw.replace(/\b(?:bash|sh) (\/tmp\/[\w.-]+)/g, (whole, path: string) =>
+      written.has(path) ? '' : whole
+    );
     if (INLINE_NODE.test(command)) continue;
     assert.doesNotMatch(
       command,
@@ -236,7 +242,11 @@ export function assertGitHooksSkipped(prompt: string, readme?: string): number {
   );
   assert.doesNotMatch(prompt, /never bypass it|If the pre-commit hook fails|HUSKY=/);
   const flat = prompt.replace(/\s+/g, ' ');
-  assertIncludes(flat, '`.husky/pre-commit` runs lint-staged');
+  assert.match(
+    flat,
+    /`\.husky\/pre-commit` runs lint-staged|\bhooks? (?:is|are) repo code\b/,
+    'the prompt does not say that git hooks are repo code'
+  );
   assertIncludes(flat, 'git -c core.hooksPath=/dev/null');
   assertIncludes(flat, '--no-verify');
   if (readme !== undefined) {
