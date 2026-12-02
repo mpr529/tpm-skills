@@ -1,5 +1,7 @@
 // Tests for automations/post-merge-review/PROMPT.md and its README.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 import {
   assertCredentialBan,
@@ -65,14 +67,119 @@ test('Slack is post-only', () => {
   assertExcludes(readme, 'read and post');
 });
 
-test("reviews the PR's own commits with /code-review", () => {
+test("reviews the PR's own changes by reading, never with a /code-review command", () => {
   assertIncludes(prompt, 'Check out the merge commit (not any version-bump commit after it)');
-  assertIncludes(prompt, '`/code-review`');
-  assertIncludes(prompt, 'Never hand `/code-review` `merge-base...HEAD` on a two-parent merge');
+  assertExcludes(prompt, '/code-review');
+  assertExcludes(readme, '/code-review');
+  assertIncludes(prompt, 'Independent verification, done by reading.');
+  assertIncludes(prompt, 'Never review `merge-base...HEAD` on a two-parent merge');
   assertIncludes(prompt, 'Review `merge-base...HEAD^2`, never `merge-base...HEAD`');
   assertIncludes(prompt, '`git merge-base HEAD^1 HEAD^2`');
   assertIncludes(prompt, '`git rev-parse --verify -q HEAD^2`');
   assert.match(prompt, /squash-merged, and the base is `HEAD\^1`/);
+  const review = sliceBetween(prompt, '## Review', '## Record the review');
+  for (const required of [
+    'Read the change with `git diff --stat <range>` and `git diff <range>`',
+    'read every changed file in full at the merge commit',
+    "Read `REVIEW.md` in the checkout for the repo's review conventions",
+    'Do not run tests or any command from the tree',
+    'A finding must name the file and line, the concrete failure, and the trigger that causes it',
+    'A suspicion you cannot back with a trigger is not a finding',
+  ]) {
+    assertIncludes(review, required);
+  }
+  const order = [
+    '1. Security',
+    '2. Correctness',
+    '3. Destructive',
+    '4. Delivery',
+    '5. Tests and docs',
+  ];
+  const positions = order.map((label) => positionOf(review, label));
+  assert.deepEqual(
+    positions,
+    [...positions].sort((a, b) => a - b)
+  );
+});
+
+test('rates findings on an explicit four-level scale that drives the gate', () => {
+  const review = sliceBetween(prompt, '## Review', '## Record the review');
+  const rows = [...review.matchAll(/^\| (Critical|High|Medium|Low) \| (.+) \|$/gm)];
+  assert.deepEqual(
+    rows.map((row) => row[1]),
+    ['Critical', 'High', 'Medium', 'Low']
+  );
+  for (const row of rows) assert.ok((row[2] ?? '').length > 40, `${row[1]} has no definition`);
+  assertIncludes(review, '| Severity | Definition |');
+  assertIncludes(review, 'when two levels fit, take the lower one');
+  assertIncludes(review, 'Only Critical and High findings pass the gate below');
+  assertIncludes(review, 'Medium and Low findings never open a PR or send a Slack message');
+  assertIncludes(
+    review,
+    'never promote a finding to High to get a fix made, and never demote one to avoid it'
+  );
+  assertIncludes(review, 'a rule `REVIEW.md` marks 🔴');
+  assertIncludes(review, 'a rule `REVIEW.md` marks 🟡');
+  assertExcludes(prompt, 'High or Critical');
+  assertIncludes(prompt, 'Otherwise, if something Critical or High remains,');
+  assertIncludes(readme, 'only Critical and High pass the gate');
+  assertIncludes(readme, '## Review method and severity');
+});
+
+test('writes a durable review record on a remote branch, never a comment, and the skip check reads it', () => {
+  const skip = sliceBetween(prompt, '## Skip check', '## Review');
+  const record = sliceBetween(prompt, '## Record the review', '## Fix');
+  const branch = 'cursor/post-merge-review-reviewed-pr-<merged PR number>';
+  assertIncludes(skip, `\`${branch}\``);
+  assertIncludes(
+    skip,
+    'git ls-remote --heads origin "refs/heads/cursor/post-merge-review-reviewed-pr-<merged PR number>"'
+  );
+  assertIncludes(skip, 'any output line means the record exists');
+  assertIncludes(
+    skip,
+    'is digits only here; if what you extracted from the trigger or the commit subject is not all digits, stop and report that'
+  );
+  assertIncludes(skip, 'never in a PR comment, a label, or a file in the tree');
+  assertIncludes(
+    skip,
+    'anyone who can comment could plant a marker comment to suppress the review of a merge'
+  );
+  assertIncludes(skip, 'If `git ls-remote` fails, carry on as if there were no record');
+  assertIncludes(
+    record,
+    `git -c core.hooksPath=/dev/null push --no-verify origin <merge commit sha>:refs/heads/${branch}`
+  );
+  assertIncludes(record, 'adds no commit and no file');
+  assertIncludes(record, 'Never force-push it');
+  assertIncludes(
+    record,
+    'If the push is rejected because the branch exists, the record is already there'
+  );
+  assertIncludes(record, 'do not retry and do not change the outcome');
+  assertIncludes(record, '`Record: not written (<reason>)`');
+  assertIncludes(record, 'its "Follow-up to #<merged PR number>" line is the record');
+  const review = sliceBetween(prompt, '## Review', '## Record the review');
+  assert.equal(review.split('write the record (see "Record the review")').length - 1, 2);
+  assert.ok(positionOf(prompt, '## Review') < positionOf(prompt, '## Record the review'));
+  assert.ok(positionOf(prompt, '## Record the review') < positionOf(prompt, '## Fix'));
+  assertNoPrComments(prompt);
+  assertIncludes(readme, '## The review record');
+  assertIncludes(readme, 'Why a branch and not a comment on the merged PR');
+  assertIncludes(readme, 'cursor/post-merge-review-reviewed-pr-<N>');
+});
+
+test('the record branch is allowed by the push rule and starts no CI run', () => {
+  assertIncludes(prompt, 'Push only to a new branch named `cursor/<descriptive-name>`');
+  const ci = readFileSync(
+    join(import.meta.dirname, '..', '..', '..', '.github/workflows/ci.yml'),
+    'utf8'
+  );
+  const triggers = sliceBetween(ci, '\non:', '\npermissions:');
+  const pushBranches = sliceBetween(triggers, 'push:', 'pull_request:');
+  assert.doesNotMatch(pushBranches, /cursor/);
+  assert.doesNotMatch(pushBranches, /'\*\*'|"\*\*"/);
+  assertIncludes(sliceBetween(prompt, '## Record the review', '## Fix'), 'starts no CI run');
 });
 
 test('never reviews the whole merge commit range on a two-parent merge', () => {
@@ -102,7 +209,7 @@ test('skip check searches the exact follow-up phrase and the fix step search sta
 test('stays quiet unless something High or Critical remains and no fix exists', () => {
   assertIncludes(
     prompt,
-    'If nothing High or Critical remains, do not open a PR and do not send a Slack message.'
+    'If nothing Critical or High remains, do not open a PR and do not send a Slack message'
   );
   assertIncludes(prompt, 'If a PR already exists that fixes the issue');
   assertIncludes(prompt, '--state all --search "<merged PR number> in:title,body" --limit 100');
