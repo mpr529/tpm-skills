@@ -108,6 +108,22 @@ class FakeRunner:
         return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
 
 
+def fake_modules_at(modules: Path) -> Path:
+    gsap = modules.joinpath(*ASM.GSAP_FILE)
+    gsap.parent.mkdir(parents=True, exist_ok=True)
+    gsap.write_text("gsap")
+    fonts = modules / ASM.FONT_PACKAGE / "files"
+    fonts.mkdir(parents=True, exist_ok=True)
+    for name, _ in ASM.FALLBACK_FACES:
+        (fonts / name).write_text(name)
+    return modules
+
+
+def fake_modules(dest: Path) -> Path:
+    """A `node_modules` folder holding the files `prepare_composition` copies."""
+    return fake_modules_at(dest / "node_modules")
+
+
 def media_tools() -> ASM.MediaTools:
     return ASM.MediaTools(ffmpeg="/fake/bin/ffmpeg", ffprobe="/fake/bin/ffprobe", version="9.0.2")
 
@@ -244,6 +260,7 @@ class RenderToolTests(unittest.TestCase):
         self.bin = Path(self.tmp.name) / "bin"
         self.node = make_exe(self.bin, "node")
         self.npx = make_exe(self.bin, "npx")
+        self.npm = make_exe(self.bin, "npm")
         self.env = {"TPM_HIGHLIGHTS_NODE": str(self.node)}
 
     def test_node_version_parses_the_v_prefix(self):
@@ -258,9 +275,17 @@ class RenderToolTests(unittest.TestCase):
         )
         self.assertEqual(render.node, str(self.node))
         self.assertEqual(render.npx, str(self.npx))
+        self.assertEqual(render.npm, str(self.npm))
         self.assertEqual(render.node_version, "25.9.0")
         self.assertEqual([name for name, _, _ in render.doctor], list(ASM.REQUIRED_DOCTOR_CHECKS))
         self.assertTrue(all(ok for _, ok, _ in render.doctor))
+
+    def test_missing_npm_exits_2(self):
+        self.npm.unlink()
+        with self.assertRaises(ASM.ToolchainError) as ctx:
+            ASM.resolve_render_tools(cli_args(), env=self.env, which=no_which, runner=FakeRunner())
+        self.assertEqual(ctx.exception.exit_code, ASM.EXIT_TOOLCHAIN)
+        self.assertIn("`npm` is missing", str(ctx.exception))
 
     def test_old_node_exits_2(self):
         with self.assertRaises(ASM.ToolchainError) as ctx:
@@ -374,6 +399,7 @@ class InstallTests(unittest.TestCase):
         ffmpeg = stub_ffmpeg(self.bin)
         node = make_exe(self.bin, "node")
         make_exe(self.bin, "npx")
+        make_exe(self.bin, "npm")
         return {"TPM_HIGHLIGHTS_FFMPEG": str(ffmpeg), "TPM_HIGHLIGHTS_NODE": str(node)}
 
     def test_nothing_missing_means_no_steps(self):
@@ -1232,12 +1258,15 @@ class BrandTests(unittest.TestCase):
             (Path(tmp) / "AdelleSans-Heavy.woff2").write_bytes(b"x")
             self.assertEqual(ASM.font_faces(Path(tmp)), list(ASM.ADELLE_FACES))
 
-    def test_bundled_fonts_and_brand_files_exist(self):
-        for name, _ in ASM.FALLBACK_FACES:
-            self.assertTrue((ASM.FONTS_DIR / name).is_file(), name)
-        self.assertTrue((ASM.FONTS_DIR / "OFL.txt").is_file())
-        self.assertTrue((ASM.VENDOR_DIR / "gsap.min.js").is_file())
+    def test_brand_files_exist_and_nothing_is_vendored(self):
         self.assertTrue(ASM.wordmark_path().startswith("M"))
+        self.assertFalse((ASM.REFERENCES / "vendor").exists())
+        for name, _ in ASM.FALLBACK_FACES:
+            self.assertFalse((ASM.BRAND_DIR / "fonts" / name).exists(), name)
+
+    def test_build_deps_pin_gsap_and_the_stand_in_font(self):
+        self.assertIn(ASM.GSAP_FILE[0], ASM.SETUP.DEPS)
+        self.assertIn(ASM.FONT_PACKAGE, ASM.SETUP.DEPS)
 
     def test_font_face_css_declares_every_weight(self):
         css = ASM.font_face_css(list(ASM.FALLBACK_FACES))
@@ -1246,11 +1275,12 @@ class BrandTests(unittest.TestCase):
             self.assertIn(f"font-weight: {weight}", css)
         self.assertEqual(css.count("font-family: 'Brand Sans'"), len(ASM.FALLBACK_FACES))
 
-    def test_bundled_source_sans_ships_a_file_for_every_documented_weight(self):
+    def test_installed_source_sans_covers_every_documented_weight(self):
         self.assertEqual([weight for _, weight in ASM.FALLBACK_FACES], [400, 600, 900])
+        required = {rel for package, rel in ASM.SETUP.REQUIRED_FILES if package == ASM.FONT_PACKAGE}
         for name, weight in ASM.FALLBACK_FACES:
             with self.subTest(weight=weight):
-                self.assertTrue((ASM.FONTS_DIR / name).is_file(), name)
+                self.assertIn(f"files/{name}", required)
 
 
 class _Scan(HTMLParser):
@@ -1775,6 +1805,7 @@ class PrepareCompositionTests(ClipFixture):
         plan = ASM.build_segment_plan(manifest, manifest.clip_infos)
         tc = ASM.Toolchain(media=media_tools(), render=render_tools())
         log = ASM.BuildLog(self.root / "build-log.txt")
+        modules = fake_modules(self.root / "deps")
         executed, linked = [], []
         with (
             mock.patch.object(
@@ -1792,8 +1823,14 @@ class PrepareCompositionTests(ClipFixture):
             ),
             mock.patch.object(ASM, "measure_loudness", return_value=None),
         ):
-            ASM.prepare_composition(tc, manifest, plan, self.root / "comp", log, verbose=False)
+            ASM.prepare_composition(
+                tc, manifest, plan, self.root / "comp", log, modules=modules, verbose=False
+            )
         html = (self.root / "comp" / "index.html").read_text(encoding="utf-8")
+        assets = self.root / "comp" / "assets"
+        self.assertEqual((assets / "js" / "gsap.min.js").read_text(), "gsap")
+        for name, _ in ASM.FALLBACK_FACES:
+            self.assertEqual((assets / "fonts" / name).read_text(), name)
         return html, log.warnings(), executed, linked
 
     def test_an_overrunning_clip_is_retimed_and_played_from_zero(self):
@@ -1830,6 +1867,124 @@ class PrepareCompositionTests(ClipFixture):
         )
 
 
+class BuildDepsTests(unittest.TestCase):
+    """`install_build_deps` turning a setup.py failure into a toolchain error."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.log = ASM.BuildLog(self.root / "build-log.txt")
+
+    def test_success_returns_node_modules_and_logs_the_command(self):
+        modules = self.root / "deps" / "node_modules"
+        with mock.patch.object(ASM.SETUP, "install_deps", return_value=modules) as install:
+            got = ASM.install_build_deps(
+                render_tools("https://mirror.example"), self.root / "deps", self.log, verbose=False
+            )
+        self.assertEqual(got, modules)
+        self.assertEqual(install.call_args.kwargs["registry"], "https://mirror.example")
+        self.assertTrue(any(line.startswith("[build deps]") for line in self.log.lines))
+
+    def test_a_token_in_the_registry_url_is_masked_in_the_build_log(self):
+        url = "https://user:s3cr3t-token@host.example/api/npm/npm/"
+        modules = self.root / "deps" / "node_modules"
+        with mock.patch.object(ASM.SETUP, "install_deps", return_value=modules) as install:
+            ASM.install_build_deps(render_tools(url), self.root / "deps", self.log, verbose=False)
+        self.assertEqual(install.call_args.kwargs["registry"], url)
+        logged = "\n".join(self.log.lines)
+        self.assertNotIn("s3cr3t-token", logged)
+        self.assertIn("--registry 'https://***@host.example/api/npm/npm/'", logged)
+
+    def test_an_npm_login_failure_exits_2_with_the_registry_hint(self):
+        error = ASM.SETUP.SetupError("npm exited 1.\n\nnpm error code E401")
+        with mock.patch.object(ASM.SETUP, "install_deps", side_effect=error):
+            with self.assertRaises(ASM.ToolchainError) as ctx:
+                ASM.install_build_deps(render_tools(), self.root / "deps", self.log, verbose=False)
+        self.assertEqual(ctx.exception.exit_code, ASM.EXIT_TOOLCHAIN)
+        self.assertIn("--npm-registry https://registry.npmjs.org", str(ctx.exception))
+        self.assertTrue((self.root / "build-log.txt").is_file())
+
+    def fake_npm(self, calls):
+        """A `subprocess.run` whose `npm ci` writes a complete, integrity-recorded tree."""
+
+        def run(argv, **kwargs):
+            calls.append(list(argv))
+            dest = Path(kwargs["cwd"])
+            modules = fake_modules_at(dest / "node_modules")
+            packages = {
+                f"node_modules/{name}": {"version": pin, "integrity": ASM.SETUP.INTEGRITY[name]}
+                for name, pin in ASM.SETUP.DEPS.items()
+            }
+            for name, pin in ASM.SETUP.DEPS.items():
+                (modules / name).mkdir(parents=True, exist_ok=True)
+                (modules / name / "package.json").write_text(
+                    json.dumps({"name": name, "version": pin})
+                )
+            (modules / ".package-lock.json").write_text(json.dumps({"packages": packages}))
+            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+        return run
+
+    def test_a_kept_build_dir_reuses_its_deps_and_a_damaged_one_reinstalls(self):
+        build = self.root / "build"
+        build.mkdir()
+        deps = build / "deps"
+        calls: list[list[str]] = []
+        with mock.patch.object(ASM.SETUP.subprocess, "run", self.fake_npm(calls)):
+            first = ASM.install_build_deps(render_tools(), deps, self.log, verbose=False)
+            ASM.reclaim_build_dir(build, created=True, keep=True, log=self.log)
+            again = ASM.install_build_deps(render_tools(), deps, self.log, verbose=False)
+            self.assertEqual(first, again)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][1], "ci")
+
+            first.joinpath(*ASM.GSAP_FILE).unlink()
+            ASM.install_build_deps(render_tools(), deps, self.log, verbose=False)
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(first.joinpath(*ASM.GSAP_FILE).is_file())
+
+    def test_a_build_dir_that_was_not_kept_is_reinstalled(self):
+        build = self.root / "build"
+        build.mkdir()
+        calls: list[list[str]] = []
+        with mock.patch.object(ASM.SETUP.subprocess, "run", self.fake_npm(calls)):
+            ASM.install_build_deps(render_tools(), build / "deps", self.log, verbose=False)
+            ASM.reclaim_build_dir(build, created=True, keep=False, log=self.log)
+            self.assertFalse(build.exists())
+            ASM.install_build_deps(render_tools(), build / "deps", self.log, verbose=False)
+        self.assertEqual(len(calls), 2)
+
+    def test_required_files_cover_everything_prepare_composition_copies(self):
+        required = {(name, rel) for name, rel in ASM.SETUP.REQUIRED_FILES}
+        self.assertIn(ASM.GSAP_FILE, required)
+        for face, _ in ASM.FALLBACK_FACES:
+            self.assertIn((ASM.FONT_PACKAGE, f"files/{face}"), required)
+
+    def test_a_partial_tree_that_npm_cannot_repair_exits_2(self):
+        deps = self.root / "deps"
+        for name, pin in ASM.SETUP.DEPS.items():
+            folder = deps / "node_modules" / name
+            folder.mkdir(parents=True)
+            (folder / "package.json").write_text(json.dumps({"name": name, "version": pin}))
+
+        def runner(argv, **kwargs):
+            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+        real = ASM.SETUP.install_deps
+        with mock.patch.object(
+            ASM.SETUP,
+            "install_deps",
+            side_effect=lambda dest, **kw: real(
+                dest, npm=kw["npm"], registry=kw["registry"], runner=runner
+            ),
+        ):
+            with self.assertRaises(ASM.ToolchainError) as ctx:
+                ASM.install_build_deps(render_tools(), deps, self.log, verbose=False)
+        self.assertEqual(ctx.exception.exit_code, ASM.EXIT_TOOLCHAIN)
+        self.assertIn("gsap/dist/gsap.min.js", str(ctx.exception))
+
+
 class CheckReportTests(ClipFixture):
     """`_render_body` reading the `hyperframes check --json` report."""
 
@@ -1852,6 +2007,7 @@ class CheckReportTests(ClipFixture):
 
         args = argparse.Namespace(quality="draft", snapshots=False, verbose=False)
         with (
+            mock.patch.object(ASM, "install_build_deps"),
             mock.patch.object(ASM, "prepare_composition"),
             mock.patch.object(ASM.subprocess, "run", return_value=proc),
             mock.patch.object(ASM, "_execute", side_effect=execute),
@@ -1943,6 +2099,15 @@ class DryRunTests(ClipFixture):
         self.assertIn("render --quality draft", report)
         self.assertFalse(self.output_dir.exists())
 
+    def test_dry_run_masks_a_token_in_the_registry_url(self):
+        code, report = self.run_main(
+            "--dry-run", "--npm-registry", "https://user:s3cr3t-token@host.example/api/npm/npm/"
+        )
+        self.assertEqual(code, ASM.EXIT_OK)
+        self.assertNotIn("s3cr3t-token", report)
+        self.assertIn("[build deps]", report)
+        self.assertIn("--registry 'https://***@host.example/api/npm/npm/'", report)
+
     def test_dry_run_timeline_matches_the_segment_math(self):
         code, report = self.run_main("--dry-run")
         self.assertEqual(code, ASM.EXIT_OK)
@@ -2032,6 +2197,7 @@ class RenderRunTests(ClipFixture):
             mock.patch.object(ASM, "resolve_media_tools", return_value=media_tools()),
             mock.patch.object(ASM, "resolve_render_tools", return_value=render_tools()),
             mock.patch.object(ASM, "probe_clip", side_effect=self.probe),
+            mock.patch.object(ASM, "install_build_deps", return_value=self.root / "node_modules"),
             mock.patch.object(ASM, "prepare_composition"),
             mock.patch.object(ASM, "_execute", side_effect=self.execute),
             mock.patch.object(

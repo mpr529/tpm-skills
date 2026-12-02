@@ -1976,11 +1976,9 @@ class PackageRuleTests(unittest.TestCase):
         (skill / "scripts").mkdir(exist_ok=True)
         for name in names or ("build.py",):
             (skill / "scripts" / name).write_text(CLEAN_SCRIPT, encoding="utf-8")
-        covered = "".join(
-            f"# covers scripts/{p.name}\n" for p in sorted((skill / "scripts").iterdir())
-        )
+        covered = "".join(f"import {p.stem}\n" for p in sorted((skill / "scripts").iterdir()))
         (skill / "tests" / "test_script.py").write_text(
-            covered + "import unittest\n\n\nclass T(unittest.TestCase):\n"
+            "import unittest\n" + covered + "\n\nclass T(unittest.TestCase):\n"
             "    def test_ok(self):\n        pass\n",
             encoding="utf-8",
         )
@@ -2404,7 +2402,7 @@ class EvaluatorRegressionTests(unittest.TestCase):
         (skill / "scripts").mkdir()
         (skill / "scripts" / "build.py").write_text(CLEAN_SCRIPT, encoding="utf-8")
         (skill / "tests" / "test_build.py").write_text(
-            "# covers scripts/build.py\nimport unittest\n\n\nclass T(unittest.TestCase):\n"
+            "import unittest\n\nimport build\n\n\nclass T(unittest.TestCase):\n"
             "    def test_ok(self):\n        pass\n",
             encoding="utf-8",
         )
@@ -2475,7 +2473,7 @@ class EvaluatorRegressionTests(unittest.TestCase):
         (skill / "scripts").mkdir(exist_ok=True)
         (skill / "scripts" / "build.py").write_text(source, encoding="utf-8")
         (skill / "tests" / "test_build.py").write_text(
-            "# covers scripts/build.py\nimport unittest\n\n\nclass T(unittest.TestCase):\n"
+            "import unittest\n\nimport build\n\n\nclass T(unittest.TestCase):\n"
             "    def test_ok(self):\n        pass\n",
             encoding="utf-8",
         )
