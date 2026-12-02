@@ -235,6 +235,16 @@ function isDataFile(heredoc: Heredoc, text: string): boolean {
  * body of an inline `node` heredoc is JavaScript, not shell: `assertInlineScriptsSafe` reads it.
  */
 export function commandsIn(prompt: string): string[] {
+  return commandEntries(prompt).map((entry) => entry.text);
+}
+
+interface CommandEntry {
+  text: string;
+  /** From a code span in prose, where a bare command name is mentioned rather than run. */
+  inline: boolean;
+}
+
+function commandEntries(prompt: string): CommandEntry[] {
   const body = prompt.replace(/^<!--.*-->\n/, '').replace(RULE_LINE, '');
   const { lines, heredocs } = fencedScripts(body);
   const shellBodies = heredocs
@@ -242,7 +252,12 @@ export function commandsIn(prompt: string): string[] {
     .flatMap((heredoc) => heredoc.body);
   const unfenced = body.replace(/```[a-z]*\n[\s\S]*?```/g, '');
   const inline = [...unfenced.matchAll(/`([^`\n]+)`/g)].map((m) => m[1] ?? '');
-  return [...lines, ...shellBodies, ...inline].map((line) => line.trim()).filter(Boolean);
+  return [
+    ...[...lines, ...shellBodies].map((text) => ({ text, inline: false })),
+    ...inline.map((text) => ({ text, inline: true })),
+  ]
+    .map((entry) => ({ ...entry, text: entry.text.trim() }))
+    .filter((entry) => entry.text !== '');
 }
 
 const INLINE_SCRIPT_BANS: [RegExp, string][] = [
@@ -426,13 +441,21 @@ export function assertGitHooksSkipped(prompt: string, readme?: string): number {
 const FAILURE_SENTINEL = /^echo\s+(["'])[^"']*\bfailed\1\s*\)?\s*$/;
 
 /**
- * A `gh` command that does something: it has a flag, or an argument after `<group> <verb>` (`gh pr
- * view 42`), or an argument after `gh api`. A bare name in prose (`gh run view`), the login check
- * `gh auth token`, and the quoted failure marker (`gh pr list failed`) are not.
+ * A `gh` command that does something. In a fenced line, a heredoc body, or a `$(...)`, any `gh
+ * <group> <verb>` is a real call, with or without arguments (`gh pr checks` acts on the current
+ * branch), and only `gh auth token` is exempt. In a code span in prose, where a bare name such as
+ * `gh run view` or the marker `gh pr list failed` is only mentioned, a command needs a flag, an
+ * argument after `<group> <verb>`, or an argument after `gh api`.
  */
-function isFullGhInvocation(command: string): boolean {
-  for (const match of command.matchAll(/(?:^|[\s;&|(])gh\s+([^|;&)>]*)/g)) {
+function isFullGhInvocation({ text, inline }: CommandEntry): boolean {
+  const run = !inline || text.includes('$(');
+  for (const match of text.matchAll(/(?:^|[\s;&|(])gh\s+([^|;&)>]*)/g)) {
     const args = (match[1] ?? '').trim().split(/\s+/).filter(Boolean);
+    if (args.length === 2 && args[0] === 'auth' && args[1] === 'token') continue;
+    if (run) {
+      if (args.length >= 2) return true;
+      continue;
+    }
     if (args[0] === 'auth' || args.at(-1) === 'failed') continue;
     if (args.some((arg) => arg.startsWith('-')) || args.length >= 3) return true;
     if (args[0] === 'api' && args.length >= 2) return true;
@@ -450,9 +473,10 @@ function isFullGhInvocation(command: string): boolean {
  * property is carried by the prompt's own wording about a failed read, which the other checks pin.
  */
 export function assertGhFailureNotSwallowed(prompt: string): void {
-  for (const command of commandsIn(prompt)) {
+  for (const entry of commandEntries(prompt)) {
+    const command = entry.text;
     if (!/(?:^|[\s;&|(])gh\s/.test(command)) continue;
-    if (isFullGhInvocation(command)) {
+    if (isFullGhInvocation(entry)) {
       assert.match(
         command,
         /\|\|\s*echo\s+["'][^"']*\bfailed["']/,

@@ -810,3 +810,26 @@ test('JG-024: a hook-firing git command is matched through a quoted -c value or 
     assert.equal(assertGitHooksSkipped(fenced(command) + hooksProse), 1, command);
   }
 });
+
+test('JG-025: a gh read fails with no tail even with two words, an auth call, or an argument ending in failed', () => {
+  for (const command of [
+    'N=$(gh pr checks)',
+    'gh pr view',
+    'N=$(gh run list)',
+    'N=$(gh pr list --search failed)',
+    'gh auth status --show-token',
+  ]) {
+    assert.throws(() => assertGhFailureNotSwallowed(fenced(command)), /gh/, command);
+  }
+  for (const command of [
+    'gh auth token',
+    'gh pr view || echo "gh pr view failed"',
+    'N=$(gh pr checks || echo "gh pr checks failed")',
+  ]) {
+    assertGhFailureNotSwallowed(fenced(command));
+  }
+  assertGhFailureNotSwallowed(
+    'A failed `gh pr list` or `gh run view`, the words `gh pr list failed`.'
+  );
+  assert.throws(() => assertGhFailureNotSwallowed('Count them with `N=$(gh pr checks)`.'), /gh/);
+});
