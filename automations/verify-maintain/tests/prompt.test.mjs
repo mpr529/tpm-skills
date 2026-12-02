@@ -114,14 +114,14 @@ test('the git and pull request rules are in place', () => {
 });
 
 test('the only gh commands are the fixed read-only listings', () => {
-  const commands = [...prompt.matchAll(/`(gh [^`]+)`/g)].map((m) => m[1]);
+  const commands = [...prompt.matchAll(/`(gh [^`]+)`|^(gh [^\n`]+)$/gm)].map((m) => m[1] ?? m[2]);
   const invocations = [
     ...new Set(commands.filter((c) => /^gh (pr|api|issue|repo|run|workflow)\b/.test(c))),
   ];
   assert.equal(invocations.length, 3, invocations.join(' | '));
   assert.match(
     invocations[0],
-    /^gh pr list --repo Workiva\/tpm-skills --state open --json headRefName --jq '\.\[\]\.headRefName' \| grep '\^cursor\/test-upkeep-' > \/tmp\/verify-maintain-open-branches\.txt \|\| true$/
+    /^gh pr list --repo Workiva\/tpm-skills --state open --json headRefName --jq '\.\[\]\.headRefName' > \/tmp\/verify-maintain-open-all\.txt \|\| echo "gh pr list failed"$/
   );
   assert.equal(
     invocations[1],
@@ -800,4 +800,49 @@ test('AGENTS.md and the README describe the v3 write set, not a tests-only PR', 
     assert.ok(bullet.includes(required), `README one-PR bullet lacks: ${required}`);
   }
   assert.doesNotMatch(read('REVIEW.md'), /tests-only PR/i);
+});
+
+test('a failed gh pr list blocks the run instead of reading as no open upkeep PR', () => {
+  const step = section(prompt, 'Step 2: choose the skill');
+  const ghLine = step.split('\n').find((line) => line.startsWith('gh pr list '));
+  assert.ok(ghLine, 'no gh pr list line in Step 2');
+  assert.ok(ghLine.endsWith('> /tmp/verify-maintain-open-all.txt || echo "gh pr list failed"'));
+  assert.doesNotMatch(ghLine, /\|\| true/, 'gh failing must never be swallowed');
+  assert.doesNotMatch(
+    step,
+    /gh pr list[^\n]*\|[^\n]*\|\| true/,
+    'no gh output is piped into || true'
+  );
+
+  const grepLine = step.split('\n').find((line) => line.startsWith("grep '^cursor/test-upkeep-'"));
+  assert.equal(
+    grepLine,
+    "grep '^cursor/test-upkeep-' /tmp/verify-maintain-open-all.txt > /tmp/verify-maintain-open-branches.txt || true"
+  );
+  assert.ok(step.indexOf(ghLine) < step.indexOf(grepLine), 'gh runs before grep');
+
+  const flat = step.replace(/\s+/g, ' ');
+  assert.ok(
+    flat.includes(
+      'If the first command printed the words "gh pr list failed", the outcome is `blocked`: you cannot tell whether a skill already has an open upkeep pull request'
+    )
+  );
+  assert.ok(flat.includes('so do not guess, do not choose a skill, and open nothing'));
+  assert.ok(flat.includes('the `|| true` covers only `grep` finding no upkeep branch'));
+  assert.ok(readme.includes('a failed `gh pr list`'));
+  assert.ok(readme.includes('Only `grep` finding no match is fine.'));
+});
+
+test('the README gives the UTC cron and the Central time it targets', () => {
+  const trigger = readme.split('\n').find((line) => line.includes('**Trigger:**'));
+  assert.ok(trigger, 'the README has no Trigger line');
+  for (const needle of [
+    'cron `0 12 * * 1-5` (12:00 UTC)',
+    '6:00 AM Central Standard Time',
+    'does not follow daylight saving time',
+    'at 7:00 AM Central',
+  ]) {
+    assert.ok(trigger.includes(needle), `the Trigger line lacks: ${needle}`);
+  }
+  assert.doesNotMatch(trigger, /time ?zone:? `?America\/Chicago/i);
 });
