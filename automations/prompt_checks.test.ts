@@ -158,7 +158,18 @@ test('assertNoRepoCodeCommands allows only a /tmp script the prompt writes itsel
   assertNoRepoCodeCommands(
     hostile(`${writes}\`\`\`bash\nls | xargs -r -n 1 bash /tmp/check.sh\n\`\`\``)
   );
+  for (const quoted of ["<<'SCRIPT'", '<<"SCRIPT"', "<<-'SCRIPT'", '<<-"SCRIPT"']) {
+    const body = `\`\`\`bash\ncat > /tmp/check.sh ${quoted}\necho ok\nSCRIPT\n\`\`\`\nRun \`bash /tmp/check.sh\`.`;
+    assertNoRepoCodeCommands(hostile(body));
+  }
+  const unquotedWrite = (open: string): string =>
+    `\`\`\`bash\ncat > /tmp/x.sh ${open}\necho $(id)\nSCRIPT\n\`\`\`\nRun \`bash /tmp/x.sh\`.`;
   for (const body of [
+    unquotedWrite('<<SCRIPT'),
+    unquotedWrite('<<-SCRIPT'),
+    unquotedWrite('<< SCRIPT'),
+    `${unquotedWrite('<<SCRIPT')}\n\`\`\`bash\ncat > /tmp/x.sh <<'SCRIPT'\necho ok\nSCRIPT\n\`\`\``,
+    `\`\`\`bash\ncat > /tmp/x.sh <<'SCRIPT'\necho ok\nSCRIPT\ncat > /tmp/x.sh <<SCRIPT\necho $(id)\nSCRIPT\n\`\`\`\nRun \`bash /tmp/x.sh\`.`,
     'Run `bash /tmp/other.sh <path>`.',
     `${writes}Run \`bash /tmp/check.sh && bash scripts/lint.sh\`.`,
     'Run `sh ./scripts/run.sh`.',

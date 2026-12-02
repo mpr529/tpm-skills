@@ -179,9 +179,11 @@ export function commandsIn(prompt: string): string[] {
 
 /** The prompt names no command that would run code from the checkout (the rule line aside). */
 export function assertNoRepoCodeCommands(prompt: string): void {
-  const written = new Set(
-    [...prompt.matchAll(/\bcat\s*>\s*(\/tmp\/[\w.-]+)\s*<</g)].map((m) => m[1])
-  );
+  // An unquoted heredoc delimiter expands $(...) and backticks, so only a quoted one is a script
+  // the prompt wrote as written. One unquoted write to a path disqualifies it.
+  const writes = [...prompt.matchAll(/\bcat\s*>\s*(\/tmp\/[\w.-]+)\s*<<(-?)\s*(['"]?)\w+\3/g)];
+  const unquoted = new Set(writes.filter((m) => m[3] === '').map((m) => m[1]));
+  const written = new Set(writes.map((m) => m[1]).filter((p) => !unquoted.has(p)));
   for (const raw of commandsIn(prompt)) {
     const command = raw.replace(/\b(?:bash|sh) (\/tmp\/[\w.-]+)/g, (whole, path: string) =>
       written.has(path) ? '' : whole
