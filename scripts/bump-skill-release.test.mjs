@@ -150,6 +150,53 @@ metadata:
   rmSync(root, { recursive: true, force: true });
 });
 
+test('bumpSkillRelease reads and writes metadata keys only at the first indent depth', () => {
+  const root = skillFixture();
+  const nested = `---
+name: example
+metadata:
+  author: TPM Skills Repository <tech-pmo@workiva.com>
+  tool:
+    version: "9.9.9"
+    updated: "2020-02-02"
+  version: "1.2.3"
+  updated: "2026-01-01"
+---
+
+# Example
+`;
+  writeFileSync(join(root, 'SKILL.md'), nested);
+  const release = bumpSkillRelease(root, 'Nested keys.', { today: '2026-10-06' });
+  assert.equal(release?.version, '1.2.4');
+  assert.equal(
+    readFileSync(join(root, 'SKILL.md'), 'utf8'),
+    nested
+      .replace('  version: "1.2.3"', '  version: "1.2.4"')
+      .replace('  updated: "2026-01-01"', '  updated: "2026-10-06"')
+  );
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('bumpSkillRelease does not take a nested version when the block has none of its own', () => {
+  const root = skillFixture();
+  writeFileSync(
+    join(root, 'SKILL.md'),
+    `---
+name: example
+metadata:
+  author: TPM Skills Repository <tech-pmo@workiva.com>
+  tool:
+    version: "9.9.9"
+    updated: "2020-02-02"
+---
+
+# Example
+`
+  );
+  assert.throws(() => bumpSkillRelease(root, 'Nested keys.'), /no metadata\.version/);
+  rmSync(root, { recursive: true, force: true });
+});
+
 test('bumpSkillRelease ignores nested keys when metadata has none', () => {
   const root = skillFixture();
   writeFileSync(
