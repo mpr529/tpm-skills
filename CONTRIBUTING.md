@@ -18,7 +18,7 @@ skills/<skill-name>/
 
 Do not merge a skill that is missing either `SKILL.md` or `references/process-reference.md`. The companion doc lives in `references/` because SkillEvaluator rejects any file other than `SKILL.md` in the skill root.
 
-**Exception — CI-only / single-format:** A skill may ship **without** a `references/process-reference.md` only when it is not an end-user TPM workflow. That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate_skills.py` can enforce the exception automatically. Do **not** use this for product skills.
+**Exception (CI-only or single-format):** A skill may ship **without** a `references/process-reference.md` only when it is not an end-user TPM workflow. That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate_skills.py` can enforce the exception automatically. Do **not** use this for product skills.
 
 Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so marketplace installs work without the full repo. `SKILL.md` links `references/process-reference.md` for the canonical human doc and names every other file under `references/` for on-demand detail.
 
@@ -83,9 +83,9 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
   - The validator parses frontmatter as real YAML, so quoting or indentation mistakes fail the check rather than being read loosely.
   - **CI-only exception:** a skill with the `.no-process-reference` marker may omit `updated` and `metadata` and use `allowed-tools` instead
 - A `description` of 50 to 150 characters (the SkillEvaluator's recommended range; Cursor's own limit is 1024), with no `<` or `>` characters. By convention it is a `>-` folded scalar; the validator does not check the scalar style. Start with the trigger phrases, because some harnesses show only the first ~60 characters of a description in their skill list; the validator fails a description that does not start with `Triggers:` or whose first quoted phrase ends after character 60. Then one short third-person sentence on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then a `Not for:` sentence. The validator fails a description shorter than 50 or longer than 150 characters (`description_min_chars` and `description_max_chars` in `scripts/validate_skills.config.json`; do not raise the cap to make a description fit), because the SkillEvaluator flags a description over 200 characters as very long and a broad one with no `not for` or `do not use` phrase as missing negative triggers. Put the longer trigger list, scope detail and hand-offs in `## Purpose` and `## Task detection`:
-  - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".` — required for every installable skill, and the first thing in the description: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
-  - A sentence on what the skill does — required after the list.
-  - `Not for: <case> (tpm-other-skill).` — a short sentence at the end, plain text, naming the nearest sibling case. The validator treats it as optional, but SkillEvaluator's negative-trigger check looks for `not for`, `do not use`, `instead use`, `except when` or `not when`, so write it for every skill.
+  - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".`: required for every installable skill, and the first thing in the description: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
+  - A sentence on what the skill does (required after the list).
+  - `Not for: <case> (tpm-other-skill).`: a short sentence at the end, plain text, naming the nearest sibling case. The validator treats it as optional, but SkillEvaluator's negative-trigger check looks for `not for`, `do not use`, `instead use`, `except when` or `not when`, so write it for every skill.
 
   ```yaml
   description: >-
@@ -94,7 +94,7 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
     Not for: milestone and RACI planning (tpm-program-plan).
   ```
 
-- Instructions written imperatively for the AI to execute — not explanatory prose for a human
+- Instructions written imperatively for the AI to execute, not explanatory prose for a human
 - At most 15,000 characters (`skill_md_max_chars` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json); the skill evaluator flags a skill over about 5,000 tokens and OpenClaw reads about 16,000 characters). Move schemas, criteria tables, long-form steps, and long examples to `references/` so the agent layer stays scannable
 - The sections `## Purpose`, `## Task detection`, `## Prerequisites`, `## Instructions` (a numbered or bulleted list), `## Examples`, `## Quality rules`, `## Troubleshooting` and `## Limitations`, in the order of `templates/skill/SKILL.md`. Put each fact under the one heading that owns it: inputs and access under Prerequisites, failure recovery under Troubleshooting, what the skill never does under Limitations
 - An `## Examples` section with two or three short examples (a typical request and its result, and a hand-off or edge case), built from synthetic data
@@ -108,7 +108,7 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
 
 With many skills installed, overlapping `description` triggers cause the wrong skill to auto-invoke. Write descriptions that are **distinct**:
 
-- Every installable skill starts its `description` with `Triggers: "phrase one", "phrase two".` — double-quoted, comma-separated, ending with a period.
+- Every installable skill starts its `description` with `Triggers: "phrase one", "phrase two".`: double-quoted, comma-separated, ending with a period.
 - A phrase may appear in only one skill. The validator compares phrases case-insensitively across the library and fails on duplicates.
 - Make triggers skill-specific multi-word phrases. Avoid bare generic ones such as "consensus", "kickoff", "peer review", or "executive summary" that several skills could claim.
 - Where a sibling skill handles a nearby request, add one short `Not for: <case> (tpm-other-skill).` sentence after the triggers, and list the full set of nearby cases under `## Task detection`.
@@ -155,7 +155,7 @@ A skill package meets the bar when:
 - **Content split is clean.** No full schemas, detailed criteria tables, or failure modes in SKILL.md. No task detection logic or imperative instructions in the reference file.
 - **Agent SKILL.md stays scannable.** Heavy detail lives in `references/`; the agent layer holds imperative steps and pointers.
 - **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `metadata.author`, `metadata.tags`, `metadata.version`, `metadata.updated`). The description is concise and specific enough to trigger contextual invocation (50 to 150 characters, enforced by the validator).
-- **Agent skill instructions are imperative.** Written for Claude to execute — not explanatory prose written for a human to read.
+- **Agent skill instructions are imperative.** Written for Claude to execute, not explanatory prose written for a human to read.
 - **Quality standards are testable, not aspirational.** Each standard is a binary pass/fail a reviewer can apply.
 - **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.
 - **The skill covers one capability.** If the agent SKILL.md has 7+ tasks covering distinct workflows, split into two skill packages.
@@ -165,7 +165,7 @@ A skill package meets the bar when:
 ## Proposing a change
 
 1. For net-new skills or large rewrites, open a [skill request](.github/ISSUE_TEMPLATE/skill_request.yml) issue or discuss with PMO owners first. Report a broken skill with the [bug report](.github/ISSUE_TEMPLATE/bug_report.yml) form.
-2. Branch from the default branch (or from an open feature branch when stacking related PRs — note the merge order in the PR description).
+2. Branch from the default branch (or from an open feature branch when stacking related PRs: note the merge order in the PR description).
 3. For a new skill, follow [Adding a skill](#adding-a-skill). For a change to an existing skill, follow [Versioning a skill change](#versioning-a-skill-change). To remove a skill, follow the "Remove a skill" row in [AGENTS.md — Change map](AGENTS.md#change-map).
 4. Open a PR using the [pull request template](.github/pull_request_template.md). Summarize what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 5. Optionally, add screenshots to the PR description: example output, rendered artifacts, and anything visual a skill produces, plus before/after screenshots for anything touching UI. This is suggested, not required, and makes human review easier. Crop or redact anything sensitive: use synthetic data, never real customer data, secrets, or internal URLs.
@@ -239,7 +239,7 @@ When a pull request is opened without a Jira key in the title, the **`ticket`** 
 
 `pnpm run ci` runs `pnpm install --frozen-lockfile`, then `node scripts/ci-format.mjs` (Oxfmt, failing on any diff it leaves), then `pnpm run ci:verify`: `lint` (Oxlint), `lint:py` (Ruff), `depcheck` (Knip), `typecheck` (a no-op that gha-ts `checks.yaml` requires; there is no TypeScript project), `pnpm test`, and `pnpm validate:skills` (which includes the skill hygiene scan). `pnpm test` runs `test:python` (every `scripts/test_*.py`), `test:node` (every `scripts/*.test.mjs`, `automations/*.test.ts`, `automations/*/tests/*.test.mjs` and `automations/*/tests/*.test.ts`), `test:skills` (every `skills/*/tests/test_*.py`), `test:generate`, and `test:github`; CI's `additional-checks` call those same scripts, so a new test file in those shapes runs everywhere without a list to update. `lint:py` and `test:github` need `uv`, and `test:github` also needs Artifactory credentials (see [GitHub Python helpers](#github-python-helpers-uv)). `lint:py` runs [`scripts/lint-python.sh`](scripts/lint-python.sh), which holds the Ruff pin (rules: [`ruff.toml`](ruff.toml)); `pnpm run format:py` applies Ruff's fixes and formatting. CI's `checks / github-python-tests` job runs the same script and also lints workflows with zizmor (the command is in [`.github/zizmor.yml`](.github/zizmor.yml)); `pnpm run ci` does not run zizmor. CI's `checks / cloud-agent` job (reported as `CI / checks / cloud-agent`) runs the real [`.cursor/setup.sh`](.cursor/setup.sh) on a clean runner on every PR, so a change that breaks the Cursor Cloud Agent install fails the PR; see [Cursor Cloud Agent environment](#cursor-cloud-agent-environment). CI's `checks / marketplace-sync-install` and `checks / marketplace-sync` pair packs this repo the way a release does, installs the tarball in a checkout of Workiva/ai-marketplace `master`, and runs that repo's `sync:skills` and `validate:marketplace`, the steps of its nightly Sync Skill Sources job. It runs on every PR and push to `master` (not tags) and fails the PR like any other check. Their `master` is not pinned, so `checks / marketplace-sync-install` holds the credentials and installs with lifecycle scripts off, and `checks / marketplace-sync` runs their scripts with no credentials. pnpm and the `@workiva/pnpm-plugin-config` hook run beside the credentials; the guard step (`scripts/check-marketplace-pnpm-config.sh`) parses their `pnpm-workspace.yaml` fail-closed (ASCII, plain block-style top-level keys on its `ALLOWED_KEYS` list, and one `configDependencies` entry, `@workiva/pnpm-plugin-config` with a version and an optional `+<integrity>`; anything else, including any line it cannot classify, a `.npmrc` anywhere in their checkout, a root `.pnpmfile.*`, or a `pnpm-lock.yaml` (BOM and CRLF are normalized, a lone CR is not) where any line mentioning `resolution` or `tarball` is not a single-line integrity, optionally with a tarball on our Artifactory npm registry, or that has a `?` key, anchor, alias, tag or unbalanced quote, fails), and the accepted risk is a malicious plugin version on Artifactory. Their validator skips the plugin-sync drift check without `pnpm run fetch:vendored` and still prints "Marketplace validation passed"; the job does not run it. An error that names `plugins/tpm-skills/` or `tpm-skills danglingLinks` is ours. Anything else is a break on ai-marketplace's `master`, so raise it with ai-enablement.
 
-After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
+After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff: run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
 
 ### SkillEvaluator check
 
@@ -313,15 +313,15 @@ bash scripts/run-github-python-tests.sh
 
 ### Package manager
 
-This repo installs with pnpm. The reason is the `configDependencies` entry in `pnpm-workspace.yaml`, which pins `@workiva/pnpm-plugin-config` — the package that routes installs through Workiva's registry per ADR 21. npm cannot read that key, so `npm ci` here would silently skip the policy and leave behind a `package-lock.json` this repo no longer keeps. A `package-lock.json` in a diff means someone used npm by mistake. CI's additional-checks job fails if that file is present.
+This repo installs with pnpm. The reason is the `configDependencies` entry in `pnpm-workspace.yaml`, which pins `@workiva/pnpm-plugin-config`, the package that routes installs through Workiva's registry per ADR 21. npm cannot read that key, so `npm ci` here would silently skip the policy and leave behind a `package-lock.json` this repo no longer keeps. A `package-lock.json` in a diff means someone used npm by mistake. CI's additional-checks job fails if that file is present.
 
 - Installing needs Workiva npm credentials (`~/.wk/config/npm.toml`). CI gets them from `gha-ts/setup-node`.
 - Keep `pnpm-workspace.yaml` to `configDependencies` and nothing else. The plugin owns `allowBuilds` and the catalogs, and warns when a repo restates them. It also assigns `minimumReleaseAge` (4 days), which the repo's [`.pnpmfile.mjs`](.pnpmfile.mjs) raises to 7 days ([Dependency cooldown](#dependency-cooldown)).
-- **pnpm** and **Node** toolchain versions (`packageManager`, `devEngines`, and `engines.node`) are updated by Renovate — see the JSONata managers in [`renovate.json`](renovate.json). Keep `engines.node` equal to `devEngines.runtime.version` (`scripts/renovate-config.test.mjs` enforces this). After merge, confirm the first Node bump updates both fields in one PR (validated for pnpm in [#161](https://github.com/Workiva/tpm-skills/pull/161)).
-- **`@workiva/pnpm-plugin-config`** in [`pnpm-workspace.yaml`](pnpm-workspace.yaml) is updated by Renovate through the extended `github>Workiva/gha-renovate` preset — see [gha-renovate ADR 18](https://github.com/Workiva/gha-renovate/blob/master/adrs/18.config-dependencies.md).
+- **pnpm** and **Node** toolchain versions (`packageManager`, `devEngines`, and `engines.node`) are updated by Renovate (see the JSONata managers in [`renovate.json`](renovate.json)). Keep `engines.node` equal to `devEngines.runtime.version` (`scripts/renovate-config.test.mjs` enforces this). After merge, confirm the first Node bump updates both fields in one PR (validated for pnpm in [#161](https://github.com/Workiva/tpm-skills/pull/161)).
+- **`@workiva/pnpm-plugin-config`** in [`pnpm-workspace.yaml`](pnpm-workspace.yaml) is updated by Renovate through the extended `github>Workiva/gha-renovate` preset (see [gha-renovate ADR 18](https://github.com/Workiva/gha-renovate/blob/master/adrs/18.config-dependencies.md)).
 - See [pnpm on Radar](https://radar.frontend.workiva.dev/tools/pnpm/) and [Workiva/reference_mfe_ts](https://github.com/Workiva/reference_mfe_ts) for the wider setup.
 - Node version: [`.nvmrc`](.nvmrc) and `engines.node` match `devEngines.runtime` per [ADR 13](https://github.com/Workiva/frontend_docs/blob/master/pages/topics/typescript/adrs/13.nodejs-version-management.md). Renovate's node group runs `pnpm run sync:nvmrc` after `devEngines.runtime` bumps so `.nvmrc` stays on the same major. After a manual `devEngines.runtime` edit, run `pnpm run sync:nvmrc` before commit.
-- There is no `pnpm --filter` here — this is a single package, not a workspace.
+- There is no `pnpm --filter` here: this is a single package, not a workspace.
 
 ### Skill hygiene
 

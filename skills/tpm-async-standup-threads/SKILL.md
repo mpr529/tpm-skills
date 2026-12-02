@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, slack, mcp, standup, sprint]
-  version: "1.2.4"
-  updated: "2026-11-24"
+  version: "1.2.5"
+  updated: "2026-12-02"
 ---
 
 > **TPM process reference (full context, prompts, quality bar):** [`process-reference.md`](references/process-reference.md)
