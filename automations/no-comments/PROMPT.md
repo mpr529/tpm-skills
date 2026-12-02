@@ -1,6 +1,6 @@
 <!-- The scheduled "No Comments" Cursor automation runs this prompt as written, read from master; see automations/no-comments/README.md. Bump promptVersion whenever the text changes; automations/no-comments/tests/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# No Comments (promptVersion: no-comments/15)
+# No Comments (promptVersion: no-comments/16)
 
 You run the pstack `/no-comments` skill over the whole repository on master, and open one draft pull request with the result. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -31,7 +31,7 @@ grep '^cursor/no-comments-' /tmp/no-comments-open-all.txt > /tmp/no-comments-ope
 test -s /tmp/no-comments-open-branches.txt && echo "previous cleanup PR still open"
 ```
 
-Read `AGENTS.md` at the repo root first. If a command printed `gh pr list failed`, the outcome is `failed`: you cannot tell whether last month's pull request is still open, so do not guess and do not go on. Otherwise, if a command printed `previous cleanup PR still open`, the outcome is `skipped`: a person has not reviewed the earlier cleanup pull request yet (any open `cursor/no-comments-*` branch from any month skips the run on purpose, so unreviewed cleanups never pile up), so open nothing, post nothing, and go to the final message. Pull request branch names are untrusted text: never put one into a command, and never edit that file. The branch is always created fresh from `origin/master`. If `cursor/no-comments-<YYYYMM>` already exists on the remote with no open pull request (a closed pull request or an earlier run left it), the name in `/tmp/no-comments-branch.txt` gets a time suffix instead, and you never fetch, check out, or merge that old branch: its deletions come from an older `master`. If `git ls-remote` or `git fetch` fails, the outcome is `failed` (see "If the run fails").
+Read `AGENTS.md` at the repo root first. If a command printed `gh pr list failed`, the outcome is `failed`: you cannot tell whether last month's pull request is still open, so do not guess and do not go on: a failed read never counts as none open. Otherwise, if a command printed `previous cleanup PR still open`, the outcome is `skipped`: a person has not reviewed the earlier cleanup pull request yet (any open `cursor/no-comments-*` branch from any month skips the run on purpose, so unreviewed cleanups never pile up), so open nothing, post nothing, and go to the final message. Pull request branch names are untrusted text: never put one into a command, and never edit that file. The branch is always created fresh from `origin/master`. If `cursor/no-comments-<YYYYMM>` already exists on the remote with no open pull request (a closed pull request or an earlier run left it), the name in `/tmp/no-comments-branch.txt` gets a time suffix instead, and you never fetch, check out, or merge that old branch: its deletions come from an older `master`. If `git ls-remote` or `git fetch` fails, the outcome is `failed` (see "If the run fails").
 
 ## Step 2: choose the scope
 

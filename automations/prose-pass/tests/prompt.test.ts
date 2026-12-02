@@ -30,7 +30,7 @@ const flat = prompt.replace(/\s+/g, ' ');
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
 const TITLE = 'chore(cursor-prose): monthly prose pass (<YYYY-MM>)';
 const CRON = '53 8 25 * *';
-const OTHER_MONTHLY_DAYS = [1, 10, 11];
+const OTHER_MONTHLY_DAYS = [1, 11];
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
@@ -754,7 +754,7 @@ test('the README stub, schedule, and title match the prompt', () => {
   assert.ok(readme.includes('`NOT CLEAN:`'));
 });
 
-test('the UTC cron is the 25th, at 2:53 AM CST (3:53 AM CDT), at an odd minute, on a day no other monthly run uses', () => {
+test('the UTC cron is the 25th, at 2:53 AM CST (3:53 AM CDT), at an odd minute, on a day no other monthly run in this repo uses', () => {
   const [minute, hour, day, month, weekday] = CRON.split(' ').map((field) => field);
   assert.equal((Number(hour) + 24 - 6) % 24, 2, '2 AM Central standard time');
   assert.equal((Number(hour) + 24 - 5) % 24, 3, '3 AM Central daylight time');

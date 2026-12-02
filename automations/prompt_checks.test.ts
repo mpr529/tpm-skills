@@ -11,8 +11,11 @@ import {
   assertIncludes,
   assertNoRepoCodeCommands,
   assertNoRiskAcceptance,
-  commandsIn,
+  assertSkipsWhileOwnPrIsOpen,
   assertWatchesCiAndCapsRepairs,
+  runsOnAFixedDay,
+  triggerCron,
+  commandsIn,
 } from './prompt_checks.ts';
 
 const repoFile = (path: string): string =>
@@ -56,6 +59,10 @@ for (const { name, prompt, readme } of prompts) {
 
   test(`${name}: watches CI on its pull request and caps repair pushes`, () => {
     assertWatchesCiAndCapsRepairs(prompt);
+  });
+
+  test(`${name}: a run on a fixed day skips while its own PR is open and stops on a failed read`, () => {
+    assertSkipsWhileOwnPrIsOpen(name, prompt, readme);
   });
 
   test(`${name}: no wording accepts the risk of running the tree's code`, () => {
@@ -284,6 +291,86 @@ test('assertWatchesCiAndCapsRepairs accepts a full watch, other cap wordings, an
   ]) {
     assertWatchesCiAndCapsRepairs(hostile(body));
   }
+});
+
+const SHARED_CRONS: Record<string, string> = {
+  'no-comments': '47 8 1 * *',
+  'prose-pass': '53 8 25 * *',
+  'ts-best-practices': '41 8 11 * *',
+  'verify-maintain': '0 12 * * 1-5',
+};
+
+test('every README says Workiva/tpm-utility-apps runs the shared automation at the same cron', () => {
+  for (const [name, cron] of Object.entries(SHARED_CRONS)) {
+    const readme = prompts.find((entry) => entry.name === name)?.readme ?? '';
+    const flat = readme.replace(/\s+/g, ' ');
+    assertIncludes(flat, `Workiva/tpm-utility-apps runs its matching`, `${name} README`);
+    assertIncludes(flat, `at the same cron, \`${cron}\``, `${name} README`);
+    assert.equal(triggerCron(readme), cron, `${name} README Trigger cron`);
+  }
+  for (const { name, readme } of prompts) {
+    assert.doesNotMatch(
+      readme,
+      /never overlap|so no two overlap|on the 10th|23 3 3 \* \*/,
+      `${name} README still reasons about a different schedule in tpm-utility-apps`
+    );
+  }
+});
+
+const SKIP_README = '- **Trigger:** schedule, cron `47 8 1 * *` (08:47 UTC), which is 2:47 AM.';
+const SKIP_PROMPT = [
+  '```bash',
+  `gh pr list --repo Workiva/tpm-skills --state open --limit 500 --json headRefName --jq '.[].headRefName' > /tmp/x-open-all.txt || echo "gh pr list failed"`,
+  "grep '^cursor/x-' /tmp/x-open-all.txt > /tmp/x-open.txt || true",
+  '```',
+  'If a command printed `gh pr list failed`, the outcome is `failed`, so do not guess and do not go on: a failed read never counts as none open. Otherwise the outcome is `skipped`.',
+].join('\n');
+
+test('runsOnAFixedDay is true for a monthly or weekly cron and false for a daily one', () => {
+  assert.equal(runsOnAFixedDay(SKIP_README), true);
+  assert.equal(runsOnAFixedDay('- **Trigger:** schedule, cron `17 10 * * 1` (UTC)'), true);
+  assert.equal(runsOnAFixedDay('- **Trigger:** schedule, cron `0 13 * * 1-5` (UTC)'), false);
+  assert.equal(runsOnAFixedDay('- **Trigger:** a pull request merge, no cron'), false);
+});
+
+test('assertSkipsWhileOwnPrIsOpen rejects a monthly prompt that can run over an open PR or treat a failed read as none open', () => {
+  for (const body of [
+    'Open a draft PR.',
+    SKIP_PROMPT.replace(' || echo "gh pr list failed"', ' || true'),
+    SKIP_PROMPT.replace(' || echo "gh pr list failed"', ''),
+    SKIP_PROMPT.replace('--state open', '--state merged'),
+    SKIP_PROMPT.replace("'^cursor/x-'", "'^cursor/y-'"),
+    SKIP_PROMPT.replace('the outcome is `failed`', 'the outcome is `clean`'),
+    SKIP_PROMPT.replace(
+      'so do not guess and do not go on: a failed read never counts as none open',
+      'so go on'
+    ),
+    SKIP_PROMPT.replace('the outcome is `skipped`', 'the outcome is `clean`'),
+  ]) {
+    assert.throws(
+      () => assertSkipsWhileOwnPrIsOpen('x', hostile(body), SKIP_README),
+      undefined,
+      body
+    );
+  }
+});
+
+test('assertSkipsWhileOwnPrIsOpen accepts the skip pattern, the weekly select form, and runs that fire daily', () => {
+  assertSkipsWhileOwnPrIsOpen('x', hostile(SKIP_PROMPT), SKIP_README);
+  const weekly = SKIP_PROMPT.replace(
+    "--state open --limit 500 --json headRefName --jq '.[].headRefName'",
+    '--state all --limit 500 --json headRefName,state --jq \'[.[] | select(.headRefName | startswith(\\"cursor/x-\\"))] | length\''
+  ).replace("grep '^cursor/x-' /tmp/x-open-all.txt > /tmp/x-open.txt || true\n", '');
+  assertSkipsWhileOwnPrIsOpen(
+    'x',
+    hostile(weekly),
+    '- **Trigger:** schedule, cron `17 10 * * 1` (UTC)'
+  );
+  assertSkipsWhileOwnPrIsOpen(
+    'x',
+    hostile('Open a draft PR.'),
+    '- **Trigger:** cron `0 13 * * 1-5` (UTC)'
+  );
 });
 
 test('assertNoRiskAcceptance rejects wording that justifies running merged code', () => {

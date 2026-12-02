@@ -345,6 +345,54 @@ export function assertWatchesCiAndCapsRepairs(prompt: string): void {
   );
 }
 
+/** The five-field UTC cron on the README's Trigger line, if it has one. */
+export function triggerCron(readme: string): string | undefined {
+  const trigger = readme.split('\n').find((line) => line.includes('**Trigger:**')) ?? '';
+  return /cron `([^`]+)`/.exec(trigger)?.[1];
+}
+
+/** A run that fires on one day of the month, or on one weekday, can find its last PR still open. */
+export function runsOnAFixedDay(readme: string): boolean {
+  const [, , dayOfMonth, , dayOfWeek] = (triggerCron(readme) ?? '').split(/\s+/);
+  return (dayOfMonth !== undefined && dayOfMonth !== '*') || /^\d$/.test(dayOfWeek ?? '');
+}
+
+const OPEN_PR_LIST =
+  /(?:^|[\s;&|(])gh pr list\b.*--state (?:open|all)\b.*\|\|\s*echo\s+"gh pr list failed"\s*$/;
+
+/**
+ * A monthly or weekly automation skips the run while its previous pull request is still open,
+ * found by its own `cursor/<name>-` branch prefix, and a failed `gh` read stops the run: it never
+ * counts as "none open".
+ */
+export function assertSkipsWhileOwnPrIsOpen(name: string, prompt: string, readme: string): void {
+  if (!runsOnAFixedDay(readme)) return;
+  assert.ok(
+    commandsIn(prompt).some((command) => OPEN_PR_LIST.test(command)),
+    `${name} runs on a fixed day but never lists open PRs with \`gh pr list --state open ... || echo "gh pr list failed"\``
+  );
+  const prefix = `cursor/${name}-`;
+  assert.ok(
+    prompt.includes(`grep '^${prefix}'`) || prompt.includes(`startswith(\\"${prefix}\\")`),
+    `${name} does not pick its open PRs by the ${prefix} branch prefix`
+  );
+  assert.match(
+    prompt,
+    /If a command printed `gh pr list failed`, the outcome is `failed`/,
+    `${name} does not stop the run when gh pr list fails`
+  );
+  assert.match(
+    prompt,
+    /(?:never counts as none open|do not guess and do not go on)/,
+    `${name} lets a failed read count as none open`
+  );
+  assert.match(
+    prompt,
+    /the outcome is `skipped`/,
+    `${name} has no skipped outcome for a PR that is still open`
+  );
+}
+
 /** No wording may justify running the tree's code on the VM because the code is merged or trusted. */
 export function assertNoRiskAcceptance(text: string): void {
   assert.doesNotMatch(

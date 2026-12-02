@@ -34,7 +34,7 @@ const flat = prompt.replace(/\s+/g, ' ');
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
 const TITLE = 'chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)';
 const CRON = '41 8 11 * *';
-const OTHER_MONTHLY_DAYS = [1, 10, 17, 25];
+const OTHER_MONTHLY_DAYS = [1, 25];
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
@@ -549,7 +549,7 @@ test('the README stub, schedule, and title match the prompt', () => {
   assert.ok(readme.includes('`NOT CLEAN:`'));
 });
 
-test('the cron is the 11th, in the Central night, at an odd minute, on a day no other monthly run uses', () => {
+test('the cron is the 11th, in the Central night, at an odd minute, on a day no other monthly run in this repo uses', () => {
   const [minute, hour, day, month, weekday] = CRON.split(' ').map((field) => field);
   assert.equal(day, '11');
   assert.equal(month, '*');
