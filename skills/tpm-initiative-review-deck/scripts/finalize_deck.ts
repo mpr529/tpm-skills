@@ -166,7 +166,6 @@ function newItem(slide: number, kind: string, value: string, where: unknown): It
   return { slide, kind, where, text: snippet(value) };
 }
 
-/** Returns (items, deletions, texts). Items are objects; deletions are object ids. */
 export function scan(deck: Dict): [Item[], unknown[], string[]] {
   const items: Item[] = [];
   const deletions: unknown[] = [];
@@ -227,7 +226,6 @@ export function scan(deck: Dict): [Item[], unknown[], string[]] {
   return [items, unique, texts];
 }
 
-/** Requests that turn each yellow box or cell white and drop its dashed outline. */
 function clearRequests(items: Item[]): Dict[] {
   const reqs: Dict[] = [];
   const white = { solidFill: { color: { rgbColor: WHITE } } };
@@ -270,7 +268,6 @@ function clearRequests(items: Item[]): Dict[] {
   return reqs;
 }
 
-/** A message when this is not an initiative review deck built by this skill, else None. */
 export function checkReviewDeck(deck: Dict, texts: string[]): string | null {
   const title = get(deck, 'title');
   if (typeof title === 'string' && !TITLE_MARK.test(title.trim())) {

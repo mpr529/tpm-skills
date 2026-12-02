@@ -79,7 +79,6 @@ export const SLIPPING = [
   'RE-CONFIRM',
 ];
 const SKIP_STATUSES = new Set(['not an ask - intra-pillar']);
-// Bracketed, so the slide shows it as a yellow box for the leads and finalize leaves it in place.
 export const NO_NEED_TEXT = '[Dependency not written on the list]';
 const OPEN_UNCOMMITTED = new Set(['new', 'needs scoping', 'in discussion']);
 const PRIORITY_ORDER: ReadonlyMap<string, number> = new Map([
@@ -287,7 +286,6 @@ export function readAsks(path: string): AskRow[] {
   return rows;
 }
 
-/** ISO, US M/D/YYYY or M/D/YY, or 'Nov 15, 2026'. Anything else is not a date. */
 export function parseDate(textValue: unknown): string | null {
   const s = norm(textValue);
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
@@ -325,7 +323,6 @@ function requireDay(textValue: string, label: string): string {
   return day;
 }
 
-/** Map key -> {summary, status, done, labels, links} from batch-get or search results. */
 export function jiraIssues(paths: string[]): Map<string, JiraIssue> {
   const out = new Map<string, JiraIssue>();
   for (const path of paths) {
@@ -378,7 +375,6 @@ function teamParts(textValue: string): Set<string> {
   return new Set(textValue.split(/[,/;]/).map(low).filter(Boolean));
 }
 
-/** Return 'out', 'in' or None, and whether the dependent pillar disagrees with Jira. */
 function classify(
   row: AskRow,
   key: string,

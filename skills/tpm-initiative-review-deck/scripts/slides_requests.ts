@@ -90,12 +90,10 @@ const ASK_TEXT_MAX = 70;
 const ASK_POINT_MAX = 70;
 const ASK_RED = ['NOT COMMITTED', 'DEFERRED', 'PAST NEED-BY'];
 const ASK_ORANGE = ['FLAGGED', 'NOT STARTED', 'NOT COMMITTED YET', 'RE-CONFIRM'];
-/** A key followed by bare numbers in a list: "TPMO-1322, 1323 and 1419" or "TPMO-1807/1808". */
 const KEY_LIST = /\bTPMO-\d+(?:(?:,\s*(?:and\s+)?|\s+and\s+|\s*\/\s*)\d+\b(?![-/]\d))*/g;
 const LIST_NUMBER = /(TPMO-)?(\d+)/g;
 const SLIPPED_MAX = 130;
 const GROUP_LABEL_MAX = 40;
-/** Characters of a group heading that fit on one line of the status table's Group cell. */
 const GROUP_LABEL_LINE = 34;
 const GROUP_DESCRIPTION_MAX = 120;
 
@@ -467,7 +465,6 @@ function restRows(
 const OTHER_GROUP = 'Other';
 const OTHER_GROUP_NOTE = 'Capabilities that carry none of the group labels.';
 
-/** Capabilities in each L1 review group, plus "Other" for the rest, in the L1's order. */
 interface GroupMembers {
   label: string;
   description: string;
@@ -492,7 +489,6 @@ function groupMembers(
   return out.filter((g) => g.caps.length);
 }
 
-/** One or more slides per L1 review group: the group's rows outside Needs attention, `size` per page. */
 export interface GroupPage {
   label: string;
   description: string;
@@ -516,7 +512,6 @@ function groupPages(caps: Capability[], reviewGroups: ReviewGroup[], size: numbe
   return pages;
 }
 
-/** Health counts per L1 review group, for the status slide. */
 function groupHealth(
   caps: Capability[],
   reviewGroups: ReviewGroup[]
@@ -1241,11 +1236,6 @@ const ptOf = (magnitude: number): Dimension => ({
   unit: 'PT',
 });
 
-/**
- * Link every Jira key in the runs. A bare number after a key ("TPMO-1322, 1323 and 1419") links
- * only when TPMO-<number> is a ticket this deck knows (`known`: the L2s and `short_names`), so a
- * year or a count after a key stays plain text.
- */
 function linkRuns(
   runs: Run[],
   jiraBase: string | null | undefined,
@@ -1643,7 +1633,6 @@ function buildDeck(data: ReviewData): {
     text: t,
     options: { color: C.steel, fontFace: FONT, fontSize: 10.5, ...o },
   });
-  /** Gray every other body row; cells that already have a fill (health, yellow drafts) keep it. */
   const zebra = (body: Cell[][]): Cell[][] =>
     body.map((row, i) =>
       i % 2 === 1
@@ -1833,7 +1822,6 @@ function buildDeck(data: ReviewData): {
   const headsUp = data.heads_up && data.heads_up.enrolled ? data.heads_up : null;
   const safeUrl = (u: unknown): { hyperlink?: { url: string } } =>
     /^https:\/\/[^\s]+$/.test(String(u || '')) ? { hyperlink: { url: u as string } } : {};
-  /** The Heads Up count line for a capability's first table cell, or no runs. */
   const headsUpRuns = (c: Capability): Run[] => {
     const e = headsUp && (headsUp.by_l2 || {})[c.key];
     if (!e) return [];
@@ -2012,7 +2000,6 @@ function buildDeck(data: ReviewData): {
           fill: { color: count ? fill : C.paper },
           color: count ? ink : C.steel,
         });
-      // In-progress L2s with no health get their own column, only when a group has one.
       const noHealthCol = rowsG.some((g) => g.counts.noHealth > 0);
       type CountColumn = [string, (c: HealthCounts) => number, string, string];
       const noHealth: CountColumn[] = noHealthCol
@@ -2044,8 +2031,6 @@ function buildDeck(data: ReviewData): {
           textCell(st.watch),
         ];
       });
-      // Count columns share one width: the narrowest that keeps the longest header word
-      // ("Critical", "started") whole in Slides. Two-word headers break onto two lines.
       const countW = counts.map(() => 0.78);
       const textW = (12.13 - 2.45 - countW.reduce((a, b) => a + b, 0)) / 2;
       // Slides pads cells, so the header and two-line rows render taller than their text;
@@ -2053,7 +2038,6 @@ function buildDeck(data: ReviewData): {
       const headH = 0.4;
       const movesBlock = 0.33 + 0.32 * (Math.max(1, data.moves.length) + 1);
       const room = 6.85 - movesBlock - 0.12 - 2.02 - headH;
-      // A row is two lines (heading, then L2 count), or three when the heading wraps.
       const planned = rowsG.map((g) => (g.label.length > GROUP_LABEL_LINE ? 0.58 : 0.44));
       const total = planned.reduce((a, b) => a + b, 0);
       const fit = Math.min(1, room / Math.max(total, 0.01));
@@ -2329,7 +2313,6 @@ function buildDeck(data: ReviewData): {
     ? `Needs attention: ${[crit && `${crit} critical`, risk && `${risk} at risk`].filter(Boolean).join(', ')}`
     : 'Needs attention: nothing critical or at risk';
 
-  /** Status and why, plus whether the reason is already logged in Heads Up (or a yellow gap). */
   const whyCell = (c: Capability, w: Why) => {
     const runs: Run[] = [
       {
@@ -2818,8 +2801,6 @@ function buildDeck(data: ReviewData): {
             }
           : null;
         const label = short[x.id] || trimText(x.need, ASK_TEXT_MAX);
-        // A blank Dependency on the list is a yellow bracketed box. It goes first, ahead of any
-        // ticket key, because finalize keeps a yellow cell only when its text starts with "[".
         const missing = !short[x.id] && x.need_missing === true;
         if (missing) {
           askRuns.push({

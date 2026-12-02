@@ -438,16 +438,12 @@ const COPY_COLUMN_WIDTHS = [1463040, 2103120, 1005840, 2194560, 1280160];
 const BOARD_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
 // Seven two-line rows fit above the footer once the gray note is gone.
 const BOARD_MAX_ROWS = 7;
-// The border above a row: thin inside a solution, a wider gap where the next solution starts.
 const ROW_GAP = 19050;
 const GROUP_GAP = 57150;
 
-// Key efforts by solution: a second copy of the product review slide, after the board slide. Rows
-// group the pillar's L2s into capability-level efforts under the solution each one serves.
 const SOLUTION_PAGE = 'sl_pg';
 const SOLUTION_IDS = copyIds('sl');
 const SOLUTION_HEADER = ['Initiative/Use Case (L1)', 'Capability (L2)', 'Status', 'Now', 'Next'];
-// The milestones table mirrors the pair: use case first, then the L2, over the same 8.8 in.
 const MILESTONE_HEADER = [
   'Initiative/Use Case (L1)',
   'Capability (L2)',
@@ -456,7 +452,6 @@ const MILESTONE_HEADER = [
   'Remarks + Data/Metrics + Feedback',
 ] as const;
 const MILESTONE_COLUMN_WIDTHS = [1463040, 2103120, 1005840, 640080, 2834640];
-// Key efforts read from the most urgent down: at risk, then in progress, then not started.
 const HEALTH_ORDER: Record<Health, number> = {
   delayed: 0,
   at_risk: 1,
@@ -465,7 +460,6 @@ const HEALTH_ORDER: Record<Health, number> = {
   done: 4,
 };
 const SOLUTION_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
-// One-line rows, with the note gone, fit eight.
 const SOLUTION_MAX_ROWS = 8;
 const HEALTH_LABELS: Record<Health, string> = {
   on_track: 'On track',
@@ -476,15 +470,10 @@ const HEALTH_LABELS: Record<Health, string> = {
 };
 const COPIED_PAGES = [BOARD_PAGE, SOLUTION_PAGE];
 
-// Asks of the pillar: a third copy of the product review slide, after key efforts. One row per
-// committed ask other pillars logged with this pillar, with the cone's verdict against the need-by
-// day. Rows group by the asking pillar, like key efforts group by use case.
 const ASKS_PAGE = 'ak_pg';
 const ASKS_IDS = copyIds('ak');
 const ASK_HEADER = ['Asked by', 'Ask', 'Need by', 'Forecast (cone)', 'Status'];
-// Status carries the verdict and how far it is from the need-by day, so it gets the room.
 const ASK_COLUMN_WIDTHS = [1188720, 2286000, 960120, 1737360, 1874520];
-// One-line rows, with the note gone, fit eight.
 export const ASK_MAX_ROWS = 8;
 const ASK_STATES = [
   'forecast',
@@ -496,7 +485,6 @@ const ASK_STATES = [
   'no_ticket',
 ] as const;
 const ASK_VERDICTS = ['', 'on_track', 'at_risk', 'delivered', 'delivered_late', 'unknown'] as const;
-// Asks read from the most urgent down: out of reach, then at risk, then no ticket, then unknown.
 const ASK_RANK = {
   beyond_cone: 0,
   delivered_late: 1,
@@ -509,17 +497,9 @@ const ASK_RANK = {
 const ASK_HTTPS = /^https:\/\/[^\s]+$/;
 const JIRA_KEY_IN_TEXT = /\b[A-Z][A-Z0-9]+-\d+\b/;
 
-// The gray note under each table and each appendix source line are deleted; what they said, and
-// every Jira key, goes in the speaker notes under this heading line. Text above the heading is
-// the TPM's and is never touched.
 const FOOTNOTES = ['s03_nt', 's04_nt', 's10_nt', 'dm_nt', 's11_nt'];
 const NOTES_HEADING = 'Reference';
 
-// Text shapes the builder owns outside the tables: [shape id, template text, shorter text].
-// New decks swap the template text for the shorter text, page by page, before the tokens; an
-// update rewrites the whole shape when its text differs. Keep in step with
-// references/template_contract.md: a template edit that changes one of these strings turns its
-// swap into a no-op.
 const SHORT_TEXT: readonly (readonly [string, string, string])[] = [
   ['s03_ti', 'Milestones Achieved since Previous Review', 'Shipped Since Last Review'],
   [
@@ -552,10 +532,8 @@ const SHORT_TEXT: readonly (readonly [string, string, string])[] = [
     'An owner and a due date for each.',
   ],
 ];
-// Kept as the template has it; an update refreshes its Jira date.
 const APPENDIX_NOTE =
   'One slide per L1 initiative with its L2 capabilities, from Jira as of {{JIRA_AS_OF}}.';
-// The appendix eyebrow without the L1 key, which moves to the speaker notes.
 const L1_EYEBROW_KEY = '  |  {{L1_KEY}}';
 const L1_EYEBROW = '{{PILLAR_UPPER}}  |  INITIATIVES';
 const KT_SWAPS: readonly (readonly [string, string])[] = [
@@ -757,8 +735,6 @@ export function cardLines(text: string): number {
     .reduce((n, line) => n + wrappedLines(line, CARD_LINE_CHARS), 0);
 }
 
-// ── Validation ──
-
 /** What `validate` reads before it knows the shape: every field may be anything. */
 type Unchecked<T> = { readonly [K in keyof T]?: unknown };
 type Fields = { readonly [key: string]: unknown };
@@ -788,7 +764,6 @@ function matchesKey(v: unknown): boolean {
   return KEY_RE.test(String(v));
 }
 
-// Rows of one solution sit together, so the slide can name each solution once.
 function checkGrouped(rows: readonly unknown[], where: string, need: Need): void {
   const seen = new Set<string>();
   let previous: string | null = null;
@@ -806,7 +781,6 @@ function checkGrouped(rows: readonly unknown[], where: string, need: Need): void
   });
 }
 
-// Every L2 a board row covers: its key, plus any others the row names.
 function boardKeys(it: BoardItem): string[] {
   return [...(isText(it.key) ? [it.key] : []), ...(Array.isArray(it.l2s) ? it.l2s : [])];
 }
@@ -826,7 +800,6 @@ function checkNoKeys(obj: unknown, keys: readonly string[], where: string, need:
   }
 }
 
-// The committed asks of the pillar and the asks logged but not committed (outlined in a line).
 function validateAsks(
   asks: unknown,
   { need, text, optional }: { need: Need; text: Check; optional: Check }
@@ -885,7 +858,6 @@ function validateAsks(
     if (it && it.state !== 'no_ticket' && it.state !== 'not_found') {
       need(!!it.ticket, `${where}.ticket`, 'required unless state is no_ticket or not_found');
     }
-    // A verdict is a comparison with the need-by day, so each needs the other.
     if (it && oneOf(ASK_VERDICTS, it.verdict == null ? '' : it.verdict)) {
       const verdict = it.verdict || '';
       need(
@@ -1136,7 +1108,6 @@ export function validate(input: unknown): string[] {
         `${where}.l2s`,
         'expected the Jira keys of the other L2s in this row'
       );
-      // An Add row has nothing on the board deck; its cell stays empty.
       if (it && it.call === 'Add') optional(it, 'said', where, LIMITS.boardSaid);
       else text(it, 'said', where, LIMITS.boardSaid);
       need(
@@ -1167,7 +1138,6 @@ export function validate(input: unknown): string[] {
       'solutions',
       `at most ${SOLUTION_MAX_ROWS} rows fit; group L2s into fewer efforts`
     );
-    // The board slide already shows its items; this slide is for everything else.
     const boardItems = field(data.board, 'items');
     const onBoardSlide = new Set(
       (data.board && isList(boardItems) ? boardItems : []).flatMap(uncheckedBoardKeys)
@@ -1201,7 +1171,6 @@ export function validate(input: unknown): string[] {
 
   if (data.asks != null) validateAsks(data.asks, { need, text, optional });
 
-  // Groups name what the work drives, in one order for both slides, and hold every L2 and ask.
   if (data.groups != null) {
     const groups = isList(data.groups) ? data.groups : [];
     need(groups.length > 0, 'groups', 'expected a list (leave it out when there is nothing)');
@@ -1281,7 +1250,6 @@ export function validate(input: unknown): string[] {
     optional(l1, 'north_star', where, LIMITS.northStar);
     for (const role of ['pm', 'eng', 'uxd', 'tpm']) optional(l1, role, where, LIMITS.person);
     need(l1 && isList(l1.capabilities), `${where}.capabilities`, 'expected a list');
-    // L2s Jira links to the L1 that another pillar's teams own: off the slides, named in the notes.
     if (l1 && l1.excluded != null) {
       need(isList(l1.excluded), `${where}.excluded`, 'expected a list');
       (isList(l1.excluded) ? l1.excluded : []).forEach((xv, j) => {
@@ -1329,7 +1297,6 @@ function styleReq(target: TextTarget, start: number, end: number, span: Run): De
     fontSize: { magnitude: span.size, unit: 'PT' },
   };
   let fields = 'fontFamily,bold,italic,foregroundColor,fontSize';
-  // A linked run keeps its colour; the link opens the cone for that ask.
   if (span.link) {
     style.link = { url: span.link };
     fields += ',link';
@@ -1344,8 +1311,6 @@ function styleReq(target: TextTarget, start: number, end: number, span: Run): De
   };
 }
 
-// Writes styled runs into a shape or table cell. `clear` deletes the existing text first;
-// a cell added by insertTableRows is empty and must not be cleared.
 function writeRuns(target: TextTarget, runs: readonly Run[], clear: boolean): DeckRequest[] {
   const reqs: DeckRequest[] = [];
   if (clear) reqs.push({ deleteText: { ...target, textRange: { type: 'ALL' } } });
@@ -1450,8 +1415,6 @@ function demoRow(c: DemoCandidate): Row {
   ];
 }
 
-// Key effort rows by urgency: each use case's rows stay together, use cases ordered by their most
-// urgent row (ties keep the order of `groups`, then of review.json), and rows within one the same way.
 function orderEfforts(rows: readonly Effort[], groups: readonly Group[] | null | undefined) {
   const names = (groups || []).map((g) => g.name.trim());
   const blocks = new Map<string, Effort[]>();
@@ -1475,7 +1438,6 @@ function orderEfforts(rows: readonly Effort[], groups: readonly Group[] | null |
     .flatMap((b) => b.rows);
 }
 
-// A solution is named on its first row only, so its rows read as one group.
 function startsGroup(items: readonly Grouped[], i: number): boolean {
   return i === 0 || items[i - 1]?.solution.trim() !== items[i]?.solution.trim();
 }
@@ -1485,8 +1447,6 @@ function solutionCell(items: readonly Grouped[], i: number, size = 8.5): Cell {
   return startsGroup(items, i) && name ? [run(name, 'DARK2', true, size)] : [];
 }
 
-// Each milestone's use case (its own `solution`, else its key's group, else the pillar L1 it is
-// under), with use cases in the order of `groups` and each one's launches newest first.
 function orderMilestones(data: Review): MilestoneRow[] {
   const home = new Map<string, string>();
   for (const l1 of data.initiatives) {
@@ -1514,7 +1474,6 @@ function milestoneRequests(rows: readonly Row[]): DeckRequest[] {
     cellLocation: { rowIndex: r, columnIndex: c },
   });
   const reqs = widthRequests('s03_tb', MILESTONE_COLUMN_WIDTHS);
-  // The use case column is inserted empty, so only the template's own cells are cleared.
   headerRuns(MILESTONE_HEADER).forEach((runs, c) =>
     reqs.push(...writeRuns(target(0, c), runs, c > 0))
   );
@@ -1524,7 +1483,6 @@ function milestoneRequests(rows: readonly Row[]): DeckRequest[] {
   return reqs;
 }
 
-// The Jira key stays in review.json for the mapping; executives read the board's name only.
 function boardRows(items: readonly BoardItem[]): Row[] {
   return items.map((it, i) => {
     const call = BOARD_CALLS[it.call];
@@ -1553,16 +1511,10 @@ function solutionRows(items: readonly Effort[]): Row[] {
   ]);
 }
 
-// Status text, colour, and the forecast cell for an ask. The forecast always names the average day
-// and, when it has one, the optimistic day, because the verdict is the average against the need-by.
-// Delivered, on time or late: the cone's verdict says so, or Jira has the ticket done.
 function askDelivered(it: Ask): boolean {
   return it.verdict === 'delivered' || it.verdict === 'delivered_late' || it.state === 'delivered';
 }
 
-// The need-by day has passed and the ask is not delivered. The cone sets `overdue` whatever the
-// verdict, so an epic with no child tickets past its day is Overdue too, not Unknown. An ask with
-// no ticket, or one Jira did not return, says so instead.
 function askOverdue(it: Ask): boolean {
   return (
     it.overdue === true &&
@@ -1594,7 +1546,6 @@ function askStatus(it: Ask): [string, string] {
 function askForecast(it: Ask): string {
   if (isText(it.note)) return it.note.trim();
   const f: Forecast = it.forecast || {};
-  // A delivered ask shows its done day whatever state the cone reported.
   if (askDelivered(it)) {
     return isText(it.delivered_on) && parseDate(it.delivered_on)
       ? `Done ${formatDate(it.delivered_on, 'day')}`
@@ -1615,8 +1566,6 @@ function askForecast(it: Ask): string {
   return '—';
 }
 
-// The urgency of an ask: out of reach even optimistically, then at risk, then no ticket to forecast
-// from, then unknown, then on track, then delivered.
 function askRank(it: Ask): number {
   if (it.state === 'no_ticket' || it.state === 'not_found') return ASK_RANK.missing;
   if (askOverdue(it)) return ASK_RANK.beyond_cone;
@@ -1627,9 +1576,6 @@ function askRank(it: Ask): number {
   return ASK_RANK.unknown;
 }
 
-// Asks grouped by the pillar that asked, the most urgent pillar first and each pillar's asks by
-// urgency and then need-by day; ties keep the order of review.json. Each row's `solution` is its
-// asking pillar, so the first column and the group borders work as on the key efforts slide.
 export function orderAsks(items: readonly Ask[]): AskRow[] {
   const blocks = new Map<string, AskRow[]>();
   items.forEach((it, at) => {
@@ -1653,8 +1599,6 @@ export function orderAsks(items: readonly Ask[]): AskRow[] {
     .flatMap((b) => b.rows);
 }
 
-// The need-by day stands out in amber when the average day is after it (only the optimistic day
-// reaches it), and in red when even that day misses it.
 function askNeedBy(it: Ask): Cell {
   if (!isText(it.need_by) || !parseDate(it.need_by)) return [run('—', 'LIGHT2', false, 8.5)];
   const overdue = askOverdue(it);
@@ -1677,7 +1621,6 @@ function askRows(items: readonly AskRow[]): Row[] {
   });
 }
 
-// A wider gap above the first row of each solution after the first, so groups stand apart.
 function groupBorderRequests(tableId: string, items: readonly Grouped[]): DeckRequest[] {
   return items.slice(1).map((_it, j) => ({
     updateTableBorderProperties: {
@@ -1762,7 +1705,6 @@ export interface SlideEntry {
   label: string;
 }
 
-// The agenda is rewritten from the slide list, so numbering stays right when the board slide is in.
 function agendaCells(rows: readonly AgendaRow[]): Row[] {
   return rows.map(([label, time, slides], r) => [
     [run(String(r + 1), 'ACCENT1', true, 11)],
@@ -1783,7 +1725,6 @@ function agendaRequests(rows: readonly AgendaRow[], templateRows: number): DeckR
   return reqs;
 }
 
-// Agenda rows from the slide list: short name, time, and slide numbers.
 function agendaRows(
   slides: readonly SlideEntry[],
   keyTopicCount: number,
@@ -1803,8 +1744,6 @@ function agendaRows(
     (sl) => sl.objectId === 's12_pg' || /^l1_\d{2}_pg$/.test(sl.objectId)
   );
   const rows: AgendaRow[] = [['Shipped since last review', '~10 min', String(at('s03_pg'))]];
-  // The agenda table fits eight rows, so the copied slides (board, key efforts, asks) share one
-  // row whenever two or more are present; one alone keeps its own row.
   const copies = slides.filter((sl) => [...COPIED_PAGES, ASKS_PAGE].includes(sl.objectId));
   const asksName = pillar ? `asks of ${pillar}` : 'asks';
   if (copies.length >= 2) {
@@ -1853,7 +1792,6 @@ interface OwnedText {
   page: string;
 }
 
-// Every owned text shape with its template text and the text the builder writes there.
 function ownedText(
   data: Review,
   hasBoard: boolean,
@@ -1930,8 +1868,6 @@ function conciseRequests(
   return reqs;
 }
 
-// The speaker notes block for each slide: the sources the gray notes used to name, then every
-// Jira key behind the slide, one "name: key" line each.
 function notesBlocks(data: Review, pageIds: readonly string[]): Map<string, string> {
   const values = tokenValues(data);
   const asOf = values.JIRA_AS_OF;
@@ -2028,7 +1964,6 @@ function notesBlocks(data: Review, pageIds: readonly string[]): Map<string, stri
   return new Map([...blocks].filter(([id]) => pageIds.includes(id)));
 }
 
-// Where the builder's block starts in a slide's notes, or -1.
 function notesStart(text: string): number {
   let at = 0;
   for (const line of text.split('\n')) {
@@ -2119,8 +2054,6 @@ function capabilityLists(caps: readonly Capability[]): { fc: Run[]; sc: Run[]; a
   return { fc, sc, ac };
 }
 
-// The allocation the deck shows beside each L2 name. A name listed twice, or a column whose
-// line count differs from the name list, cannot be paired and carries nothing.
 function typedAllocations(names: string, allocations: string): Map<string, string> {
   const nameLines = names.split('\n');
   const allocLines = allocations.split('\n');
@@ -2134,8 +2067,6 @@ function typedAllocations(names: string, allocations: string): Map<string, strin
   return typed;
 }
 
-// The allocation column for a name list: each name keeps the text typed beside it, and a
-// name new to the list gets the builder's placeholder.
 function allocationRuns(
   names: readonly string[],
   typed: ReadonlyMap<string, string>,
@@ -2150,7 +2081,6 @@ function allocationRuns(
   });
 }
 
-// One entry per line of a one-run-per-line list, without the leading line break.
 function runLines(runs: readonly Run[]): Run[] {
   return runs.map((r) => ({ ...r, text: r.text.replace(/^\n/, '') }));
 }
@@ -2162,7 +2092,6 @@ export interface GroupPlan {
   notShown: string[];
 }
 
-// Each group with its rows on the board and key efforts slides, and the keys neither shows.
 function groupPlan(data: Review): GroupPlan[] {
   return (data.groups || []).map((g) => {
     const name = g.name.trim();
@@ -2260,8 +2189,6 @@ export interface AskPlan {
   notCommitted: { ask: string; from: string; quarter: string; status: string }[];
 }
 
-// What the report and the pre-read message need to say about the asks slide: where each verdict
-// landed, which asks need the TPM's attention, and which have no dependency ticket yet.
 function askPlan(rows: readonly AskRow[], notCommitted: readonly NotCommitted[]): AskPlan {
   const byStatus: Record<string, number> = {};
   for (const r of rows) {
@@ -2291,8 +2218,6 @@ function askPlan(rows: readonly AskRow[], notCommitted: readonly NotCommitted[])
   };
 }
 
-// The pre-read is the deck itself, sent the business day before the review (weekends only; the
-// builder does not know the company holidays).
 function preReadPlan(reviewDate: string): { sendBy: string; sendByLabel: string } {
   const day = parseDate(reviewDate);
   if (!day) throw new Error(`not a YYYY-MM-DD date: ${reviewDate}`);
@@ -2335,9 +2260,6 @@ export function buildDeck(input: unknown): NewDeck {
   const milestones = orderMilestones(data);
   const fixedSlides = FIXED_SLIDES + (board ? 1 : 0) + (solutions ? 1 : 0) + (asks ? 1 : 0);
   const lastSlide = fixedSlides + l1s.length;
-  // Batch 1: structure. Duplicates land right after the original, so add them last-first.
-  // The board and key effort slides are copied before any row goes into the product review
-  // table they copy, then moved after the milestones in that order.
   const structure: DeckRequest[] = [];
   const copies = [
     { rows: board, pageId: BOARD_PAGE, objectIds: BOARD_IDS, tableObjectId: 'bd_tb' },
@@ -2358,7 +2280,6 @@ export function buildDeck(input: unknown): NewDeck {
       });
     }
   });
-  // The board, key efforts, and asks slides share one agenda row when two or more are present.
   const agendaExtra = board || solutions || asks ? 1 : 0;
   if (agendaExtra) {
     structure.push({
@@ -2396,7 +2317,6 @@ export function buildDeck(input: unknown): NewDeck {
     structure.push({ duplicateObject: { objectId: L1_PAGE, objectIds: l1.ids } });
   }
   structure.push({ deleteObject: { objectId: L1_PAGE } });
-  // The gray notes go after the copies are made, so every copy loses its note too.
   const footnotes = [
     ...FOOTNOTES,
     ...copies.map(({ objectIds }) => objectIds.s10_nt),
@@ -2541,7 +2461,6 @@ export function buildDeck(input: unknown): NewDeck {
     },
     { label: 'appendix L2 lists', pages: l1s.map((l1) => l1.page), requests: appendix },
   ];
-  // Border weights go last, in their own batch, so text never waits on them.
   const groups = [
     ...groupBorderRequests('s03_tb', milestones),
     ...(board ? groupBorderRequests('bd_tb', board) : []),
@@ -2574,13 +2493,6 @@ export function buildDeck(input: unknown): NewDeck {
     batches,
   };
 }
-
-// ── Update mode: refresh a deck the skill already built, in place ──
-//
-// The agent reads the deck with read_presentation and saves the result as the snapshot. The
-// builder compares the snapshot's text with review.json and writes only what differs, so the
-// TPM's other edits stay. Every overwrite is listed in plan.json `changes` for the TPM to approve;
-// refs passed in `keep` are left as they are. Text is compared, not styles.
 
 export type Section =
   | 'text'
@@ -2768,7 +2680,6 @@ function count(haystack: string, needle: string): number {
   return haystack.split(needle).length - 1;
 }
 
-// Mirrors a replaceAllText on the page so later steps compare against what the deck will hold.
 function applySwap(page: PageModel, from: string, to: string): void {
   for (const [id, text] of page.shapes) page.shapes.set(id, text.split(from).join(to));
   for (const table of page.tables.values()) {
@@ -2909,8 +2820,6 @@ export function buildUpdate(
     data.solutions && want('solutions') ? orderEfforts(data.solutions, data.groups) : null;
   const asks = data.asks && want('asks') ? orderAsks(data.asks.items) : null;
 
-  // A missing board, key efforts, or asks slide is copied from the product review slide and moved
-  // after the milestones (and the slides before it, for the later ones).
   const ensureCopy = (
     rows: readonly unknown[] | null,
     pageId: string,
@@ -2987,7 +2896,6 @@ export function buildUpdate(
     return true;
   };
 
-  // A whole text shape, rewritten through replaceAllText so it keeps its style.
   const syncText = (section: Section, pageId: string, id: string, expected: string) => {
     const p = page(pageId);
     if (!p) return;
@@ -3029,7 +2937,6 @@ export function buildUpdate(
     }
   };
 
-  // A styled shape (the appendix L2 lists), cleared and rewritten.
   const syncRuns = (section: Section, pageId: string, id: string, runs: readonly Run[]) => {
     const p = page(pageId);
     const current = p?.shapes.get(id);
@@ -3046,7 +2953,6 @@ export function buildUpdate(
     p.shapes.set(id, next);
   };
 
-  // A table: rows added or removed at the bottom, then each cell that differs rewritten.
   const syncTable = (
     section: Section,
     pageId: string,
@@ -3162,7 +3068,6 @@ export function buildUpdate(
   const hasBoard = Boolean(data.board && page(BOARD_PAGE));
   const hasSolutions = Boolean(data.solutions && page(SOLUTION_PAGE));
   const hasAsks = Boolean(data.asks && page(ASKS_PAGE));
-  // The gray notes and appendix source lines are deleted; their text is in the speaker notes.
   const footnotes = [
     ...FOOTNOTES,
     BOARD_IDS.s10_nt,
@@ -3218,9 +3123,6 @@ export function buildUpdate(
       continue;
     }
     const slide = number(pageId);
-    // The title and the When, Owner, and Supports lines are the builder's: a prompt is filled and
-    // other text that differs from review.json is listed as a change. The three cards are the
-    // TPM's: only a prompt is filled there.
     const lines: Partial<Record<'title' | KtKey, () => string | undefined>> = {
       title: () => p.shapes.get(`kt${n}_ti`),
       horizon: () => (p.shapes.get(`kt${n}_su`) || '').match(/^(?:When|Time Horizon): (.*)$/)?.[1],
@@ -3278,7 +3180,6 @@ export function buildUpdate(
 
   const slides = deck.pages.map((p, i) => ({ number: i + 1, objectId: p.id, label: label(p.id) }));
   if (want('agenda')) {
-    // A slide the TPM added between key topics is a key topic too.
     const kts = slides.filter((sl) => /^kt\d_pg$/.test(sl.objectId));
     const firstKt = kts[0];
     const lastKt = kts.at(-1);
@@ -3307,7 +3208,6 @@ export function buildUpdate(
       syncTable(key, pageId, TABLES[key], reviewTable(key));
     }
   }
-  // Row group borders are rewritten whenever a table's text or rows change.
   const groups: DeckRequest[] = [];
   const syncGrouped = (
     section: Section,
@@ -3328,7 +3228,6 @@ export function buildUpdate(
     if (touched) groups.push(...groupBorderRequests(tableId, items));
   };
   if (want('milestones')) {
-    // A deck built before the use case column gets it, inserted on the left.
     const table = page('s03_pg')?.tables.get('s03_tb');
     if (table && table.rows[0]?.length === MILESTONE_HEADER.length - 1) {
       structure.push({
@@ -3409,7 +3308,6 @@ export function buildUpdate(
       }
     });
   }
-  // Speaker notes: the builder's block runs from its heading line to the end; text above is kept.
   if (want('notes')) {
     for (const [pageId, block] of notesBlocks(
       data,

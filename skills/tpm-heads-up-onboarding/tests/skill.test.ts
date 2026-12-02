@@ -1,5 +1,3 @@
-/** tpm-heads-up-onboarding contract: the state table, the five paths, and the read-only promise. */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 

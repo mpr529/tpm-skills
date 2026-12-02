@@ -314,9 +314,6 @@ test('renovate holds every package for 7 days, including the pnpm plugin', () =>
     assert.equal(rule.minimumReleaseAge, '7 days');
   }
 
-  // Renovate applies packageRules in order and the last match wins. The preset's rules (including
-  // its @workiva/* minimumReleaseAge: null) sort before every rule here; keep the hold after the
-  // repo's own plugin rule too, as tpm-utility-apps does.
   const index = (rule: PackageRule): number => renovate.packageRules.indexOf(rule);
   assert.ok(index(npmRule) > index(pluginRule), 'npm hold must follow the plugin rule');
 });

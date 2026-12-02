@@ -202,8 +202,6 @@ test('the command line exits 3 with usage when an argument is missing', () => {
 });
 
 test('the bed under a clip is at least 18 dB quieter than on a card, in both themes', () => {
-  // The pad alone drops by BED_GAIN (0.125, about 18 dB) and the drums, bass and plucks stop,
-  // so the whole bed drops by more; how much more depends on the window, so this is a floor.
   const rms = (channels: Float32Array[], from: number, to: number): number => {
     let sum = 0;
     let count = 0;
@@ -230,7 +228,6 @@ test('the bed under a clip is at least 18 dB quieter than on a card, in both the
       },
       { sampleRate: SR }
     );
-    // Windows sit inside each section, clear of the transitions and the reverb tail.
     const card = rms([left, right], 1, 3);
     const clip = rms([left, right], 5, 7.5);
     const dropDb = 20 * Math.log10(card / clip);

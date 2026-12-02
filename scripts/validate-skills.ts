@@ -1,67 +1,5 @@
 #!/usr/bin/env node
-/**
- * Validate TPM agent skills: YAML frontmatter (name, description, and under metadata the
- * author, tags, semver version and YYYY-MM-DD updated), the `Triggers:` list in each description,
- * the changelog table, portable references, package pairing, and duplicate trigger phrases
- * across descriptions. Every paired skill has `## Purpose`, `## Task detection`,
- * `## Prerequisites`, `## Instructions` (with a list), `## Examples`, `## Quality rules`,
- * `## Troubleshooting` and `## Limitations` in SKILL.md and `## Common failure modes` and
- * `## Related skills` in references/process-reference.md, and never reads another skill's
- * `references/` or `scripts/` at run time.
- *
- * Skills listed under `write_gates` in the config must have a `## Write gate`
- * section naming each system they write to and the approval they wait for; an
- * unlisted skill with a step that looks like a post or create (in SKILL.md,
- * process-reference.md, or a references/ Markdown file) gets a warning.
- *
- * Every SKILL.md keeps `version` and `updated` under `metadata:` only (the one place the
- * agentskills.io spec allows extra fields) and fails on a top-level `version` or `updated`. It has
- * an `## Examples` section, stays within `skill_md_max_chars` characters (config, 15,000), and
- * lists every file under `scripts/` in an `## Available Scripts` table. A description names no
- * first- or second-person words (I, me, my, we, our, us, you, your). A reference file links only to
- * `../SKILL.md` (it names its siblings in code spans) and SKILL.md names every file under
- * `references/`. `test/` is the old name for `tests/`, so a leftover `skills/<name>/test/` or
- * `automations/<name>/test/` fails.
- *
- * `scripts/skill-package-rules.ts` and `scripts/skill-script-lint.ts` hold the file-level rules,
- * each the answer to a SkillEvaluator finding this repo has cleared.
- *
- * `scripts/skill-test-coverage.ts` fails a skill that ships no tests under `tests/`, a test file
- * that defines none, a script no test names, or a test harness copy that differs from the template.
- *
- * `scripts/skill-hygiene.ts` also fails a skill that hardcodes an internal hostname
- * (*.workiva.net, *.atlassian.net, https://*.workiva.com), vendors a third-party bundle (a vendor/
- * directory, minified or bundled JavaScript), or has a script that makes a network call. An
- * existing bundle is allowed one file at a time, with a reason, under
- * `third_party_bundles_allowed` in the config.
- *
- * Frontmatter is parsed with a real YAML parser (the `yaml` npm package), so frontmatter that
- * Claude Code or Cursor would reject fails here too.
- *
- * On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
- * - README.md references every newly added skills/<name>/SKILL.md.
- * - Every skill whose shipped files changed raises `version`, and its `updated`
- *   either changes or is already the UTC date of a commit in the PR, so a second bump
- *   on the same day passes (skip one skill with a `Skill-Version-Skip: <skill>`
- *   commit-message trailer).
- * - The root `package.json` `version` is unchanged. Rosie bumps it after merge, so a
- *   version change in a feature PR double-bumps.
- *
- * Pairing rules (no validator edits for new skills):
- * - Each skill folder should contain `references/process-reference.md`, named in
- *   `SKILL.md`, inside `skills/<skill-folder>/`. A `process-reference.md` left at the
- *   skill root fails (the evaluator rejects it there).
- * - CI-only / single-format skills: add empty file `skills/<name>/.no-process-reference`.
- *
- * Tunables: `scripts/validate_skills.config.json` (optional keys merge onto defaults).
- *
- * Messages quote values the way Python's `repr()` did, so the output reads as it always has.
- *
- * Exit codes:
- *   0 — no errors (warnings may have been printed)
- *   1 — one or more errors
- *   2 — unrecognized command-line arguments
- */
+/** PR-only checks (version bump, root package.json version, README row) run only when PR_BASE_SHA and PR_HEAD_SHA are set, so a local pass does not exercise them. */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
@@ -382,7 +320,6 @@ export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateCo
   return cfg as unknown as ValidateConfig;
 }
 
-/** Single-format skills ship `skills/<name>/.no-process-reference` (empty marker). */
 export function dualFormatExempt(skillDir: string, skillsDir: string = SKILLS): boolean {
   return isFile(join(skillsDir, skillDir, '.no-process-reference'));
 }
@@ -411,21 +348,12 @@ function frontmatterFromParse(value: unknown, error: string | null): Record<stri
   return value;
 }
 
-/** Return [parsed frontmatter, body]. Throws when the YAML is invalid. */
 export function splitFrontmatter(text: string): [Record<string, unknown> | null, string] {
   const [fmText, body] = splitFrontmatterRaw(text);
   if (fmText === null) return [null, text];
   return [frontmatterFromParse(...loadYaml(fmText)), body];
 }
 
-/**
- * Parse `Triggers: "a", "b". Summary. Not for: ...` out of a description.
- *
- * Returns [phrases, notForSentence, error]. The description starts with the `Triggers:` list
- * (some harnesses show only the first ~60 characters of a description, so the trigger comes
- * first). The list must be double-quoted phrases separated by commas and closed with a period; a
- * sentence on what the skill does follows it, then an optional `Not for:` sentence.
- */
 export function parseTriggers(description: string): [string[], string | null, string | null] {
   const count = description.split(TRIGGERS_LABEL).length - 1;
   if (count === 0) {
@@ -497,19 +425,16 @@ export function parseTriggers(description: string): [string[], string | null, st
   return [phrases, labelAt === -1 ? null : rest.slice(labelAt), null];
 }
 
-/** Check that SKILL.md links to `references/process-reference.md`. */
 export function skillBodyLinksProcess(body: string): boolean {
   return body.includes(PROCESS_REFERENCE);
 }
 
 const SELF_SKILL_LINK = /(?<![A-Za-z0-9_/.-])\.\.\/SKILL\.md/;
 
-/** Check that process-reference.md links to its own `../SKILL.md` (not a cross-skill reference). */
 export function processLinksSkill(processText: string): boolean {
   return SELF_SKILL_LINK.test(processText);
 }
 
-/** Blank out fenced code blocks so example headings inside them are ignored. */
 function withoutFencedCode(text: string): string {
   const out: string[] = [];
   let fence: string | null = null;
@@ -574,11 +499,6 @@ export interface ChangelogRow {
   changes: string;
 }
 
-/**
- * Parse the `## Changelog` pipe table.
- *
- * Returns [rows, errors]; rows is null when the section or table is missing.
- */
 export function parseChangelog(processText: string): [ChangelogRow[] | null, string[]] {
   const text = withoutFencedCode(processText);
   const match = text.match(CHANGELOG_HEADING_RE);
@@ -644,17 +564,10 @@ export function parseChangelog(processText: string): [ChangelogRow[] | null, str
   return [rows, errors];
 }
 
-/**
- * True when a path below the skill folder sits in a lowercase `evals/` directory.
- *
- * Matches the packer: the `package.json` `files` negations are case-sensitive, so
- * `Evals/` is not skipped here (see `evalsCaseErrors`).
- */
 export function underEvals(relParts: readonly string[]): boolean {
   return relParts.includes('evals');
 }
 
-/** Reject `Evals/`, `EVALS/`, and other mixed-case `evals` directories in a skill folder. */
 export function evalsCaseErrors(
   skillDir: string,
   skillsDir: string = SKILLS,
@@ -672,7 +585,6 @@ export function evalsCaseErrors(
     );
 }
 
-/** Require relative Markdown links in a skill package to resolve in the repository. */
 export function validateRelativeMarkdownLinks(
   skillDir: string,
   errors: string[],
@@ -718,7 +630,6 @@ function h2Section(body: string, headingRe: RegExp): string | null {
 
 const SENTENCE_BREAK_RE = /(?<=[.!?])\s+|\n/;
 
-/** Targets named in a sentence that also uses a write verb, ignoring code, Related skills, and changelogs. */
 export function suspectedWriteTargets(text: string): Set<string> {
   let scanned = withoutFencedCode(text);
   const changelog = scanned.match(CHANGELOG_HEADING_RE);
@@ -786,7 +697,6 @@ const INSTRUCTION_VERBS = [
 ];
 const INSTRUCTION_VERB_RE = new RegExp(`(?<!\\w)(?:${INSTRUCTION_VERBS.join('|')})(?!\\w)`, 'i');
 
-/** First- and second-person words in a description, trigger phrases included. */
 export function descriptionPersonErrors(description: string): string[] {
   const found = [
     ...new Set([...description.matchAll(SECOND_PERSON_RE)].map((m) => m[0].toLowerCase())),
@@ -799,7 +709,6 @@ export function descriptionPersonErrors(description: string): string[] {
   ];
 }
 
-/** Troubleshooting says what to do on an error; Instructions use imperative action verbs. */
 export function bodyGuidanceErrors(body: string): string[] {
   const text = withoutFencedCode(body);
   const errors: string[] = [];
@@ -831,7 +740,6 @@ export function skillMdSizeErrors(text: string, maxChars: number): string[] {
   ];
 }
 
-/** A skill that ships `scripts/` lists every script file in `## Available Scripts`. */
 export function scriptsTableErrors(skillPath: string, body: string): string[] {
   const scriptsDir = join(skillPath, 'scripts');
   if (!isDir(scriptsDir)) return [];
@@ -862,7 +770,6 @@ function namesFile(text: string, fileName: string): boolean {
   return false;
 }
 
-/** SKILL.md is the only hub: it names every reference file, and reference files link only to it. */
 export function referenceHubErrors(skillPath: string, body: string): string[] {
   const refsDir = join(skillPath, 'references');
   if (!isDir(refsDir)) return [];
@@ -915,7 +822,6 @@ export function legacyTestDirErrors(repoRoot: string = REPO_ROOT): string[] {
   return errors;
 }
 
-/** Every Markdown file under `references/` (process-reference.md included), keyed by skill-relative path. */
 export function skillReferenceTexts(skillPath: string): Record<string, string> {
   const paths = markdownFiles(join(skillPath, 'references'));
   const texts: Record<string, string> = {};
@@ -942,7 +848,6 @@ const REQUIRED_PROCESS_HEADINGS: ReadonlyArray<readonly [string, RegExp]> = [
 ];
 const CROSS_SKILL_FILE = /\.\.\/(tpm-[a-z0-9-]+)\/(?:references|scripts)\//g;
 
-/** Sections every paired skill keeps (templates/skill/), in sentence case. */
 export function structureErrors(skillBody: string, procText: string): string[] {
   const body = withoutFencedCode(skillBody);
   const proc = withoutFencedCode(procText);
@@ -971,7 +876,6 @@ export function structureErrors(skillBody: string, procText: string): string[] {
   return errors;
 }
 
-/** A skill ships alone, so it may link a sibling's SKILL.md but never read its files. */
 export function crossSkillFileErrors(
   skillDir: string,
   body: string,
@@ -991,7 +895,6 @@ export function crossSkillFileErrors(
   return errors;
 }
 
-/** Errors for a declared writer without a `## Write gate`; warnings for an undeclared one. */
 export function writeGateFindings(
   prefix: string,
   body: string,
@@ -1058,7 +961,6 @@ export function writeGateFindings(
   return [errors, warnings];
 }
 
-/** Return the set of skill dirs that have a co-located process-reference.md. */
 export function discoverSkillsWithProcess(
   errors: string[],
   skillsDir: string = SKILLS
@@ -1079,7 +981,6 @@ export function discoverSkillsWithProcess(
   return hasProcess;
 }
 
-/** Check description rules; return its trigger phrases. */
 function validateDescription(
   prefix: string,
   desc: unknown,
@@ -1513,7 +1414,6 @@ function gitFailure(result: GitResult): string {
   return pyStrip(result.stderr || result.stdout || '') || 'no output';
 }
 
-/** Fail CI when the PR adds a new SKILL.md but README omits that skill folder. */
 export function readmeErrorsForNewSkills(
   baseSha: string,
   headSha: string,
@@ -1562,10 +1462,6 @@ function commitDatesUtc(revRange: string, repoRoot: string): Set<string> {
   return new Set(log.stdout.split(/\s+/).filter(Boolean));
 }
 
-/**
- * Skill folders with changed files that ship in the tarball (not tests/, evals/, a skill-root
- * package.json, or the repo-only scripts/tsconfig.json).
- */
 export function shippedSkillChanges(paths: readonly string[]): Set<string> {
   const skills = new Set<string>();
   for (const path of paths) {
@@ -1585,30 +1481,16 @@ export function shippedSkillChanges(paths: readonly string[]): Set<string> {
   return skills;
 }
 
-/**
- * `version` or `updated` from frontmatter: `metadata.<key>`, else the legacy top-level key.
- *
- * The top-level fallback reads a base commit from before the fields moved under `metadata:`;
- * the head side never has one, because the validator rejects it.
- */
 export function releaseField(fm: Record<string, unknown>, key: string): unknown {
   const metadata = own(fm, 'metadata');
   if (isMapping(metadata) && Object.hasOwn(metadata, key)) return metadata[key];
   return own(fm, key);
 }
 
-/** Skill names from `Skill-Version-Skip: <skill>` commit-message trailers. */
 export function versionSkipTrailers(messages: string): Set<string> {
   return new Set([...messages.matchAll(VERSION_SKIP_TRAILER_RE)].map((m) => m[1]!.toLowerCase()));
 }
 
-/**
- * Require a version bump for every skill whose shipped files changed in the PR.
- *
- * Compares against the merge base so commits that landed on the base branch
- * after the PR branched do not count as PR changes. New, deleted, and CI-only
- * (`.no-process-reference`) skills are skipped.
- */
 export function versionBumpErrors(
   baseSha: string,
   headSha: string,
@@ -1682,14 +1564,6 @@ export function versionBumpErrors(
   return errors;
 }
 
-/**
- * Fail when the PR changes the root `package.json` `version`.
- *
- * Rosie commits `Bump version to X.Y.Z` on `master` after every merge, so a feature PR that
- * edits the field double-bumps. Compares against the merge base, like `versionBumpErrors`, so
- * Rosie's commits that landed on the base branch after the PR branched do not count as PR
- * changes.
- */
 export function packageVersionErrors(
   baseSha: string,
   headSha: string,

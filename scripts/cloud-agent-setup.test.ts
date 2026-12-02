@@ -57,7 +57,6 @@ test('the GNU tool probe skips off CI only, so a non-GNU CI runner fails instead
   assert.match(String(skipReasonWithoutGnu(false, false)), /GNU cp, mv, and stat/);
 });
 
-/** The shell body of `name() { ... }` in setup.sh, up to the closing brace at column 0. */
 function shellFunction(name: string): string {
   // A string search for the header keeps `name` out of any RegExp. The leading
   // newline lets a function on the first line match too.
@@ -267,18 +266,11 @@ describe('link_registry_auth (CloudAgentRegistryAuthTests)', () => {
   });
 });
 
-/** GitHub App installation token shape: `ghs_` plus a three-segment JWT. */
 function ghsToken(exp: number): string {
   const segment = (json: string) => Buffer.from(json).toString('base64url');
   return `ghs_${segment('{"alg": "none"}')}.${segment(`{"iss": "github", "exp": ${exp}}`)}.sig`;
 }
 
-/**
- * `gh auth token` prints the nth line of `$STATE/tokens` on its nth call (calls past the end
- * repeat the last line), or exits 1 on a `FAIL` line. `wk` prints the verification-failed line
- * wk-backend prints, with exit 0, until its `$STATE/succeed-on`th call prints Authentication
- * Complete. Both log each call to `$CALLS`.
- */
 const WK_LOGIN_STUBS = [
   'gh() {',
   '  local n total line',
@@ -507,10 +499,6 @@ interface PnpmRun {
 /** A file the seeded `managed` or `placeholder` install holds and a new install does not. */
 const OLD_MARKER = 'old-install';
 
-/**
- * Runs `body` from a repo whose package.json pins pnpm $PNPM_VERSION, with `$PNPM_VERSION` set as
- * setup.sh sets it, PATH limited to `$BIN` (the tools above, linked in), and the stubs above.
- */
 function runPnpm(t: TestContext, body: string, options: PnpmOptions = {}): PnpmRun {
   const dir = tempDir(t, 'cloud-pnpm-');
   const bin = join(dir, 'bin');

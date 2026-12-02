@@ -94,7 +94,6 @@ interface SkillOptions {
   withTests?: boolean;
 }
 
-/** Write a minimal (optionally defective) skill package for tests. */
 function writeSkill(skillsRoot: string, name: string, options: SkillOptions = {}): string {
   const {
     dirName,
@@ -227,7 +226,6 @@ function writeSkill(skillsRoot: string, name: string, options: SkillOptions = {}
   return skillDir;
 }
 
-/** An isolated repo root with an empty `skills/`, in place of the Python tests' patched globals. */
 function patchedRepo(): { root: string; skills: string; config: string } {
   const root = makeTmp('validate-skills-');
   const skills = join(root, 'skills');
@@ -1475,7 +1473,6 @@ describe('version bump gate', () => {
     return git(repo, 'rev-parse', 'HEAD');
   }
 
-  /** Commit the index with a fixed committer date and UTC offset, built as a raw commit object. */
   function commitAt(message: string, timestamp: number, offset: string): string {
     git(repo, 'add', '-A');
     const tree = git(repo, 'write-tree');

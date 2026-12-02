@@ -1,8 +1,3 @@
-/**
- * tpm-release-announcements contract: the Slack templates, the examples that follow them, and the
- * draft-only rule.
- */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 

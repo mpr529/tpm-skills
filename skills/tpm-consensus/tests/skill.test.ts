@@ -1,8 +1,3 @@
-/**
- * tpm-consensus contract: the strict-majority arithmetic, the framing presets, and the output
- * schema every agent must return.
- */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
@@ -18,7 +13,6 @@ function strictMajority(agree: number, polled: number): boolean {
   return agree * 2 > polled;
 }
 
-/** Agent indexes past 5 start the presets again (an explicit cap override). */
 function framingFor(index: number): number {
   return ((index - 1) % 5) + 1;
 }

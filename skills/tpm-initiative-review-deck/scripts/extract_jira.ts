@@ -215,7 +215,6 @@ function fieldGet(fields: unknown, fid: unknown): unknown {
   return null;
 }
 
-/** The scheme and host of an issue's `self` URL, so slides can link keys without a hardcoded host. */
 export function jiraBaseUrl(issue: unknown): string | null {
   const self = get(truthy(issue) ? issue : {}, 'self');
   const m = asText(truthy(self) ? self : '', 'match').match(/^(https?:\/\/[^/\s]+)\//);
@@ -270,7 +269,6 @@ export function parseChangelogDate(value: unknown): unknown {
   );
 }
 
-/** The bracketed date at the start of a Status Update, [10/28/26] or [11/02/2026]. */
 export function statusUpdateDate(textValue: string): string | null {
   const m = textValue.match(/^\s*\[(\d{1,2})\/(\d{1,2})\/(\d{2,4})\]/);
   if (!m) return null;
@@ -280,7 +278,6 @@ export function statusUpdateDate(textValue: string): string | null {
   return ymd(year, Number(month), Number(day));
 }
 
-/** Collapse a description section; placeholders and heading-only text count as empty. */
 export function cleanSection(textValue: string): string {
   let t = textValue.replace(/h2\.\s*Elevated Risks & Issues/gi, '');
   t = t.replace(/\s+/g, ' ').trim();
@@ -288,7 +285,6 @@ export function cleanSection(textValue: string): string {
   return EMPTY_SECTION.has(t.toLowerCase()) ? '' : t;
 }
 
-/** The raw text under `h2. <name>` (trailing text allowed) or a `{panel:title=<name>}` block. */
 export function sectionText(description: unknown, name: string): string {
   const desc = descText(description);
   for (const at of headingStarts(desc)) {
@@ -309,7 +305,6 @@ export function section(description: unknown, name: string): string {
   return cleanSection(sectionText(description, name));
 }
 
-/** Turn `[~first.last]` mentions into `First Last`; other text is left as written. */
 export function humanizeMentions<T>(textValue: T): T | string {
   if (typeof textValue !== 'string' || !textValue) return textValue;
   return textValue.replace(/\[~([^\]]+)\]/g, (_, inner: string) =>
@@ -325,11 +320,6 @@ export function humanizeMentions<T>(textValue: T): T | string {
   );
 }
 
-/**
- * Leads sit under a heading as `h2. Product Manager` then the name on the next line.
- *
- * Pass several heading names to accept more than one; the first one that has a value wins.
- */
 export function personSection(description: unknown, ...names: string[]): string | null {
   const desc = descText(description);
   for (const name of names) {
@@ -345,7 +335,6 @@ export function personSection(description: unknown, ...names: string[]): string 
   return null;
 }
 
-/** Names under any of the headings. Placeholders are dropped; `[~user]` mentions become names. */
 export function personNames(description: unknown, ...headings: string[]): string[] {
   const names: string[] = [];
   for (const heading of headings) {
@@ -363,11 +352,6 @@ function joinNames(values: unknown[]): string {
   return values.map((v) => asText(v, 'join')).join(' / ');
 }
 
-/**
- * Who is on a capability. Jira fields win; description headings fill the gaps.
- *
- * The TPM is the assignee; the `TPM Lead` section is read only when the ticket has none.
- */
 export function buildRoles(f: unknown, ids: Dict, desc: unknown): Role[] {
   const pmField = display(fieldGet(f, ids['pm']));
   const pm = truthy(pmField) ? pmField : (personNames(desc, 'Product Manager')[0] ?? null);
@@ -392,7 +376,6 @@ export function buildRoles(f: unknown, ids: Dict, desc: unknown): Role[] {
   return ROLE_ORDER.filter((r) => truthy(found[r])).map((r) => ({ role: r, name: found[r] }));
 }
 
-// Headings the current L1 and L2 templates replaced: (retired, current, role it filled).
 const RETIRED_HEADINGS: Record<'L1' | 'L2', [string, string, string][]> = {
   L1: [
     ['PMO Lead', 'TPM Lead', 'pmo'],
@@ -406,12 +389,6 @@ const RETIRED_HEADINGS: Record<'L1' | 'L2', [string, string, string][]> = {
   ],
 };
 
-/**
- * A warning for each retired heading that has a name while its role came out blank.
- *
- * `filled` is the set of roles that have a value. The retired heading is not read, so the
- * TPM has to rename it for the name to reach the deck.
- */
 function retiredHeadingWarnings(
   key: unknown,
   desc: unknown,
@@ -477,7 +454,6 @@ function l2Keys(initiative: unknown): unknown[] {
   return keys;
 }
 
-/** Date, RAG and status changes recorded after the baseline. */
 export function movesSince(
   issue: unknown,
   baseline: string,
@@ -525,13 +501,6 @@ export function movesSince(
   return out;
 }
 
-/**
- * Customer Zero (CO) date from its description heading, normalised.
- *
- * Returns an ISO date, a quarter such as `2026-Q4`, short free text, or None when the section
- * is blank or still the unfilled template placeholder. `N/A` and `TBD` are kept as written so the
- * deck can tell "not applicable" from "not yet set".
- */
 export function customerZero(description: unknown): string | null {
   const m = descText(description).match(
     /(?:h\d\.\s*|\*)Customer Zero(?: Date)?\*?[^\n]*\n+\s*([^\n]+)/i
@@ -573,23 +542,11 @@ const MONTHS: ReadonlyMap<string, number> = new Map(
   ].flatMap((names, i) => names.map((name): [string, number] => [name, i + 1]))
 );
 
-// Any full date in a line, used to spot a line that holds more than one.
 const ANY_DATE =
   /\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\/\d{1,2}\/\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}/g;
 // Jira strikethrough, `-old text-`, bounded by spaces or the line ends.
 const STRUCK = /(?<!\S)-(?=\S)[^\n]*?(?<=\S)-(?!\S)/g;
 
-/**
- * An EAP or GA date written in its description section, as an ISO date, else None.
- *
- * Read when the Jira field is empty, from the heading line (`h2. EAP Date: 2026-11-15`), then
- * the heading section or a panel of that name; the first line that starts with a date wins, and
- * text after the date (`2026-11-15 (moved from Oct)`) is ignored. Struck-through text
- * (`-2026-10-01- 2026-11-15`) is dropped first. A line that still holds two dates, such as
- * `2026-10-01 (slipped to 2026-11-15)`, is skipped rather than guessing which one is current.
- * Takes `2026-11-15`, `11/15/2026` and `Nov 15, 2026`. A quarter, Yes, No, TBD, a month with no
- * day, or a day with no year is not a full date, so it returns None rather than guessing the year.
- */
 export function milestoneFromDescription(description: unknown, heading: string): string | null {
   const desc = descText(description);
   const lines: string[] = [];
@@ -608,7 +565,6 @@ export function milestoneFromDescription(description: unknown, heading: string):
   return null;
 }
 
-/** A full date at the start of `raw`, as ISO, else None. Text after the date is ignored. */
 export function dateFromText(raw: string): string | null {
   const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/);
   if (iso) {
@@ -629,7 +585,6 @@ export function dateFromText(raw: string): string | null {
   return null;
 }
 
-/** A Jira date field as an ISO date, or None when it is empty, not text, or not a date. */
 export function dateField(fields: unknown, fid: unknown): string | null {
   const value = fieldValue(fields, fid);
   if (typeof value !== 'string') return null;
@@ -652,7 +607,6 @@ const LABEL_RE = /^[^\s|]+$/;
 const GROUPS_SECTION_RE = /h[1-6]\.\s*Review Deck Groups[^\n]*([\s\S]*?)(?=\nh[1-6]\.|$)/i;
 const GROUPS_PANEL_RE = /\{panel:title=Review Deck Groups[^}]*\}([\s\S]*?)\{panel\}/i;
 
-/** The text under a Review Deck Groups heading (any level, h1. to h6.) or panel, or None. */
 function groupsSection(description: unknown): string | null {
   const desc = descText(description);
   const m = desc.match(GROUPS_SECTION_RE) ?? desc.match(GROUPS_PANEL_RE);
@@ -668,12 +622,6 @@ function capped(textValue: string, limit: number, what: string, warnings: string
   return `${pySlice(textValue, 0, limit - 1).trimEnd()}…`;
 }
 
-/**
- * Groups the L1 opts into under a Review Deck Groups heading or panel, or None without one.
- *
- * Each bullet is `<jira label> | <heading> | <one-line description>`; the description is optional.
- * An L2 joins the first listed group whose label it carries. Returns (groups, warnings).
- */
 export function reviewGroups(
   description: unknown,
   caps: Pick<Capability, 'key' | 'labels'>[]

@@ -215,9 +215,6 @@ test('every skill with TypeScript scripts states the engines.node floor', () => 
 });
 
 // ---------------------------------------------------------------------------
-// The AGENTS.md "Executable skills" table is hand-kept, so it must match
-// `skills/*/scripts/`.
-// ---------------------------------------------------------------------------
 
 const EXECUTABLE_SKILLS_LEAD_IN = 'Executable skills and how their tests run:';
 const FILE_OR_DIR_SPAN = /^[A-Za-z0-9_./-]+(?:\.(?:ts|js|mjs|json)|\/)$/;

@@ -1,5 +1,3 @@
-/** tpm-program-plan contract: the plan schema and the Monday.com milestone CSV stay in step. */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 

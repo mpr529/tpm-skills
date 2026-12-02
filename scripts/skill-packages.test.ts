@@ -1,5 +1,3 @@
-/** Catalog-contract checks against every skill package (`skills/<name>/SKILL.md`). */
-
 import assert from 'node:assert/strict';
 import { globSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -109,8 +107,6 @@ const SHARED_BLOCK =
   /^<!-- shared-block:(?<name>[a-z0-9-]+) -->\n(?<body>[\s\S]*?)^<!-- \/shared-block:\k<name> -->$/gm;
 const SHARED_MARKER = /<!-- \/?shared-block:([a-z0-9-]+) -->/g;
 
-// Skills stay self-contained, so text two skills must share is copied into each and wrapped in
-// `<!-- shared-block:NAME -->` markers; every copy of a NAME must match.
 describe('shared blocks', () => {
   test('shared blocks are identical and shared', () => {
     const copies = new Map<string, Map<string, string>>();
@@ -139,10 +135,6 @@ describe('shared blocks', () => {
   });
 });
 
-// The Google Slides skills each ship their own `scripts/slides_api` (a skill never reads another
-// skill's scripts), so the copies and the test that pins them must stay identical. Each skill moves
-// from the JavaScript copy to the TypeScript one in its own migration phase, which adds it to
-// SLIDES_TS; the copies are compared within each language.
 describe('shipped copies', () => {
   const SLIDES_SKILLS = [
     'tpm-initiative-report',
@@ -214,9 +206,7 @@ describe('related skills', () => {
   });
 });
 
-// Shipped skills and top-level docs must not point at retired tooling (installer, skills, bots).
-// Retired skills need no entry here: `no unknown skill names` fails on any `tpm-*` name that is
-// not a skill folder.
+// Retired skills need no entry here: `no unknown skill names` fails on any `tpm-*` name that is not a skill folder.
 describe('leftover references', () => {
   const DOCS = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md', 'REVIEW.md'];
   const DENYLIST = [

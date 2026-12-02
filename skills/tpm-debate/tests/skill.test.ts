@@ -1,8 +1,3 @@
-/**
- * tpm-debate contract: the persona table, the cost rule, the transcript rules, and the
- * synthesizer's required sections.
- */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 

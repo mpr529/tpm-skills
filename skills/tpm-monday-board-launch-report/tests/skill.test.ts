@@ -1,8 +1,3 @@
-/**
- * tpm-monday-board-launch-report contract: read-only MCP use, one definition of each section, and
- * the per-assignee intro that people paste word for word.
- */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 

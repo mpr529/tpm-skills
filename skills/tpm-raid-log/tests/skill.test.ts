@@ -1,5 +1,3 @@
-/** tpm-raid-log contract: the priority matrix, entry schemas, and write gate stay consistent. */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 

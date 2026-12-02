@@ -736,7 +736,6 @@ test('marketplace-sync job runs their scripts with no credentials', () => {
   const sync = job(ci, 'marketplace-sync');
   assert.equal(sync.name, 'checks / marketplace-sync');
   assert.equal(sync.needs, 'marketplace-sync-install');
-  // Skipped on tags through `needs`; an `if` here (`always()`) could run it anyway.
   assert.equal(sync.if, undefined);
   assert.deepEqual(sync.permissions, {});
   assert.equal(sync.env, undefined);

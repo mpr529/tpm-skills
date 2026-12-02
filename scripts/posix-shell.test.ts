@@ -67,7 +67,6 @@ const DECLARE_BASH_HINT =
   'or `# shellcheck shell=bash` for a sourced lib';
 const IGNORE = /portable-ok: \S/;
 
-/** One finding per offending line; comments and `portable-ok: <reason>` lines pass. */
 function lint(code: string, rules: readonly Rule[]): string[] {
   const findings: string[] = [];
   code.split(/\r?\n/).forEach((line, index) => {
@@ -113,7 +112,6 @@ function shellBlocks(markdown: string): string[] {
   return [...markdown.matchAll(FENCE)].map((match) => dedent(match[1] ?? ''));
 }
 
-/** Every tracked shell script plus the fenced shell blocks in skill docs. */
 function shellSources(): Array<{ name: string; code: string }> {
   const sources = tracked('*.sh').map((path) => ({ name: path, code: read(path) }));
   for (const path of tracked('skills/**/*.md')) {
