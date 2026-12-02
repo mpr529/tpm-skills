@@ -87,7 +87,7 @@ describe('no tests', () => {
     assert.deepEqual(errors(), []);
     for (const name of ['thing.test.js', 'thing.test.mjs', 'thing.test.mts', 'thing.test.cts']) {
       renameSync(join(skill, 'tests', 'thing.test.ts'), join(skill, 'tests', name));
-      assert.ok(errors()[0]!.includes('ships no tests'), name);
+      assert.ok((errors()[0] ?? '').includes('ships no tests'), name);
       renameSync(join(skill, 'tests', name), join(skill, 'tests', 'thing.test.ts'));
     }
   });

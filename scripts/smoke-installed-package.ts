@@ -30,7 +30,7 @@ interface Run {
   stderr: string;
 }
 
-function run(command: string, args: string[], cwd: string): Run {
+function run({ command, args, cwd }: { command: string; args: string[]; cwd: string }): Run {
   const result = spawnSync(command, args, { cwd, encoding: 'utf8' });
   return { status: result.status, stderr: result.stderr };
 }
@@ -46,17 +46,21 @@ export function smokeInstalledPackage(options: SmokeOptions): string[] {
   const scratch = mkdtempSync(join(tmpdir(), 'installed-package-'));
   try {
     writeFileSync(join(scratch, 'package.json'), '{"name":"scratch","private":true}\n');
-    const install = run(
-      'npm',
-      ['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball],
-      scratch
-    );
+    const install = run({
+      command: 'npm',
+      args: ['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball],
+      cwd: scratch,
+    });
     if (install.status !== 0) {
       return [`npm install ${tarball} failed: ${firstLine(install.stderr)}`];
     }
     const installed = join(scratch, 'node_modules', ...packageName.split('/'));
 
-    const inPlace = run(process.execPath, [join(installed, script)], scratch);
+    const inPlace = run({
+      command: process.execPath,
+      args: [join(installed, script)],
+      cwd: scratch,
+    });
     if (!inPlace.stderr.includes(NODE_MODULES_ERROR)) {
       errors.push(
         `running ${script} from node_modules did not fail with ${NODE_MODULES_ERROR}; ` +
@@ -67,7 +71,7 @@ export function smokeInstalledPackage(options: SmokeOptions): string[] {
 
     const copy = join(scratch, 'copy');
     cpSync(installed, copy, { recursive: true });
-    const copied = run(process.execPath, [join(copy, script)], scratch);
+    const copied = run({ command: process.execPath, args: [join(copy, script)], cwd: scratch });
     if (!copied.stderr.includes(usage)) {
       errors.push(
         `running ${script} from a copy outside node_modules did not print "${usage}". ` +
