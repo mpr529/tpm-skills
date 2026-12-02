@@ -184,33 +184,53 @@ function fencedScripts(body: string): { lines: string[]; heredocs: Heredoc[] } {
   return { lines, heredocs };
 }
 
-const DATA_FILE_FLAGS = ['--body-file', '--notes-file', '--message-file', '--file', '-F'];
-
 function countOf(text: string, needle: string): number {
   return text.split(needle).length - 1;
 }
 
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Each flag that takes a text file as data is tied to the one command it means it for: gh's
+ * `--body-file`, `gh release`'s `--notes-file`, and `git commit`'s `-F` or `--file`. Other tools
+ * execute a file given as `--file` or `-F` (`make`, `awk`, GNU `sed`, `ssh`), so those flags count
+ * for nothing on their own.
+ */
+function dataUses(text: string, path: string): number {
+  const file = escapeRegExp(path);
+  const noBreak = String.raw`[^|;&\n]*?`;
+  return [
+    String.raw`\bgh\s+${noBreak}--body-file(?:=|\s+)${file}(?![\w./-])`,
+    String.raw`\bgh\s+release\s+${noBreak}--notes-file(?:=|\s+)${file}(?![\w./-])`,
+    String.raw`\bgit\s+${noBreak}\bcommit\b${noBreak}(?:-F|--file)(?:=|\s+)${file}(?![\w./-])`,
+  ].reduce((sum, pattern) => sum + (text.match(new RegExp(pattern, 'g'))?.length ?? 0), 0);
+}
+
+/** A way to reach a `/tmp` file that a literal-path count cannot see: a `cd` into `/tmp`, or a glob under it. */
+const TMP_INDIRECTION = /\b(?:cd|pushd)\s+["']?\/tmp\b|\/tmp\/[^\s"'`]*[*?[]/;
+
 /**
  * Every heredoc body is read as commands, because a file the prompt writes can be run in more ways
  * than any list of runners names (`source`, `.`, `chmod +x` then the path, `bash -e`). The one
- * exemption is a `/tmp` file the prompt provably uses only as data: its path appears nowhere but
- * the heredoc that writes it and a `--body-file <path>`-style flag.
+ * exemption is a `/tmp` file the prompt provably uses only as data: its name appears nowhere but
+ * the heredoc that writes it and the data flag of the command that takes it as data (see
+ * `dataUses`). The name is counted, not the full path, so `cd /tmp && . ./fix.sh` and
+ * `. /tmp//fix.sh` still count as a second use, and a prompt that has a `cd /tmp` or a glob under
+ * `/tmp` anywhere has no exemption at all.
  */
 function isDataFile(heredoc: Heredoc, text: string): boolean {
   const path = /^(?:cat|tee)\b[^<\n]*?(\/tmp\/[\w.-]+)/.exec(heredoc.opener)?.[1];
-  if (path === undefined) return false;
-  const asData = DATA_FILE_FLAGS.reduce(
-    (sum, flag) => sum + countOf(text, `${flag} ${path}`) + countOf(text, `${flag}=${path}`),
-    0
-  );
-  return asData > 0 && countOf(text, path) === 1 + asData;
+  if (path === undefined || TMP_INDIRECTION.test(text)) return false;
+  const asData = dataUses(text, path);
+  const name = path.slice('/tmp/'.length);
+  return asData > 0 && countOf(text, path) === 1 + asData && countOf(text, name) === 1 + asData;
 }
 
 /**
  * Every fenced line and inline code span in the prompt, minus the standing rule line (it names the
  * banned commands on purpose). The body of a shell heredoc is scanned like any other command lines,
  * so a script the prompt writes to /tmp and then runs, however it runs it, is held to the same
- * rules as the prompt; only a /tmp file used solely as a `--body-file`-style input is skipped (see
+ * rules as the prompt; only a /tmp file used solely as a data file for gh, gh release, or git commit is skipped (see
  * `isDataFile`). An unterminated heredoc fails the check. The
  * body of an inline `node` heredoc is JavaScript, not shell: `assertInlineScriptsSafe` reads it.
  */

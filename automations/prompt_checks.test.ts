@@ -736,3 +736,52 @@ test('assertNoRiskAcceptance rejects wording that justifies running merged code'
   }
   assertNoRiskAcceptance('Nothing is checked on this VM: CI runs the checks.');
 });
+
+const fenced = (lines: string): string => `\`\`\`bash\n${lines}\n\`\`\`\n`;
+
+test('JG-022: a body-file heredoc is still scanned when the prompt also runs it under another spelling', () => {
+  const bodyFileThenRun = (run: string): string =>
+    fenced(
+      [
+        "cat > /tmp/fix.sh <<'SH'",
+        'npx vitest run skills/tpm-raid-log',
+        'SH',
+        'gh pr edit 1 --body-file /tmp/fix.sh || echo "gh pr edit failed"',
+        run,
+      ].join('\n')
+    );
+  for (const run of [
+    'cd /tmp && . ./fix.sh',
+    'cd /tmp && source fix.sh',
+    '. /tmp//fix.sh',
+    '. /tmp/./fix.sh',
+    '. "/tmp/"fix.sh',
+    'chmod +x /tmp/fix.s? && /tmp/fix.s?',
+  ]) {
+    assert.throws(() => assertNoRepoCodeCommands(bodyFileThenRun(run)), /repo-code command/, run);
+  }
+  assertNoRepoCodeCommands(bodyFileThenRun('echo done'));
+});
+
+test('JG-023: a heredoc handed to a tool that executes its --file or -F input is scanned', () => {
+  for (const [body, run] of [
+    ['all:\n\tnpx vitest run', 'make --file /tmp/fix.sh'],
+    ['all:\n\tnpx vitest run', 'make --file=/tmp/fix.sh'],
+    ['BEGIN { system("npx vitest run") }', 'awk --file /tmp/fix.sh /dev/null'],
+    ['1e npx vitest run', 'sed --file=/tmp/fix.sh /dev/null'],
+    ['Host h\n  ProxyCommand npx vitest run', 'ssh -F /tmp/fix.sh h true'],
+    ['npx vitest run', 'gh pr list --file /tmp/fix.sh || echo "gh pr list failed"'],
+    ['npx vitest run', 'git status -F /tmp/fix.sh'],
+  ]) {
+    const prompt = fenced(`cat > /tmp/fix.sh <<'SH'\n${body}\nSH\n${run}`);
+    assert.throws(() => assertNoRepoCodeCommands(prompt), /repo-code command/, run);
+  }
+  for (const run of [
+    'gh pr create --draft --body-file /tmp/fix.sh || echo "gh pr create failed"',
+    'gh release create v1 --notes-file /tmp/fix.sh || echo "gh release create failed"',
+    'git -c core.hooksPath=/dev/null commit --no-verify -F /tmp/fix.sh',
+    'git -c core.hooksPath=/dev/null commit --no-verify --file=/tmp/fix.sh',
+  ]) {
+    assertNoRepoCodeCommands(fenced(`cat > /tmp/fix.sh <<'SH'\nnpx vitest run\nSH\n${run}`));
+  }
+});
