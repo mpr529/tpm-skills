@@ -253,6 +253,23 @@ test('the run skips while any upkeep PR is open, and a failed read stops it inst
   assert.ok(pick.indexOf('`skipped`') < pick.indexOf('2. Find skills that need tests'));
 });
 
+test('the automation is named verify-maintain in the README title and the setup, and no README calls it Skill test upkeep', () => {
+  assert.ok(readme.startsWith('# verify-maintain automation\n'));
+  assert.ok(
+    section(readme, 'Setting up the Cursor automation').includes('named `verify-maintain`.')
+  );
+  for (const name of [
+    'no-comments',
+    'ts-best-practices',
+    'prose-pass',
+    'skill-review',
+    'verify-maintain',
+  ]) {
+    const text = readFileSync(join(here, '..', '..', name, 'README.md'), 'utf8');
+    assert.doesNotMatch(text, /Skill test upkeep/, `${name} README`);
+  }
+});
+
 test('the rotation stays a weekday count, and the README gives the same cron as tpm-utility-apps', () => {
   assert.ok(prompt.includes('once per weekday'));
   assert.ok(prompt.includes('Math.min(days % 7, 5)'));

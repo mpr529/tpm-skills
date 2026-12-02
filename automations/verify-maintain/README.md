@@ -1,4 +1,4 @@
-# Skill test upkeep automation
+# verify-maintain automation
 
 A scheduled Cursor automation keeps the tests for the repo's skills honest. Every skill under `skills/<name>/` ships a `tests/` folder that pins what the skill promises: its tables, formulas, templates, scripts, and rules. Skills change, and a test that nobody re-reads goes stale or ends up checking nothing. Each weekday the automation picks one skill, re-reads its docs and scripts against its tests, adds a test for any promise nothing checks, strengthens any test that would pass whatever the docs said, has CI prove each change (a draft pull request first holds the tests with the doc broken on purpose and CI must fail on them, then the fix and CI must pass), and leaves that draft pull request for a person to review. Keeping the tests current is the primary goal. When the pass also finds doc or behavior drift, a bug in the skill's own test harness, or a bug in the skill itself, the same pull request fixes it, with a test that failed before the fix. When nothing needs fixing it opens nothing. It never pushes to master.
 
@@ -50,7 +50,7 @@ The prompt forbids credentials, other branches, pull request comments, review-th
 
 Create it in Cursor under **Automations** (cursor.com/automations), as someone who can edit the team's automations. Nothing here runs until you do.
 
-1. **New automation**, named `Skill test upkeep`.
+1. **New automation**, named `verify-maintain`.
 2. **Repository:** `Workiva/tpm-skills`, branch `master`. Use the repository's default environment. The run installs nothing and runs no repository code, so it needs no dependency install.
 3. **Trigger:** schedule, Monday to Friday, once a day, cron `0 12 * * 1-5` (12:00 UTC), which is 6:00 AM Central Standard Time. The Cursor UI cron is UTC and does not follow daylight saving time, so while Central Daylight Time is in effect (second Sunday of March to first Sunday of November) the run lands an hour later, at 7:00 AM Central. Workiva/tpm-utility-apps runs its matching test upkeep automation at the same cron, `0 12 * * 1-5`, so both repos run it at once. Weekday-only is what the rotation assumes; a daily schedule also works.
 4. **Model:** a capable coding model that can read several files, edit docs and tests, and read CI results. Avoid the smallest tier. Write down which one you chose in the automation's description.
