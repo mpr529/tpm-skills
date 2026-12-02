@@ -8,7 +8,7 @@
 
 ## Purpose
 
-A **program plan** is the authoritative description of _how_ a program will deliver: what outcomes matter, what is in scope, who decides what, how work is decomposed, which milestones gate progress, and which dependencies can break the critical path. It is the artifact that makes status reporting, RAID management, and executive communication coherent — every milestone in a weekly status report and every schedule risk in a RAID log should trace back to this plan.
+A **program plan** is the authoritative description of _how_ a program will deliver: what outcomes matter, what is in scope, who decides what, how work is decomposed, which milestones gate progress, and which dependencies can break the critical path. It is the artifact that makes status reporting, RAID management, and executive communication coherent: every milestone in a weekly status report and every schedule risk in a RAID log should trace back to this plan.
 
 This skill defines how TPMs produce and maintain a program plan in a SaaS delivery model using **JIRA** (Initiative + Epic hierarchy) and **Monday.com** (cross-functional execution boards). The output is consistent enough that two TPMs given the same brief produce structurally aligned plans.
 
@@ -17,7 +17,7 @@ This skill defines how TPMs produce and maintain a program plan in a SaaS delive
 ## When to use this skill
 
 - At **program kickoff**, after a charter or executive brief exists but before engineering execution is fully committed
-- When the program has an approved or **`In Development` Workiva Product Brief** — use prompt template 7 to derive the plan structure directly from the Brief's sections
+- When the program has an approved or **`In Development` Workiva Product Brief**: use prompt template 7 to derive the plan structure directly from the Brief's sections
 - When **re-baselining** after a major scope or timeline change
 - When **onboarding** a new TPM or lead who needs a single source of truth for the program
 - Before standing up **JIRA Initiative structure** and **Monday.com** program boards (plan first, tooling second)
@@ -27,11 +27,11 @@ This skill defines how TPMs produce and maintain a program plan in a SaaS delive
 
 ## Upstream artifact: Workiva Product Brief
 
-When a **[Workiva Product Brief](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)** (`product-brief-workiva`) has been written for the program, it is the **preferred upstream input** for the program plan. It provides PM-reviewed, structured inputs for scope, outcomes, workstream candidates, and launch strategy — and reduces rework caused by the TPM and PM deriving scope independently.
+When a **[Workiva Product Brief](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)** (`product-brief-workiva`) has been written for the program, it is the **preferred upstream input** for the program plan. It provides PM-reviewed, structured inputs for scope, outcomes, workstream candidates, and launch strategy, and reduces rework caused by the TPM and PM deriving scope independently.
 
-**Finding the skill if the link moves:** The canonical home is the **[Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills)** repository, folder **`product-brief-workiva`**, file **`SKILL.md`**. If the default branch or path changes, browse that repo for `product-brief-workiva` or search the codebase for YAML frontmatter **`name: wk-product-brief`** (the skill’s stable identifier).
+**Finding the skill if the link moves:** The canonical home is the **[Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills)** repository, folder **`product-brief-workiva`**, file **`SKILL.md`**. If the default branch or path changes, browse that repo for `product-brief-workiva` or search the codebase for YAML frontmatter **`name: wk-product-brief`** (the skill's stable identifier).
 
-**Handoff rule:** Baseline the program plan when the Product Brief reaches **`In Development`** status (Document Status field) or when the Product Owner and Engineering Leader approvals are signed in the Brief's Approvers section — whichever comes first. Do not baseline against an `Early Draft` or `Seeking Feedback` brief; scope and KPRs may still change.
+**Handoff rule:** Baseline the program plan when the Product Brief reaches **`In Development`** status (Document Status field) or when the Product Owner and Engineering Leader approvals are signed in the Brief's Approvers section, whichever comes first. Do not baseline against an `Early Draft` or `Seeking Feedback` brief; scope and KPRs may still change.
 
 ### What the Brief provides and where it maps
 
@@ -46,10 +46,10 @@ The section-by-section mapping from the Brief to the program plan, what stays in
 | **Program plan** | The baseline document (or wiki page set) describing scope, governance, workstreams, milestones, dependencies, and tooling for one program. Version-controlled; updated when the baseline changes. |
 | **Initiative** | The top-level JIRA ticket representing the program. All program Epics link to this Initiative. |
 | **Epic** | A JIRA ticket representing a major deliverable or workstream slice that spans multiple sprints. Named to match program plan workstreams where possible. |
-| **Milestone** | A **binary**, **dated** checkpoint with explicit success criteria — either met or not. Not a percentage complete. Typically 6–12 per program depending on duration. |
-| **Workstream** | A coherent line of work (often maps 1:1 to an Epic, but not always — some workstreams may share an Epic or split into sub-epics by team convention). |
+| **Milestone** | A **binary**, **dated** checkpoint with explicit success criteria: either met or not. Not a percentage complete. Typically 6–12 per program depending on duration. |
+| **Workstream** | A coherent line of work (often maps 1:1 to an Epic, but not always: some workstreams may share an Epic or split into sub-epics by team convention). |
 | **Critical path** | The sequence of milestones or dependencies where any slip directly threatens the committed program end date. |
-| **RACI** | Responsible, Accountable, Consulted, Informed — program-level roles for decisions and artifacts, not every task. |
+| **RACI** | Responsible, Accountable, Consulted, Informed: program-level roles for decisions and artifacts, not every task. |
 | **Dependency** | Anything the program does not fully control whose delay can block progress (team, vendor, infra, compliance, data, feature flag platform, etc.). |
 
 ---
@@ -87,7 +87,7 @@ The pass/fail rules a plan is checked against are in [SKILL.md — Quality rules
 
 ### 1. Draft a full program plan from a brief
 
-**When:** Kickoff — you have a charter, PRD excerpt, or executive brief but no structured plan.
+**When:** Kickoff (you have a charter, PRD excerpt, or executive brief but no structured plan).
 
 **Prompt template:**
 
@@ -307,18 +307,18 @@ Existing JIRA Initiative key (if any): [key or none]
 | **Scope paragraph only** | No explicit out of scope | Run facilitated scope session; document exclusions |
 | **Tooling section generic** | "We use JIRA" | Initiative key, board links, RAID doc link required or TBD with owner |
 | **No revision discipline** | v1.0 plan outdated mid-program | Bump version on baseline change; note changes in §12 |
-| **Plan scope contradicts Product Brief** | §3 includes items the Brief marks out-of-scope, or omits Brief in-scope features | Reconcile with PM before baseline; the Brief's scope perimeter is authoritative — do not override without a signed scope change |
+| **Plan scope contradicts Product Brief** | §3 includes items the Brief marks out-of-scope, or omits Brief in-scope features | Reconcile with PM before baseline; the Brief's scope perimeter is authoritative; do not override without a signed scope change |
 | **Launch milestones = Brief stages only** | §6 milestone list is a copy-paste of Brief Section 6 with no internal gates | Apply launch stage layering: add feature complete, QA entry, security review, and launch readiness M-IDs for each customer-facing stage |
 
 ---
 
 ## Related skills
 
-- `tpm-status-report` — consumes milestones, Epic progress, and tooling links from this plan
-- `tpm-raid-log` — receives assumptions, risks, and decisions seeded from planning
-- `tpm-consensus` — stress-test sequencing, dependency, or scope judgments before baselining
-- `tpm-debate` — argue out contested scope, milestone ordering, or dependency calls over rebuttal rounds before baselining
-- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; use as upstream input when available; see **Upstream artifact** above for the handoff point and how to find the skill if the URL changes
+- `tpm-status-report`: consumes milestones, Epic progress, and tooling links from this plan
+- `tpm-raid-log`: receives assumptions, risks, and decisions seeded from planning
+- `tpm-consensus`: stress-test sequencing, dependency, or scope judgments before baselining
+- `tpm-debate`: argue out contested scope, milestone ordering, or dependency calls over rebuttal rounds before baselining
+- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)): Product Brief skill; use as upstream input when available; see **Upstream artifact** above for the handoff point and how to find the skill if the URL changes
 
 ---
 
