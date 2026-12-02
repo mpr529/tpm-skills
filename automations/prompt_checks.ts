@@ -646,12 +646,11 @@ const PER_SKILL_TESTS_ONLY = /grep -vE '\^\(skills\/<[a-z-]+>\|templates\/skill\
 const ADDED_PATHS_FENCE = /--diff-filter=[A-Za-z]*A[A-Za-z]*\b/;
 const UNTRACKED_PATHS_FENCE = /git ls-files\b[^|]*(?:--others|\s-o)\b/;
 
-/** A filter that starts with the anchored exemption (whole-repo or per-skill); a stricter pipe may follow it. */
-function startsWithTestsOnly(filter: string): boolean {
+/** A filter must be exactly one of the two anchored forms: a later pipe stage can only hide paths, never add them. */
+function isTestsOnlyFilter(filter: string): boolean {
   return (
     filter === TESTS_ONLY ||
-    filter.startsWith(`${TESTS_ONLY} | `) ||
-    /^grep -vE '\^\(skills\/<[a-z-]+>\|templates\/skill\)\/tests\/'(?: \| |$)/.test(filter)
+    /^grep -vE '\^\(skills\/<[a-z-]+>\|templates\/skill\)\/tests\/'$/.test(filter)
   );
 }
 
@@ -661,7 +660,7 @@ function startsWithTestsOnly(filter: string): boolean {
  * command that lists added or untracked paths (`--diff-filter` with an `A`, `git ls-files
  * --others` or `-o`) may be piped only through the anchored exemption, never a loose `/tests/`
  * match (which also exempts `.github/…tests/`), and the exemption may be bounded to one skill
- * (`^(skills/<skill>|templates/skill)/tests/`) or followed by a stricter pipe. A prompt that opens
+ * (`^(skills/<skill>|templates/skill)/tests/`), and nothing may follow it in the pipe. A prompt that opens
  * a pull request and stages with `git add` must run an untracked-paths fence first, since `git
  * diff` never lists an untracked file. A prompt that uses the exemption anywhere carries it in
  * every new-file fence.
@@ -679,7 +678,7 @@ export function assertNewFilesOnlyAsTests(prompt: string): void {
     const filter = command.split('|').slice(1).join('|').trim();
     if (filter === '') continue;
     assert.ok(
-      startsWithTestsOnly(filter.replace(/`.*$/, '').replace(/:.*$/, '')),
+      isTestsOnlyFilter(filter.replace(/`.*$/, '').replace(/:.*$/, '')),
       `a fence for new files filters with something other than the anchored test exemption: ${command}`
     );
   }

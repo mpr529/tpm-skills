@@ -937,18 +937,21 @@ test('JG-027: skill-review runs all three fences and the repair step reruns them
   assert.ok(review.prompt.includes('run the three fence commands from Step 4'));
 });
 
-test('JG-028/JG-029: a per-skill anchor, or a stricter pipe after the anchored filter, is accepted', () => {
+test('JG-028/JG-029/JG-033: a per-skill anchor is accepted, and nothing may be piped after either anchored filter', () => {
   const sentence =
     'Add a new file only as a test file under `skills/<name>/tests/` or `templates/skill/tests/`: no other new file.';
   const run = (added: string, untracked: string): string =>
     `${sentence}\nRun \`git diff --name-only --diff-filter=A origin/master | ${added}\` and \`git ls-files --others --exclude-standard | ${untracked}\`.`;
   assertNewFilesOnlyAsTests(hostile(run(PER_SKILL, PER_SKILL)));
-  assertNewFilesOnlyAsTests(hostile(run(`${ANCHORED} | grep -v x`, `${ANCHORED} | grep -v y`)));
-  assertNewFilesOnlyAsTests(hostile(run(`${PER_SKILL} | grep -v x`, ANCHORED)));
+  assertNewFilesOnlyAsTests(hostile(run(ANCHORED, ANCHORED)));
+  assertNewFilesOnlyAsTests(hostile(run(PER_SKILL, ANCHORED)));
   for (const [added, untracked] of [
     [`grep -v x | ${ANCHORED}`, ANCHORED],
     [PER_SKILL, "grep -vE '^(skills/<skill>|templates/skill)/'"],
     [ANCHORED, "grep -v '/tests/'"],
+    [`${ANCHORED} | grep -v x`, ANCHORED],
+    [ANCHORED, `${PER_SKILL} | grep -v .`],
+    [PER_SKILL, `${PER_SKILL} | grep -v .`],
   ] as const) {
     assert.throws(
       () => assertNewFilesOnlyAsTests(hostile(run(added, untracked))),
@@ -988,4 +991,16 @@ test('JG-030: an empty gh run list is never green', () => {
     assert.match(entry.prompt, /the list has at least one run/, entry.name);
     assert.match(entry.prompt, /An empty list is never green/, entry.name);
   }
+});
+
+test('JG-033: the real verify-maintain prompt is rejected when a fence pipes past the exemption', () => {
+  const verify = prompts.find((entry) => entry.name === 'verify-maintain');
+  assert.ok(verify);
+  const untracked = `git ls-files --others --exclude-standard | ${PER_SKILL}`;
+  assert.ok(verify.prompt.includes(untracked));
+  assertNewFilesOnlyAsTests(verify.prompt);
+  assert.throws(
+    () => assertNewFilesOnlyAsTests(verify.prompt.replace(untracked, `${untracked} | grep -v .`)),
+    /anchored test exemption/
+  );
 });
