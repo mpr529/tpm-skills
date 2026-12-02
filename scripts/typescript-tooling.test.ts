@@ -59,13 +59,15 @@ const JS_ALLOWLIST = new Map<string, string>([
   ],
 ]);
 
-test('no .js, .mjs or .cjs file outside the allowlist', () => {
-  const stray = trackedFiles('*.js', '*.mjs', '*.cjs').filter((file) => !JS_ALLOWLIST.has(file));
+test('no .js, .mjs, .cjs, .mts or .cts file outside the allowlist', () => {
+  const stray = trackedFiles('*.js', '*.mjs', '*.cjs', '*.mts', '*.cts').filter(
+    (file) => !JS_ALLOWLIST.has(file)
+  );
   assert.deepEqual(stray, [], 'convert these to .ts or add an allowlist row with a reason');
 });
 
 test('every allowlist row names a file that still exists', () => {
-  const tracked = new Set(trackedFiles('*.js', '*.mjs', '*.cjs'));
+  const tracked = new Set(trackedFiles('*.js', '*.mjs', '*.cjs', '*.mts', '*.cts'));
   const stale = [...JS_ALLOWLIST.keys()].filter((file) => !tracked.has(file));
   assert.deepEqual(stale, [], 'delete the allowlist row of a file that was converted or removed');
 });

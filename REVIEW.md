@@ -210,11 +210,16 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
   runs steps. `scripts/workflows.test.ts` checks all of these, and `scripts/docs-drift.test.ts`
   fails when a `ci.yml` or `jira.yml` job has no row in `.github/workflows/README.md`.
+- Skill scripts are `.ts` files, and Node refuses to strip types under `node_modules`. `checks / skills`
+  runs `scripts/smoke-installed-package.ts` on the packed tarball: a script run in place from the
+  installed package must fail with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`, and a copy outside
+  `node_modules` must print its usage line. Push back on a change that makes that step optional or
+  ships a script that only runs from inside `node_modules`.
 - The repo holds no Python and runs no Ruff. `scripts/no-python.test.ts` fails on a tracked `.py`,
   `pyproject.toml`, `uv.lock`, `ruff.toml`, or `requirements*.txt` file and on a Python or Ruff
   script in `package.json`; `scripts/workflows.test.ts` fails when a job runs Ruff or a Python test.
   uv is left only for third-party CI tools: `checks / workflow-lint` runs zizmor through `uvx`, and
-  `checks / skill-evaluator` installs SkillEvaluator, SkillSpector, and Bandit with
+  `checks / skill-evaluator` installs SkillEvaluator and SkillSpector with
   `scripts/install-skill-evaluator.sh`. Push back on Python code, a Python test, or uv anywhere else.
 - Shell code must stay portable to a Mac (bash 3.2, BSD tools), dash and Actions: `scripts/posix-shell.test.ts` (in `pnpm run test:node`) fails a `*.sh` file that neither declares bash nor avoids bashisms, and bash 4 or GNU-only flags (`sed -i` with no suffix, `date -d`, `stat -c`, `grep -P`, `readlink -f`, `timeout`) in `*.sh` files and skill shell blocks outside `.cursor/`. Push back on a `portable-ok:` marker with no real reason.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/setup.sh` (the `install` command in

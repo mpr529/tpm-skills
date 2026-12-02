@@ -1,7 +1,7 @@
 /**
  * The repo owns no Python: no source, no uv project, no Ruff. Third-party CI tools still run on
- * uv and are not repo code: `scripts/install-skill-evaluator.sh` installs SkillEvaluator,
- * SkillSpector and Bandit with uv in `checks / skill-evaluator`, and `checks / workflow-lint`
+ * uv and are not repo code: `scripts/install-skill-evaluator.sh` installs SkillEvaluator
+ * and SkillSpector with uv in `checks / skill-evaluator`, and `checks / workflow-lint`
  * runs zizmor through `uvx`. Neither tracks a Python file.
  */
 import assert from 'node:assert/strict';

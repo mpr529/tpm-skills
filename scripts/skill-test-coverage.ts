@@ -8,7 +8,7 @@ const SMOKE_SUITE_NAME = 'skill.test.ts';
 export const TS_HARNESS_TEMPLATE = join(TEMPLATE_DIR, TS_HARNESS_NAME);
 
 const SCRIPT_SUFFIXES: ReadonlySet<string> = new Set(['.js', '.mjs', '.ts', '.mts']);
-const TEST_FILE_RE = /^.+\.test\.(?:m?js|m?ts)$/;
+const TEST_FILE_RE = /^.+\.test\.ts$/;
 const JS_TEST_RE = /^\s*(?:test|it)(?:\.\w+)?\(|^registerPackageSmoke\(/m;
 const SMOKE_CALL_RE = /^registerPackageSmoke\(/m;
 const TS_HARNESS_IMPORT_RE =
