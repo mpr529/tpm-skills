@@ -16,4 +16,7 @@
     "scripts/*.mjs",
   ],
 
+  "ignoreIssues": {
+    "automations/prompt_checks.ts": ["exports"],
+  },
 }
