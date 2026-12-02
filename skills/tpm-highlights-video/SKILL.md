@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
-  version: "2.4.3"
+  version: "2.5.2"
   updated: "2026-12-02"
 ---
 
@@ -18,21 +18,22 @@ Full human context, prerequisites, and failure modes: [process reference](refere
 
 - Assemble local screen recordings into a single Workiva-branded motion reel: animated title card with the Workiva wordmark, colour section cards, sliding lower-third attribution, brand-colour wipes, a recap wall, and an optional synthesized music bed, drawn in code with HyperFrames and GSAP in a light or dark theme.
 - Interview the TPM for the reel title, the date, the look, and, per clip, who created it and what it shows; write `manifest.json`; then run the assembler.
-- **Never compose FFmpeg or HyperFrames commands in chat, and never hand-edit the generated composition.** Ad-hoc commands bypass validation, the toolchain gate, and the build log. Everything goes through `scripts/assemble.py`.
+- **Never compose FFmpeg or HyperFrames commands in chat, and never hand-edit the generated composition.** Ad-hoc commands bypass validation, the toolchain gate, and the build log. Everything goes through `scripts/assemble.ts`.
 
 ## Available Scripts
 
 | Script | Purpose |
 | --- | --- |
-| [`scripts/assemble.py`](scripts/assemble.py) | The assembler; the only thing that runs FFmpeg, Node, or HyperFrames |
-| [`scripts/setup.py`](scripts/setup.py) | Installs the pinned GSAP and Source Sans 3 npm packages into the build folder, checking each tarball's sha512; the assembler calls its `install_deps` on every render (it does not run the script) |
-| [`scripts/synth.mjs`](scripts/synth.mjs) | The music bed, synthesized from scratch in Node |
+| [`scripts/assemble.ts`](scripts/assemble.ts) | The assembler; the only thing that runs FFmpeg, Node, or HyperFrames. Node 26 or newer runs it directly, with no package install |
+| [`scripts/setup.ts`](scripts/setup.ts) | Installs the pinned GSAP and Source Sans 3 npm packages into the build folder, checking each tarball's sha512; the assembler calls its `installDeps` on every render (it does not run the script) |
+| [`scripts/synth.ts`](scripts/synth.ts) | The music bed, synthesized from scratch in Node |
+| `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
-`run_script` below means running the file with `python3` or `node` in the host shell (Claude Code `Bash`, Cursor `Shell`); it is not a separate tool.
+`run_script` below means running the file with `node` in the host shell (Claude Code `Bash`, Cursor `Shell`); it is not a separate tool.
 
 Supporting material:
 
-> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag [`references/highlights_edit.md`](references/highlights_edit.md) — edit grammar, timing, themes, geometry, motion, music, manifest fields and an example manifest [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; wordmark sits beside it
+> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.ts` flag [`references/highlights_edit.md`](references/highlights_edit.md) — edit grammar, timing, themes, geometry, motion, music, manifest fields and an example manifest [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; wordmark sits beside it
 
 ---
 
@@ -54,8 +55,7 @@ It also answers requests such as "workiva highlights reel", "make a demo reel", 
 ## Prerequisites
 
 - Screen recordings saved on the local machine; for a clip from Google Drive or a URL, ask the user to download it first.
-- Python 3 to run `scripts/assemble.py`.
-- Node.js 22+, FFmpeg, and HyperFrames' Chrome. Step 1 checks for them and installs only what is missing, after the user says yes.
+- Node 26 or newer to run `scripts/assemble.ts`, FFmpeg, and HyperFrames' Chrome. Step 1 checks for them and installs only what is missing, after the user says yes.
 
 ---
 
@@ -66,10 +66,20 @@ It also answers requests such as "workiva highlights reel", "make a demo reel", 
 
 ## Task 1: Assemble a reel
 
+### Step 0 — Check Node before any assembler command
+
+The assembler is TypeScript that Node 26 or newer runs directly. An older Node cannot start it, so it cannot report the problem itself. Run:
+
+```
+node -p process.versions.node
+```
+
+If the command is not found, or the number before the first dot is below 26, stop here. Tell the user the reel needs Node 26 or newer and give them the command for their system: `brew install node` (macOS), `winget install --id OpenJS.NodeJS.LTS -e` (Windows), or `nvm install 26` (Linux, with [nvm](https://github.com/nvm-sh/nvm)). Ask the user to run it themselves, then run this check again. Run an assembler command only once it prints 26 or higher.
+
 ### Step 1 — Set up the toolchain (install only what is missing)
 
 ```
-python3 <path-to-this-skill>/scripts/assemble.py --check
+node <path-to-this-skill>/scripts/assemble.ts --check
 ```
 
 If it exits `0`, report the toolchain lines and move on.
@@ -77,7 +87,7 @@ If it exits `0`, report the toolchain lines and move on.
 If it exits `2`, do not install anything yet. Print the plan first; it runs nothing:
 
 ```
-python3 <path-to-this-skill>/scripts/assemble.py --install --dry-run
+node <path-to-this-skill>/scripts/assemble.ts --install --dry-run
 ```
 
 Show the user what `--check` reported missing and every command the plan lists. On Windows, say plainly that the `winget` commands pass `--accept-package-agreements` and `--accept-source-agreements`, accepting those agreements for them. Ask:
@@ -87,10 +97,10 @@ Show the user what `--check` reported missing and every command the plan lists. 
 Run the installer only after an explicit yes. It never runs anything with administrator rights:
 
 ```
-python3 <path-to-this-skill>/scripts/assemble.py --install
+node <path-to-this-skill>/scripts/assemble.ts --install
 ```
 
-If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs administrator rights (Linux), show them the printed command, ask them to run it in their own terminal (it asks for their password), and re-run `--check` once they say it finished.
+If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs administrator rights or `nvm` (Linux), show them the printed command, ask them to run it in their own terminal (it asks for their password when administrator rights are needed), and re-run `--check` once they say it finished.
 
 If `--check` or a render fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames and the build packages from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config. An integrity mismatch (`EINTEGRITY`) is not a login problem: show the message to the user and stop instead of retrying against another registry.
 
@@ -129,7 +139,7 @@ Use absolute paths to clips inside the folder that holds `manifest.json`; the as
 ### Step 4 — Validate
 
 ```
-python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --validate-only
+node <path-to-this-skill>/scripts/assemble.ts --manifest <path>/manifest.json --validate-only
 ```
 
 Exit `3` lists every problem at once; fix them together. If the list includes `created_by is required` or `about is required`, ask; never invent a name or write "Unknown". A trim past the end of a recording is reported here too. `too long for its title-card pill` or `the title-card pill holds 30` means a clip needs a shorter `pill` label: ask the user for it.
@@ -139,7 +149,7 @@ On success, the run prints the text each title-card pill will show. Show that li
 ### Step 5 — Render a draft and review it
 
 ```
-python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --output-dir DIR --output-name NAME --quality draft --snapshots --force
+node <path-to-this-skill>/scripts/assemble.ts --manifest <path>/manifest.json --output-dir DIR --output-name NAME --quality draft --snapshots --force
 ```
 
 The draft renders fast and writes one PNG per key moment to `DIR/snapshots/` (title, every section card, every lower-third, end slate). **Open and look at every snapshot.** Check for text that is cut off or crowded, a lower-third covering the important part of a recording, and a wrong name or date.
@@ -153,7 +163,7 @@ The draft renders fast and writes one PNG per key moment to `DIR/snapshots/` (ti
 ### Step 6 — Render the final reel
 
 ```
-python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --output-dir DIR --output-name NAME --force
+node <path-to-this-skill>/scripts/assemble.ts --manifest <path>/manifest.json --output-dir DIR --output-name NAME --force
 ```
 
 Delivery quality extracts video frames as PNG so small UI text stays crisp, and bakes a settled title frame in as frame 0 so thumbnails aren't blank.
@@ -177,7 +187,7 @@ Offer to open the file, and open it only after the user says yes.
 
 No interview. The manifest already carries every answer.
 
-1. Locate `manifest.json` next to the clips (or wherever the user points).
+1. Run Task 1 Step 0 (the Node check), then locate `manifest.json` next to the clips (or wherever the user points).
 2. If the user described a change (a corrected name, a new date, a reordered clip, a different `about` line, a theme or music switch, a trim), edit that field in place. Leave `timing` and `audio` alone unless they asked for a timing change. A `schema_version: 1` manifest from the FFmpeg-era skill loads as is (light theme, no music); set it to `2` only if you add a v2 field.
 3. Validate with `--validate-only`. A manifest from before 2.2.0 can fail with `too long for its title-card pill`; ask the user for a `pill` label for each clip it names.
 4. Render a draft with `--quality draft --snapshots --force`, review the snapshots, then render the final with `--force`. `--force` is required because the assembler never silently overwrites an existing reel.
@@ -187,17 +197,17 @@ No interview. The manifest already carries every answer.
 
 ## Troubleshooting
 
-Match the exit code `assemble.py` returned.
+Match the exit code `assemble.ts` returned.
 
 | Exit | Meaning | What to do |
 | --- | --- | --- |
 | 0 | success | Read the output path from the last line of stdout. |
-| 1 | unexpected internal error | Show the user the traceback. Do not retry blindly. |
+| 1 | unexpected internal error | Show the user the error and its stack trace. Do not retry blindly. |
 | 2 | toolchain unusable | Show the `--install --dry-run` plan, get a yes, then run `--install`; hand any step that needs administrator rights to the user. |
 | 3 | invalid manifest or inputs | Fix every listed item in one pass; re-interview if attribution or a pill label is missing. |
 | 4 | a render step failed | Show the failing step and the log tail from `build-log.txt`; for `hyperframes check`, the findings name the element at fault. |
 
-Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/assemble_cli.md).
+Every flag `assemble.ts` accepts: [`references/assemble_cli.md`](references/assemble_cli.md).
 
 - **An npm login error (`E401`, `ENEEDAUTH`) from `--check`:** see Step 1.
 - **`too long for its title-card pill`:** ask the user for a shorter `pill` label (Step 4).

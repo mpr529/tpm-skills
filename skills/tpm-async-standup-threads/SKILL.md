@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, slack, mcp, standup, sprint]
-  version: "1.2.6"
+  version: "1.2.7"
   updated: "2026-12-02"
 ---
 
@@ -167,7 +167,12 @@ Read back the channel's message history with `get_channel_history` and confirm e
 ## Troubleshooting
 
 - **The Slack post or read tool, or a Jira tool, is missing:** stop at Step 0 without fetching Jira or posting, and tell the user which MCP server (Slack or Atlassian) the host lacks; the lanes cannot be derived without Jira.
-- **The sprint result is too large to read inline:** a 40-issue sprint can exceed a tool's inline limit and be saved to a file, and a `fields` parameter is unreliable across MCP implementations. Use a shell + Python one-liner to `json.load` the file and pull `key`, `issuetype`, parent, and `fields.<epic-link-field-id>` per issue; never open the raw file.
+- **The sprint result is too large to read inline:** a 40-issue sprint can exceed a tool's inline limit and be saved to a file, and a `fields` parameter is unreliable across MCP implementations. Use a shell `node -e` one-liner to parse the file and pull `key`, `issuetype`, parent, and `fields.<epic-link-field-id>` per issue, one tab-separated line each; never open the raw file.
+
+  ```sh
+  node -e 'const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); for (const i of j.issues ?? j) console.log([i.key, i.fields.issuetype?.name, i.fields.parent?.key, i.fields[process.argv[2]]].join("\t"))' <saved-file> <epic-link-field-id>
+  ```
+
 - **The search will not return a further page:** warn that the result is truncated and do not present the lane list as complete.
 - **A tool call returns an error or the lane list fails validation:** stop before posting, name the failing call and its error, and validate that every lane is an epic with a ticket in the active sprint; never post a guessed or partial lane list.
 

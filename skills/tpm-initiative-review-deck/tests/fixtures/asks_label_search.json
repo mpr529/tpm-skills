@@ -1,0 +1,6 @@
+[
+  {
+    "type": "text",
+    "text": "{\"total\": 3, \"issues\": [{\"key\": \"AUTH-1\", \"self\": \"https://jira.example.com/rest/api/2/issue/AUTH-1\", \"fields\": {\"summary\": \"AUTH-1 work\", \"labels\": [\"df-ask\"], \"status\": {\"name\": \"In Progress\", \"statusCategory\": {\"key\": \"indeterminate\"}}, \"issuelinks\": []}}, {\"key\": \"SUS-9\", \"self\": \"https://jira.example.com/rest/api/2/issue/SUS-9\", \"fields\": {\"summary\": \"SUS-9 work\", \"labels\": [\"df-ask\"], \"status\": {\"name\": \"In Progress\", \"statusCategory\": {\"key\": \"indeterminate\"}}, \"issuelinks\": [{\"outwardIssue\": {\"key\": \"TPMO-9102\"}}]}}, {\"key\": \"CUBE-99\", \"self\": \"https://jira.example.com/rest/api/2/issue/CUBE-99\", \"fields\": {\"summary\": \"\", \"labels\": [\"df-ask\"], \"status\": {\"name\": \"To Do\", \"statusCategory\": {\"key\": \"new\"}}, \"issuelinks\": []}}, {\"key\": \"OPS-4\", \"self\": \"https://jira.example.com/rest/api/2/issue/OPS-4\", \"fields\": {\"summary\": \"OPS-4 work\", \"labels\": [\"df-ask\"], \"status\": {\"name\": \"To Do\", \"statusCategory\": {\"key\": \"new\"}}, \"issuelinks\": []}}]}"
+  }
+]

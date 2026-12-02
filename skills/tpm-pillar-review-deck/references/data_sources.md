@@ -178,7 +178,7 @@ The cone is the Cone of Probability: from the epic's child tickets, the optimist
 initiative cone <TICKET>:<YYYY-MM-DD> <TICKET>:<YYYY-MM-DD> --json > work/cone.json
 ```
 
-Pass each ask's ticket with its need-by day (`KEY:YYYY-MM-DD`); a ticket named twice with different days is fetched once. Run it from the TPM's own shell setup (`JIRA_BASE_URL` and `JIRA_API_TOKEN` already in the environment), or as `node <checkout>/apps/initiative-cli/bin/initiative.js cone ...` from a checkout. Ask where the checkout is; never ask for, read, or print the token. The command exits `1` when a ticket is at risk, which is a result, not a failure; exit `2` is a failure to report.
+Pass each ask's ticket with its need-by day (`KEY:YYYY-MM-DD`); a ticket named twice with different days is fetched once. Run it from the TPM's own shell setup (`JIRA_BASE_URL` and `JIRA_API_TOKEN` already in the environment), or from a checkout: run the file that `apps/initiative-cli/package.json` lists as its `initiative` bin with `node`, followed by `cone ...`. Ask where the checkout is; never ask for, read, or print the token. The command exits `1` when a ticket is at risk, which is a result, not a failure; exit `2` is a failure to report.
 
 | `cone.json` `cone[]` field | `asks.items[]` field |
 | --- | --- |

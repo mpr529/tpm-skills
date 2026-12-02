@@ -134,7 +134,7 @@ test('assertNoRepoCodeCommands rejects a banned command in a fence or an inline 
     'Then run `./scripts/check.sh`.',
     'Then run `HUSKY=0 git status`.',
   ]) {
-    assert.throws(() => assertNoRepoCodeCommands(hostile(body)), undefined, body);
+    assert.throws(() => assertNoRepoCodeCommands(hostile(body)), Error, body);
   }
   assertNoRepoCodeCommands(
     hostile(
@@ -169,7 +169,7 @@ test('assertGitHooksSkipped rejects a hook-firing git command that skips nothing
   ]) {
     assert.throws(
       () => assertGitHooksSkipped(withHookRule(body), 'core.hooksPath=/dev/null --no-verify'),
-      undefined,
+      Error,
       body
     );
   }
@@ -218,7 +218,7 @@ test('assertNoRepoCodeCommands allows only a /tmp script the prompt writes itsel
     `${writes}Run \`bash /tmp/check.sh && bash scripts/lint.sh\`.`,
     'Run `sh ./scripts/run.sh`.',
   ]) {
-    assert.throws(() => assertNoRepoCodeCommands(hostile(body)), undefined, body);
+    assert.throws(() => assertNoRepoCodeCommands(hostile(body)), Error, body);
   }
 });
 
@@ -233,13 +233,13 @@ test('assertNoRepoCodeCommands reads the body of a heredoc the prompt writes and
     './scripts/check.sh',
     'node scripts/x.mjs',
   ]) {
-    assert.throws(() => assertNoRepoCodeCommands(hostile(written(script))), undefined, script);
+    assert.throws(() => assertNoRepoCodeCommands(hostile(written(script))), Error, script);
   }
   const push = 'git -c core.hooksPath=/dev/null push -u origin cursor/x';
   assert.throws(
     () =>
       assertGitHooksSkipped(withHookRule(written(push)), 'core.hooksPath=/dev/null --no-verify'),
-    undefined,
+    Error,
     'a push in a heredoc body that skips no hook'
   );
 });
@@ -259,7 +259,7 @@ test('assertNoRepoCodeCommands reads every heredoc body, however the prompt runs
     for (const body of ['npx vitest run skills/tpm-raid-log', 'pytest -q', 'tsc -b', 'uv sync']) {
       assert.throws(
         () => assertNoRepoCodeCommands(hostile(written(body, run))),
-        undefined,
+        Error,
         `${run} / ${body}`
       );
     }
@@ -287,11 +287,11 @@ test('assertNoRepoCodeCommands exempts a heredoc only for a /tmp file the prompt
     `${bodyFile} Then \`bash /tmp/description.md\`.`,
     `${bodyFile} Then \`chmod +x /tmp/description.md && /tmp/description.md\`.`,
   ]) {
-    assert.throws(() => assertNoRepoCodeCommands(hostile(text('npm test', use))), undefined, use);
+    assert.throws(() => assertNoRepoCodeCommands(hostile(text('npm test', use))), Error, use);
   }
   assert.throws(
     () => assertNoRepoCodeCommands(hostile("```bash\nxargs -r <<'LIST'\nnpm test\nLIST\n```")),
-    undefined,
+    Error,
     'a heredoc whose destination is not a text file under /tmp'
   );
 });
@@ -332,8 +332,8 @@ test('assertInlineScriptsSafe holds an inline node script to node:fs and no load
     "await fetch('https://example.com');",
     'pnpm install',
   ]) {
-    assert.throws(() => assertInlineScriptsSafe(hostile(script(body))), undefined, body);
-    assert.throws(() => assertNoRepoCodeCommands(hostile(script(body))), undefined, body);
+    assert.throws(() => assertInlineScriptsSafe(hostile(script(body))), Error, body);
+    assert.throws(() => assertNoRepoCodeCommands(hostile(script(body))), Error, body);
   }
 });
 
@@ -360,7 +360,7 @@ test('assertGhFailureNotSwallowed rejects gh piped or redirected into || true', 
     'Run `gh run list --json name 2>> /tmp/e || echo "gh run list failed"`.',
     'Run `gh run list --json name 2> /tmp/e || echo "gh run list failed"`.',
   ]) {
-    assert.throws(() => assertGhFailureNotSwallowed(hostile(body)), undefined, body);
+    assert.throws(() => assertGhFailureNotSwallowed(hostile(body)), Error, body);
   }
   assertGhFailureNotSwallowed(
     hostile(
@@ -397,7 +397,7 @@ test('assertDraftPullRequests rejects a prompt that opens a ready PR or undrafts
     'Open the pull request with the Cursor pull request tool with draft: false.',
     '```bash\ngh pr create --title x --body y\n```\nOpen it as a DRAFT.',
   ]) {
-    assert.throws(() => assertDraftPullRequests(hostile(body)), undefined, body);
+    assert.throws(() => assertDraftPullRequests(hostile(body)), Error, body);
   }
 });
 
@@ -502,7 +502,7 @@ test('assertWatchesCiAndCapsRepairs rejects a prompt that opens a PR and does no
     without('git ls-files'),
     CI_WATCH.replace('git ls-files -- . | sort > /tmp/x-scope.txt', 'git ls-files'),
   ]) {
-    assert.throws(() => assertWatchesCiAndCapsRepairs(hostile(body)), undefined, body);
+    assert.throws(() => assertWatchesCiAndCapsRepairs(hostile(body)), Error, body);
   }
 });
 
@@ -587,7 +587,7 @@ test('assertNewFilesOnlyAsTests holds the tests-only carve-out to the anchored p
     TESTS_ONLY_PARAGRAPH.replace(' or `templates/skill/tests/`', ''),
     `${TESTS_ONLY_PARAGRAPH}\nSkip it with \`grep -v '/tests/'\`.`,
   ]) {
-    assert.throws(() => assertNewFilesOnlyAsTests(hostile(body)), undefined, body);
+    assert.throws(() => assertNewFilesOnlyAsTests(hostile(body)), Error, body);
   }
 });
 
@@ -606,7 +606,7 @@ test('assertNewFilesOnlyAsTests keys on the fences a prompt runs, not on one sen
     `Run \`git diff --name-only --diff-filter=A origin/master | ${ANCHORED}\`.`,
     `Run \`git diff --name-only origin/master | grep -vxFf /tmp/x-scope.txt | ${ANCHORED}\` and \`git diff --name-only --diff-filter=A origin/master | ${ANCHORED}\`.`,
   ]) {
-    assert.throws(() => assertNewFilesOnlyAsTests(hostile(sentenceKept(body))), undefined, body);
+    assert.throws(() => assertNewFilesOnlyAsTests(hostile(sentenceKept(body))), Error, body);
   }
   const verify = prompts.find((entry) => entry.name === 'verify-maintain');
   assert.ok(verify);
@@ -695,11 +695,7 @@ test('assertSkipsWhileOwnPrIsOpen rejects a monthly prompt that can run over an 
     ),
     SKIP_PROMPT.replace('the outcome is `skipped`', 'the outcome is `clean`'),
   ]) {
-    assert.throws(
-      () => assertSkipsWhileOwnPrIsOpen('x', hostile(body), SKIP_README),
-      undefined,
-      body
-    );
+    assert.throws(() => assertSkipsWhileOwnPrIsOpen('x', hostile(body), SKIP_README), Error, body);
   }
 });
 
@@ -736,7 +732,7 @@ test('assertNoRiskAcceptance rejects wording that justifies running merged code'
     "That is why it runs the repo's checks locally.",
     'The automation accepts the risk of merged repo code.',
   ]) {
-    assert.throws(() => assertNoRiskAcceptance(text), undefined, text);
+    assert.throws(() => assertNoRiskAcceptance(text), Error, text);
   }
   assertNoRiskAcceptance('Nothing is checked on this VM: CI runs the checks.');
 });

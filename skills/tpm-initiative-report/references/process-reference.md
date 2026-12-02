@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.4.9
+**Version:** 2.5.0
 
 ---
 
@@ -51,9 +51,9 @@ Trigger phrases are in the `description` in [SKILL.md](../SKILL.md); requests th
 | `tableSummary` |  | ✅ |
 | Groupings, colors, layout |  | ✅ |
 
-Live values reach the builder as a JSON file (`node scripts/slides_requests.js --data <file> --out-dir <dir>`). Its shape, the Jira source of each field, and the validation rules are in `live_data_format.md`. Hand-curated fields live in `assets/initiatives.json`; how to change them is in [SKILL.md — Data refresh vs. full rebuild](../SKILL.md#data-refresh-vs-full-rebuild).
+Live values reach the builder as a JSON file (`node scripts/slides_requests.ts --data <file> --out-dir <dir>`). Its shape, the Jira source of each field, and the validation rules are in `live_data_format.md`. Hand-curated fields live in `assets/initiatives.json`; how to change them is in [SKILL.md — Data refresh vs. full rebuild](../SKILL.md#data-refresh-vs-full-rebuild).
 
-To change layout or design, edit `scripts/slides_requests.js` and the design decisions in `SKILL.md` in the same PR. `scripts/slides_api.js` is an identical copy in each Slides skill; a change there goes into every copy.
+To change layout or design, edit `scripts/slides_requests.ts` and the design decisions in `SKILL.md` in the same PR. `scripts/slides_api.ts` is an identical copy in each Slides skill; a change there goes into every copy.
 
 ---
 
@@ -62,7 +62,7 @@ To change layout or design, edit `scripts/slides_requests.js` and the design dec
 - **Atlassian MCP server (Jira tools)**: Workiva org access to fetch live initiative and epic data.
 - **Google Drive MCP and Google Slides MCP**: create the deck and send the Slides requests. The flow, and what the Slides version cannot match, are in `slides_flow.md`.
 - **Brand image URLs** (optional): a small JSON file mapping image names to public `https` URLs, passed as `--assets`. Slides cannot load a local file.
-- **Node.js**: runs `scripts/slides_requests.js`. Nothing is installed or vendored.
+- **Node 26 or newer**: runs the TypeScript script `scripts/slides_requests.ts` directly, with no package install and no build step. `scripts/package.json` keeps the scripts ES modules under any host project's `package.json`. Nothing is vendored.
 
 What the agent does when one of these is missing is in [SKILL.md — Instructions](../SKILL.md#instructions).
 
@@ -77,7 +77,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](..
 ## Common failure modes
 
 - **No `Status Update` field, or more than one.** The run falls back to `customfield_24320`. On a site where that ID is a different field, every detail slide reads "No Status Update in Jira." and the builder prints a `slides_requests: warning` for each initiative. Many warnings in one run usually mean the field was not resolved, not that every owner skipped their update.
-- **`slides_requests.js` exits non-zero.** Nothing is written. The printed list names each problem, most often an initiative key missing from the data file (for example a new initiative added to `initiatives.json` but not fetched) or an epic without a name or status. Fix the data file and re-run; editing the script to get past it hides the gap in the deck.
+- **`slides_requests.ts` exits non-zero.** Nothing is written. The printed list names each problem, most often an initiative key missing from the data file (for example a new initiative added to `initiatives.json` but not fetched) or an epic without a name or status. Fix the data file and re-run; editing the script to get past it hides the gap in the deck.
 - **Brand images missing.** Without an `--assets` file the deck has no logos, backgrounds, or section art, and the script only warns. Say so before the user shares it.
 - **A slide spills or a table runs long.** The API accepts any geometry, so nothing fails at send time. The agent views every thumbnail; a table that passes the bottom margin is named in a warning and in the delivery note.
 - **Slides requests written by hand.** A hand-composed request fails on a malformed field mask or leaves a slide half built. Send only the `batch-NN.json` files the script wrote.
@@ -95,6 +95,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](..
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.5.0 | 2026-12-02 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts and slides_api.ts replace slides_requests.js and slides_api.js, and scripts/package.json keeps them ES modules under any host package.json. The only runtime requirement is Node 26 or newer; the Step 5 command and the test command change to .ts, and the output is unchanged. The shared Slides flow in references/slides_flow.md now says "the request builder" instead of naming slides_requests.js. SKILL.md describes the epic name size as it is built: one size per section, the largest from 7 to 15pt that fits the section's longest name, instead of a fixed 7pt. |
 | 2.4.9 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 2.4.8 | 2026-12-02 | TPM Skills Repository | Fixed the process-reference link to a What it produces section that no longer exists; it now points at Purpose, which lists the slides |
 | 2.4.7 | 2026-11-30 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, listed every script in the Available Scripts table, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings Moved `initiatives.json` from `references/` to `assets/`; the builder, tests and docs follow. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
@@ -103,8 +104,8 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](..
 | 2.4.4 | 2026-11-16 | TPM Skills Repository | Points a one-initiative share-out at tpm-initiative-review-deck, and says no skill covers a share-out of several. |
 | 2.4.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior. |
 | 2.4.2 | 2026-11-11 | TPM Skills Repository | Stop linking the sample fixture from live_data_format.md; the published plugin does not ship test/. |
-| 2.4.1 | 2026-11-11 | TPM Skills Repository | Export resolveOutDir and writeOutputFile from shared slides_api.js |
-| 2.4.0 | 2026-11-05 | TPM Skills Repository | **Breaking:** the skill no longer writes a local `.pptx` or `.pdf`. It creates a Google Slides file in the requester's Drive and returns its link, only after a manual yes, so scheduled or unattended runs stop at that confirmation and need the Drive and Slides MCPs signed in. Saved prompts and automation that expect a local file must expect the link instead (File > Download in Slides gives a `.pptx` or `.pdf`); `generate.js`, `--out`, and the local brand-asset directory are gone, replaced by `slides_requests.js --data <file> --out-dir <dir> [--assets <urls.json>]`. Build the deck as a Google Slides file through the Google Drive and Google Slides MCPs (slides_requests.js writes the batchUpdate requests) instead of a PptxGenJS .pptx and PDF. Removes the vendored PptxGenJS/JSZip, smoke_generate.sh, and the local brand-asset directory; optional brand images come from an --assets file of public URLs. Adds a confirm-first Write gate for the Drive file. |
+| 2.4.1 | 2026-11-11 | TPM Skills Repository | Export resolveOutDir and writeOutputFile from shared slides_api.ts |
+| 2.4.0 | 2026-11-05 | TPM Skills Repository | **Breaking:** the skill no longer writes a local `.pptx` or `.pdf`. It creates a Google Slides file in the requester's Drive and returns its link, only after a manual yes, so scheduled or unattended runs stop at that confirmation and need the Drive and Slides MCPs signed in. Saved prompts and automation that expect a local file must expect the link instead (File > Download in Slides gives a `.pptx` or `.pdf`); `generate.js`, `--out`, and the local brand-asset directory are gone, replaced by `slides_requests.ts --data <file> --out-dir <dir> [--assets <urls.json>]`. Build the deck as a Google Slides file through the Google Drive and Google Slides MCPs (slides_requests.ts writes the batchUpdate requests) instead of a PptxGenJS .pptx and PDF. Removes the vendored PptxGenJS/JSZip, smoke_generate.sh, and the local brand-asset directory; optional brand images come from an --assets file of public URLs. Adds a confirm-first Write gate for the Drive file. |
 | 2.3.0 | 2026-10-29 | TPM Skills Repository | Adds Task detection and pass/fail Quality rules, stops when the Atlassian MCP server is missing, lists skill-specific failure modes, and keeps the BYOF key mapping in one place. |
 | 2.2.2 | 2026-10-29 | TPM Skills Repository | Points a named-initiative stakeholder share-out at tpm-initiative-review. |
 | 2.2.1 | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. |

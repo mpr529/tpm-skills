@@ -1,0 +1,267 @@
+{
+  "title": "TPMO Initiative Report (March 2026)",
+  "slideCount": 32,
+  "pageEmu": {
+    "w": 9144000,
+    "h": 5143500
+  },
+  "warnings": [],
+  "slides": [
+    {
+      "n": 1,
+      "objectId": "report01",
+      "label": "Cover",
+      "batch": "batch-01.json",
+      "requests": 12,
+      "bytes": 2433
+    },
+    {
+      "n": 2,
+      "objectId": "report02",
+      "label": "Summary: GRC — Governance, Risk & Compliance",
+      "batch": "batch-02.json",
+      "requests": 111,
+      "bytes": 25198
+    },
+    {
+      "n": 3,
+      "objectId": "report03",
+      "label": "Summary: Sustainability — Sustainability & Regulatory Reporting",
+      "batch": "batch-03.json",
+      "requests": 60,
+      "bytes": 13834
+    },
+    {
+      "n": 4,
+      "objectId": "report04",
+      "label": "Summary: Platform & Infrastructure — Reliability, Security & Scale",
+      "batch": "batch-04.json",
+      "requests": 81,
+      "bytes": 18673
+    },
+    {
+      "n": 5,
+      "objectId": "report05",
+      "label": "Summary: Product Experience — Platform UX & Core Product",
+      "batch": "batch-05.json",
+      "requests": 60,
+      "bytes": 13952
+    },
+    {
+      "n": 6,
+      "objectId": "report06",
+      "label": "Summary: AI & Intelligence — AI Platform & Intelligent Products",
+      "batch": "batch-06.json",
+      "requests": 50,
+      "bytes": 11586
+    },
+    {
+      "n": 7,
+      "objectId": "report07",
+      "label": "Section: GRC",
+      "batch": "batch-07.json",
+      "requests": 9,
+      "bytes": 1730
+    },
+    {
+      "n": 8,
+      "objectId": "report08",
+      "label": "Detail: GRC Core",
+      "batch": "batch-08.json",
+      "requests": 157,
+      "bytes": 34857
+    },
+    {
+      "n": 9,
+      "objectId": "report09",
+      "label": "Detail: GRC MCP",
+      "batch": "batch-09.json",
+      "requests": 73,
+      "bytes": 16549
+    },
+    {
+      "n": 10,
+      "objectId": "report10",
+      "label": "Detail: Graph GRC",
+      "batch": "batch-10.json",
+      "requests": 55,
+      "bytes": 12602
+    },
+    {
+      "n": 11,
+      "objectId": "report11",
+      "label": "Detail: Next Gen Migration",
+      "batch": "batch-11.json",
+      "requests": 73,
+      "bytes": 17105
+    },
+    {
+      "n": 12,
+      "objectId": "report12",
+      "label": "Detail: Risk Management",
+      "batch": "batch-12.json",
+      "requests": 115,
+      "bytes": 25925
+    },
+    {
+      "n": 13,
+      "objectId": "report13",
+      "label": "Detail: Audit Management",
+      "batch": "batch-13.json",
+      "requests": 79,
+      "bytes": 18176
+    },
+    {
+      "n": 14,
+      "objectId": "report14",
+      "label": "Detail: Controls Management",
+      "batch": "batch-14.json",
+      "requests": 67,
+      "bytes": 15633
+    },
+    {
+      "n": 15,
+      "objectId": "report15",
+      "label": "Detail: Authorization 2.0 GRC",
+      "batch": "batch-15.json",
+      "requests": 79,
+      "bytes": 18481
+    },
+    {
+      "n": 16,
+      "objectId": "report16",
+      "label": "Section: Sustainability",
+      "batch": "batch-16.json",
+      "requests": 9,
+      "bytes": 1755
+    },
+    {
+      "n": 17,
+      "objectId": "report17",
+      "label": "Detail: Regulatory Compliance",
+      "batch": "batch-17.json",
+      "requests": 79,
+      "bytes": 18044
+    },
+    {
+      "n": 18,
+      "objectId": "report18",
+      "label": "Detail: Sustainability AI Report Generator",
+      "batch": "batch-18.json",
+      "requests": 91,
+      "bytes": 21161
+    },
+    {
+      "n": 19,
+      "objectId": "report19",
+      "label": "Detail: Multi-Entity Reporting",
+      "batch": "batch-19.json",
+      "requests": 73,
+      "bytes": 17146
+    },
+    {
+      "n": 20,
+      "objectId": "report20",
+      "label": "Section: Platform & Infrastructure",
+      "batch": "batch-20.json",
+      "requests": 9,
+      "bytes": 1783
+    },
+    {
+      "n": 21,
+      "objectId": "report21",
+      "label": "Detail: Reliable and Seamless Experiences",
+      "batch": "batch-21.json",
+      "requests": 55,
+      "bytes": 12842
+    },
+    {
+      "n": 22,
+      "objectId": "report22",
+      "label": "Detail: New Data Centers — Canada",
+      "batch": "batch-22.json",
+      "requests": 61,
+      "bytes": 14301
+    },
+    {
+      "n": 23,
+      "objectId": "report23",
+      "label": "Detail: Observability Consolidation & Enhancement",
+      "batch": "batch-23.json",
+      "requests": 55,
+      "bytes": 13424
+    },
+    {
+      "n": 24,
+      "objectId": "report24",
+      "label": "Detail: Least Privilege for Infrastructure",
+      "batch": "batch-24.json",
+      "requests": 55,
+      "bytes": 13257
+    },
+    {
+      "n": 25,
+      "objectId": "report25",
+      "label": "Detail: Security Product Initiative",
+      "batch": "batch-25.json",
+      "requests": 73,
+      "bytes": 17159
+    },
+    {
+      "n": 26,
+      "objectId": "report26",
+      "label": "Section: Product Experience",
+      "batch": "batch-26.json",
+      "requests": 9,
+      "bytes": 1760
+    },
+    {
+      "n": 27,
+      "objectId": "report27",
+      "label": "Detail: Panels and Toolbars",
+      "batch": "batch-27.json",
+      "requests": 55,
+      "bytes": 13150
+    },
+    {
+      "n": 28,
+      "objectId": "report28",
+      "label": "Detail: Bring Your Own Font (BYOF)",
+      "batch": "batch-28.json",
+      "requests": 121,
+      "bytes": 28141
+    },
+    {
+      "n": 29,
+      "objectId": "report29",
+      "label": "Detail: Project Meridian",
+      "batch": "batch-29.json",
+      "requests": 79,
+      "bytes": 18398
+    },
+    {
+      "n": 30,
+      "objectId": "report30",
+      "label": "Section: AI & Intelligence",
+      "batch": "batch-30.json",
+      "requests": 9,
+      "bytes": 1749
+    },
+    {
+      "n": 31,
+      "objectId": "report31",
+      "label": "Detail: AI Platform",
+      "batch": "batch-31.json",
+      "requests": 79,
+      "bytes": 18275
+    },
+    {
+      "n": 32,
+      "objectId": "report32",
+      "label": "Detail: Intelligent Finance",
+      "batch": "batch-32.json",
+      "requests": 79,
+      "bytes": 18702
+    }
+  ]
+}

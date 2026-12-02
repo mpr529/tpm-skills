@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.6.4
+**Version:** 1.7.1
 
 ---
 
@@ -59,7 +59,7 @@ The appendix starts with the TPMO Initiatives carrying the pillar's Jira label (
 
 1. The agent collects inputs and shows a summary for approval.
 2. It writes one `review.json` (`review_json.md`).
-3. `scripts/build_requests.js` validates the file and writes ordered batch files of Slides API requests.
+3. `scripts/build_requests.ts` validates the file and writes ordered batch files of Slides API requests.
 4. The agent copies the template with Drive `copy_file`, sends the batches, fills the speaker notes with a notes-only update, and views every slide's thumbnail.
 
 ### Updating a deck in place
@@ -73,7 +73,7 @@ The script exists because the tables and appendix lists need exact character ran
 ## Setup
 
 - Google Drive and Google Slides MCPs, signed in. The Atlassian MCP for Jira. The Google Sheets MCP for the Product Review Sign-Up Sheet.
-- Node.js (the repo's `.nvmrc` major or newer). Nothing to install.
+- Node 26 or newer, which runs the TypeScript script `scripts/build_requests.ts` directly, with no package install and no build step. `scripts/package.json` keeps the scripts ES modules under any host project's `package.json`.
 - View access to the template deck (`1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY`, "Pillar Review Template (1.4.1)"). It is shared with all of Workiva as Viewer. Copying needs view access only. Skill 1.4.0 and earlier copied `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo`. Skill 1.1.1 and earlier copied `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`; that file is unchanged for those versions.
 - Read access to the Product Review Sign-Up Sheet and to the previous review's deck.
 - For the asks slide: read access to the P&T Pillar to Pillar Asks List, and the `initiative` command line tool from `tpm-utility-apps` (`apps/initiative-cli`, with its `cone` command) run with `JIRA_BASE_URL` and `JIRA_API_TOKEN` in the TPM's own shell. Without the tool the slide builds with every verdict Unknown.
@@ -82,7 +82,7 @@ The script exists because the tables and appendix lists need exact character ran
 
 ## Changing the template
 
-Edit the template only through a copy you control, and keep every object id and token in `template_contract.md`. If you add, remove, or rename an id or token, change the contract, `scripts/build_requests.js`, and its tests together. The skill checks the copied deck's slide ids before sending a batch and stops if they differ.
+Edit the template only through a copy you control, and keep every object id and token in `template_contract.md`. If you add, remove, or rename an id or token, change the contract, `scripts/build_requests.ts`, and its tests together. The skill checks the copied deck's slide ids before sending a batch and stops if they differ.
 
 ## Quality standards
 
@@ -135,7 +135,8 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.6.4 | 2026-12-02 | TPM Skills Repository | build_requests.js exports ASK_STATUS_LABELS and askStatus builds each label from it; the asks status doc test compares against the export |
+| 1.7.1 | 2026-12-02 | TPM Skills Repository | build_requests.ts exports ASK_STATUS_LABELS and askStatus builds each label from it; the asks status doc test compares against the export |
+| 1.7.0 | 2026-12-02 | TPM Skills Repository | The script is TypeScript that Node runs directly: build_requests.ts and slides_api.ts replace build_requests.js and slides_api.js, and scripts/package.json keeps them ES modules under any host package.json. The only runtime requirement is Node 26 or newer; the Step 10 command and Step 3 of Update an existing deck change to node <skill-dir>/scripts/build_requests.ts, and the batch files and plan.json are unchanged. data_sources.md names the initiative CLI's checkout entry point by its package.json bin instead of a file path. |
 | 1.6.3 | 2026-12-02 | TPM Skills Repository | review_json: list the Ticket not found and No need-by date asks statuses the slide already shows |
 | 1.6.2 | 2026-11-25 | TPM Skills Repository | Trigger phrase "pillar review deck" becomes "pillar review" so the evaluator no longer reads the bare word review as a shadowed built-in command (TR2); the old phrase moves into Task detection. |
 | 1.6.1 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, trimmed SKILL.md under 15,000 characters by moving detail into references/ or tightening wording, listed every script in the Available Scripts table, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings Moved `example_review.json` from `references/` to `assets/`; the test and docs follow. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |

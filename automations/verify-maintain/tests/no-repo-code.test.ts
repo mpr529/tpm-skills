@@ -1,6 +1,6 @@
 // Pins that the Skill test upkeep prompt runs no code from the checkout and skips git hooks.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -41,7 +41,9 @@ test('runs no repo code and installs nothing', () => {
     'bump:skill',
     'pick.mjs',
     'validate_skills.py',
+    'validate-skills.ts',
     'skill_evaluator_gate',
+    'skill-evaluator-gate',
     'install-skill-evaluator',
     'node_modules',
     'pnpm',
@@ -118,7 +120,7 @@ test('checks that cannot be read statically are left to CI rather than run', () 
 });
 
 test('the read-only loop flags a skill with no tests or a drifted smoke copy, under bash and dash', () => {
-  const loop = /```bash\n(for dir in skills\/[\s\S]*?)```/.exec(prompt)?.[1];
+  const loop = prompt.match(/```bash\n(for dir in skills\/[\s\S]*?)```/)?.[1];
   assert.ok(loop, 'the loop is not in the prompt');
   const shells = ['bash', 'dash', 'sh'].filter(
     (name) => spawnSync(name, ['-c', 'true'], { stdio: 'ignore' }).status === 0
@@ -129,22 +131,28 @@ test('the read-only loop flags a skill with no tests or a drifted smoke copy, un
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), text);
     };
-    put('templates/skill/tests/skill_smoke.py', 'template\n');
+    put('templates/skill/tests/skill-smoke.ts', 'template\n');
     put('skills/tpm-ok/SKILL.md', '---\n---\n');
-    put('skills/tpm-ok/tests/test_skill.py', 'x\n');
-    put('skills/tpm-ok/tests/skill_smoke.py', 'template\n');
-    put('skills/tpm-js/SKILL.md', '---\n---\n');
-    put('skills/tpm-js/tests/a.test.js', 'x\n');
+    put('skills/tpm-ok/tests/skill.test.ts', 'x\n');
+    put('skills/tpm-ok/tests/skill-smoke.ts', 'template\n');
+    put('skills/tpm-ts/SKILL.md', '---\n---\n');
+    put('skills/tpm-ts/tests/a.test.ts', 'x\n');
+    put('skills/tpm-legacy/SKILL.md', '---\n---\n');
+    put('skills/tpm-legacy/tests/a.test.js', 'x\n');
     put('skills/tpm-none/SKILL.md', '---\n---\n');
     put('skills/tpm-drift/SKILL.md', '---\n---\n');
-    put('skills/tpm-drift/tests/test_skill.py', 'x\n');
-    put('skills/tpm-drift/tests/skill_smoke.py', 'changed\n');
+    put('skills/tpm-drift/tests/skill.test.ts', 'x\n');
+    put('skills/tpm-drift/tests/skill-smoke.ts', 'changed\n');
     put('skills/not-a-skill/README.md', 'x\n');
     for (const shell of shells) {
-      const done = spawnSync(shell, ['-c', loop], { cwd: root, encoding: 'utf8' });
+      const done: SpawnSyncReturns<string> = spawnSync(shell, ['-c', loop], {
+        cwd: root,
+        encoding: 'utf8',
+      });
       assert.equal(done.status, 0, `${shell}: ${done.stderr}`);
       assert.deepEqual(done.stdout.split('\n').filter(Boolean), [
         'smoke copy differs: skills/tpm-drift/',
+        'no tests: skills/tpm-legacy/',
         'no tests: skills/tpm-none/',
       ]);
     }

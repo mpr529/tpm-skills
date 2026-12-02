@@ -1,6 +1,6 @@
 <!-- The scheduled "TS Best Practices" Cursor automation runs this prompt as written, read from master; see automations/ts-best-practices/README.md. Bump promptVersion whenever the text changes; automations/ts-best-practices/tests/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# TS Best Practices (promptVersion: ts-best-practices/17)
+# TS Best Practices (promptVersion: ts-best-practices/18)
 
 You run the pstack `/typescript-best-practices` skill over every TypeScript file in the repository on master, and open one draft pull request with the fixes. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -70,7 +70,7 @@ test -z "$FOUND" || START=$FOUND
 echo "$G $START"
 ```
 
-It prints the number of groups, `G`, and `START`, the line of `/tmp/ts-best-practices-groups.txt` to begin with. Step 3 takes the groups from line `START` on, wrapping from the last line to line 1. Markdown, JavaScript, Python, shell, workflows, config, lockfiles, vendored and minified files, fixtures, and evals are never in scope.
+It prints the number of groups, `G`, and `START`, the line of `/tmp/ts-best-practices-groups.txt` to begin with. Step 3 takes the groups from line `START` on, wrapping from the last line to line 1. Markdown, JavaScript, shell, workflows, config, lockfiles, vendored and minified files, fixtures, and evals are never in scope.
 
 ## Step 3: apply the skill
 

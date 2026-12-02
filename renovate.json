@@ -4,7 +4,7 @@
   "timezone": "UTC",
   "minimumReleaseAge": "7 days",
   "lockFileMaintenance": {
-    "description": "Refresh transitive deps in pnpm-lock.yaml and .github/uv.lock (Renovate cannot remediate non-npm transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; the 7 day cooldown is enforced by pnpm minimumReleaseAge (.pnpmfile.mjs) and uv exclude-newer instead. Renovate's own minimumReleaseAge is off here: a lock refresh has no single release timestamp, so its renovate/stability-days status never leaves pending.",
+    "description": "Refresh transitive deps in pnpm-lock.yaml (Renovate cannot remediate transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; the 7 day cooldown is enforced by pnpm minimumReleaseAge (.pnpmfile.mjs) instead. Renovate's own minimumReleaseAge is off here: a lock refresh has no single release timestamp, so its renovate/stability-days status never leaves pending.",
     "enabled": true,
     "minimumReleaseAge": null,
     "schedule": ["* * * * 6"]
@@ -40,16 +40,19 @@
     {
       "customType": "regex",
       "description": "Bump the HyperFrames version tpm-highlights-video runs through npx",
-      "managerFilePatterns": ["/^skills/tpm-highlights-video/scripts/assemble\\.py$/"],
-      "matchStrings": ["^HYPERFRAMES_VERSION = \"(?<currentValue>[^\"]+)\""],
+      "managerFilePatterns": ["/^skills/tpm-highlights-video/scripts/assemble\\.ts$/"],
+      "matchStrings": ["^export const HYPERFRAMES_VERSION = '(?<currentValue>[^']+)';"],
       "depNameTemplate": "hyperframes",
       "datasourceTemplate": "npm"
     },
     {
       "customType": "regex",
-      "description": "Bump the npm packages a skill's scripts/setup.py installs into the build folder (DEPS pins); a post-upgrade task refreshes their INTEGRITY hashes",
-      "managerFilePatterns": ["/^skills/[^/]+/scripts/setup\\.py$/"],
-      "matchStrings": ["^    \"(?<depName>[^\"]+)\": \"(?<currentValue>\\d[^\"]*)\",$"],
+      "description": "Bump the npm packages a skill's scripts/setup.ts installs into the build folder (DEPS pins); a post-upgrade task refreshes their INTEGRITY hashes",
+      "managerFilePatterns": ["/^skills/[^/]+/scripts/setup\\.ts$/"],
+      "matchStrings": [
+        "^  (?<depName>[a-z][\\w-]*): '(?<currentValue>\\d[^']*)',$",
+        "^  '(?<depName>[^']+)': '(?<currentValue>\\d[^']*)',$"
+      ],
       "datasourceTemplate": "npm"
     },
     {
@@ -58,22 +61,6 @@
       "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/", "/^\\.github/zizmor\\.yml$/"],
       "matchStrings": ["uvx zizmor@(?<currentValue>[^\\s]+)"],
       "depNameTemplate": "zizmor",
-      "datasourceTemplate": "pypi"
-    },
-    {
-      "customType": "regex",
-      "description": "Bump the uv version .cursor/python-tooling.sh installs from the Artifactory PyPI index",
-      "managerFilePatterns": ["/^\\.cursor/python-tooling\\.sh$/"],
-      "matchStrings": ["^UV_VERSION=(?<currentValue>[^\\s]+)$"],
-      "depNameTemplate": "uv",
-      "datasourceTemplate": "pypi"
-    },
-    {
-      "customType": "regex",
-      "description": "Bump the Ruff version scripts/lint-python.sh runs through uvx",
-      "managerFilePatterns": ["/^scripts/lint-python\\.sh$/"],
-      "matchStrings": ["RUFF_VERSION=\"(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "ruff",
       "datasourceTemplate": "pypi"
     }
   ],
@@ -105,7 +92,7 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "uv excludes anything newer than 7 days (exclude-newer in .github/pyproject.toml). Hold Python packages for the same 7 days so Renovate never proposes a version uv will reject. Keep this equal to exclude-newer if either changes.",
+      "description": "Hold PyPI packages, which here means the zizmor version CI runs through uvx, for the same 7 days as every other dependency source.",
       "matchDatasources": ["pypi"],
       "minimumReleaseAge": "7 days"
     },
@@ -129,25 +116,25 @@
           "pnpm run format",
           "pnpm run bump:oxfmt-skills"
         ],
-        "fileFilters": ["**/*.{js,mjs,md,yml,yaml}"],
+        "fileFilters": ["**/*.{js,mjs,ts,md,yml,yaml}"],
         "executionMode": "update"
       }
     },
     {
-      "description": "Patch-bump each skill whose scripts/setup.py DEPS pins changed",
-      "matchFileNames": ["skills/*/scripts/setup.py"],
+      "description": "Patch-bump each skill whose scripts/setup.ts DEPS pins changed",
+      "matchFileNames": ["skills/*/scripts/setup.ts"],
       "postUpgradeTasks": {
         "commands": ["pnpm run bump:setup-deps-skills"],
         "fileFilters": [
           "skills/*/SKILL.md",
           "skills/*/references/process-reference.md",
-          "skills/*/scripts/setup.py"
+          "skills/*/scripts/setup.ts"
         ],
         "executionMode": "update"
       }
     },
     {
-      "description": "Patch-bump tpm-highlights-video when the HyperFrames pin in scripts/assemble.py changes",
+      "description": "Patch-bump tpm-highlights-video when the HyperFrames pin in scripts/assemble.ts changes",
       "matchPackageNames": ["hyperframes"],
       "postUpgradeTasks": {
         "commands": ["pnpm run bump:hyperframes-skill"],

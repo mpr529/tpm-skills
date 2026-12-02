@@ -4,14 +4,23 @@
   "entry": [
     "automations/*.test.ts",
     "automations/*/tests/*.test.ts",
-    "skills/*/scripts/*.{js,mjs}",
+    "skills/*/scripts/*.{js,mjs,ts}",
+    "skills/*/tests/*.test.ts",
     "skills/*/references/composition/*.js",
-    "scripts/yaml-to-json.mjs",
+    "scripts/*.test.ts",
+    ".github/scripts/*.ts",
   ],
   "project": [
     "automations/**/*.ts",
-    "skills/*/scripts/*.{js,mjs}",
+    "skills/*/scripts/*.{js,mjs,ts}",
+    "skills/*/tests/*.ts",
     "skills/*/references/composition/*.js",
-    "scripts/*.mjs",
+    "scripts/*.ts",
+    ".github/scripts/*.ts",
+    "*.ts",
   ],
+  // skill-smoke.ts is one identical copy per skill; each skill imports only the helpers it needs.
+  "ignoreIssues": {
+    "skills/*/tests/skill-smoke.ts": ["exports", "types"],
+  },
 }

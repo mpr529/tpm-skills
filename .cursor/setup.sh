@@ -211,7 +211,7 @@ install_pnpm_from_artifactory() {
 # True when the file $1 resolves to can be exec'd directly: an ELF binary or a
 # script with a shebang. `npm install --ignore-scripts` leaves a shebang-less sh
 # placeholder instead, which a shell or glibc execvp runs but a bare execve
-# (Python subprocess.run) rejects with ENOEXEC.
+# (a Node child process) rejects with ENOEXEC.
 pnpm_is_directly_executable() {
   # Empty, not unset: read leaves it untouched when $1 is missing, and the
   # callers run under set -u.
@@ -249,9 +249,3 @@ cloud_wk_login
 unset GH_TOKEN
 ensure_pnpm
 pnpm install --frozen-lockfile
-
-# Python tooling (uv) for lint:py, test:github and the Python guard tests. Delete
-# this block and python-tooling.sh together when the repo drops Python.
-# shellcheck source=python-tooling.sh
-source "${CURSOR_DIR}/python-tooling.sh"
-setup_python_tooling

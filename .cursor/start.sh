@@ -12,9 +12,3 @@ if ! cloud_wk_login; then
   echo "start: wk login failed; @workiva/* installs will 401 until 'bash .cursor/start.sh' or 'wk login --force' succeeds" >&2
   exit 1
 fi
-
-# Python tooling's ~/.netrc follows each wk login too. Delete this block and
-# python-tooling.sh together when the repo drops Python.
-# shellcheck source=python-tooling.sh
-source "${CURSOR_DIR}/python-tooling.sh"
-link_python_registry_auth

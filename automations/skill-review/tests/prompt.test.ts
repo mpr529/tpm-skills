@@ -1,11 +1,12 @@
 // Tests for automations/skill-review/PROMPT.md and its README.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import {
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -35,6 +36,7 @@ import {
   repoHas,
   sliceBetween,
 } from '../../prompt_checks.ts';
+import { splitFrontmatter } from '../../../scripts/frontmatter.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const { prompt: PROMPT, readme: README } = loadAutomation('skill-review');
@@ -68,7 +70,7 @@ function bashBlocks(): string[] {
 function budgetScript(): string {
   const block = bashBlocks().find((b) => b.includes('total') && b.includes('description'));
   assert.ok(block, 'budget block not found');
-  const match = /node --input-type=module - <<'JS'\n([\s\S]*?)\nJS\n/.exec(block);
+  const match = block.match(/node --input-type=module - <<'JS'\n([\s\S]*?)\nJS\n/);
   assert.ok(match, 'budget script not found');
   return match[1] ?? '';
 }
@@ -191,7 +193,7 @@ test('checks the description budget with an inline Node script that imports only
   assertExcludes(PROMPT, 'Python');
   const script = budgetScript();
   for (const needle of [
-    'validate_skills',
+    'validate-skills',
     'yaml',
     'require(',
     'import(',
@@ -238,27 +240,12 @@ test('the budget script loads no module from the checkout, even one named like a
 });
 
 test('budget script runs without node_modules and matches the validator', () => {
-  const validatorSizes = execFileSync(
-    'python3',
-    [
-      '-c',
-      [
-        'import json, sys',
-        'from pathlib import Path',
-        'root = Path(sys.argv[1])',
-        "sys.path.insert(0, str(root / 'scripts'))",
-        'from validate_skills import split_frontmatter',
-        'sizes = {}',
-        "for path in sorted((root / 'skills').glob('*/SKILL.md')):",
-        "    frontmatter, _ = split_frontmatter(path.read_text(encoding='utf-8'))",
-        "    sizes[path.parent.name] = len((frontmatter or {}).get('description', ''))",
-        'print(json.dumps(sizes))',
-      ].join('\n'),
-      repoRoot,
-    ],
-    { encoding: 'utf8' }
-  );
-  const expected = JSON.parse(validatorSizes) as Record<string, number>;
+  const expected: Record<string, number> = {};
+  for (const name of readdirSync(join(repoRoot, 'skills')).sort()) {
+    const text = readFileSync(join(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
+    const description = splitFrontmatter(text)[0]?.['description'];
+    expected[name] = typeof description === 'string' ? description.length : 0;
+  }
   const tmp = mkdtempSync(join(tmpdir(), 'skill-review-budget-'));
   try {
     cpSync(join(repoRoot, 'skills'), join(tmp, 'skills'), {
@@ -364,7 +351,7 @@ test('the final fence check prints every changed file that is not Markdown under
     'skills/tpm-example/references/guide.md',
   ];
   const outside = [
-    'skills/tpm-example/references/assemble.py',
+    'skills/tpm-example/references/assemble.ts',
     'skills/tpm-example/references/composition/reel.js',
     'skills/tpm-example/references/data.json',
     'scripts/notes.md',
@@ -521,7 +508,7 @@ test('Step 1 healthy path exits 0 and still prints the skip markers', () => {
   }
   const run = (shell: string, open: string, week: string) =>
     runInShell(shell, lines.join('\n'), [], {
-      PATH: process.env.PATH ?? '',
+      PATH: process.env['PATH'] ?? '',
       OPEN_COUNT: open,
       WEEK_COUNT: week,
     });

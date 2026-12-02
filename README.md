@@ -34,16 +34,16 @@ tpm-skills/
 ├── assets/                  # Marketplace plugin assets (e.g. logo.png for Cursor)
 ├── templates/skill/         # Starter package copied by `pnpm run new:skill`
 ├── scripts/                 # Validation, packaging, scaffolding, and release tooling
-│   ├── validate_skills.py        # Pre-PR validation
+│   ├── validate-skills.ts        # Pre-PR validation
 │   ├── validate_skills.config.json
-│   └── validate_marketplace.py
+│   └── validate-marketplace.ts
 ├── marketplace.yaml         # Workiva AI Marketplace plugin manifest
 ├── .cursor/
 │   ├── BUGBOT.md                 # Cursor Bugbot PR review rules
 │   └── environment.json          # Cloud Agent environment (its install and start scripts sit beside it)
 └── .github/
     ├── workflows/                # CI workflows
-    ├── scripts/                  # Jira PR ticket helper (uv project: pyproject.toml, uv.lock)
+    ├── scripts/                  # Jira PR ticket helper (TypeScript, Node built-ins only)
     ├── ISSUE_TEMPLATE/           # Skill request and bug report forms
     ├── pull_request_template.md
     ├── CODEOWNERS

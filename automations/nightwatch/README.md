@@ -34,7 +34,7 @@ The run executes no code from the repository checkout: it does not install depen
 
 The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts).
 
-The prompt names no repo files, so it changes only with the process: how Nightwatch finds flaky builds, proves a fix, or reports. It deliberately says nothing about Dart: tpm-skills is Node and Python, and the run relies on CI results.
+The prompt names no repo files, so it changes only with the process: how Nightwatch finds flaky builds, proves a fix, or reports. It deliberately says nothing about Dart: tpm-skills is TypeScript on Node, and the run relies on CI results.
 
 ## Tests
 

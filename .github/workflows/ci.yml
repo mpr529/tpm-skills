@@ -54,6 +54,12 @@ jobs:
       - name: Build the marketplace tarball
         run: pnpm pack
 
+      # Node refuses to strip types for files under node_modules, so a skill script run in place
+      # from the installed tarball fails; a copy outside node_modules, which is how Cursor and the
+      # marketplace consume the skills, runs. This pins both.
+      - name: Smoke test a skill script from the installed tarball
+        run: node scripts/smoke-installed-package.ts workiva-tpm-skills-*.tgz
+
       # `pnpm pack` flattens the scope: @workiva/tpm-skills becomes
       # workiva-tpm-skills-<version>.tgz. Keep this glob in step with
       # the package name in package.json.
@@ -72,14 +78,12 @@ jobs:
       additional-checks: |
         test ! -f package-lock.json
         pnpm run test:node
-        pnpm run test:python
         pnpm run test:skills
-        pnpm run test:generate
 
-  # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
-  # so the runner cannot bootstrap uv there. setup-uv matches the Jira job.
-  github-python-tests:
-    name: checks / github-python-tests
+  # Dedicated job: zizmor ships on PyPI, not npm, so it runs through uvx, and the
+  # gha-ts additional-checks PATH (Node's python3, no pip) cannot bootstrap uv.
+  workflow-lint:
+    name: checks / workflow-lint
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -95,15 +99,6 @@ jobs:
           package-manager: uv
 
       - uses: astral-sh/setup-uv@v10.4.0
-
-      - name: Unittest .github/scripts
-        env:
-          UV_INDEX_PYPI_PROD_USERNAME: ${{ env.ARTIFACTORY_PRO_USER }}
-          UV_INDEX_PYPI_PROD_PASSWORD: ${{ env.ARTIFACTORY_PRO_PASS }}
-        run: bash scripts/run-github-python-tests.sh
-
-      - name: Lint Python (Ruff)
-        run: bash scripts/lint-python.sh
 
       - name: Lint workflows (zizmor)
         run: uvx zizmor@1.33.1 --offline --config .github/zizmor.yml .github/workflows
@@ -123,11 +118,16 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.4.0
 
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
       - name: Install pinned SkillEvaluator, SkillSpector and Gitleaks
         run: bash scripts/install-skill-evaluator.sh
 
       - name: Validate skills (SkillEvaluator Tier 1, no LLM)
-        run: python3 scripts/skill_evaluator_gate.py --out skill-evaluator-reports
+        run: node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports
 
       - name: Upload SkillEvaluator reports
         if: ${{ !cancelled() }}
@@ -150,23 +150,32 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
       - name: Smoke test the Slides request builders
         run: |
           set -euo pipefail
           node --version
           out="$(mktemp -d)"
           deck=skills/tpm-initiative-review-deck
-          python3 $deck/scripts/extract_jira.py --initiative-key TPMO-9001 --generated 2026-11-03 \
+          node $deck/scripts/extract_jira.ts --initiative-key TPMO-9001 --generated 2026-11-03 \
             --out "$out/extract.json" $deck/tests/fixtures/jira_initiative.json $deck/tests/fixtures/jira_epics.json
-          node $deck/scripts/slides_requests.js \
+          node $deck/scripts/slides_requests.ts \
             --extract "$out/extract.json" --authored $deck/tests/fixtures/authored.json --out-dir "$out/deck"
-          node skills/tpm-initiative-report/scripts/slides_requests.js \
+          node skills/tpm-initiative-report/scripts/slides_requests.ts \
             --data skills/tpm-initiative-report/tests/fixtures/live_data_sample.json --out-dir "$out/report"
-          node skills/tpm-sprint-review-slide/scripts/slides_requests.js \
-            --data skills/tpm-sprint-review-slide/assets/example_slide.json --out-dir "$out/sprint"
+          sprint=skills/tpm-sprint-review-slide
+          node $sprint/scripts/sprint_tools.ts summarize $sprint/tests/fixtures/jira_sprint_issues_page1.json \
+            > "$out/summary.json"
+          test -s "$out/summary.json"
+          node $sprint/scripts/slides_requests.ts \
+            --data $sprint/assets/example_slide.json --out-dir "$out/sprint"
           for dir in deck report sprint; do test -s "$out/$dir/plan.json"; done
           node -e 'const fs=require("fs"); const live=JSON.parse(fs.readFileSync("skills/tpm-initiative-report/tests/fixtures/live_data_sample.json","utf8")); live.issues["TPMO-161"].status=""; fs.writeFileSync(process.argv[1], JSON.stringify(live));' "$out/bad.json"
-          if node skills/tpm-initiative-report/scripts/slides_requests.js \
+          if node skills/tpm-initiative-report/scripts/slides_requests.ts \
             --data "$out/bad.json" --out-dir "$out/bad" 2>/dev/null; then
             echo "invalid data exited 0" >&2
             exit 1
@@ -269,6 +278,10 @@ jobs:
         working-directory: ai-marketplace
         run: node scripts/validate-marketplace.ts
 
+  # Runs the real Cloud Agent install on a clean runner. CLOUD_AGENT_CI=1 skips only
+  # the Cursor-VM hostname check; the wk install and `wk login` run as on the VM, with
+  # the job's GITHUB_TOKEN as the gh token, and setup.sh packs pnpm from Artifactory
+  # with the credentials wk writes. No `needs`: it runs beside lint and tests.
   cloud-agent:
     name: checks / cloud-agent
     runs-on: small-al2023
@@ -291,25 +304,20 @@ jobs:
           WK_LOGIN_ATTEMPTS: '2'
         run: bash .cursor/setup.sh
 
-      - name: Check the install left Node, pnpm, uv, and wk registry auth in place
+      - name: Check the install left Node, pnpm, and wk registry auth in place
         run: |
           set -euo pipefail
           export PATH="/usr/local/cargo/bin:/usr/local/bin:${PATH}"
           want_node="$(tr -d '[:space:]' < .nvmrc)"
           want_pnpm="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
-          want_uv="$(sed -n 's/^UV_VERSION=//p' .cursor/python-tooling.sh)"
           node --version | grep -q "^v${want_node}\\." || { echo "node is $(node --version), not v${want_node}" >&2; exit 1; }
           [ "$(pnpm --version)" = "$want_pnpm" ] || { echo "pnpm is $(pnpm --version), not ${want_pnpm}" >&2; exit 1; }
           readlink -f "$(command -v pnpm)" | grep -q "/pnpm-${want_pnpm}/pnpm$" || { echo "pnpm did not come from the Artifactory install" >&2; exit 1; }
-          [ "$(uv --version | awk '{ print $2 }')" = "$want_uv" ] || { echo "uv is $(uv --version), not ${want_uv}" >&2; exit 1; }
-          readlink -f "$(command -v uv)" | grep -q "/uv-${want_uv}/bin/uv$" || { echo "uv is not under the managed /usr/local/lib/uv-${want_uv} install dir" >&2; exit 1; }
           # The hook must put wk on PATH for a shell that has not seen this job's PATH.
           hook=/etc/profile.d/tpm-skills-cloud-agent.sh
           test -r "$hook" || { echo "setup.sh left no readable $hook" >&2; exit 1; }
           env -i HOME="$HOME" PATH=/usr/bin:/bin bash -c ". $hook; command -v wk" | grep -q "^$HOME/.wk/bin/wk$" || { echo "the hook does not put wk on PATH" >&2; exit 1; }
           # Registry credentials came from the login setup.sh ran: link_registry_auth points
-          # ~/.npmrc at wk's npm config and link_python_registry_auth points ~/.netrc
-          # at its managed Artifactory login.
+          # ~/.npmrc at wk's npm config.
           [ "$(readlink "$HOME/.npmrc")" = "$HOME/.wk/config/npm.toml" ] || { echo "~/.npmrc is not the wk npm config" >&2; exit 1; }
-          [ "$(readlink "$HOME/.netrc")" = "$HOME/.config/tpm-skills/netrc" ] || { echo "~/.netrc is not the wk Artifactory login" >&2; exit 1; }
           test -s "$HOME/.wk/config/npm.toml"

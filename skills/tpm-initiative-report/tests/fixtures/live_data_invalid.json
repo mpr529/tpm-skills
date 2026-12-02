@@ -1,0 +1,481 @@
+{
+    "issues": {
+        "TPMO-161": {
+            "status": "",
+            "statusUpdate": null,
+            "epics": [
+                {
+                    "name": "Audit Readiness - Evidence Analyzer for Population (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Assurance Testing (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Audit Readiness (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Review Testing - Quality Assurance Review (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Flowchart Creator v2 (All)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Walkthroughs - Video File Processing (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Remediation (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Insight / Oversight (All)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Excel Testing Add-In (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Standardized Project Methodology (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Digital Auditor & Reviewer (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Integrated Reporting & Analysis (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Process Documentation (Narratives & Flowcharts)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Rollforward",
+                    "status": "Open"
+                },
+                {
+                    "name": "Core Platform/Architecture",
+                    "status": "Open"
+                },
+                {
+                    "name": "Assessments (CM/AM)",
+                    "status": "Open"
+                },
+                {
+                    "name": "GRC Onboarding",
+                    "status": "Open"
+                },
+                {
+                    "name": "Business-Aligned Universe (CM/AM)",
+                    "status": "In Progress"
+                }
+            ]
+        },
+        "TPMO-192": {
+            "status": "In Progress",
+            "statusUpdate": null,
+            "epics": [
+                {
+                    "name": "Graph Maintenance",
+                    "status": "Open"
+                }
+            ]
+        },
+        "TPMO-40": {
+            "status": "In Progress",
+            "statusUpdate": 7,
+            "epics": [
+                {
+                    "name": "Migration Tooling: Audit Templates (Q2)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Migration Tooling: Parent / Child Controls (Q4)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Migration Tooling: Business Hierarchy (Q4)",
+                    "status": "Open"
+                },
+                {
+                    "name": "Migration tooling: Cohort 1 tools",
+                    "status": "Open"
+                }
+            ]
+        },
+        "TPMO-39": {
+            "status": "In Progress",
+            "statusUpdate": "RME MM Customer Implementation (GA) went live on 3/31/2026. Upcoming Target Deliveries: RMS UM Need to Sell — October 1. RMS UM Need to Implement — Jan 4, 2027. RMS UM Need to Sell is currently yellow. The team has been focused on finalizing the feature list. Planning for 10/1 to be finalized after sizing occurs the week of April 27.",
+            "epics": [
+                {
+                    "name": "Risk Management Production Readiness",
+                    "status": "Open"
+                },
+                {
+                    "name": "Enhanced Risk Response",
+                    "status": "Open"
+                },
+                {
+                    "name": "Interviews",
+                    "status": "Open"
+                },
+                {
+                    "name": "Emerging Risk",
+                    "status": "Open"
+                },
+                {
+                    "name": "Location-Aligned Risk Register",
+                    "status": "Open"
+                },
+                {
+                    "name": "Enhanced Risk Methodology",
+                    "status": "Open"
+                },
+                {
+                    "name": "Intelligent Risk Insights",
+                    "status": "Open"
+                },
+                {
+                    "name": "Risk Owner Engagement",
+                    "status": "Open"
+                },
+                {
+                    "name": "Integrated Reporting & Analysis",
+                    "status": "Open"
+                },
+                {
+                    "name": "Risk Scenario Analyzer",
+                    "status": "Open"
+                },
+                {
+                    "name": "Risk Disclosure Generator",
+                    "status": "Open"
+                }
+            ]
+        },
+        "TPMO-38": {
+            "status": "In Progress",
+            "statusUpdate": "At Risk - Stable: While current Audit Management is stable, the shift in priority and focus on driving Controls Management Up Market does pose a risk of Audit Management Up Market slipping. Path to Green: Working with Engineering on AM UM Need to Sell items to identify risks to delivery timeline. Target Timeline: AME UM and AMS UM Sales Availability 8/1/26.",
+            "epics": [
+                {
+                    "name": "Audit Reporting",
+                    "status": "Open"
+                },
+                {
+                    "name": "Audit Planning & Resource Management",
+                    "status": "Open"
+                },
+                {
+                    "name": "Tailored Projects",
+                    "status": "Open"
+                },
+                {
+                    "name": "Intelligent Planning",
+                    "status": "Open"
+                },
+                {
+                    "name": "Audit production readiness",
+                    "status": "Open"
+                }
+            ]
+        },
+        "TPMO-37": {
+            "status": "In Progress",
+            "statusUpdate": "At Risk - Stable: Confirmed teams are aware of all asks and every item is documented within Monday. There are 3 items outside our 6/1 delivery date to sales. However, they are all to be completed in June, and as such, the risk is accepted. Path to Green: Working with Engineering to identify any ways to mitigate delayed delivery timelines.",
+            "epics": [
+                {
+                    "name": "Control Self Testing",
+                    "status": "Open"
+                },
+                {
+                    "name": "Business Context (Assessments) CM UM Sell",
+                    "status": "Open"
+                },
+                {
+                    "name": "Controls Management Production Readiness",
+                    "status": "Open"
+                }
+            ]
+        },
+        "TPMO-41": {
+            "status": "In Progress",
+            "statusUpdate": "Status updated to \"At Risk\" because Custom Roles is at risk of missing the Q2 MVP deadline due to two engineers on parental leave and competing priorities (customer ask + MCPs). Timeline, resourcing options, and workstream acceleration were discussed on May 6th. PBAC (Policy-Based Access Control) discovery is underway. Path to Green: Completion of Softbank short-term fix and a Staff-level engineer returning from parental leave this month will provide additional headcount to accelerate Custom Roles.",
+            "epics": [
+                {
+                    "name": "SBG Short-term Effort",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "MCP Agentic Framework",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Custom Roles (capability)",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Policy based access controls (PBAC) (capability)",
+                    "status": "Not Yet Started"
+                },
+                {
+                    "name": "[placeholder] custom roles unblocked",
+                    "status": "In Progress"
+                }
+            ]
+        },
+        "TPMO-80": {
+            "status": "In Progress",
+            "statusUpdate": null,
+            "epics": [
+                {
+                    "name": "Finland 2026",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Auto Schedule of Investments (Capability)",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "2026 Annual Regulatory Content Updates",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Japan XBRL (EDINET Annual & Semi-Annual Reporting)",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Netherlands iXBRL 2025",
+                    "status": "Done"
+                }
+            ]
+        },
+        "TPMO-36": {
+            "status": "In Progress",
+            "statusUpdate": "Engineering kickoff is complete, and collaboration with Data Management and Docs has been initiated to identify cross-team requirements. The team aligned on a Phase 1 EAP scope that is more targeted than the original Feature Brief. The delivery target for the EAP is November, with a subset of functionality demonstrable by Amplify. Path to green: Cross-team collaboration is committed/planned, and Phase 1 EAP scope has been t-shirt sized and aligned to desired timelines.",
+            "epics": [
+                {
+                    "name": "Sustainability Benchmarking",
+                    "status": "Not Yet Started"
+                },
+                {
+                    "name": "ASRS Intelligence",
+                    "status": "Not Yet Started"
+                },
+                {
+                    "name": "AI Accelerated Onboarding",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Intelligent Sustainability: AI Accelerated Narrative Authoring & Editing",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Data Integration, Report Setup & Configuration",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Disclosure Management",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Qualitative Data Management",
+                    "status": "In Progress"
+                }
+            ]
+        },
+        "TPMO-28": {
+            "status": "In Progress",
+            "statusUpdate": "Initiative Update: A decision has been reached around the project architecture wherein one project equals a rollup of scoped entity reports. In addition, user experience leadership is nearing completion on the end-to-end directional vision for Multi-Entity Reporting. Path to Green: Once the directional vision has been solidified, technical planning will continue. Delivery Targets: E360 — In EAP; FSA — EAP Q4, GA TBD; MEMO — EAP July, GA TBD.",
+            "epics": [
+                {
+                    "name": "Financial Statement Automation (fka Structured Data Hub)",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Projects Oversight",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Entity 360",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Integrated Workflow Management (Scale for MER)",
+                    "status": "In Progress"
+                }
+            ]
+        },
+        "TPMO-44": {
+            "status": "In Progress",
+            "statusUpdate": "Scope focused on TypeScript rewrite to hit <2s load times. Engineering is well-staffed.",
+            "epics": [
+                {
+                    "name": "Reliable & Seamless Experiences (capability)",
+                    "status": "Not Yet Started"
+                }
+            ]
+        },
+        "TPMO-50": {
+            "status": "In Progress",
+            "statusUpdate": "Addition of CSRE resourcing has greatly reduced any risk of missing the 7/1 go live date. We are currently forecasting the conclusion of the deployment story for early June, providing a substantial buffer for customer readiness testing ahead of the July 1 launch.",
+            "epics": [
+                {
+                    "name": "Canada Rollout",
+                    "status": "Open"
+                },
+                {
+                    "name": "New Data Centers - Canada [Capability]",
+                    "status": "New"
+                }
+            ]
+        },
+        "TPMO-49": {
+            "status": "In Progress",
+            "statusUpdate": "Migration Portfolio Progress: 75% Complete (as of 5/8), 20% In Progress, 5% Still Needs Review. Recent Wins: The SLO migration is 100% complete, clearing Grafana and Mimir for teardown. The Datadog API Token Manager for service users is complete, securing existing credentials. Next: We will turn off AWS and Kubernetes integration data in New Relic on May 15, reducing monthly ingest by 50%. The Observability team is instrumenting RUM (Real User Monitoring) in the frontend. Risks: Actively working to de-risk loss of signal when turning off K8s and AWS integration data on 5/15/26.",
+            "epics": [
+                {
+                    "name": "Datadog Transition - Observability Consolidation & Enhancement [Capability]",
+                    "status": "In Progress"
+                }
+            ]
+        },
+        "TPMO-51": {
+            "status": "In Progress",
+            "statusUpdate": "Wins: The new SRE InfEng role is deployed and in use. We are in a soft-rollout period and refining the role. First draft of Least Privilege Framework for Cloud Entitlements published and in review. What's Next: Super Admin access in AWS will be removed from Production on 5/13 and placed behind break-glass procedures, addressing the CapitalOne requirement and our largest single source of access-based risk to the platform.",
+            "epics": [
+                {
+                    "name": "Least Privilege for Infrastructure [Capability]",
+                    "status": "In Progress"
+                }
+            ]
+        },
+        "TPMO-48": {
+            "status": "In Progress",
+            "statusUpdate": "IronCore migration underway for all current Baffle integrators (Deadline: EOH1 2026) — several teams are tracking behind H1 2026, but still ahead of our Baffle contract expiry. H2 2026 plans are still incomplete. Path to Green: Achieving alignment with Admin Pillar on scope and resourcing of Audit Log improvements, securing roadmap support for all integrating teams for additional BYOK key lifecycle events, solidifying HYOK implementation plan.",
+            "epics": [
+                {
+                    "name": "Core BYOK Enhancements (capability)",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Enhanced Audit Logs (capability)",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Multiple IDP support (capability)",
+                    "status": "Not Yet Started"
+                },
+                {
+                    "name": "HYOK (capability)",
+                    "status": "Not Yet Started"
+                }
+            ]
+        },
+        "TPMO-43": {
+            "status": "In Progress",
+            "statusUpdate": "April 21, 2026: Recently secured executive alignment following a successful live demo of the new functional Menu Bar and responsive UI components. Engineering and UX are iterating on features such as the HTML5 color picker, active-state split buttons, and branch document experiences — all behind feature flags. A targeted user testing strategy is being prepared to validate the new interface.",
+            "epics": [
+                {
+                    "name": "Panels and Toolbars (Capability)",
+                    "status": "In Progress"
+                }
+            ]
+        },
+        "PRG-165": {
+            "status": "In Progress",
+            "statusUpdate": "May 6, 2026: Recent wins include continued hardening of the Font Management System proxy across internal environments and outlining a migration plan with its associated legal, financial, and customer success risks. The Translations team is continuing its work to stand up the backend code for the UX implementation and deploy to Production environments behind a feature flag. Ops group is working to finalize the proposed migration plan with a timeline for optimized cost savings. SteerCo meeting will be held on 5/12, and the target date for an E2E test blitz with internal stakeholders is 6/5."
+        },
+        "TPMO-47": {
+            "epics": [
+                {
+                    "name": "x"
+                }
+            ]
+        },
+        "TPMO-35": {
+            "status": "In Progress",
+            "statusUpdate": "After a successful re-kickoff, we're continuing to define our cross-solution working standards, which is critical to success. Current goals are finalizing some foundational components of the shared architecture to support Financial Statement Automation and Unified Sustainability launches.",
+            "epics": [
+                {
+                    "name": "Financial statement automation: BE - Phase 2 - COA Extensibility + Versions",
+                    "status": "Open"
+                },
+                {
+                    "name": "Financial statement automation: BE - Phase 1 - COA Management",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "SDH PoC Spike",
+                    "status": "New"
+                },
+                {
+                    "name": "Factrepo Sustainability PoC",
+                    "status": "New"
+                },
+                {
+                    "name": "Emission Factor Ingestion and Governance",
+                    "status": "In Progress"
+                }
+            ]
+        },
+        "TPMO-30": {
+            "status": "In Progress",
+            "statusUpdate": "The team is focused on two parallel efforts: migrating Workiva AI chat from the ml-llm-service to the agent-service on May 1, and hardening the agent factory and enabling teams to deploy to higher environments. Timeline Shift: Agentic Chat (Intelligent Companion 1.0) GA is now set for May 1 to align with Workiva AI terms updates. EAP remains an option prior to the GA date.",
+            "epics": [
+                {
+                    "name": "No Token Limits",
+                    "status": "Not Yet Started"
+                },
+                {
+                    "name": "File Reference Model Parity",
+                    "status": "Not Yet Started"
+                },
+                {
+                    "name": "Frontier Models",
+                    "status": "Not Yet Started"
+                },
+                {
+                    "name": "Claude Agent SDK",
+                    "status": "Not Yet Started"
+                },
+                {
+                    "name": "Agent Platform",
+                    "status": "Not Yet Started"
+                }
+            ]
+        },
+        "TPMO-32": {
+            "status": "In Progress",
+            "statusUpdate": "A UX vision for AI on the Workiva platform has been established and the Intelligence Pillar is working to deliver those platform capabilities. Benchmarking — Alignment reached between AMS and Search for data pipeline work; on track for July 2 deadline. Tie-Out — Completed UX Review with DocPlat; meeting next week to finalize July 2 EAP scope. Rollforward — Scope for July 2 EAP decided; Engineering engaged and creating markdown of rollforward process. Delivery Targets: Benchmarking EAP July 2. Internal Tie-Out EAP July 2. Rollforward EAP July 2. XBRL Agents — In PS evaluation, EAP TBD.",
+            "epics": [
+                {
+                    "name": "Regulatory Analyzer (FASB)",
+                    "status": "Not Yet Started"
+                },
+                {
+                    "name": "Use AI to help expedite the Tie-Out Process",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "[Intelligent Finance][L3] Agentic Benchmarking",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "Intelligent Finance - Rollforward",
+                    "status": "In Progress"
+                },
+                {
+                    "name": "XBRL Agents (Data Quality, Validation Analysis, & Automated Tagging)",
+                    "status": "In Progress"
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "title": "Quarterly plan",
+  "slides": [
+    {
+      "objectId": "s1",
+      "pageElements": [
+        {
+          "objectId": "t",
+          "shape": {
+            "shapeProperties": {},
+            "text": {
+              "textElements": [
+                {
+                  "paragraphMarker": {}
+                },
+                {
+                  "textRun": {
+                    "content": "Quarterly plan\n"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

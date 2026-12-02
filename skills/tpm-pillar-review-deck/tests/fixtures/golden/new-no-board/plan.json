@@ -1,0 +1,204 @@
+{
+  "title": "Sustainability Pillar Review 11-4-26",
+  "templatePages": [
+    "s01_pg",
+    "s02_pg",
+    "s03_pg",
+    "s04_pg",
+    "kt1_pg",
+    "kt2_pg",
+    "kt3_pg",
+    "s10_pg",
+    "dm_pg",
+    "s11_pg",
+    "s12_pg",
+    "s13_pg"
+  ],
+  "slides": [
+    {
+      "number": 1,
+      "objectId": "s01_pg",
+      "label": "Title"
+    },
+    {
+      "number": 2,
+      "objectId": "s02_pg",
+      "label": "Agenda"
+    },
+    {
+      "number": 3,
+      "objectId": "s03_pg",
+      "label": "Shipped since last review"
+    },
+    {
+      "number": 4,
+      "objectId": "s04_pg",
+      "label": "Last review's actions"
+    },
+    {
+      "number": 5,
+      "objectId": "kt1_pg",
+      "label": "Key topic 1: ISSB disclosures EAP needs a data partner"
+    },
+    {
+      "number": 6,
+      "objectId": "kt2_pg",
+      "label": "Key topic 2 (placeholder for the TPM)"
+    },
+    {
+      "number": 7,
+      "objectId": "kt3_pg",
+      "label": "Key topic 3 (placeholder for the TPM)"
+    },
+    {
+      "number": 8,
+      "objectId": "s10_pg",
+      "label": "Product reviews"
+    },
+    {
+      "number": 9,
+      "objectId": "dm_pg",
+      "label": "Demo candidates"
+    },
+    {
+      "number": 10,
+      "objectId": "s11_pg",
+      "label": "Today's actions"
+    },
+    {
+      "number": 11,
+      "objectId": "s12_pg",
+      "label": "Appendix divider"
+    },
+    {
+      "number": 12,
+      "objectId": "l1_01_pg",
+      "label": "Appendix: TPMO-1001 Regulatory reporting"
+    },
+    {
+      "number": 13,
+      "objectId": "l1_02_pg",
+      "label": "Appendix: TPMO-1002 Emissions data"
+    },
+    {
+      "number": 14,
+      "objectId": "l1_03_pg",
+      "label": "Appendix: TPMO-1003 Customer voice"
+    }
+  ],
+  "keyTopics": [
+    {
+      "slide": "kt1_pg",
+      "title": "ISSB disclosures EAP needs a data partner",
+      "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns",
+      "prompts": [
+        "options"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "Regulatory reporting",
+      "board": [],
+      "keyEfforts": [],
+      "notShown": [
+        "TPMO-1101",
+        "TPMO-1103",
+        "TPMO-1104"
+      ]
+    },
+    {
+      "name": "Carbon accounting",
+      "board": [],
+      "keyEfforts": [],
+      "notShown": [
+        "TPMO-1102",
+        "TPMO-1106"
+      ]
+    }
+  ],
+  "asks": null,
+  "preRead": {
+    "sendBy": "2026-11-03",
+    "sendByLabel": "Tuesday, November 3, 2026"
+  },
+  "followUp": "Read the deck and run update mode with --only notes to fill the speaker notes: a new deck has no notes ids until it exists.",
+  "batches": [
+    {
+      "file": "batch-01.json",
+      "label": "structure: table rows and appendix slides",
+      "pages": [],
+      "requests": 15
+    },
+    {
+      "file": "batch-02.json",
+      "label": "shorter slide text",
+      "pages": [],
+      "requests": 22
+    },
+    {
+      "file": "batch-03.json",
+      "label": "tokens on every slide",
+      "pages": [],
+      "requests": 66
+    },
+    {
+      "file": "batch-04.json",
+      "label": "agenda",
+      "pages": [
+        "s02_pg"
+      ],
+      "requests": 84
+    },
+    {
+      "file": "batch-05.json",
+      "label": "milestones table",
+      "pages": [
+        "s03_pg"
+      ],
+      "requests": 44
+    },
+    {
+      "file": "batch-06.json",
+      "label": "previous actions table",
+      "pages": [
+        "s04_pg"
+      ],
+      "requests": 20
+    },
+    {
+      "file": "batch-07.json",
+      "label": "product review table",
+      "pages": [
+        "s10_pg"
+      ],
+      "requests": 15
+    },
+    {
+      "file": "batch-08.json",
+      "label": "demo candidates table",
+      "pages": [
+        "dm_pg"
+      ],
+      "requests": 15
+    },
+    {
+      "file": "batch-09.json",
+      "label": "appendix L2 lists",
+      "pages": [
+        "l1_01_pg",
+        "l1_02_pg",
+        "l1_03_pg"
+      ],
+      "requests": 38
+    },
+    {
+      "file": "batch-10.json",
+      "label": "row groups",
+      "pages": [
+        "s03_pg"
+      ],
+      "requests": 1
+    }
+  ]
+}

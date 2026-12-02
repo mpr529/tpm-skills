@@ -1,0 +1,320 @@
+{
+  "issues": [
+    {
+      "key": "C-1",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "summary": "C-1 summary",
+        "customfield_13721": "C-100",
+        "customfield_10214": 3,
+        "customfield_12020": null
+      }
+    },
+    {
+      "key": "C-2",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "Indeterminate",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "summary": "C-2 summary",
+        "customfield_13721": "C-100",
+        "customfield_10214": 2.5,
+        "customfield_12020": null
+      }
+    },
+    {
+      "key": "C-3",
+      "fields": {
+        "issuetype": {
+          "name": "Sub-task"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "summary": "C-3 summary",
+        "customfield_13721": null,
+        "customfield_10214": 1,
+        "customfield_12020": null,
+        "parent": {
+          "key": "C-1"
+        }
+      }
+    },
+    {
+      "key": "C-50",
+      "fields": {
+        "issuetype": {
+          "name": "Epic"
+        },
+        "status": {
+          "name": "Indeterminate",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "summary": "Migrate the export pipeline to the new writer so customers get CSV and XLSX in one pass, with retries",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": null
+      }
+    },
+    {
+      "key": "C-6",
+      "fields": {
+        "issuetype": {
+          "name": "Story"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "summary": "🚀🚀🚀🚀🚀 Ship it · xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "customfield_13721": "C-100",
+        "customfield_10214": "3",
+        "customfield_12020": null
+      }
+    },
+    {
+      "key": "C-7",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": null,
+        "summary": "C-7 summary",
+        "customfield_13721": null,
+        "customfield_10214": 0,
+        "customfield_12020": null
+      }
+    },
+    {
+      "key": "E-1",
+      "fields": {
+        "issuetype": {
+          "name": "Epic"
+        },
+        "status": {
+          "name": "Indeterminate",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "summary": "E-1 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": null
+      }
+    },
+    {
+      "key": "E-2",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "summary": "E-2 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": null,
+        "parent": {
+          "key": "E-1",
+          "fields": {
+            "issuetype": {
+              "name": "Epic"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "E-3",
+      "fields": {
+        "issuetype": {
+          "name": "Story"
+        },
+        "status": {
+          "name": "New",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "summary": "E-3 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": null,
+        "parent": {
+          "key": "E-1",
+          "fields": {
+            "issuetype": {
+              "name": "Epic"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "E-4",
+      "fields": {
+        "issuetype": {
+          "name": "Sub-task"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "summary": "E-4 summary",
+        "customfield_13721": null,
+        "customfield_10214": 2,
+        "customfield_12020": null,
+        "parent": {
+          "key": "E-3"
+        }
+      }
+    },
+    {
+      "key": "F-2",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "summary": "F-2 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": null,
+        "parent": {
+          "key": "F-1",
+          "fields": {
+            "issuetype": {
+              "name": "Epic"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "G-1",
+      "fields": {
+        "issuetype": {
+          "name": "Story"
+        },
+        "status": {
+          "name": "New",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "summary": "G-1 summary",
+        "customfield_13721": "G-100",
+        "customfield_10214": null,
+        "customfield_12020": null
+      }
+    },
+    {
+      "key": "G-2",
+      "fields": {
+        "issuetype": {
+          "name": "Sub-task"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "summary": "G-2 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": null,
+        "parent": {
+          "key": "G-1"
+        }
+      }
+    },
+    {
+      "key": "H-1",
+      "fields": {
+        "issuetype": {
+          "name": "Story"
+        },
+        "status": {
+          "name": "New",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "summary": "H-1 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": null,
+        "parent": {
+          "key": "H-0"
+        }
+      }
+    },
+    {
+      "key": "H-2",
+      "fields": {
+        "issuetype": {
+          "name": "Sub-task"
+        },
+        "status": {
+          "name": "New",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "summary": "H-2 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": null,
+        "parent": {
+          "key": "H-1"
+        }
+      }
+    },
+    {
+      "key": "D-1",
+      "fields": {
+        "summary": "No type",
+        "status": {
+          "name": "Backlog",
+          "statusCategory": {
+            "key": "new"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "files": [
+    "assets",
+    "assets/audio",
+    "assets/clips",
+    "assets/clips/clip02.mov",
+    "assets/clips/clip03.mp4",
+    "assets/fonts",
+    "assets/fonts/source-sans-3-latin-400-normal.woff2",
+    "assets/fonts/source-sans-3-latin-600-normal.woff2",
+    "assets/fonts/source-sans-3-latin-900-normal.woff2",
+    "assets/js",
+    "assets/js/gsap.min.js",
+    "assets/reel.js",
+    "assets/stills",
+    "assets/theme.css",
+    "cues.json",
+    "index.html",
+    "package.json"
+  ],
+  "executed": [
+    {
+      "label": "clip01.mp4",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-t",
+        "6.125",
+        "-i",
+        "<root>/a.mp4",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-vf",
+        "fps=30,trim=start=0.000,setpts=PTS-STARTPTS,scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "18",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+        "<root>/out/build/composition/assets/clips/clip01.mp4"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "clip01.wav",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        "0.000",
+        "-t",
+        "6.125",
+        "-i",
+        "<root>/a.mp4",
+        "-vn",
+        "-af",
+        "loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=-21.79:measured_TP=-16.52:measured_LRA=0.00:measured_thresh=-31.79:offset=-0.02:linear=true,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.200,afade=t=out:st=5.925:d=0.200,atrim=duration=6.125",
+        "-c:a",
+        "pcm_s16le",
+        "<root>/out/build/composition/assets/audio/clip01.wav"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "clip01.jpg",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        "2.450",
+        "-i",
+        "<root>/a.mp4",
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=960:-2",
+        "-q:v",
+        "3",
+        "<root>/out/build/composition/assets/stills/clip01.jpg"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "clip02.jpg",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        "2.000",
+        "-i",
+        "<root>/b.mov",
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=960:-2",
+        "-q:v",
+        "3",
+        "<root>/out/build/composition/assets/stills/clip02.jpg"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "clip03.wav",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        "1.000",
+        "-t",
+        "2.062",
+        "-i",
+        "<root>/clips/c.mp4",
+        "-vn",
+        "-af",
+        "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.200,afade=t=out:st=1.862:d=0.200,atrim=duration=2.062",
+        "-c:a",
+        "pcm_s16le",
+        "<root>/out/build/composition/assets/audio/clip03.wav"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "clip03.jpg",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        "1.825",
+        "-i",
+        "<root>/clips/c.mp4",
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=960:-2",
+        "-q:v",
+        "3",
+        "<root>/out/build/composition/assets/stills/clip03.jpg"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "score.wav",
+      "argv": [
+        "/fake/bin/node",
+        "<skill>/scripts/synth.mjs",
+        "<root>/out/build/composition/cues.json",
+        "<root>/out/build/composition/assets/audio/score.wav"
+      ],
+      "verbose": false,
+      "what": "the music synth"
+    }
+  ],
+  "log": [
+    "",
+    "brand font: source-sans-3-latin-400-normal.woff2, source-sans-3-latin-600-normal.woff2, source-sans-3-latin-900-normal.woff2",
+    "WARNING: clip 1: the frame at 15.28s claims to last 13.43s but the next frame starts sooner — re-timed the picture to 30 fps so it stays in step with the audio",
+    "WARNING: clip 2: could not check frame timing (ffprobe exited 1) — used the recording as is; if its picture freezes while the audio plays on, re-export the recording",
+    "WARNING: clip 2 has no audio stream — it plays silent",
+    "WARNING: clip 3: loudness measurement failed — falling back to single-pass dynamic loudnorm",
+    "music bed gain: 0.668"
+  ]
+}

@@ -1,9 +1,9 @@
-# assemble.py command-line reference
+# assemble.ts command-line reference
 
 Supporting material for [`../SKILL.md`](../SKILL.md). The steps in SKILL.md say which of these flags to use and when; exit codes and what to do about each are in [SKILL.md — Troubleshooting](../SKILL.md#troubleshooting).
 
 ```
-python3 <path-to-this-skill>/scripts/assemble.py --manifest PATH [options]
+node <path-to-this-skill>/scripts/assemble.ts --manifest PATH [options]
 
   --manifest PATH        required (except with --check, --install, or --list-clips)
   --output-dir DIR       default ~/Desktop

@@ -1,6 +1,6 @@
 # slide.json
 
-Input to `scripts/slides_requests.js`. A complete example is `assets/example_slide.json`.
+Input to `scripts/slides_requests.ts`. A complete example is `assets/example_slide.json`.
 
 The CLI resolves the Jira base before it validates. `buildPlan(data, outDir, { jiraBase }, env)` applies the same order (`jira_self`, `jira_base`, `--jira-base`, `JIRA_BASE_URL`) and treats a blank value as unset. Code that calls `buildDeck` directly must pass data through `prepareData(data, { jiraBase }, env)` first.
 
@@ -21,7 +21,7 @@ The CLI resolves the Jira base before it validates. `buildPlan(data, outDir, { j
 | `anchor.parent` | no | `{level, key, name}` shown above the title, e.g. the L1 when the anchor is an L2 |
 | `goals[]` | yes | 1–4 goals |
 | `goals[].goal` | yes | The sprint goal as an outcome |
-| `goals[].result` | yes | ≤ 110 characters; `slides_requests.js` rejects longer text |
+| `goals[].result` | yes | ≤ 110 characters; `slides_requests.ts` rejects longer text |
 | `goals[].status` | yes | `met`, `partial`, or `missed` |
 | `goals[].done` | no | Done ticket count |
 | `goals[].total` | no | Total ticket count; with `done`, draws the progress bar |

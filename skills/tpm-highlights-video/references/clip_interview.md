@@ -9,7 +9,7 @@ Offer a folder **or** one file at a time:
 If they name a folder:
 
 ```
-python3 <path-to-this-skill>/scripts/assemble.py --list-clips <folder>
+node <path-to-this-skill>/scripts/assemble.ts --list-clips <folder>
 ```
 
 That prints one absolute path per video in that folder (not nested subfolders), sorted by name. Confirm the list and the order with them. Then walk **each listed file** for creator and about — bulk import is the files, not the credits.

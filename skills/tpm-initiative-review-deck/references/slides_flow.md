@@ -1,6 +1,6 @@
 # Google Slides flow
 
-How the batch files that `scripts/slides_requests.js` writes become a Google Slides deck. The script does the layout math and writes the `update_presentation` requests; you create the file, send the batches, and check the slides.
+How the batch files that `scripts/slides_requests.ts` writes become a Google Slides deck. The script does the layout math and writes the `update_presentation` requests; you create the file, send the batches, and check the slides.
 
 <!-- shared-block:google-slides-flow -->
 
@@ -8,7 +8,7 @@ How the batch files that `scripts/slides_requests.js` writes become a Google Sli
 
 If the Workiva AI Marketplace `google-slides-mcp` skill is installed, read it before the first write. The rules below are the ones this flow depends on.
 
-**Build.** `slides_requests.js` writes `plan.json` and one `batch-NN.json` per slide into `--out-dir`. Each batch file is a bare JSON array: send it as `requests`, unchanged. Slides objects have fixed ids (`<prefix>NN-MM`), so a repeated batch fails on the duplicate id instead of adding a second copy.
+**Build.** The request builder writes `plan.json` and one `batch-NN.json` per slide into `--out-dir`. Each batch file is a bare JSON array: send it as `requests`, unchanged. Slides objects have fixed ids (`<prefix>NN-MM`), so a repeated batch fails on the duplicate id instead of adding a second copy.
 
 1. **Create the deck.** `create_file` with `title` (the title the skill's SKILL.md names, else `plan.json` `title`), `contentMimeType` `application/vnd.google-apps.presentation`, no content, and `parentId` when the skill names a folder. Keep the returned `id` as the `presentationId` and its link. Edit only this file: do not make a replacement, do not trash it, and do not share it.
 2. **Note the starting slides.** `read_presentation` with `fields` `["slides.objectId"]`. A new deck holds one blank title slide; keep its id.

@@ -1,0 +1,19 @@
+{
+  "title": "Wdata / Cube sprint review",
+  "slideCount": 1,
+  "pageEmu": {
+    "w": 9144000,
+    "h": 5143500
+  },
+  "warnings": [],
+  "slides": [
+    {
+      "n": 1,
+      "objectId": "sprint01",
+      "label": "Wdata / Cube sprint review",
+      "batch": "batch-01.json",
+      "requests": 161,
+      "bytes": 35205
+    }
+  ]
+}

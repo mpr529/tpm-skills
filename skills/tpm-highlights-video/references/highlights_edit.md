@@ -1,6 +1,6 @@
 # Highlights reel edit grammar and reference
 
-Supporting material for [`../SKILL.md`](../SKILL.md). Human context and failure modes, including a symptom-to-fix table, live in `process-reference.md#common-failure-modes`. Every `assemble.py` flag is in `assemble_cli.md`.
+Supporting material for [`../SKILL.md`](../SKILL.md). Human context and failure modes, including a symptom-to-fix table, live in `process-reference.md#common-failure-modes`. Every `assemble.ts` flag is in `assemble_cli.md`.
 
 ## Contents
 
@@ -70,7 +70,7 @@ Zesty Neue on Warm Light fails contrast for text, so light-theme accent text use
 
 The same colour marks that clip's pill on the title card, its lower-third bar, and its wipe.
 
-**Type.** The 2026 face is Adelle Sans (Heavy for titles, Regular for body). It is licensed and has no free download, so the reel uses **Source Sans 3** (SIL OFL 1.1) at 400, 600, and 900, installed at render time from the pinned `@fontsource/source-sans-3` npm package. Create `brand/fonts/`, put `AdelleSans-Regular.woff2` and `AdelleSans-Heavy.woff2` in it, and the next render uses them with no code change. Titles are set as typed; the toolkit writes titles in sentence case, so suggest that in the interview.
+**Type.** The 2026 face is Adelle Sans (Heavy for titles, Regular for body). It is licensed and has no free download, so the reel uses **Source Sans 3** (SIL OFL 1.1) at 400, 600, and 900, installed at render time from the pinned `@fontsource/source-sans-3` npm package. Create `references/brand/fonts/`, put `AdelleSans-Regular.woff2` and `AdelleSans-Heavy.woff2` in it, and the next render uses them with no code change. Titles are set as typed; the toolkit writes titles in sentence case, so suggest that in the interview.
 
 **Logo.** [`brand/workiva-wordmark.svg`](brand/workiva-wordmark.svg) and [`brand/workiva-w.svg`](brand/workiva-w.svg) are the same paths the tpm-utility-apps dashboard ships. The wordmark is traced with a stroke (`pathLength="1"` plus a dash offset), then filled. It is never stretched.
 
@@ -112,7 +112,7 @@ The rules HyperFrames enforces are built into the template: reveals are `fromTo`
 
 **Speech.** Each clip's audio (or its trimmed span) gets a two-pass EBU R128 `loudnorm` to `I=-16`, `TP=-1.5`, `LRA=11`, a 200 ms fade in and out, and is written as a 48 kHz stereo WAV next to the composition. A clip with no audio stream plays silent with a `warning:` line. A pass 1 that fails degrades to single-pass dynamic `loudnorm` with a warning.
 
-**Music (optional, off by default).** [`scripts/synth.mjs`](../scripts/synth.mjs) synthesizes the bed from scratch in Node — no samples, no dependencies — from `cues.json`, which the assembler writes from the same plan the picture uses.
+**Music (optional, off by default).** [`scripts/synth.ts`](../scripts/synth.ts) synthesizes the bed from scratch in Node — no samples, no dependencies — from `cues.json`, which the assembler writes from the same plan the picture uses.
 
 | Theme | Key | Sound |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ The finished reel is measured with `ebur128`; a result more than 3 LU from the t
 ## 6. Render pipeline
 
 1. **Validate and probe.** Every clip is probed with `ffprobe`; trims are checked against the real length.
-2. **Prepare assets** in `build/composition/assets/`: the recordings hard-linked (copied across filesystems), per-clip speech WAVs, recap stills, GSAP and the fonts (copied from `build/deps/node_modules/`, which `install_deps` in `scripts/setup.py` fills), the template CSS and JS, and `score.wav` when music is on. A recording with a frame that claims to last more than 2 s past the next frame has its played span re-encoded at 30 fps instead of being linked, so its picture can't freeze while the audio plays on.
+2. **Prepare assets** in `build/composition/assets/`: the recordings hard-linked (copied across filesystems), per-clip speech WAVs, recap stills, GSAP and the fonts (copied from `build/deps/node_modules/`, which `installDeps` in `scripts/setup.ts` fills), the template CSS and JS, and `score.wav` when music is on. A recording with a frame that claims to last more than 2 s past the next frame has its played span re-encoded at 30 fps instead of being linked, so its picture can't freeze while the audio plays on.
 3. **Write `index.html`** from [`composition/index.template.html`](composition/index.template.html). The root `data-duration` is written in, because HyperFrames reads it before any script runs.
 4. **`hyperframes check`** runs lint, runtime, layout, motion, and contrast. Any error stops the render with the findings listed (exit 4). Warnings go to the log.
 5. **`--snapshots`** captures the review frames.
@@ -140,7 +140,7 @@ The finished reel is measured with `ebur128`; a result more than 3 LU from the t
 7. **Poster frame** (delivery only). A settled title frame is snapshotted and baked in as frame 0, so Slack and Drive thumbnails aren't a blank stage.
 8. **Verify.** Duration within 0.25 s of the plan, an audio stream when one is expected, and integrated loudness.
 
-HyperFrames runs through `npx` at the pinned version — no global install. The pin is `HYPERFRAMES_VERSION` in [`scripts/assemble.py`](../scripts/assemble.py).
+HyperFrames runs through `npx` at the pinned version — no global install. The pin is `HYPERFRAMES_VERSION` in [`scripts/assemble.ts`](../scripts/assemble.ts).
 
 ---
 
