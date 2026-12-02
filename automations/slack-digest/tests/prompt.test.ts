@@ -88,22 +88,15 @@ test('treats gh bot authors in both spellings', () => {
 });
 
 // A path named in a rule passes when it exists, or when any alternative in its group exists, so the
-// rules hold both before and after the Python-to-TypeScript move.
+// rules hold both before and after the .mjs-to-TypeScript move.
 const ALTERNATIVE_GROUPS: string[][] = [
   ['oxlint.config.mjs', 'oxlint.config.ts'],
   ['.lintstagedrc.json', '.lintstagedrc.ts'],
-  ['pyproject.toml', 'uv.lock', 'ruff.toml', 'tsconfig.json', 'tsconfig.base.json'],
   ['.cursor/install.sh', '.cursor/setup.sh'],
   ['.cursor/lib.sh', '.cursor/wk-auth.sh'],
-  ['scripts/validate_skills.py', 'scripts/validate-skills.ts'],
-  ['scripts/validate_marketplace.py', 'scripts/validate-marketplace.ts'],
   ['scripts/new-skill.mjs', 'scripts/new-skill.ts'],
   ['scripts/ci-format.mjs', 'scripts/ci-format.ts'],
   ['scripts/sync-nvmrc.mjs', 'scripts/sync-nvmrc.ts'],
-  [
-    'skills/tpm-highlights-video/scripts/assemble.py',
-    'skills/tpm-highlights-video/scripts/assemble.ts',
-  ],
   ['skills/tpm-highlights-video/scripts/synth.mjs', 'skills/tpm-highlights-video/scripts/synth.ts'],
 ];
 
@@ -169,15 +162,9 @@ test('names both the old and the new spelling of every renamed path', () => {
   );
   const code = bullet('Code that runs inside a skill:');
   const tests = bullet('Tests only:');
-  const github = bullet('.github/**');
   for (const group of ALTERNATIVE_GROUPS) {
     assert.ok(group.some(repoHas), `none of ${group.join(', ')} exists`);
     for (const path of group) {
-      if (path.startsWith('tsconfig')) continue;
-      if (path === 'pyproject.toml' || path === 'uv.lock') {
-        assertIncludes(github, path);
-        continue;
-      }
       const name = path
         .replace(/^scripts\//, '')
         .replace(/^skills\/tpm-highlights-video\/scripts\//, '')
@@ -189,11 +176,11 @@ test('names both the old and the new spelling of every renamed path', () => {
     }
   }
   assertIncludes(infrastructure, 'tsconfig*.json');
-  for (const pattern of ['scripts/test_*.py', 'scripts/*.test.mjs', 'scripts/*.test.ts']) {
+  for (const pattern of ['scripts/*.test.mjs', 'scripts/*.test.ts']) {
     assertIncludes(tests, pattern);
     assertIncludes(infrastructure, pattern);
   }
-  assertIncludes(code, '*.py, *.mjs, *.js, *.ts');
+  assertIncludes(code, '*.mjs, *.js, *.ts');
   assertIncludes(infrastructure, 'either name counts');
 });
 

@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.5.1
+**Version:** 2.5.2
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.5.2 | 2026-12-02 | TPM Skills Repository | Document the brand font folder as references/brand/fonts/, the one legal font location |
 | 2.5.1 | 2026-12-01 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions, and functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
 | 2.5.0 | 2026-12-01 | TPM Skills Repository | The assembler and music synth are TypeScript that Node runs directly: assemble.ts, setup.ts and synth.ts replace assemble.py, setup.py and synth.mjs, and scripts/package.json keeps them ES modules under any host package.json. Python is no longer needed; the only runtime floor is Node 26 or newer, checked by a new Step 0 before any assembler command, and --check names Node.js 26+. On Linux, --install hands the user nvm install 26 for Node instead of a package-manager command. The npm install of GSAP and Source Sans 3 (installDeps in setup.ts, with its pins and sha512 integrity) behaves as in 2.4.0, and the Renovate bump script reads setup.ts. The reel is unchanged: a real render matches the previous assembler frame for frame. The scoreVolume note says the bed under clips is at least 18 dB below the cards, and a test pins that floor in both themes. |
 | 2.4.0 | 2026-11-30 | TPM Skills Repository | Install GSAP and Source Sans 3 from npm at render time instead of shipping them: new scripts/setup.py --deps installs the pinned packages into build/deps/ with npm install --ignore-scripts, through the same registry and --npm-registry override as HyperFrames; --check now also needs npm; the vendored gsap.min.js, Source Sans 3 fonts, vendor-manifest.json and third-party notices are gone. The install is now `npm ci` from a lockfile that pins each package's sha512 integrity (INTEGRITY in setup.py, refreshed by the Renovate post-upgrade task), with --prefer-offline, a 5 minute timeout, and a refusal to overwrite a package.json setup.py did not write; a build/deps tree is reused only when npm's record shows the pinned integrity and gsap.min.js and the three Source Sans 3 woff2 files exist, and a partial tree is reinstalled. A registry URL's user and token are masked as `//***@` in setup.py's errors, `--dry-run`, and the build log; npm still gets the real URL. |

@@ -8,9 +8,10 @@
  * 2. A test file defines no tests (an empty file, or only imports). A `registerPackageSmoke(...)`
  *    call counts, because the harness supplies the tests.
  * 3. A script under `skills/<name>/scripts/` (`.js`, `.mjs`, `.ts`, `.mts`) has no test that
- *    really references it: an import of the script, or a string literal in code (a spawn or exec
- *    argument, a path join, an `import` specifier) whose last path part is its file name or its
- *    stem. A mention in a comment, a test file's name, or an assertion does not count.
+ *    really references it: an import of the script, or a string literal that is an `import`
+ *    specifier or an argument of a spawn, exec, path join or `require` call, whose last path part
+ *    is its file name or its stem. A mention in a comment, a test title, a test file's name, or
+ *    an assertion does not count.
  * 4. A skill carries a `tests/skill-smoke.ts` that differs from `templates/skill/tests/skill-smoke.ts`.
  *    The harness is copied, not imported, because a skill ships alone; the copies must stay
  *    identical.
@@ -96,17 +97,79 @@ function scriptsOf(skillPath: string): string[] {
 
 const COMMENT_RE = /\/\*[\s\S]*?\*\/|(?<![:\w])\/\/[^\n]*/g;
 const STRING_RE = /(['"`])((?:\\.|(?!\1).)*?)\1/g;
-const ASSERT_LINE_RE = /^\s*(?:assert\b|expect\()/;
+const IMPORT_BEFORE_RE = /(?:\bfrom|\bimport)\s*$/;
+const IMPORT_LOOKBACK = 400;
 
-/** True when the test file really references the script, not just mentions its name. */
+/** Calls whose string arguments run a script or build its path. */
+const REFERENCING_CALLS: ReadonlySet<string> = new Set([
+  'import',
+  'require',
+  'spawn',
+  'spawnSync',
+  'exec',
+  'execSync',
+  'execFile',
+  'execFileSync',
+  'fork',
+  'join',
+  'resolve',
+  'pathToFileURL',
+  'URL',
+]);
+
+function calleeBefore(code: string, open: number): string {
+  let end = open;
+  while (end > 0 && /\s/.test(code.charAt(end - 1))) end--;
+  let start = end;
+  while (start > 0 && /[\w$]/.test(code.charAt(start - 1))) start--;
+  return code.slice(start, end);
+}
+
+/**
+ * The names of the calls whose argument list holds `index`, innermost first. `masked` is the code
+ * with every string's characters blanked, so a bracket inside a string never counts.
+ */
+function enclosingCalls(masked: string, index: number): string[] {
+  const calls: string[] = [];
+  const pending: string[] = [];
+  for (let at = index - 1; at >= 0; at--) {
+    const char = masked.charAt(at);
+    if (char === ')' || char === ']' || char === '}') {
+      pending.push(char);
+    } else if (char === '(' || char === '[' || char === '{') {
+      if (pending.length > 0) pending.pop();
+      else if (char === '(') calls.push(calleeBefore(masked, at));
+    }
+  }
+  return calls;
+}
+
+function isAssertion(name: string): boolean {
+  return name.startsWith('assert') || name === 'expect';
+}
+
+/**
+ * True when the test file really references the script, not just mentions its name. A string
+ * counts only as an import specifier or as an argument of a spawn, exec, path or require call. A
+ * test title (the first argument of `test`, `it` or `describe`), a comment, and a string that only
+ * an assertion looks at do not count.
+ */
 function namesScript(testPath: string, script: string): boolean {
   const code = readFileSync(testPath, 'utf8').replace(COMMENT_RE, '');
+  const masked = code.replace(
+    STRING_RE,
+    (whole: string) => whole.charAt(0) + '_'.repeat(whole.length - 1)
+  );
   const wanted = [basename(script), stem(script)];
-  for (const line of code.split('\n')) {
-    if (ASSERT_LINE_RE.test(line)) continue;
-    for (const match of line.matchAll(STRING_RE)) {
-      const value = (match[2] ?? '').replaceAll('\\', '/');
-      if (wanted.includes(value.slice(value.lastIndexOf('/') + 1))) return true;
+  for (const match of code.matchAll(STRING_RE)) {
+    const value = (match[2] ?? '').replaceAll('\\', '/');
+    if (!wanted.includes(value.slice(value.lastIndexOf('/') + 1))) continue;
+    const index = match.index;
+    const before = masked.slice(Math.max(0, index - IMPORT_LOOKBACK), index);
+    if (IMPORT_BEFORE_RE.test(before)) return true;
+    for (const call of enclosingCalls(masked, index)) {
+      if (REFERENCING_CALLS.has(call)) return true;
+      if (isAssertion(call)) break;
     }
   }
   return false;

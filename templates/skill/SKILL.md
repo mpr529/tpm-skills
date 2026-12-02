@@ -32,7 +32,7 @@ TODO: the requests that should run this skill, and the ones that should not.
 
 ## Instructions
 
-1. TODO: first imperative step (for example, run a script, call a tool, or set an input). If the skill ships Python or shell scripts, say `run_script` here and define it as running a script through the host shell.
+1. TODO: first imperative step (for example, run a script, call a tool, or set an input). If the skill ships shell scripts, say `run_script` here and define it as running a script through the host shell.
 2. TODO: next step.
 
 ## Examples

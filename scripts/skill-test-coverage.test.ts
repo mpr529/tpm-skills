@@ -158,7 +158,7 @@ describe('script coverage', () => {
     write('scripts/slides_api.js', '');
     write(
       'tests/api.test.js',
-      `${JS_TEST}load('https://example.com', '../scripts/slides_api.js');\n`
+      `${JS_TEST}spawnSync('node', ['https://example.com', '../scripts/slides_api.js']);\n`
     );
     assert.deepEqual(errors(), []);
   });
@@ -188,6 +188,66 @@ describe('script coverage', () => {
       assert.equal(found.length, 1, `${body}${found.join('\n')}`);
       assert.ok((found[0] ?? '').includes('scripts/slides_api.js has no test'));
     }
+  });
+
+  test('a test title that names the script does not count', () => {
+    write('scripts/build.js', '');
+    const titles = [
+      "test('build.js builds the deck', () => {});\n",
+      "it('runs build.js', () => {});\n",
+      "describe('build.js', () => {});\n",
+      "test.skip('build.js', () => {});\n",
+      "test.only(\n  'scripts/build.js',\n  () => {}\n);\n",
+      'test(`build.js ${1}`, () => {});\n',
+      "test('build', () => {});\n",
+    ];
+    for (const title of titles) {
+      write('tests/build.test.js', JS_TEST + title);
+      const found = errors();
+      assert.equal(found.length, 1, `${title}${found.join('\n')}`);
+      assert.ok(found[0]?.includes('scripts/build.js has no test'), title);
+    }
+  });
+
+  test('a title does not hide a real reference in the same test', () => {
+    write('scripts/build.js', '');
+    write(
+      'tests/build.test.js',
+      `${JS_TEST}test('build.js runs', () => {\n  spawnSync('node', [join(root, 'scripts', 'build.js')]);\n});\n`
+    );
+    assert.deepEqual(errors(), []);
+  });
+
+  test('a string that only a test title, a variable or an assertion holds does not count', () => {
+    write('scripts/build.js', '');
+    const bodies = [
+      "const SCRIPT = 'scripts/build.js';\n",
+      "assert.ok(existsSync('scripts/build.js'));\n",
+      "console.log('scripts/build.js');\n",
+      "test('runs', () => assert.equal(readText('build.js'), ''));\n",
+    ];
+    for (const body of bodies) {
+      write('tests/build.test.js', JS_TEST + body);
+      const found = errors();
+      assert.equal(found.length, 1, `${body}${found.join('\n')}`);
+    }
+  });
+
+  test('a spawn, exec, require, url or import reference counts across lines', () => {
+    write('scripts/a.js', '');
+    write('scripts/b.js', '');
+    write('scripts/c.js', '');
+    write('scripts/d.js', '');
+    write('scripts/e.js', '');
+    write(
+      'tests/refs.test.js',
+      `${JS_TEST}spawnSync(\n  'node',\n  [\n    'scripts/a.js',\n  ],\n);\n` +
+        "execFileSync('node', [resolve(here, '../scripts/b.js')]);\n" +
+        "const c = require('../scripts/c.js');\n" +
+        "const d = new URL('../scripts/d.js', import.meta.url);\n" +
+        "import {\n  e,\n} from '../scripts/e.js';\n"
+    );
+    assert.deepEqual(errors(), []);
   });
 
   test('the error says what counts', () => {

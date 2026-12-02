@@ -42,19 +42,9 @@ const ERROR_WORDS =
   /(?<!\w)(?:errors?|exceptions?|invalid|fail|fails|failed|failures?|failing|validates?|validated|validating|validations?)(?!\w)/i;
 const ACTION_VERBS = /(?<!\w)(?:use|call|run|execute|pass|set|add|mark|update|keep)(?!\w)/i;
 const VARIATION_SELECTORS = /[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u;
-const NON_DOC_SUFFIXES = new Set(['.py', '.sh', '.json', '.csv', '.yaml', '.yml', '.toml']);
+const NON_DOC_SUFFIXES = new Set(['.sh', '.json', '.csv', '.yaml', '.yml', '.toml']);
 const FONT_SUFFIXES = new Set(['.woff', '.woff2', '.ttf', '.otf', '.eot']);
-const SCANNED_SUFFIXES = new Set([
-  '.md',
-  '.py',
-  '.js',
-  '.mjs',
-  '.ts',
-  '.json',
-  '.html',
-  '.css',
-  '.txt',
-]);
+const SCANNED_SUFFIXES = new Set(['.md', '.js', '.mjs', '.ts', '.json', '.html', '.css', '.txt']);
 const REQUIRED_SECTIONS = [
   'Purpose',
   'Task detection',
@@ -588,12 +578,12 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       assert.deepEqual(stray, [], 'move code to scripts/ and data to assets/');
     });
 
-    test('fonts live under references/vendor', () => {
+    test('fonts live under references/brand/fonts', () => {
       const stray = filesUnder(skill.root)
         .filter(
           (rel) =>
             rel[0] !== 'tests' &&
-            !(rel[0] === 'references' && rel[1] === 'vendor') &&
+            !(rel[0] === 'references' && rel[1] === 'brand' && rel[2] === 'fonts') &&
             (FONT_SUFFIXES.has(extname(rel.at(-1) ?? '')) ||
               (rel.at(-1) ?? '').toUpperCase().startsWith('OFL'))
         )
@@ -601,22 +591,30 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       assert.deepEqual(
         stray,
         [],
-        'move font files and their licence under references/vendor/fonts/'
+        'move font files and their licence under references/brand/fonts/'
       );
     });
 
-    test('python and shell scripts are run through run_script', () => {
+    test('shell scripts are run through run_script', () => {
       const scripts = skill.path('scripts');
       if (!existsSync(scripts)) return;
-      const shipped = filesUnder(scripts).some((rel) =>
-        ['.py', '.sh'].includes(extname(rel.at(-1) ?? ''))
-      );
+      const shipped = filesUnder(scripts).some((rel) => extname(rel.at(-1) ?? '') === '.sh');
       if (shipped) {
         assert.ok(
           skill.read().includes('run_script'),
           'define run_script and use it in the Instructions'
         );
       }
+    });
+
+    test('no Python ships in the skill', () => {
+      const python = filesUnder(skill.root)
+        .filter(
+          (rel) =>
+            ['.py', '.pyc'].includes(extname(rel.at(-1) ?? '')) || rel.includes('__pycache__')
+        )
+        .map((rel) => rel.join('/'));
+      assert.deepEqual(python, [], 'the repo holds no Python; write it in TypeScript');
     });
 
     test('quality rules are a checklist', () => {

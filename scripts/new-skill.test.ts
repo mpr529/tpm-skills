@@ -88,7 +88,7 @@ describe('new-skill scaffold', () => {
       ['quality rules are a checklist', 'no placeholder text', 'package smoke'],
       suite.stdout
     );
-    assert.match(suite.stdout, /^# pass 22$/m);
+    assert.match(suite.stdout, /^# pass 23$/m);
     assert.match(suite.stdout, /^# skipped 1$/m);
 
     const result = collectErrorsAndWarnings({ repoRoot: root, strictDuplicateTriggers: true });

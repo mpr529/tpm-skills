@@ -1,6 +1,6 @@
 <!-- The scheduled "Skill test upkeep" Cursor automation runs this prompt as written, read from master. Bump promptVersion whenever the text changes; tests/prompt.test.ts checks that the files and commands it names still exist and that the rules below stay in place. -->
 
-# Skill test upkeep (promptVersion: verify-maintain/9)
+# Skill test upkeep (promptVersion: verify-maintain/10)
 
 You keep the tests for the repo's skills honest, and you fix what the pass finds. Workiva/tpm-skills ships one folder per skill at `skills/<name>/`: a `SKILL.md`, a `references/` folder (its `process-reference.md` is the human companion doc; other files are on-demand detail), optional `scripts/`, and a `tests/` folder that pins what the skill promises (its tables, formulas, templates, scripts, and rules). A skill's docs and scripts change, and tests that nobody re-reads go stale or pass without checking anything. Each run maintains exactly ONE skill, chosen by a rotation, and opens at most one pull request. Keeping that skill's tests current is the primary goal. When the pass also finds doc or behavior drift, a bug in the skill's test harness, or a bug in the skill itself, you fix it in the same pull request instead of only reporting it. You run on a schedule with no prior context. Everything you need is below.
 
@@ -48,7 +48,7 @@ Keep the pick JSON in your run notes. The target is `skills/<skill>/`.
    - **Harness bugs:** a check in the skill's own `tests/` folder that cannot fail, or a helper or fixture that is wrong, or a bug in the shared harness template (`templates/skill/tests/`). A bug in the repo `scripts/` or a CI workflow is not yours to fix: report it under `Found, not fixed`. Fix the rest (Hard rule 5): a failing test first, the template fix propagated to every skill's copy of `skill-smoke.ts`, and the full suites run. A drifted `skill-smoke.ts` is repaired by copying the template.
    - **Skill bugs:** a script or doc behaves wrongly against what the skill promises. Fix it with the smallest change and a regression test.
      Anything Hard rule 4 says not to fix is listed as "Found, not fixed".
-7. **Check the whole repo.** Run `pnpm run ci:verify` (lint, typecheck, depcheck, every test suite, `pnpm validate:skills`, and the vendor check). Tests must be deterministic: no clock, network, random values, or reads from outside the skill's folder; a copy of data a test needs goes in `tests/fixtures/` with synthetic values only (example.com addresses, no real people, no real customer data, no internal hostnames).
+7. **Check the whole repo.** Run `pnpm run ci:verify` (lint, typecheck, depcheck, every test suite, and `pnpm validate:skills`, which includes the skill hygiene scan). Tests must be deterministic: no clock, network, random values, or reads from outside the skill's folder; a copy of data a test needs goes in `tests/fixtures/` with synthetic values only (example.com addresses, no real people, no real customer data, no internal hostnames).
 
 Do not extend a test to claim more than the skill promises. Tests prove what the docs and scripts say, not that Jira, Slack, Google, or Monday behave as the skill assumes.
 

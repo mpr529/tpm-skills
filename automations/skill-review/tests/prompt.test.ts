@@ -104,15 +104,7 @@ test('runs no scanner and leaves Tier 1 to CI', () => {
 
 test('installs and builds nothing in the credentialed session', () => {
   assertIncludes(PROMPT, 'Install nothing and build nothing in this session');
-  for (const banned of [
-    '`pip`',
-    '`uv`',
-    '`uvx`',
-    '`npm`',
-    '`npx`',
-    '`pnpm install`',
-    '`pnpm dlx`',
-  ]) {
+  for (const banned of ['`uv`', '`uvx`', '`npm`', '`npx`', '`pnpm install`', '`pnpm dlx`']) {
     assertIncludes(PROMPT, banned);
   }
   assert.match(PROMPT, /never run a scanner, linter, or test suite/);
@@ -120,14 +112,12 @@ test('installs and builds nothing in the credentialed session', () => {
     .map((match) => match[1] ?? '')
     .join('\n');
   for (const forbidden of [
-    /\bpip3?\b/,
     /\buvx?\b/,
     /\bnpx\b/,
     /\bpnpm (install|add|dlx|run (ci|lint|test|depcheck))/,
     /\bcurl\b/,
     /\bwget\b/,
     /ci:verify/,
-    /lint-python/,
   ]) {
     assert.equal(forbidden.exec(commands), null, String(forbidden));
   }
@@ -282,7 +272,7 @@ test('the final fence check prints every changed file that is not Markdown under
     'skills/tpm-example/references/guide.md',
   ];
   const outside = [
-    'skills/tpm-example/references/assemble.py',
+    'skills/tpm-example/references/assemble.ts',
     'skills/tpm-example/references/composition/reel.js',
     'skills/tpm-example/references/data.json',
     'scripts/notes.md',
