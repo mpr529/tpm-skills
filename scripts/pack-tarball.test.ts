@@ -1,5 +1,3 @@
-/** Smoke tests for the marketplace release tarball produced by `pnpm pack`. */
-
 import assert from 'node:assert/strict';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import {
@@ -71,7 +69,6 @@ function marketplaceSkillNames(): Set<string> {
   );
 }
 
-/** Tarball members that must not ship: skill tests and any evals path. */
 function leakedMembers(members: Iterable<string>): string[] {
   const leaked: string[] = [];
   for (const member of members) {
@@ -100,7 +97,6 @@ function which(command: string, path = process.env['PATH'] ?? ''): string | null
   return null;
 }
 
-/** `ok` when pnpm is on PATH; otherwise `fail` under `REQUIRE_PNPM=1`, else `skip`. */
 function pnpmGate(
   pnpm: string | null = which('pnpm'),
   env: NodeJS.ProcessEnv = process.env
@@ -184,9 +180,6 @@ describe('package files', () => {
     assert.ok(!files.includes('templates'));
   });
 
-  // Convention guard: npm-packlist applies `files` in order; pnpm 12.9 is order-independent today.
-  // With the negations before `skills`, npm ships every evals path, and a positive entry after
-  // them would re-include one, so the negations must come after `skills` and end the list.
   test('evals negations follow skills entry', () => {
     const { files } = readPackageJson();
     for (const entry of EVALS_NEGATIONS) {

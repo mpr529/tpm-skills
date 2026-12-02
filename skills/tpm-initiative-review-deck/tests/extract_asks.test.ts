@@ -14,6 +14,7 @@ import {
   summarize,
 } from '../scripts/extract_asks.ts';
 import { isRecord, isString, readJson } from './test-json.ts';
+import { scan } from '../scripts/finalize_deck.ts';
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'extract_asks.ts');
 const TODAY = '2026-11-18';
@@ -325,6 +326,25 @@ describe('Flags', () => {
     assert.equal(without.outbound[0]?.need_missing, true);
     assert.equal(run([row()]).outbound[0]?.need_missing, false);
     assert.ok([...without.outbound, ...without.inbound].every((a) => a.need));
+  });
+
+  test('the placeholder stays bracketed so finalize keeps it for the leads', () => {
+    const cell = {
+      text: { textElements: [{ textRun: { content: `${NO_NEED_TEXT}  CUBE-11\n` } }] },
+    };
+    const deck = {
+      slides: [
+        {
+          objectId: 's7',
+          pageElements: [{ objectId: 'asks_tb', table: { tableRows: [{ tableCells: [cell] }] } }],
+        },
+      ],
+    };
+    const [items] = scan(deck);
+    assert.deepEqual(
+      items.map((i) => i.kind),
+      ['bracket']
+    );
   });
 
   test('the first key in a ticket cell is the ticket', () => {

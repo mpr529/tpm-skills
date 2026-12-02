@@ -1,6 +1,4 @@
 /**
- * Skills, templates, and tests use invented people, not real employee addresses.
- *
  * Code that checks the Workiva domain still needs `@workiva.com`, so the rule targets a dotted
  * `first.last` local part on a corporate domain; role addresses such as `owner@` stay allowed.
  * Names without an email are checked in review (REVIEW.md).
@@ -34,7 +32,6 @@ const FICTIONAL_LOCAL_PARTS = new Set(['jane.doe', 'john.doe', 'first.last', 'so
 const SAMPLE_DATA_IGNORE = 'sample-data-ignore:';
 const EMAIL = /([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
 
-/** Person-shaped corporate addresses on one line, unless the line opts out. */
 function personAddresses(line: string): string[] {
   if (line.includes(SAMPLE_DATA_IGNORE)) return [];
   return [...line.matchAll(EMAIL)]

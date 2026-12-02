@@ -1,4 +1,3 @@
-// Unit tests for scripts/setup.ts. No npm or network: npm is a fake runner.
 import assert from 'node:assert/strict';
 import {
   existsSync,
@@ -83,7 +82,6 @@ interface FakeNpmOptions {
   before?: (modules: string) => void;
 }
 
-/** Stands in for the process runner; on success it writes the pinned packages and their files. */
 class FakeNpm {
   readonly calls: { argv: string[]; options: NpmRunOptions }[] = [];
 

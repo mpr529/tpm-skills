@@ -1,5 +1,3 @@
-/** tpm-status-report contract: RAG criteria, the overall derivation rule, and the report schema. */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 

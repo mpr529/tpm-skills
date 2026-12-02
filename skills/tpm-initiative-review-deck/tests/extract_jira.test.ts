@@ -316,12 +316,10 @@ describe('ExtractJiraTest', () => {
         JSON.stringify([key, old, warnings])
       );
     }
-    // TPMO-9102 has an assignee, so its TPM is filled and its PMO Lead heading is moot.
     assert.ok(
       !warnings.some((line) => line.includes('TPMO-9102') && line.includes('`PMO Lead`')),
       warnings.join('\n')
     );
-    // TPMO-9102 is linked twice; its warning is printed once.
     assert.equal(warnings.length, 4, warnings.join('\n'));
   });
 

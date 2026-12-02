@@ -1,26 +1,8 @@
 #!/usr/bin/env node
 /**
- * Validate `marketplace.yaml`, the manifest the Workiva AI Marketplace installs from.
- *
- * Checks:
- * - `version: 1` is declared.
- * - Every plugin declares a non-empty `name`, `description`, and at least one skill.
- * - An optional `logo` path, when present, must be a relative file under the repo root.
- * - Every listed skill path is a real `skills/<name>/` package (contains SKILL.md).
- * - Every installable skill is listed exactly once. CI-only skills (marked with
- *   `skills/<name>/.no-process-reference`) are exempt from marketplace listing.
- * - Every relative `../` path a published Markdown file points at, as a link or a backticked
- *   path, resolves to a file or folder the same plugin publishes. The package leaves out `tests/`,
- *   `evals/`, and bytecode (see `files` in package.json). This mirrors `checkComponentLinks` in
- *   Workiva/ai-marketplace `scripts/validate-marketplace.ts`, which fails the nightly Sync Skill
- *   Sources job on a link like that.
- *
- * The manifest is parsed with the `yaml` package and then checked against the fixed shape above:
- * unknown keys and wrong types are reported instead of silently ignored.
- *
- * Exit codes:
- *   0 — manifest is valid
- *   1 — one or more errors
+ * The `../` link check mirrors `checkComponentLinks` in Workiva/ai-marketplace
+ * `scripts/validate-marketplace.ts`, which fails the nightly Sync Skill Sources job on a link in
+ * published Markdown that points at a file the plugin does not publish.
  */
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
@@ -45,16 +27,12 @@ function isPluginStringField(key: string): key is (typeof PLUGIN_STRING_FIELDS)[
   return PLUGIN_STRING_FIELDS.some((field) => field === key);
 }
 
-// Same patterns as `linkedPaths` in Workiva/ai-marketplace scripts/validate-marketplace.ts.
 const MARKDOWN_LINK_RE = /\[[^\]]*\]\(\s*<?([^()<>\s]+)>?(?:\s+"[^"]*")?\s*\)/g;
 const BACKTICKED_PATH_RE = /`(\.{1,2}\/[^`\s]*(?:\.[A-Za-z0-9]+|\/))`/g;
 const URI_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 
-// Targets the published package may leave dangling on purpose, as repo-relative paths.
-// Keep this list identical to `danglingLinks.skills` for tpm in Workiva/ai-marketplace
-// `scripts/skill-sources.ts`. Their validator fails on a dangling link the list does
-// not name and on an entry that matches nothing, so adding or removing an entry here
-// needs the same change there in the sync pull request that adopts the release.
+// Must equal `danglingLinks.skills` for tpm in Workiva/ai-marketplace `scripts/skill-sources.ts`:
+// change both in the sync pull request that adopts the release.
 export const DANGLING_LINKS: readonly string[] = [];
 
 export interface Plugin {
@@ -106,7 +84,6 @@ export function pyRepr(value: unknown): string {
   return String(value);
 }
 
-/** Parse the manifest into {version, plugins} and collect shape errors. */
 export function parseManifest(text: string): [Manifest, string[]] {
   const errors: string[] = [];
   let version: number | null = null;
@@ -186,7 +163,6 @@ function isDir(path: string): boolean {
   }
 }
 
-/** Skill folders the marketplace tarball ships (CI-only skills carry the exempt marker). */
 export function installableSkills(skillsRoot: string): string[] {
   if (!isDir(skillsRoot)) return [];
   return readdirSync(skillsRoot)
@@ -199,14 +175,12 @@ export function installableSkills(skillsRoot: string): string[] {
     .sort();
 }
 
-/** Whether a repo-relative path under skills/ ships in the tarball (mirrors package.json `files`). */
 export function isPublished(relPath: string): boolean {
   const parts = relPath.split('/');
   if (parts.length < 3 || parts[0] !== 'skills') return false;
   return !(parts[2] === 'tests' || parts.includes('evals'));
 }
 
-/** Relative paths a Markdown file points at, as links or backticked paths. */
 export function linkedPaths(text: string): string[] {
   const paths: string[] = [];
   for (const pattern of [MARKDOWN_LINK_RE, BACKTICKED_PATH_RE]) {
@@ -233,7 +207,6 @@ function normpath(path: string): string {
   return normalized.length > 1 ? normalized.replace(/\/+$/, '') : normalized;
 }
 
-/** Report `../` paths in published Markdown that the plugin's published files do not cover. */
 export function publishedLinkErrors({
   root,
   pluginSkills,

@@ -1,27 +1,3 @@
-/**
- * Skill test coverage: every skill ships tests, so a change to a skill has something to break.
- * The skill validator calls `coverageErrors()` for every skill, so `pnpm validate:skills` (and
- * `pnpm run ci`) fail when:
- *
- * 1. A skill has no test file under `skills/<name>/tests/` (`*.test.js`, `*.test.mjs`, `*.test.ts`,
- *    `*.test.mts`).
- * 2. A test file defines no tests (an empty file, or only imports). A `registerPackageSmoke(...)`
- *    call counts, because the harness supplies the tests.
- * 3. A script under `skills/<name>/scripts/` (`.js`, `.mjs`, `.ts`, `.mts`) has no test that
- *    really references it: an import of the script, or a string literal that is an `import`
- *    specifier or an argument of a spawn, exec, path join or `require` call, whose last path part
- *    is its file name or its stem. A mention in a comment, a test title, a test file's name, or
- *    an assertion does not count.
- * 4. A skill carries a `tests/skill-smoke.ts` that differs from `templates/skill/tests/skill-smoke.ts`.
- *    The harness is copied, not imported, because a skill ships alone; the copies must stay
- *    identical.
- *
- * A prompt-only skill starts from `templates/skill/tests/`: `pnpm run new:skill` copies
- * `skill-smoke.ts` and the starter `skill.test.ts` into `skills/<name>/tests/`; then add the
- * contract tests for the tables, formulas, templates, and rules that skill defines.
- * `scripts/run_skill_node_tests.sh` (`pnpm run test:skills`) runs them.
- */
-
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, relative, sep } from 'node:path';
 
@@ -148,12 +124,6 @@ function isAssertion(name: string): boolean {
   return name.startsWith('assert') || name === 'expect';
 }
 
-/**
- * True when the test file really references the script, not just mentions its name. A string
- * counts only as an import specifier or as an argument of a spawn, exec, path or require call. A
- * test title (the first argument of `test`, `it` or `describe`), a comment, and a string that only
- * an assertion looks at do not count.
- */
 function namesScript(testPath: string, script: string): boolean {
   const code = readFileSync(testPath, 'utf8').replace(COMMENT_RE, '');
   const masked = code.replace(

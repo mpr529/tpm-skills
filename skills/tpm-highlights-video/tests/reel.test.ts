@@ -203,23 +203,34 @@ test('lowerThirdWindow skips clips too short for a readable callout', () => {
 });
 
 test('lowerThirdWindow in reel.js agrees with the assembler that plans the clip', () => {
-  for (const playing of [1.2, 1.55, 1.6, 2, 3.3, 4, 6.125, 10]) {
-    for (const [ltIn, ltOut, transition] of [
-      [0.6, 4.6, 0.6],
-      [0.3, 3.5, 0.4],
-      [1, 2, 1.2],
-    ] as const) {
-      const timing = {
-        ...defaultTiming(),
-        lower_third_in: ltIn,
-        lower_third_out: ltOut,
-        transition_seconds: transition,
-      };
-      const planned = lowerThirdWindow(playing, timing);
-      const drawn = reel.lowerThirdWindow(playing, ltIn, ltOut, transition);
-      assert.deepEqual(drawn && [drawn.start, drawn.end], planned, `${playing}s`);
+  const seen = { skipped: 0, drawn: 0 };
+  for (const playing of [0.5, 1.2, 1.6, 2, 3, 5.4, 12]) {
+    for (const ltIn of [0.1, 0.3, 0.6]) {
+      for (const ltOut of [3.5, 5]) {
+        for (const transition of [0.4, 0.6, 1.2]) {
+          const timing = {
+            ...defaultTiming(),
+            lower_third_in: ltIn,
+            lower_third_out: ltOut,
+            transition_seconds: transition,
+          };
+          const planned = lowerThirdWindow(playing, timing);
+          const drawn = reel.lowerThirdWindow(playing, ltIn, ltOut, transition);
+          const label = `${playing}s in ${ltIn} out ${ltOut} wipe ${transition}`;
+          if (planned === null) {
+            assert.equal(drawn, null, label);
+            seen.skipped += 1;
+          } else {
+            assert.ok(drawn, label);
+            assert.ok(Math.abs(planned[0] - drawn.start) < 1e-9, label);
+            assert.ok(Math.abs(planned[1] - drawn.end) < 1e-9, label);
+            seen.drawn += 1;
+          }
+        }
+      }
     }
   }
+  assert.ok(seen.skipped > 0 && seen.drawn > 0, 'the grid covers both outcomes');
 });
 
 test('build returns one paused timeline', () => {
@@ -326,7 +337,6 @@ test('reel.js and the template stay deterministic: no randomness, clocks, or inf
 // a drop shadow, is not a brand colour and is allowed.
 const COLOUR_LITERAL =
   /(?:[:\s,(]|['"`])#[0-9A-Fa-f]{3,8}\b|\b(?:rgba?|hsla?)\((?!\s*0\s*,\s*0\s*,\s*0\s*,)/;
-// A URL the page would fetch: src or href attributes, CSS url() and @import, and JS fetch or import.
 const REMOTE_LOAD =
   /(?:\b(?:src|href)\s*=\s*['"]?|\burl\(\s*['"]?|@import\s+['"]?|\bfetch\(\s*['"`]|\bimport\s*\(?\s*['"`])https?:\/\//;
 

@@ -292,7 +292,6 @@ function nthSunday({ year, month, nth }: { year: number; month: number; nth: num
   return addDays(first, toSunday + DAYS_PER_WEEK * (nth - 1));
 }
 
-/** America/Chicago's UTC offset in seconds at `utcSeconds` (seconds since 0001-01-01 UTC). */
 export function chicagoOffsetSeconds(utcSeconds: number): number {
   const [year] = parts(fromOrdinal(Math.floor(utcSeconds / SECONDS_PER_DAY)));
   const change = DST_CHANGE_HOUR * SECONDS_PER_HOUR;
@@ -314,7 +313,6 @@ export function chicagoDateOf(utcSeconds: number): string {
   return fromOrdinal(Math.floor(local / SECONDS_PER_DAY));
 }
 
-/** The calendar date of a timestamp in America/Chicago; a timestamp with no offset is UTC. */
 export function chicagoDate(timestamp: unknown): string | null {
   const stamp = fromIsoDateTime(asText(timestamp, 'replace').replaceAll('Z', '+00:00'));
   if (stamp === null) return null;

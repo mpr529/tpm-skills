@@ -1,25 +1,8 @@
 #!/usr/bin/env node
 /**
- * Script lint for the `.ts` files under `skills/<name>/scripts/`, mirroring the SkillEvaluator script-lint checks
- * the repo cleared when its helper scripts were Python, so a new skill cannot bring a finding back.
- * `validate-skills.ts` calls `scriptLintErrors()` for every skill, so `pnpm validate:skills` fails
- * on a script under `scripts/` (subfolders included) that does not parse, or that:
- *
- * 1. Has no function definitions (a flat script).
- * 2. Nests control flow deeper than `MAX_NESTING` levels (if, for, while, do, try, switch).
- * 3. Has a numeric literal outside a top-level `UPPER_CASE` constant, other than 0, 1, 2 and -1.
- *    The evaluator flags every literal outside those four, including the right-hand side of a
- *    named constant, so this rule enforces the repo's decision (name the number) rather than the
- *    evaluator's exact result.
- * 4. Is a command-line entry point (it reads `process.argv`) with no `#!` shebang line.
- * 5. Is a command-line entry point that shows no sign of input validation (a `process.argv`
- *    length check, an argument parser, or a thrown error).
- *
- * A script listed under `script_lint_exempt` in `scripts/validate_skills.config.json`, with its
- * reason, is skipped. The list holds what the evaluator never linted because it was JavaScript
- * (the Slides request builders, whose literals are layout geometry) and the Python-semantics
- * support libraries ported alongside the former Python scripts (calendar arithmetic, an argparse
- * clone), which are intrinsic arithmetic rather than tunable numbers.
+ * Mirrors the SkillEvaluator script lint, with one difference: the evaluator flags every numeric
+ * literal outside 0, 1, 2 and -1, including a named constant's value, while this rule allows a
+ * literal as the value of a top-level UPPER_CASE constant, so it enforces naming the number.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';

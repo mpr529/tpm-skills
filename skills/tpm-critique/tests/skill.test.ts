@@ -1,8 +1,3 @@
-/**
- * tpm-critique contract: the rating scale is a total function of the score, every persona prompt
- * asks for the same review shape, and the artifact types the skill detects all have calibrations.
- */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 

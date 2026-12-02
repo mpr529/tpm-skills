@@ -1,8 +1,3 @@
-/**
- * tpm-heads-up-read contract: the computed rules are exact, the skill stays read-only, and the
- * vocabularies agree across its reference files.
- */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
@@ -32,7 +27,6 @@ function priorityMatrix(): Map<string, string> {
   return matrix;
 }
 
-/** The documented rule: Unrated when either is blank, else the matrix cell. */
 function priority(severity: string, likelihood: string): string {
   if (!severity || !likelihood) return 'Unrated';
   const value = priorityMatrix().get(`${severity}|${likelihood}`);
@@ -50,14 +44,12 @@ function thresholds(): Record<string, number> {
   return Object.fromEntries([...line[0].matchAll(/(\w+) (\d+)/g)].map((m) => [m[1], Number(m[2])]));
 }
 
-/** Exactly the threshold is not due; one more day is. */
 function updateDue(daysSinceUpdate: number, level: string): boolean {
   const days = thresholds()[level];
   assert.ok(days !== undefined, `no threshold for ${level}`);
   return daysSinceUpdate > days;
 }
 
-/** The shared 'names from email' rule in references/data_model.md. */
 function displayName(email: string): string {
   const local = email.split('@')[0] ?? '';
   return local.split(/[._]/).filter(Boolean).map(capitalize).join(' ');
@@ -71,7 +63,6 @@ function capitalize(word: string): string {
     .join('-');
 }
 
-/** A chat label with its leading emoji and any '(no emoji)' note removed. */
 function chatName(cell: string): string {
   return clean(cell)
     .replace(/^[^\p{L}\p{N}_(]+/u, '')
@@ -79,7 +70,6 @@ function chatName(cell: string): string {
     .trim();
 }
 
-/** The leading emoji of a chat label; empty when it has none. */
 function chatEmoji(cell: string): string {
   return (clean(cell).match(/^[^\p{L}\p{N}_(]*/u)?.[0] ?? '').trim();
 }
@@ -91,7 +81,6 @@ function storedValue(column: string): string {
   return row['Values and notes'] ?? '';
 }
 
-/** A '·'-separated stored-values cell as a list, without emphasis marks. */
 function storedList(column: string): string[] {
   return clean(storedValue(column))
     .split('·')

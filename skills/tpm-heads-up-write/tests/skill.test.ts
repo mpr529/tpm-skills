@@ -1,8 +1,3 @@
-/**
- * tpm-heads-up-write contract: the 19-column draft row, its allowed values, the write gate, and the
- * order Heads Up resolves a draft's state.
- */
-
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
@@ -108,7 +103,6 @@ function isoDay(text: string): number {
   return dayNumber({ year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) });
 }
 
-/** Check one draft row against references/draft_columns.md. */
 function rowProblems(row: Row): string[] {
   const get = (name: string): string => row[name] ?? '';
   const problems: string[] = [];
@@ -120,7 +114,6 @@ function rowProblems(row: Row): string[] {
   }
   if (!DRAFT_ID.test(get('draft_id'))) problems.push('draft_id format');
   for (const [name, offered] of CHOICES) {
-    // The doc: capitals and extra spaces do not matter for choice values.
     const value = get(name);
     const allowed = new Set(offered.map((o) => o.toLowerCase()));
     if (value && !allowed.has(value.trim().toLowerCase())) problems.push(`${name} not allowed`);
@@ -184,7 +177,6 @@ function newRisk(changes: Row = {}): Row {
   };
 }
 
-/** The order in references/after_writing.md: the first that applies wins. */
 function draftState(row: Row, today: number): string {
   if (row['resolved_on'] && row['result']) return 'accepted';
   if (row['resolved_on']) return 'rejected';
@@ -477,7 +469,6 @@ describe('write gate', () => {
   });
 
   test('chat emojis never reach the sheet', () => {
-    // What reaches the sheet: the example rows in code blocks and the allowed values.
     const values = tableWith(COLUMNS, 'Column', 'Write exactly').map(
       (r) => r['Write exactly'] ?? ''
     );

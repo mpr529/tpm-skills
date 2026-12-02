@@ -48,7 +48,6 @@ function writeSkill({
   if (ciOnly) writeFileSync(join(skillDir, '.no-process-reference'), '');
 }
 
-/** Build a tmp repo with a manifest and skill folders, run `body` on it, then remove it. */
 function withRepo<T>({
   manifestText,
   skills,
@@ -388,7 +387,6 @@ describe('collect errors', () => {
   });
 });
 
-/** Mirrors checkComponentLinks in Workiva/ai-marketplace scripts/validate-marketplace.ts. */
 describe('published links', () => {
   const REF = 'skills/tpm-status-report/references/guide.md';
 

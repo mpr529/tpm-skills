@@ -46,17 +46,14 @@ function setupBlock(text: string, name: keyof typeof SETUP_BLOCKS): PinMap {
   return entries;
 }
 
-/** The `DEPS` pins in a skill's `scripts/setup.ts`, as `{ name: version }`. */
 export function setupDepsPins(text: string): PinMap {
   return setupBlock(text, 'DEPS');
 }
 
-/** The `INTEGRITY` sha512 values in a skill's `scripts/setup.ts`, as `{ name: integrity }`. */
 export function setupDepsIntegrity(text: string): PinMap {
   return setupBlock(text, 'INTEGRITY');
 }
 
-/** `text` with the `INTEGRITY` block rewritten to `integrity`, one line per `DEPS` pin. */
 export function withSetupIntegrity(text: string, integrity: PinMap): string {
   const names = Object.keys(setupDepsPins(text));
   const missing = names.filter((name) => !integrity[name]);
@@ -73,7 +70,6 @@ export function withSetupIntegrity(text: string, integrity: PinMap): string {
 
 const INTEGRITY_RE = /^sha512-[A-Za-z0-9+/]{86}==$/;
 
-/** The registry's sha512 tarball integrity for `name@version`, from `npm view`. */
 export function npmIntegrity(
   name: string,
   version: string,
@@ -120,10 +116,6 @@ export function npmView({ name, version, field, exec = execNpm }: NpmViewOptions
   });
 }
 
-/**
- * Throws when `name@version` has runtime dependencies. The lockfile `setup.ts` writes lists the
- * pins only, so a package with dependencies would install without them.
- */
 export function assertNoDependencies(
   name: string,
   version: string,
@@ -142,7 +134,6 @@ export function hyperframesSummary(version: string): string {
   return `Bump hyperframes to ${version}.`;
 }
 
-/** @param changed `{ name: version }` of the pins that changed */
 export function setupDepsSummary(changed: PinMap): string {
   return `Install ${Object.entries(changed)
     .map(([name, pin]) => `${name} ${pin}`)
