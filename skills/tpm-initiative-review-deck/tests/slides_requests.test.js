@@ -957,10 +957,8 @@ test('the everything-else slides hold up to five rows a page, spread evenly, as 
     });
     return pages.map((page) => caps.filter((c) => page.text.includes(c.key)).length);
   };
-  // 10 fills two pages; 11 spreads over three. A size of 4, 6 or 7 changes one of these.
   assert.deepEqual(perPage(capsOf(10), null), [5, 5]);
   assert.deepEqual(perPage(capsOf(11), null), [4, 4, 3]);
-  // With authored groups, each group label row counts toward the five.
   const eleven = capsOf(11);
   const groups = [
     { label: 'Alpha', keys: eleven.slice(0, 6).map((c) => c.key) },

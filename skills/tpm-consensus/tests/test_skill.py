@@ -1,6 +1,3 @@
-"""tpm-consensus contract: the strict-majority arithmetic, the framing presets, and the output
-schema every agent must return."""
-
 from __future__ import annotations
 
 import re
@@ -21,7 +18,6 @@ def strict_majority(agree: int, polled: int) -> bool:
 
 
 def framing_for(index: int) -> int:
-    """Agent indexes past 5 start the presets again (an explicit cap override)."""
     return (index - 1) % 5 + 1
 
 

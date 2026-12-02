@@ -1,5 +1,3 @@
-"""tpm-raid-log contract: the priority matrix, entry schemas, and write gate stay consistent."""
-
 from __future__ import annotations
 
 import re
@@ -14,7 +12,6 @@ LEVELS = ["Low", "Medium", "High"]
 
 
 def priority_matrix() -> dict[tuple[str, str], str]:
-    """(probability, impact) -> P1/P2/P3 from the Risk Priority Matrix table."""
     rows = table_with(section(REFERENCE, "Risk Priority Matrix"), "Low impact", "High impact")
     matrix = {}
     for row in rows:

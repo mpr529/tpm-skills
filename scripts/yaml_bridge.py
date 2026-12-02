@@ -1,9 +1,4 @@
-"""
-Parse YAML through `scripts/yaml-to-json.mjs` (the `yaml` npm devDependency).
-
-CI's Python here is stdlib-only (no PyYAML), but every job that runs these
-validators has run `pnpm install`, so a real YAML parser is one `node` call away.
-"""
+"""Parsed through `scripts/yaml-to-json.mjs`: CI's Python is stdlib-only, but every job that runs these validators has run `pnpm install`."""
 
 from __future__ import annotations
 
@@ -15,11 +10,10 @@ BRIDGE = Path(__file__).resolve().parent / "yaml-to-json.mjs"
 
 
 class YamlBridgeError(RuntimeError):
-    """The Node YAML bridge could not run (node missing or `pnpm install` not done)."""
+    pass
 
 
 def load_many(texts: list[str]) -> list[tuple[object, str | None]]:
-    """Parse each YAML string; return (value, None) or (None, error message) per input."""
     if not texts:
         return []
     try:

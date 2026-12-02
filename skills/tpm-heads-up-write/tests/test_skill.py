@@ -1,6 +1,3 @@
-"""tpm-heads-up-write contract: the 19-column draft row, its allowed values, the write gate, and
-the order Heads Up resolves a draft's state."""
-
 from __future__ import annotations
 
 import datetime
@@ -66,7 +63,6 @@ EMOJI = re.compile(
 
 
 def row_problems(row: dict[str, str]) -> list[str]:
-    """Check one draft row against references/draft_columns.md."""
     problems = []
     if list(row) != headers():
         return ["columns are not the 19 headers in order"]
@@ -75,7 +71,6 @@ def row_problems(row: dict[str, str]) -> list[str]:
     if not DRAFT_ID.match(row["draft_id"]):
         problems.append("draft_id format")
     for name, offered in CHOICES.items():
-        # The doc: capitals and extra spaces do not matter for choice values.
         if row[name] and row[name].strip().casefold() not in {o.casefold() for o in offered}:
             problems.append(f"{name} not allowed")
     for name in ("proposed_by", "proposed_at"):
@@ -138,7 +133,6 @@ def new_risk(**changes: str) -> dict[str, str]:
 
 
 def draft_state(row: dict[str, str], today: datetime.date) -> str:
-    """The order in references/after_writing.md: the first that applies wins."""
     if row.get("resolved_on") and row.get("result"):
         return "accepted"
     if row.get("resolved_on"):
@@ -385,7 +379,6 @@ class WriteGateTests(unittest.TestCase):
         self.assertRegex(match.group(1), r"^[A-Za-z0-9_-]{30,}$")
 
     def test_chat_emojis_never_reach_the_sheet(self) -> None:
-        # What reaches the sheet: the example rows in code blocks and the allowed values.
         values = [r["Write exactly"] for r in table_with(COLUMNS, "Column", "Write exactly")]
         for text in [*fenced_blocks(COLUMNS), *values]:
             self.assertNotRegex(text, EMOJI)

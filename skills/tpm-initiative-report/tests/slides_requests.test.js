@@ -67,7 +67,6 @@ test('epic names get one size per section: the largest that fits its longest nam
   const short = generate.computeSectionEpicFont(section(['Auth', 'Billing'], ['Search']));
   assert.ok(short > 7, `short names should not floor at 7pt (got ${short})`);
   const long = 'Migrate every reporting pipeline to the new warehouse schema';
-  // One long name in one initiative sets the size for the whole section.
   const mixed = generate.computeSectionEpicFont(section(['Auth', 'Billing'], [long]));
   assert.ok(mixed < short, `${mixed} should be below ${short}`);
   assert.equal(mixed, generate.computeSectionEpicFont(section([long])));
@@ -266,7 +265,6 @@ test('summary and detail slides use the cream background and a full-width blue t
       background.updatePageProperties.pageProperties.pageBackgroundFill.solidFill.color;
     assert.equal(hexOf(bgColor), 'FCF4E8', slide.label);
 
-    // The top bar: a shape at the top edge that spans the 10-inch page and is under half an inch tall.
     const bars = slide.requests.filter(
       (r) =>
         r.createShape &&

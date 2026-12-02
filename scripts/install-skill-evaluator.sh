@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Installs the pinned scanners behind `checks / skill-evaluator` into $TOOLS_DIR:
-# SkillEvaluator (git commit), SkillSpector (release wheel, sha256-checked) and
-# Gitleaks (release tarball, sha256-checked). Everything comes straight from
-# pypi.org and github.com; no credentials are used. Runs on Linux (CI and Cursor
-# Cloud Agents) and macOS, x86_64 or arm64.
-#
 # Bump a pin by changing it here, then run `pnpm run test:python`. A Gitleaks bump
 # takes all four hashes from that release's gitleaks_<version>_checksums.txt.
 set -euo pipefail
@@ -67,9 +61,6 @@ verify() {
 # --retry-all-errors, and --max-time turns a stalled transfer into a failure that is retried.
 CURL=(curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 300)
 
-# Runs a network step up to RETRY_ATTEMPTS times (default 3), sleeping attempt * RETRY_DELAY_SECONDS
-# (default 5) between tries, and returns the last exit status. The log names the last argument,
-# which is the URL, wheel, package or Python version being fetched.
 retry() {
   local attempts="${RETRY_ATTEMPTS:-3}" delay="${RETRY_DELAY_SECONDS:-5}" attempt status
   for ((attempt = 1; ; attempt++)); do

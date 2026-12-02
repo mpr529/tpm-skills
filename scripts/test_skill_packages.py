@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Parametrized catalog-contract checks against every skills/*/SKILL.md package."""
 
 from __future__ import annotations
 
@@ -84,9 +83,6 @@ SHARED_MARKER = re.compile(r"<!-- /?shared-block:([a-z0-9-]+) -->")
 
 
 class SharedBlockTests(unittest.TestCase):
-    """Skills stay self-contained, so text two skills must share is copied into each and
-    wrapped in `<!-- shared-block:NAME -->` markers; every copy of a NAME must match."""
-
     def test_shared_blocks_are_identical_and_shared(self) -> None:
         copies: dict[str, dict[str, str]] = {}
         for path in sorted(SKILLS.glob("*/**/*.md")):
@@ -108,9 +104,6 @@ class SharedBlockTests(unittest.TestCase):
 
 
 class ShippedCopyTests(unittest.TestCase):
-    """The Google Slides skills each ship their own `scripts/slides_api.js` (a skill never reads
-    another skill's scripts), so the copies and the test that pins them must stay identical."""
-
     SHARED_FILES = ("scripts/slides_api.js", "tests/slides_api.test.js")
 
     def test_slides_api_copies_are_identical(self) -> None:
@@ -131,8 +124,6 @@ SIBLING_LINK = re.compile(r"\.\./(tpm-[a-z0-9-]+)/SKILL\.md")
 
 
 class RelatedSkillsTests(unittest.TestCase):
-    """`SKILL.md` is the only hub, so its Related skills section is where sibling links live."""
-
     def test_related_skill_links_go_both_ways(self) -> None:
         related: dict[str, set[str]] = {}
         for skill_md in sorted(SKILLS.glob("*/SKILL.md")):
@@ -148,11 +139,7 @@ class RelatedSkillsTests(unittest.TestCase):
 
 
 class LeftoverReferenceTests(unittest.TestCase):
-    """Shipped skills and top-level docs must not point at retired tooling (installer, skills, bots).
-
-    Retired skills need no entry here: `test_no_unknown_skill_names` fails on any `tpm-*` name
-    that is not a skill folder.
-    """
+    """Retired skills need no entry here: `test_no_unknown_skill_names` fails on any `tpm-*` name that is not a skill folder."""
 
     DOCS = ("AGENTS.md", "CONTRIBUTING.md", "README.md", "REVIEW.md")
     DENYLIST = (

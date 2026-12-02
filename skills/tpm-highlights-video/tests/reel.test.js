@@ -221,7 +221,6 @@ test('reel.js and the template stay deterministic: no randomness, clocks, or inf
 // a drop shadow, is not a brand colour and is allowed.
 const COLOUR_LITERAL =
   /(?:[:\s,(]|['"`])#[0-9A-Fa-f]{3,8}\b|\b(?:rgba?|hsla?)\((?!\s*0\s*,\s*0\s*,\s*0\s*,)/;
-// A URL the page would fetch: src or href attributes, CSS url() and @import, and JS fetch or import.
 const REMOTE_LOAD =
   /(?:\b(?:src|href)\s*=\s*['"]?|\burl\(\s*['"]?|@import\s+['"]?|\bfetch\(\s*['"`]|\bimport\s*\(?\s*['"`])https?:\/\//;
 

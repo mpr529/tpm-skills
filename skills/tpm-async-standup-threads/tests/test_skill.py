@@ -1,6 +1,3 @@
-"""tpm-async-standup-threads contract: the algorithm and its checklist agree, the Slack write is
-gated, and scheduled mode only relaxes what it says it relaxes."""
-
 from __future__ import annotations
 
 import re

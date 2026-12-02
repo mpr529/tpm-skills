@@ -278,11 +278,9 @@ class ExtractJiraTest(unittest.TestCase):
                 any(key in line and f"`{old}`" in line and f"`{new}`" in line for line in warnings),
                 (key, old, warnings),
             )
-        # TPMO-9102 has an assignee, so its TPM is filled and its PMO Lead heading is moot.
         self.assertFalse(
             any("TPMO-9102" in line and "`PMO Lead`" in line for line in warnings), warnings
         )
-        # TPMO-9102 is linked twice; its warning is printed once.
         self.assertEqual(len(warnings), 4, warnings)
 
     def test_no_retired_heading_warning_on_the_fixtures(self):
