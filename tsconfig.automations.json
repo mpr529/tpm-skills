@@ -2,9 +2,7 @@
   "extends": "./tsconfig.node.json",
   "compilerOptions": {
     "strict": true,
-    "composite": false,
-    "declaration": false,
-    "emitDeclarationOnly": false
+    "outDir": "node_modules/.cache/tsc/automations"
   },
-  "include": ["automations/**/*.ts"]
+  "include": ["automations/**/*.ts", "scripts/frontmatter.ts"]
 }
