@@ -77,18 +77,14 @@ describe('no tests', () => {
     assert.ok(errors()[0]!.includes('ships no tests'));
   });
 
-  test('javascript test files count (.test.js and .test.mjs)', () => {
-    write('tests/thing.test.js', JS_TEST);
-    assert.deepEqual(errors(), []);
-    renameSync(join(skill, 'tests', 'thing.test.js'), join(skill, 'tests', 'thing.test.mjs'));
-    assert.deepEqual(errors(), []);
-  });
-
-  test('typescript test files count too (.test.ts and .test.mts)', () => {
+  test('only .test.ts files count: .test.js, .test.mjs, .test.mts and .test.cts do not', () => {
     write('tests/thing.test.ts', JS_TEST);
     assert.deepEqual(errors(), []);
-    renameSync(join(skill, 'tests', 'thing.test.ts'), join(skill, 'tests', 'thing.test.mts'));
-    assert.deepEqual(errors(), []);
+    for (const name of ['thing.test.js', 'thing.test.mjs', 'thing.test.mts', 'thing.test.cts']) {
+      renameSync(join(skill, 'tests', 'thing.test.ts'), join(skill, 'tests', name));
+      assert.ok(errors()[0]!.includes('ships no tests'), name);
+      renameSync(join(skill, 'tests', name), join(skill, 'tests', 'thing.test.ts'));
+    }
   });
 
   test('a .ts file that is not named *.test.ts is not a test file', () => {
@@ -102,10 +98,10 @@ describe('empty test file', () => {
   afterEach(tearDown);
 
   test('a javascript file with only imports fails', () => {
-    write('tests/a.test.js', "import test from 'node:test';\n");
+    write('tests/a.test.ts', "import test from 'node:test';\n");
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('tests/a.test.js defines no tests'));
+    assert.ok(found[0]!.includes('tests/a.test.ts defines no tests'));
   });
 
   test('a typescript file with only imports fails', () => {
@@ -135,7 +131,7 @@ describe('script coverage', () => {
 
   test('a script no test names fails', () => {
     write('scripts/build.js', 'export const x = 1;\n');
-    write('tests/other.test.js', JS_TEST);
+    write('tests/other.test.ts', JS_TEST);
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
     assert.ok(found[0]!.includes('[tpm-sample] scripts/build.js has no test'));
@@ -146,7 +142,7 @@ describe('script coverage', () => {
     write('scripts/extract_jira.ts', '');
     write('scripts/synth.mjs', '');
     write(
-      'tests/api.test.js',
+      'tests/api.test.ts',
       `${JS_TEST}import '../scripts/slides_api.js';\n` +
         "const synth = await import('../scripts/synth');\n" +
         "spawnSync('node', [path.join(root, 'scripts', 'extract_jira.ts')]);\n"
@@ -157,7 +153,7 @@ describe('script coverage', () => {
   test('a url in a test is not mistaken for a comment', () => {
     write('scripts/slides_api.js', '');
     write(
-      'tests/api.test.js',
+      'tests/api.test.ts',
       `${JS_TEST}spawnSync('node', ['https://example.com', '../scripts/slides_api.js']);\n`
     );
     assert.deepEqual(errors(), []);
@@ -166,7 +162,7 @@ describe('script coverage', () => {
   test('a test file named for the script that never references it fails', () => {
     write('scripts/extract_jira.js', '');
     write('scripts/prior_review.ts', '');
-    write('tests/extract-jira.test.js', JS_TEST);
+    write('tests/extract-jira.test.ts', JS_TEST);
     write('tests/prior-review.test.ts', JS_TEST);
     const found = errors();
     assert.equal(found.length, 2, found.join('\n'));
@@ -183,7 +179,7 @@ describe('script coverage', () => {
       "const note = 1; // see 'slides_api.js'\n",
     ];
     for (const body of bodies) {
-      write('tests/api.test.js', JS_TEST + body);
+      write('tests/api.test.ts', JS_TEST + body);
       const found = errors();
       assert.equal(found.length, 1, `${body}${found.join('\n')}`);
       assert.ok(found[0]!.includes('scripts/slides_api.js has no test'));
@@ -202,7 +198,7 @@ describe('script coverage', () => {
       "test('build', () => {});\n",
     ];
     for (const title of titles) {
-      write('tests/build.test.js', JS_TEST + title);
+      write('tests/build.test.ts', JS_TEST + title);
       const found = errors();
       assert.equal(found.length, 1, `${title}${found.join('\n')}`);
       assert.ok(found[0]?.includes('scripts/build.js has no test'), title);
@@ -212,7 +208,7 @@ describe('script coverage', () => {
   test('a title does not hide a real reference in the same test', () => {
     write('scripts/build.js', '');
     write(
-      'tests/build.test.js',
+      'tests/build.test.ts',
       `${JS_TEST}test('build.js runs', () => {\n  spawnSync('node', [join(root, 'scripts', 'build.js')]);\n});\n`
     );
     assert.deepEqual(errors(), []);
@@ -227,7 +223,7 @@ describe('script coverage', () => {
       "test('runs', () => assert.equal(readText('build.js'), ''));\n",
     ];
     for (const body of bodies) {
-      write('tests/build.test.js', JS_TEST + body);
+      write('tests/build.test.ts', JS_TEST + body);
       const found = errors();
       assert.equal(found.length, 1, `${body}${found.join('\n')}`);
     }
@@ -240,7 +236,7 @@ describe('script coverage', () => {
     write('scripts/d.js', '');
     write('scripts/e.js', '');
     write(
-      'tests/refs.test.js',
+      'tests/refs.test.ts',
       `${JS_TEST}spawnSync(\n  'node',\n  [\n    'scripts/a.js',\n  ],\n);\n` +
         "execFileSync('node', [resolve(here, '../scripts/b.js')]);\n" +
         "const c = require('../scripts/c.js');\n" +
@@ -252,7 +248,7 @@ describe('script coverage', () => {
 
   test('the error says what counts', () => {
     write('scripts/build.js', '');
-    write('tests/other.test.js', JS_TEST);
+    write('tests/other.test.ts', JS_TEST);
     assert.ok(errors()[0]!.includes('import it, or run it by name'));
   });
 
