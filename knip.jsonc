@@ -2,6 +2,7 @@
   "$schema": "./node_modules/knip/schema-jsonc.json",
 
   "entry": [
+    "automations/*.test.ts",
     "automations/*/tests/*.test.ts",
     "skills/*/scripts/*.{js,mjs}",
     "skills/*/references/composition/*.js",
