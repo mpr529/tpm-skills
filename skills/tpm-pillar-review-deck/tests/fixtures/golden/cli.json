@@ -1,36 +1,21 @@
 [
   {
     "name": "new-example",
-    "args": [
-      "--data",
-      "assets/example_review.json",
-      "--out-dir",
-      "<out>"
-    ],
+    "args": ["--data", "assets/example_review.json", "--out-dir", "<out>"],
     "status": 0,
     "stdout": "Sustainability Pillar Review 11-4-26: 16 slides, 12 batches in <out>\n",
     "stderr": ""
   },
   {
     "name": "new-asks",
-    "args": [
-      "--data",
-      "tests/fixtures/review_asks.json",
-      "--out-dir",
-      "<out>"
-    ],
+    "args": ["--data", "tests/fixtures/review_asks.json", "--out-dir", "<out>"],
     "status": 0,
     "stdout": "Sustainability Pillar Review 11-4-26: 17 slides, 13 batches in <out>\n",
     "stderr": ""
   },
   {
     "name": "new-no-board",
-    "args": [
-      "--data",
-      "tests/fixtures/review_no_board.json",
-      "--out-dir",
-      "<out>"
-    ],
+    "args": ["--data", "tests/fixtures/review_no_board.json", "--out-dir", "<out>"],
     "status": 0,
     "stdout": "Sustainability Pillar Review 11-4-26: 14 slides, 10 batches in <out>\n",
     "stderr": ""
@@ -129,20 +114,14 @@
   },
   {
     "name": "help",
-    "args": [
-      "--help"
-    ],
+    "args": ["--help"],
     "status": 0,
     "stdout": "Usage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n",
     "stderr": ""
   },
   {
     "name": "help-short",
-    "args": [
-      "-h",
-      "--data",
-      "assets/example_review.json"
-    ],
+    "args": ["-h", "--data", "assets/example_review.json"],
     "status": 0,
     "stdout": "Usage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n",
     "stderr": ""
@@ -156,51 +135,28 @@
   },
   {
     "name": "missing-out-dir",
-    "args": [
-      "--data",
-      "assets/example_review.json"
-    ],
+    "args": ["--data", "assets/example_review.json"],
     "status": 2,
     "stdout": "",
     "stderr": "Usage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
   },
   {
     "name": "unknown-arg",
-    "args": [
-      "--data",
-      "assets/example_review.json",
-      "--out-dir",
-      "<out>",
-      "--bogus"
-    ],
+    "args": ["--data", "assets/example_review.json", "--out-dir", "<out>", "--bogus"],
     "status": 2,
     "stdout": "",
     "stderr": "build_requests: unknown argument: --bogus\nUsage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
   },
   {
     "name": "keep-without-deck",
-    "args": [
-      "--data",
-      "assets/example_review.json",
-      "--keep",
-      "x",
-      "--out-dir",
-      "<out>"
-    ],
+    "args": ["--data", "assets/example_review.json", "--keep", "x", "--out-dir", "<out>"],
     "status": 2,
     "stdout": "",
     "stderr": "build_requests: --keep and --only need --deck\nUsage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
   },
   {
     "name": "only-without-deck",
-    "args": [
-      "--data",
-      "assets/example_review.json",
-      "--only",
-      "notes",
-      "--out-dir",
-      "<out>"
-    ],
+    "args": ["--data", "assets/example_review.json", "--only", "notes", "--out-dir", "<out>"],
     "status": 2,
     "stdout": "",
     "stderr": "build_requests: --keep and --only need --deck\nUsage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
@@ -223,13 +179,7 @@
   },
   {
     "name": "keep-no-value",
-    "args": [
-      "--data",
-      "assets/example_review.json",
-      "--out-dir",
-      "<out>",
-      "--keep"
-    ],
+    "args": ["--data", "assets/example_review.json", "--out-dir", "<out>", "--keep"],
     "status": 2,
     "stdout": "",
     "stderr": "build_requests: --keep needs a value\nUsage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
@@ -252,36 +202,21 @@
   },
   {
     "name": "data-missing",
-    "args": [
-      "--data",
-      "tests/fixtures/nope.json",
-      "--out-dir",
-      "<out>"
-    ],
+    "args": ["--data", "tests/fixtures/nope.json", "--out-dir", "<out>"],
     "status": 1,
     "stdout": "",
     "stderr": "build_requests: cannot read tests/fixtures/nope.json: ENOENT: no such file or directory, open 'tests/fixtures/nope.json'\n"
   },
   {
     "name": "data-not-json",
-    "args": [
-      "--data",
-      "SKILL.md",
-      "--out-dir",
-      "<out>"
-    ],
+    "args": ["--data", "SKILL.md", "--out-dir", "<out>"],
     "status": 1,
     "stdout": "",
     "stderr": "build_requests: cannot read SKILL.md: No number after minus sign in JSON at position 1 (line 1 column 2)\n"
   },
   {
     "name": "data-invalid",
-    "args": [
-      "--data",
-      "tests/fixtures/review_invalid.json",
-      "--out-dir",
-      "<out>"
-    ],
+    "args": ["--data", "tests/fixtures/review_invalid.json", "--out-dir", "<out>"],
     "status": 1,
     "stdout": "",
     "stderr": "build_requests: review.review_date: expected a YYYY-MM-DD date\nbuild_requests: milestones[1].key: expected a Jira key such as TPMO-123\nbuild_requests: board.items[0].call: one of Ships this month, Redirect, Move up, Hold, Dependency, Add, Shipped, On plan\nbuild_requests: initiatives: expected at least one L1\n"

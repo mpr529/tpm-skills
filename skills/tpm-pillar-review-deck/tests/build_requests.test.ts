@@ -2922,17 +2922,6 @@ test('the usage text names the TypeScript script', () => {
     return readFileSync(join(SKILL, 'references', 'review_json.md'), 'utf8');
   }
 
-  function askStatusLabelsInSource(): string[] {
-    const source = readFileSync(SCRIPT, 'utf8');
-    const start = source.indexOf('function askStatus(');
-    assert.ok(start >= 0, 'build_requests.ts has no askStatus function');
-    const end = source.indexOf('\nfunction ', start + 1);
-    const body = source.slice(start, end);
-    return [...body.matchAll(/'([^'\n]*)'/g)]
-      .map((match) => match[1] ?? '')
-      .filter((literal) => /^[A-Z]/.test(literal) && !/^ACCENT\d+$/.test(literal));
-  }
-
   test('the asks status list in review_json.md matches every status the slide can show', () => {
     const sentence = reviewJsonDoc().match(/and the status as (.+?)\. Each `not_committed/);
     assert.ok(sentence, 'review_json.md has no "the status as ..." list for asks');
@@ -2962,13 +2951,33 @@ test('the usage text names the TypeScript script', () => {
     });
     assert.equal(new Set(labels).size, cases.length, `each case shows its own label: ${labels}`);
     const sorted = (list: readonly string[]) => [...new Set(list)].sort();
-    assert.deepEqual(
-      sorted(labels),
-      sorted(askStatusLabelsInSource()),
-      'a case per askStatus label'
-    );
+    assert.deepEqual(sorted(labels), sorted(build.ASK_STATUS_LABELS), 'a case per askStatus label');
     assert.deepEqual(sorted(documented), sorted(labels), 'review_json.md lists each label once');
     assert.equal(documented.length, labels.length, 'review_json.md lists each label once');
+  });
+
+  test('askStatus takes every label from an ASK_STATUS entry, so ASK_STATUS_LABELS stays the whole list', () => {
+    const source = readFileSync(SCRIPT, 'utf8');
+    const start = source.indexOf('function askStatus(it: Ask)');
+    const end = source.indexOf('function askForecast(', start);
+    assert.ok(start > 0 && end > start, 'askStatus is no longer found in build_requests.ts');
+    const body = source.slice(start, end);
+    const returns = body.match(/return \[[^\n]*\];/g) ?? [];
+    assert.ok(returns.length > 0, 'askStatus has no return [label, colour]');
+    for (const line of returns) {
+      const label = line.slice('return ['.length).replace(/, '[A-Z0-9]+'\];$/, '');
+      assert.match(
+        label,
+        /^(ASK_STATUS\.\w+|parseDate\(it\.need_by\) \? ASK_STATUS\.\w+ : ASK_STATUS\.\w+)$/,
+        `askStatus returns a label that is not an ASK_STATUS entry: ${line}`
+      );
+    }
+    const literals: string[] = body.match(/'[^'\n]*'|"[^"\n]*"/g) ?? [];
+    for (const label of build.ASK_STATUS_LABELS) {
+      assert.ok(!literals.includes(`'${label}'`), `askStatus holds the bare label '${label}'`);
+    }
+    const used = new Set(body.match(/ASK_STATUS\.\w+/g));
+    assert.equal(used.size, build.ASK_STATUS_LABELS.length, 'every ASK_STATUS entry is used once');
   });
 
   test('an L1 with no vision, leads, or tagline prints the placeholders review_json.md names', () => {

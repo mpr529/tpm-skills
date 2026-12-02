@@ -1,1 +1,24 @@
-[{"duplicateObject":{"objectId":"s10_pg","objectIds":{"s10_pg":"ak_pg","s10_eb":"ak_eb","s10_ti":"ak_ti","s10_su":"ak_su","s10_tb":"ak_tb","s10_ft":"ak_ft"}}},{"updateSlidesPosition":{"slideObjectIds":["ak_pg"],"insertionIndex":5}},{"insertTableRows":{"tableObjectId":"ak_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertBelow":true,"number":5}}]
+[
+  {
+    "duplicateObject": {
+      "objectId": "s10_pg",
+      "objectIds": {
+        "s10_pg": "ak_pg",
+        "s10_eb": "ak_eb",
+        "s10_ti": "ak_ti",
+        "s10_su": "ak_su",
+        "s10_tb": "ak_tb",
+        "s10_ft": "ak_ft"
+      }
+    }
+  },
+  { "updateSlidesPosition": { "slideObjectIds": ["ak_pg"], "insertionIndex": 5 } },
+  {
+    "insertTableRows": {
+      "tableObjectId": "ak_tb",
+      "cellLocation": { "rowIndex": 1, "columnIndex": 0 },
+      "insertBelow": true,
+      "number": 5
+    }
+  }
+]

@@ -1105,6 +1105,39 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
     assert.equal(result.stdout, manager.split('@')[1]?.split('+')[0]);
   });
 
+  test('setup.sh rejects a malformed Node major or pnpm version before either reaches sudo', () => {
+    const rows = setupSource
+      .split('\n')
+      .filter((row) => row.startsWith('[[ ') && /\$\{(NODE_MAJOR|PNPM_VERSION)\}/.test(row));
+    assert.equal(rows.length, 2, rows.join('\n'));
+    const cases: [string, string, boolean][] = [
+      ['NODE_MAJOR', '22', true],
+      ['NODE_MAJOR', '22.1', false],
+      ['NODE_MAJOR', 'lts/*', false],
+      ['NODE_MAJOR', '22/../x', false],
+      ['PNPM_VERSION', '10.33.0', true],
+      ['PNPM_VERSION', '10.33', false],
+      ['PNPM_VERSION', '1.0.0/../../../tmp/victim', false],
+      ['PNPM_VERSION', 'github:evil/repo', false],
+      ['PNPM_VERSION', '10.33.0-rc.1', false],
+    ];
+    for (const [name, value, ok] of cases) {
+      const row = rows.find((candidate) => candidate.includes(`\${${name}}`));
+      assert.ok(row, `no check for ${name}`);
+      const result = spawnSync(BASH, ['-c', `${row}\necho passed`], {
+        env: { PATH: SHELL_PATH, [name]: value },
+        encoding: 'utf8',
+      });
+      if (ok) {
+        assert.equal(result.stdout.trim(), 'passed', `${name}=${value}: ${result.stderr}`);
+      } else {
+        assert.equal(result.status, 1, `${name}=${value} was accepted`);
+        assert.ok(!result.stdout.includes('passed'), `${name}=${value} was accepted`);
+        assert.ok(result.stderr.includes(value), `${name}=${value}: ${result.stderr}`);
+      }
+    }
+  });
+
   test('setup.sh and start.sh run from any directory and source wk-auth.sh', () => {
     for (const file of [SETUP_SH, START_SH]) {
       const text = readFileSync(file, 'utf8');

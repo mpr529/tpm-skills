@@ -101,32 +101,21 @@
       "slide": "kt1_pg",
       "title": "ISSB disclosures EAP needs a data partner",
       "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns",
-      "prompts": [
-        "options"
-      ]
+      "prompts": ["options"]
     }
   ],
   "groups": [
     {
       "name": "Regulatory reporting",
-      "board": [
-        "CSRD report builder",
-        "ISSB disclosures"
-      ],
-      "keyEfforts": [
-        "Double materiality rework"
-      ],
+      "board": ["CSRD report builder", "ISSB disclosures"],
+      "keyEfforts": ["Double materiality rework"],
       "notShown": []
     },
     {
       "name": "Carbon accounting",
       "board": [],
-      "keyEfforts": [
-        "Supplier emissions intake"
-      ],
-      "notShown": [
-        "TPMO-1106"
-      ]
+      "keyEfforts": ["Supplier emissions intake"],
+      "notShown": ["TPMO-1106"]
     }
   ],
   "asks": null,
@@ -157,77 +146,55 @@
     {
       "file": "batch-04.json",
       "label": "agenda",
-      "pages": [
-        "s02_pg"
-      ],
+      "pages": ["s02_pg"],
       "requests": 92
     },
     {
       "file": "batch-05.json",
       "label": "milestones table",
-      "pages": [
-        "s03_pg"
-      ],
+      "pages": ["s03_pg"],
       "requests": 44
     },
     {
       "file": "batch-06.json",
       "label": "board roadmap table",
-      "pages": [
-        "bd_pg"
-      ],
+      "pages": ["bd_pg"],
       "requests": 46
     },
     {
       "file": "batch-07.json",
       "label": "key efforts table",
-      "pages": [
-        "sl_pg"
-      ],
+      "pages": ["sl_pg"],
       "requests": 45
     },
     {
       "file": "batch-08.json",
       "label": "previous actions table",
-      "pages": [
-        "s04_pg"
-      ],
+      "pages": ["s04_pg"],
       "requests": 20
     },
     {
       "file": "batch-09.json",
       "label": "product review table",
-      "pages": [
-        "s10_pg"
-      ],
+      "pages": ["s10_pg"],
       "requests": 15
     },
     {
       "file": "batch-10.json",
       "label": "demo candidates table",
-      "pages": [
-        "dm_pg"
-      ],
+      "pages": ["dm_pg"],
       "requests": 15
     },
     {
       "file": "batch-11.json",
       "label": "appendix L2 lists",
-      "pages": [
-        "l1_01_pg",
-        "l1_02_pg",
-        "l1_03_pg"
-      ],
+      "pages": ["l1_01_pg", "l1_02_pg", "l1_03_pg"],
       "requests": 38
     },
     {
       "file": "batch-12.json",
       "label": "row groups",
-      "pages": [
-        "s03_pg",
-        "bd_pg",
-        "sl_pg"
-      ],
+      "pages": ["s03_pg", "bd_pg", "sl_pg"],
       "requests": 3
     }
   ]

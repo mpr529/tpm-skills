@@ -2,7 +2,7 @@
   "$schema": "./node_modules/knip/schema-jsonc.json",
 
   "entry": [
-    "automations/*/pick.ts",
+    "automations/*.test.ts",
     "automations/*/tests/*.test.ts",
     "skills/*/scripts/*.{js,mjs,ts}",
     "skills/*/tests/*.test.ts",
@@ -22,6 +22,5 @@
   // skill-smoke.ts is one identical copy per skill; each skill imports only the helpers it needs.
   "ignoreIssues": {
     "skills/*/tests/skill-smoke.ts": ["exports", "types"],
-    "automations/prompt_checks.ts": ["exports"],
   },
 }

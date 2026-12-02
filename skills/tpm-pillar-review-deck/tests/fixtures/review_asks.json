@@ -58,18 +58,11 @@
   "groups": [
     {
       "name": "Regulatory reporting",
-      "l2s": [
-        "TPMO-1101",
-        "TPMO-1103",
-        "TPMO-1104"
-      ]
+      "l2s": ["TPMO-1101", "TPMO-1103", "TPMO-1104"]
     },
     {
       "name": "Carbon accounting",
-      "l2s": [
-        "TPMO-1102",
-        "TPMO-1106"
-      ]
+      "l2s": ["TPMO-1102", "TPMO-1106"]
     }
   ],
   "board": {
@@ -101,9 +94,7 @@
     {
       "solution": "Regulatory reporting",
       "effort": "Double materiality rework",
-      "l2s": [
-        "TPMO-1104"
-      ],
+      "l2s": ["TPMO-1104"],
       "health": "delayed",
       "now": "Sizing under way",
       "next": "Estimate Nov 18"
@@ -111,9 +102,7 @@
     {
       "solution": "Carbon accounting",
       "effort": "Supplier emissions intake",
-      "l2s": [
-        "TPMO-1102"
-      ],
+      "l2s": ["TPMO-1102"],
       "health": "on_track",
       "now": "Customer Zero since Oct 28",
       "next": "EAP in Jan"

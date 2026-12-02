@@ -1,1 +1,449 @@
-[{"replaceAllText":{"containsText":{"text":"{{PILLAR_UPPER}}","matchCase":true},"replaceText":"SUSTAINABILITY"}},{"replaceAllText":{"containsText":{"text":"{{PILLAR}}","matchCase":true},"replaceText":"Sustainability"}},{"replaceAllText":{"containsText":{"text":"{{REVIEW_DATE_LONG}}","matchCase":true},"replaceText":"Wednesday, November 4, 2026"}},{"replaceAllText":{"containsText":{"text":"{{REVIEW_DATE_SHORT}}","matchCase":true},"replaceText":"Nov 4, 2026"}},{"replaceAllText":{"containsText":{"text":"{{SESSION_DATE}}","matchCase":true},"replaceText":"2026-11-04"}},{"replaceAllText":{"containsText":{"text":"{{PREV_REVIEW_DATE}}","matchCase":true},"replaceText":"Oct 7, 2026"}},{"replaceAllText":{"containsText":{"text":"{{JIRA_AS_OF}}","matchCase":true},"replaceText":"Nov 3, 2026"}},{"replaceAllText":{"containsText":{"text":"{{QUARTER}}","matchCase":true},"replaceText":"Q4"}},{"replaceAllText":{"containsText":{"text":"{{PM_LEAD}}","matchCase":true},"replaceText":"Avery Lee"}},{"replaceAllText":{"containsText":{"text":"{{ENG_LEAD}}","matchCase":true},"replaceText":"Jordan Park"}},{"replaceAllText":{"containsText":{"text":"{{UX_LEAD}}","matchCase":true},"replaceText":"Sam Rivera"}},{"replaceAllText":{"containsText":{"text":"{{TPM_LEAD}}","matchCase":true},"replaceText":"Casey Morgan"}},{"replaceAllText":{"containsText":{"text":"{{LEADERSHIP}}","matchCase":true},"replaceText":"P&T leadership team"}},{"replaceAllText":{"containsText":{"text":"{{KEY_TOPIC_LIST}}","matchCase":true},"replaceText":"ISSB disclosures EAP needs a data partner"}},{"replaceAllText":{"containsText":{"text":"{{APPENDIX_SLIDES}}","matchCase":true},"replaceText":"14–17"}},{"replaceAllText":{"containsText":{"text":"{{KT_TITLE}}","matchCase":true},"replaceText":"ISSB disclosures EAP needs a data partner","pageObjectIds":["kt1_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_HORIZON}}","matchCase":true},"replaceText":"Decide by Dec 1 to keep a January EAP","pageObjectIds":["kt1_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_OWNER}}","matchCase":true},"replaceText":"Avery Lee","pageObjectIds":["kt1_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_RELATED}}","matchCase":true},"replaceText":"ISSB filers on the regulatory reporting launch","pageObjectIds":["kt1_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_CONTEXT}}","matchCase":true},"replaceText":"EAP needs an unlicensed partner's emissions factors\nNo license by Dec 1: January EAP slips to Q2\nTwo committed customers would wait","pageObjectIds":["kt1_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_OPTIONS}}","matchCase":true},"replaceText":"[Options considered, recommended option first]","pageObjectIds":["kt1_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_ASK}}","matchCase":true},"replaceText":"Approve the partner license spend\nOr accept a Q2 EAP and tell both customers now","pageObjectIds":["kt1_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_TITLE}}","matchCase":true},"replaceText":"[Key topic 2]","pageObjectIds":["kt2_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_HORIZON}}","matchCase":true},"replaceText":"[Now / next quarter / next year]","pageObjectIds":["kt2_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_OWNER}}","matchCase":true},"replaceText":"[Owner]","pageObjectIds":["kt2_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_RELATED}}","matchCase":true},"replaceText":"[Solution or launch it supports]","pageObjectIds":["kt2_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_CONTEXT}}","matchCase":true},"replaceText":"[Where we are: what changed and why it needs senior leadership now]","pageObjectIds":["kt2_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_OPTIONS}}","matchCase":true},"replaceText":"[Options considered, recommended option first]","pageObjectIds":["kt2_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_ASK}}","matchCase":true},"replaceText":"[The decision or support needed from senior leadership]","pageObjectIds":["kt2_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_TITLE}}","matchCase":true},"replaceText":"[Key topic 3]","pageObjectIds":["kt3_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_HORIZON}}","matchCase":true},"replaceText":"[Now / next quarter / next year]","pageObjectIds":["kt3_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_OWNER}}","matchCase":true},"replaceText":"[Owner]","pageObjectIds":["kt3_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_RELATED}}","matchCase":true},"replaceText":"[Solution or launch it supports]","pageObjectIds":["kt3_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_CONTEXT}}","matchCase":true},"replaceText":"[Where we are: what changed and why it needs senior leadership now]","pageObjectIds":["kt3_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_OPTIONS}}","matchCase":true},"replaceText":"[Options considered, recommended option first]","pageObjectIds":["kt3_pg"]}},{"replaceAllText":{"containsText":{"text":"{{KT_ASK}}","matchCase":true},"replaceText":"[The decision or support needed from senior leadership]","pageObjectIds":["kt3_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_KEY}}","matchCase":true},"replaceText":"TPMO-1001","pageObjectIds":["l1_01_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_NAME}}","matchCase":true},"replaceText":"Regulatory reporting","pageObjectIds":["l1_01_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_TAGLINE}}","matchCase":true},"replaceText":"Every major sustainability framework in one workflow.","pageObjectIds":["l1_01_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_VISION}}","matchCase":true},"replaceText":"Customers file CSRD, ISSB, and SEC climate disclosures from a single governed data set.","pageObjectIds":["l1_01_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_PM}}","matchCase":true},"replaceText":"Avery Lee","pageObjectIds":["l1_01_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_ENG}}","matchCase":true},"replaceText":"Jordan Park","pageObjectIds":["l1_01_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_UXD}}","matchCase":true},"replaceText":"Sam Rivera","pageObjectIds":["l1_01_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_TPM}}","matchCase":true},"replaceText":"Casey Morgan","pageObjectIds":["l1_01_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_NORTH_STAR}}","matchCase":true},"replaceText":"Disclosures filed on Workiva","pageObjectIds":["l1_01_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_ALLOC}}","matchCase":true},"replaceText":"—%","pageObjectIds":["l1_01_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_KEY}}","matchCase":true},"replaceText":"TPMO-1002","pageObjectIds":["l1_02_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_NAME}}","matchCase":true},"replaceText":"Emissions data","pageObjectIds":["l1_02_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_TAGLINE}}","matchCase":true},"replaceText":"","pageObjectIds":["l1_02_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_VISION}}","matchCase":true},"replaceText":"Vision not documented in Jira.","pageObjectIds":["l1_02_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_PM}}","matchCase":true},"replaceText":"Avery Lee","pageObjectIds":["l1_02_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_ENG}}","matchCase":true},"replaceText":"Jordan Park","pageObjectIds":["l1_02_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_UXD}}","matchCase":true},"replaceText":"—","pageObjectIds":["l1_02_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_TPM}}","matchCase":true},"replaceText":"Casey Morgan","pageObjectIds":["l1_02_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_NORTH_STAR}}","matchCase":true},"replaceText":"Not documented in Jira.","pageObjectIds":["l1_02_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_ALLOC}}","matchCase":true},"replaceText":"—%","pageObjectIds":["l1_02_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_KEY}}","matchCase":true},"replaceText":"TPMO-1003","pageObjectIds":["l1_03_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_NAME}}","matchCase":true},"replaceText":"Customer voice","pageObjectIds":["l1_03_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_TAGLINE}}","matchCase":true},"replaceText":"Platform L1. Only Sustainability L2s are listed.","pageObjectIds":["l1_03_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_VISION}}","matchCase":true},"replaceText":"Customers tell Workiva what to improve, and the right team hears it.","pageObjectIds":["l1_03_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_PM}}","matchCase":true},"replaceText":"Riley Chen","pageObjectIds":["l1_03_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_ENG}}","matchCase":true},"replaceText":"Morgan Blake","pageObjectIds":["l1_03_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_UXD}}","matchCase":true},"replaceText":"Sam Rivera","pageObjectIds":["l1_03_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_TPM}}","matchCase":true},"replaceText":"Casey Morgan","pageObjectIds":["l1_03_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_NORTH_STAR}}","matchCase":true},"replaceText":"Feedback tied to a shipped change","pageObjectIds":["l1_03_pg"]}},{"replaceAllText":{"containsText":{"text":"{{L1_ALLOC}}","matchCase":true},"replaceText":"—%","pageObjectIds":["l1_03_pg"]}}]
+[
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{PILLAR_UPPER}}", "matchCase": true },
+      "replaceText": "SUSTAINABILITY"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{PILLAR}}", "matchCase": true },
+      "replaceText": "Sustainability"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{REVIEW_DATE_LONG}}", "matchCase": true },
+      "replaceText": "Wednesday, November 4, 2026"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{REVIEW_DATE_SHORT}}", "matchCase": true },
+      "replaceText": "Nov 4, 2026"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{SESSION_DATE}}", "matchCase": true },
+      "replaceText": "2026-11-04"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{PREV_REVIEW_DATE}}", "matchCase": true },
+      "replaceText": "Oct 7, 2026"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{JIRA_AS_OF}}", "matchCase": true },
+      "replaceText": "Nov 3, 2026"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{QUARTER}}", "matchCase": true },
+      "replaceText": "Q4"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{PM_LEAD}}", "matchCase": true },
+      "replaceText": "Avery Lee"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{ENG_LEAD}}", "matchCase": true },
+      "replaceText": "Jordan Park"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{UX_LEAD}}", "matchCase": true },
+      "replaceText": "Sam Rivera"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{TPM_LEAD}}", "matchCase": true },
+      "replaceText": "Casey Morgan"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{LEADERSHIP}}", "matchCase": true },
+      "replaceText": "P&T leadership team"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KEY_TOPIC_LIST}}", "matchCase": true },
+      "replaceText": "ISSB disclosures EAP needs a data partner"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{APPENDIX_SLIDES}}", "matchCase": true },
+      "replaceText": "14–17"
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_TITLE}}", "matchCase": true },
+      "replaceText": "ISSB disclosures EAP needs a data partner",
+      "pageObjectIds": ["kt1_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_HORIZON}}", "matchCase": true },
+      "replaceText": "Decide by Dec 1 to keep a January EAP",
+      "pageObjectIds": ["kt1_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_OWNER}}", "matchCase": true },
+      "replaceText": "Avery Lee",
+      "pageObjectIds": ["kt1_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_RELATED}}", "matchCase": true },
+      "replaceText": "ISSB filers on the regulatory reporting launch",
+      "pageObjectIds": ["kt1_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_CONTEXT}}", "matchCase": true },
+      "replaceText": "EAP needs an unlicensed partner's emissions factors\nNo license by Dec 1: January EAP slips to Q2\nTwo committed customers would wait",
+      "pageObjectIds": ["kt1_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_OPTIONS}}", "matchCase": true },
+      "replaceText": "[Options considered, recommended option first]",
+      "pageObjectIds": ["kt1_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_ASK}}", "matchCase": true },
+      "replaceText": "Approve the partner license spend\nOr accept a Q2 EAP and tell both customers now",
+      "pageObjectIds": ["kt1_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_TITLE}}", "matchCase": true },
+      "replaceText": "[Key topic 2]",
+      "pageObjectIds": ["kt2_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_HORIZON}}", "matchCase": true },
+      "replaceText": "[Now / next quarter / next year]",
+      "pageObjectIds": ["kt2_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_OWNER}}", "matchCase": true },
+      "replaceText": "[Owner]",
+      "pageObjectIds": ["kt2_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_RELATED}}", "matchCase": true },
+      "replaceText": "[Solution or launch it supports]",
+      "pageObjectIds": ["kt2_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_CONTEXT}}", "matchCase": true },
+      "replaceText": "[Where we are: what changed and why it needs senior leadership now]",
+      "pageObjectIds": ["kt2_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_OPTIONS}}", "matchCase": true },
+      "replaceText": "[Options considered, recommended option first]",
+      "pageObjectIds": ["kt2_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_ASK}}", "matchCase": true },
+      "replaceText": "[The decision or support needed from senior leadership]",
+      "pageObjectIds": ["kt2_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_TITLE}}", "matchCase": true },
+      "replaceText": "[Key topic 3]",
+      "pageObjectIds": ["kt3_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_HORIZON}}", "matchCase": true },
+      "replaceText": "[Now / next quarter / next year]",
+      "pageObjectIds": ["kt3_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_OWNER}}", "matchCase": true },
+      "replaceText": "[Owner]",
+      "pageObjectIds": ["kt3_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_RELATED}}", "matchCase": true },
+      "replaceText": "[Solution or launch it supports]",
+      "pageObjectIds": ["kt3_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_CONTEXT}}", "matchCase": true },
+      "replaceText": "[Where we are: what changed and why it needs senior leadership now]",
+      "pageObjectIds": ["kt3_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_OPTIONS}}", "matchCase": true },
+      "replaceText": "[Options considered, recommended option first]",
+      "pageObjectIds": ["kt3_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{KT_ASK}}", "matchCase": true },
+      "replaceText": "[The decision or support needed from senior leadership]",
+      "pageObjectIds": ["kt3_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_KEY}}", "matchCase": true },
+      "replaceText": "TPMO-1001",
+      "pageObjectIds": ["l1_01_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_NAME}}", "matchCase": true },
+      "replaceText": "Regulatory reporting",
+      "pageObjectIds": ["l1_01_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_TAGLINE}}", "matchCase": true },
+      "replaceText": "Every major sustainability framework in one workflow.",
+      "pageObjectIds": ["l1_01_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_VISION}}", "matchCase": true },
+      "replaceText": "Customers file CSRD, ISSB, and SEC climate disclosures from a single governed data set.",
+      "pageObjectIds": ["l1_01_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_PM}}", "matchCase": true },
+      "replaceText": "Avery Lee",
+      "pageObjectIds": ["l1_01_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_ENG}}", "matchCase": true },
+      "replaceText": "Jordan Park",
+      "pageObjectIds": ["l1_01_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_UXD}}", "matchCase": true },
+      "replaceText": "Sam Rivera",
+      "pageObjectIds": ["l1_01_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_TPM}}", "matchCase": true },
+      "replaceText": "Casey Morgan",
+      "pageObjectIds": ["l1_01_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_NORTH_STAR}}", "matchCase": true },
+      "replaceText": "Disclosures filed on Workiva",
+      "pageObjectIds": ["l1_01_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_ALLOC}}", "matchCase": true },
+      "replaceText": "—%",
+      "pageObjectIds": ["l1_01_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_KEY}}", "matchCase": true },
+      "replaceText": "TPMO-1002",
+      "pageObjectIds": ["l1_02_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_NAME}}", "matchCase": true },
+      "replaceText": "Emissions data",
+      "pageObjectIds": ["l1_02_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_TAGLINE}}", "matchCase": true },
+      "replaceText": "",
+      "pageObjectIds": ["l1_02_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_VISION}}", "matchCase": true },
+      "replaceText": "Vision not documented in Jira.",
+      "pageObjectIds": ["l1_02_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_PM}}", "matchCase": true },
+      "replaceText": "Avery Lee",
+      "pageObjectIds": ["l1_02_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_ENG}}", "matchCase": true },
+      "replaceText": "Jordan Park",
+      "pageObjectIds": ["l1_02_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_UXD}}", "matchCase": true },
+      "replaceText": "—",
+      "pageObjectIds": ["l1_02_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_TPM}}", "matchCase": true },
+      "replaceText": "Casey Morgan",
+      "pageObjectIds": ["l1_02_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_NORTH_STAR}}", "matchCase": true },
+      "replaceText": "Not documented in Jira.",
+      "pageObjectIds": ["l1_02_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_ALLOC}}", "matchCase": true },
+      "replaceText": "—%",
+      "pageObjectIds": ["l1_02_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_KEY}}", "matchCase": true },
+      "replaceText": "TPMO-1003",
+      "pageObjectIds": ["l1_03_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_NAME}}", "matchCase": true },
+      "replaceText": "Customer voice",
+      "pageObjectIds": ["l1_03_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_TAGLINE}}", "matchCase": true },
+      "replaceText": "Platform L1. Only Sustainability L2s are listed.",
+      "pageObjectIds": ["l1_03_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_VISION}}", "matchCase": true },
+      "replaceText": "Customers tell Workiva what to improve, and the right team hears it.",
+      "pageObjectIds": ["l1_03_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_PM}}", "matchCase": true },
+      "replaceText": "Riley Chen",
+      "pageObjectIds": ["l1_03_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_ENG}}", "matchCase": true },
+      "replaceText": "Morgan Blake",
+      "pageObjectIds": ["l1_03_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_UXD}}", "matchCase": true },
+      "replaceText": "Sam Rivera",
+      "pageObjectIds": ["l1_03_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_TPM}}", "matchCase": true },
+      "replaceText": "Casey Morgan",
+      "pageObjectIds": ["l1_03_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_NORTH_STAR}}", "matchCase": true },
+      "replaceText": "Feedback tied to a shipped change",
+      "pageObjectIds": ["l1_03_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "{{L1_ALLOC}}", "matchCase": true },
+      "replaceText": "—%",
+      "pageObjectIds": ["l1_03_pg"]
+    }
+  }
+]

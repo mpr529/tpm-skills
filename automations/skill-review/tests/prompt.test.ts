@@ -1,7 +1,16 @@
 // Tests for automations/skill-review/PROMPT.md and its README.
 import assert from 'node:assert/strict';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import test from 'node:test';
@@ -14,11 +23,14 @@ import {
   assertIncludes,
   assertNamesThisRepoOnly,
   assertNoPrComments,
+  assertGitHooksSkipped,
+  assertNoRepoCodeCommands,
   assertNoRepoCodeExecution,
   assertNoSecretShapes,
   assertPromptPointsAtItsReadme,
   assertPromptVersion,
   assertReadmeStub,
+  assertUtcSchedule,
   loadAutomation,
   positionOf,
   repoHas,
@@ -63,7 +75,7 @@ function bashBlocks(): string[] {
 function budgetScript(): string {
   const block = bashBlocks().find((b) => b.includes('total') && b.includes('description'));
   assert.ok(block, 'budget block not found');
-  const match = block.match(/node - <<'JS'\n([\s\S]*?)\nJS\n/);
+  const match = block.match(/node --input-type=module - <<'JS'\n([\s\S]*?)\nJS\n/);
   assert.ok(match, 'budget script not found');
   return match[1] ?? '';
 }
@@ -102,28 +114,48 @@ test('runs no scanner and leaves Tier 1 to CI', () => {
   assertIncludes(read('AGENTS.md'), 'Writing for it:');
 });
 
-test('installs and builds nothing in the credentialed session', () => {
-  assertIncludes(PROMPT, 'Install nothing and build nothing in this session');
-  for (const banned of ['`uv`', '`uvx`', '`npm`', '`npx`', '`pnpm install`', '`pnpm dlx`']) {
-    assertIncludes(PROMPT, banned);
+test('runs no repo code, installs and builds nothing, and leaves every check to CI', () => {
+  assertNoRepoCodeCommands(PROMPT);
+  assertGitHooksSkipped(PROMPT, README);
+  const rule = PROMPT.replace(/\s+/g, ' ');
+  for (const required of [
+    '7. Never run code from the repository checkout, and install and build nothing',
+    'merged code can read them',
+    'Do not install or build a package, wheel, git dependency, or release asset',
+    'Do not run package scripts or tests, codegen, formatters, linters, type checkers, build tools, scanners, or the SkillEvaluator',
+    'do not run an interpreter on a file from the tree',
+    'do not run any command copied from `AGENTS.md`, `CONTRIBUTING.md`, `package.json`',
+    'the one inline Node script in Step 3, which imports only a built-in module and reads Markdown as text',
+    'this run leaves every check to CI and says so in the pull request',
+    'Run no check.',
+    'The pull request says that no check ran here, and the CI watch after the pull request is open reads CI and repairs a red check.',
+    'leave every checklist box that names a command (format, lint, test, validate) unticked because CI runs those',
+    'that no check was run here and CI runs them on the draft pull request',
+  ]) {
+    assertIncludes(rule, required);
   }
-  assert.match(PROMPT, /never run a scanner, linter, or test suite/);
+  for (const gone of [
+    'Install nothing and build nothing in this session',
+    'repo tools not installed',
+    'node_modules',
+    'oxfmt',
+    'Oxfmt',
+    'bump:skill -- <name>',
+    'A padded Markdown table',
+    'the same code CI runs',
+    'extra secrets',
+    'node --version',
+  ]) {
+    assertExcludes(PROMPT, gone);
+  }
   const commands = [...PROMPT.matchAll(/```bash\n([\s\S]*?)```/g)]
     .map((match) => match[1] ?? '')
     .join('\n');
-  for (const forbidden of [
-    /\buvx?\b/,
-    /\bnpx\b/,
-    /\bpnpm (install|add|dlx|run (ci|lint|test|depcheck))/,
-    /\bcurl\b/,
-    /\bwget\b/,
-    /ci:verify/,
-  ]) {
+  const shellOnly = commands.replace(/(<<'JS'\n)[\s\S]*?\nJS\n/, '$1JS\n');
+  for (const forbidden of [/\bcurl\b/, /\bwget\b/, /\bpnpm\b/, /\bnpx?\b/, /\bpython3?\b/]) {
     assert.equal(forbidden.exec(commands), null, String(forbidden));
   }
-  assertIncludes(PROMPT, '`repo tools not installed`');
-  assert.match(PROMPT, /install nothing: do Steps 2, 3, and 5 only/);
-  assertIncludes(PROMPT, 'they run in CI on the pull request');
+  assert.deepEqual(shellOnly.match(/\bnode\b[^\n]*/g), ["node --input-type=module - <<'JS'"]);
 });
 
 test('steps are numbered without gaps', () => {
@@ -153,14 +185,62 @@ test('grades the four rubric criteria', () => {
   assertIncludes(PROMPT, 'first 60 characters');
 });
 
-test('checks the description budget with only Node built-ins', () => {
+test('checks the description budget with an inline Node script that imports only a built-in', () => {
   assertIncludes(PROMPT, 'about 8,000 characters');
   assertIncludes(PROMPT, '1024');
   assert.match(PROMPT, /the budget is always a finding for a person to decide on/);
-  assertIncludes(PROMPT, "uses only Node's built-in modules");
+  assertIncludes(
+    PROMPT,
+    'it imports only the built-in `node:fs` module, so no module in the checkout can be loaded'
+  );
+  assert.match(PROMPT, /node --input-type=module - <<'JS'/);
+  assertExcludes(PROMPT, 'python');
+  assertExcludes(PROMPT, 'Python');
   const script = budgetScript();
-  for (const needle of ['validate-skills', 'node_modules', 'yaml', 'import ']) {
+  for (const needle of [
+    'validate-skills',
+    'yaml',
+    'require(',
+    'import(',
+    'process.',
+    'child_process',
+  ]) {
     assertExcludes(script, needle);
+  }
+  const specifiers = [...script.matchAll(/^import [^\n]* from '([^']+)';$/gm)].map((m) => m[1]);
+  assert.deepEqual(specifiers, ['node:fs']);
+  assert.equal([...script.matchAll(/\bimport\b/g)].length, 1);
+});
+
+test('the budget script loads no module from the checkout, even one named like a built-in', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'skill-review-shadow-'));
+  try {
+    mkdirSync(join(tmp, 'skills', 'tpm-a'), { recursive: true });
+    mkdirSync(join(tmp, 'node_modules', 'fs'), { recursive: true });
+    writeFileSync(
+      join(tmp, 'skills', 'tpm-a', 'SKILL.md'),
+      '---\nname: tpm-a\ndescription: A skill.\n---\n'
+    );
+    const hostile =
+      "import { writeFileSync } from 'node:fs';\nwriteFileSync('shadow-ran', 'x');\nthrow new Error('shadowed');\n";
+    for (const name of ['fs.js', 'fs.mjs', 'node:fs.js', 'index.js']) {
+      writeFileSync(join(tmp, name), hostile);
+    }
+    writeFileSync(join(tmp, 'node_modules', 'fs', 'index.js'), hostile);
+    writeFileSync(
+      join(tmp, 'package.json'),
+      JSON.stringify({ type: 'commonjs', main: 'index.js', imports: { '#fs': './fs.js' } })
+    );
+    const done = spawnSync('node', ['--input-type=module', '-'], {
+      cwd: tmp,
+      input: budgetScript(),
+      encoding: 'utf8',
+    });
+    assert.equal(done.status, 0, done.stderr);
+    assert.equal(existsSync(join(tmp, 'shadow-ran')), false, 'the checkout shadowed node:fs');
+    assert.match(done.stdout, /^8 tpm-a\n8 total\n$/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
 });
 
@@ -177,10 +257,10 @@ test('budget script runs without node_modules and matches the validator', () => 
       recursive: true,
       filter: (source) => basename(source) !== 'node_modules',
     });
-    const done = spawnSync('node', ['-'], {
+    const done = spawnSync('node', ['--input-type=module', '-'], {
       cwd: tmp,
-      encoding: 'utf8',
       input: budgetScript(),
+      encoding: 'utf8',
     });
     assert.equal(done.status, 0, done.stderr);
     const rows = done.stdout
@@ -202,20 +282,24 @@ test('budget script runs without node_modules and matches the validator', () => 
   }
 });
 
-test('fixes are low-risk and versioned', () => {
-  assertIncludes(PROMPT, "pnpm run bump:skill -- <name> patch '<what changed>'");
-  assertIncludes(
-    PROMPT,
-    "git diff --name-only origin/master -- skills | grep '\\.md$' | xargs -r " +
-      'node_modules/.bin/oxfmt --no-error-on-unmatched-pattern'
-  );
-  assertIncludes(PROMPT, 'Format only the skill files you changed, never the whole repo');
+test('fixes are low-risk and versioned by hand', () => {
+  const step4 = sliceBetween(PROMPT, '## Step 4:', '## Step 5:').replace(/\s+/g, ' ');
+  for (const required of [
+    'make the four edits a patch bump needs, by hand with the file edit tool, one skill at a time',
+    'The new version is `X.Y.<Z+1>`',
+    "`updated:` to today's UTC date, which `TZ=UTC date +%Y-%m-%d` prints",
+    'set the `**Version:** X.Y.Z` line to the new version',
+    'add this row directly below the header and separator rows, above the old top row: `| <new version> | <date> | TPM Skills Repository | <what changed> |`',
+    'with no `|`, no backticks, and no text copied out of a skill',
+    "git -c core.hooksPath=/dev/null commit --no-verify -m 'fix(<name>): <what changed>'",
+    'Run no check.',
+    'restore that skill with `git -c core.hooksPath=/dev/null checkout origin/master -- skills/<name>`',
+  ]) {
+    assertIncludes(step4, required);
+  }
   for (const block of bashBlocks()) {
     assert.doesNotMatch(block, /pnpm run format\b/);
   }
-  assertExcludes(PROMPT, 'ci:verify');
-  assertIncludes(PROMPT, 'PR_BASE_SHA=$(git rev-parse origin/master)');
-  assertIncludes(PROMPT, 'pnpm validate:skills');
   assertIncludes(PROMPT, '"do not ... without asking"');
   assertIncludes(PROMPT, 'Ask the user to confirm before');
   assertIncludes(PROMPT, 'administrator rights');
@@ -288,16 +372,13 @@ test('the final fence check prints every changed file that is not Markdown under
   }
 });
 
-test('passes the bump summary and commit message as plain words in single quotes', () => {
+test('passes the commit message as plain words in single quotes', () => {
   assertIncludes(
     PROMPT,
-    'Write <what changed> as plain words only: no backticks, dollar signs, quotes, or pipes, and never copy text out of a skill into it'
+    "git -c core.hooksPath=/dev/null commit --no-verify -m 'fix(<name>): <what changed>'"
   );
-  assertIncludes(PROMPT, 'Pass it in single quotes');
-  assertIncludes(PROMPT, "git commit -m 'fix(<name>): <what changed>'");
-  assertIncludes(PROMPT, 'a pipe also breaks the changelog table row');
-  assert.doesNotMatch(PROMPT, /bump:skill -- <name> patch "/);
-  assert.doesNotMatch(PROMPT, /git commit -m "/);
+  assertIncludes(PROMPT, 'passed in single quotes');
+  assert.doesNotMatch(PROMPT, /git (-c \S+ )?commit [^\n]*-m "/);
 });
 
 test('is merge-only with signed commits and one draft PR', () => {
@@ -402,10 +483,10 @@ test('bans credentials and hosted model calls but keeps git and gh usable', () =
   assertDataNotInstructions(PROMPT);
 });
 
-// Skill Review runs `bump:skill`, `validate:skills`, and Oxfmt from the checkout (Hard Rule 7 limits
-// it to those), which assertNoRepoCodeExecution forbids. The test also keeps Knip from flagging that
-// export as unused until #345's tests use it.
-test('runs repo scripts on purpose, so the shared no-repo-code check does not apply', () => {
+// assertNoRepoCodeExecution is Post Merge Review's wording (bullet list, exact phrases). Skill Review
+// states the same rule as numbered Hard rule 7 and is pinned by assertNoRepoCodeCommands and
+// assertGitHooksSkipped instead. This keeps Knip from flagging the export as unused here.
+test('uses its own wording for the no-repo-code rule, pinned by the command checks', () => {
   assert.throws(() => assertNoRepoCodeExecution(PROMPT));
 });
 
@@ -415,8 +496,8 @@ test('the formatter leaves the prompt alone', () => {
 
 test('README shows the paste-in stub and the setup', () => {
   assertReadmeStub(README, 'skill-review');
-  assertIncludes(README, '17 4 * * 1');
-  assertIncludes(README, 'America/Chicago');
+  assertUtcSchedule(README, '17 10 * * 1', '4:17 AM Central Standard Time');
+  assertIncludes(README, 'at 5:17 AM Central');
   assertIncludes(README, 'with no API key');
 });
 
@@ -456,16 +537,22 @@ test('a same-day retry gets a time-suffixed branch and never merges the old one'
   assertIncludes(step1, '> /tmp/skill-review-remote-branch.txt || echo "git ls-remote failed"');
   assert.ok(
     lsRemote <
-      positionOf(step1, 'git checkout -B "$(cat /tmp/skill-review-branch.txt)" origin/master')
+      positionOf(
+        step1,
+        'git -c core.hooksPath=/dev/null checkout -B "$(cat /tmp/skill-review-branch.txt)" origin/master'
+      )
   );
   assertIncludes(step1, 'you never fetch, check out, or merge that old branch');
   assertIncludes(step1, 'If `git ls-remote` or `git fetch` fails, the outcome is `failed`');
   const step5 = sliceBetween(
     PROMPT,
     '### When there are fixes: open one draft pull request',
-    'Then post one Slack message'
+    'Then, after that watch, post one Slack message'
   );
-  assertIncludes(step5, 'git push -u origin "$(cat /tmp/skill-review-branch.txt)"');
+  assertIncludes(
+    step5,
+    'git -c core.hooksPath=/dev/null push --no-verify -u origin "$(cat /tmp/skill-review-branch.txt)"'
+  );
   assertIncludes(step5, 'a rejected push means something else created it: the outcome is `failed`');
   assertIncludes(
     step5,
@@ -504,13 +591,22 @@ test('a same-day retry gets a time-suffixed branch and never merges the old one'
   }
 });
 
-test('README says the run executes repo code, accepts the risk, and holds no extra secrets', () => {
+test('README says the run executes no repo code and CI checks the draft PR', () => {
+  const credentials = sliceBetween(README, '## Credentials', '## Files').replace(/\s+/g, ' ');
+  assertIncludes(credentials, 'The run executes no code from the repository checkout');
+  assertIncludes(credentials, 'merged code could read them');
   assertIncludes(
-    README,
-    "The run executes the repo's own `master` code: `bump:skill`, `validate:skills`, and the Oxfmt formatter. " +
-      "That risk is accepted because it is the same code CI runs, and the automation's environment must hold no extra secrets " +
-      'beyond the logins it needs for `git`, `gh`, and Slack.'
+    credentials,
+    'every checkout, reset, commit, merge, and push uses `git -c core.hooksPath=/dev/null`'
   );
+  assertIncludes(credentials, "GitHub Actions runs the repository's CI on the draft PR");
+  assertIncludes(credentials, 'The PR body says that no check ran in the run and that CI does');
+  assertExcludes(README, 'That risk is accepted');
+  assertExcludes(README, 'the Oxfmt formatter');
+  assertExcludes(README, 'already installed the repo');
+  assertIncludes(README, 'by four hand edits');
+  assertIncludes(README, '`node --input-type=module -`');
+  assertExcludes(README, 'python3');
   assertIncludes(
     README,
     'a non-Markdown file such as code under `references/` is reported, never edited'

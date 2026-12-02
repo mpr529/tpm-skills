@@ -185,33 +185,53 @@ function bumpVersion(version: string, level: string): string {
 }
 
 // `version` and `updated` live under `metadata:`, the one place the agentskills.io spec allows
-// extra fields. The validator rejects a top-level copy, so only the indented keys are matched.
+// extra fields. The validator rejects a top-level copy, so the `metadata:` block is found first
+// and the keys are matched only inside it, never in a sibling such as `compatibility:`, and only
+// at the block's own indent (the first indented line), never in a map nested one level deeper.
 type FrontmatterKey = 'version' | 'updated';
 
-const FRONTMATTER_READ: Record<FrontmatterKey, RegExp> = {
-  version: /^[ \t]+version:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
-  updated: /^[ \t]+updated:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
-};
+const FIELD_LINE_RE = /^([ \t]+)(version|updated):(\s*)(['"]?)[^\n'"]+\4\s*$/;
+const FIELD_VALUE_RE = /^[ \t]+[a-z]+:\s*['"]?([^\n'"]+?)['"]?\s*$/;
 
-const FRONTMATTER_WRITE: Record<FrontmatterKey, RegExp> = {
-  version: /^([ \t]+version:\s*)(['"]?)[^\n'"]+\2\s*$/m,
-  updated: /^([ \t]+updated:\s*)(['"]?)[^\n'"]+\2\s*$/m,
-};
+const FRONTMATTER_BLOCK_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
+const METADATA_BLOCK_RE = /^metadata:[ \t]*\r?\n((?:(?:[ \t]+[^\n]*)?(?:\r?\n|$))*)/m;
+
+interface MetadataBlock {
+  text: string;
+  lines: string[];
+  index: number;
+  start: number;
+}
 
 function frontmatterBlock(text: string): { whole: string; body: string } {
-  const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const frontmatter = text.match(FRONTMATTER_BLOCK_RE);
   if (!frontmatter || frontmatter[1] === undefined) {
     throw new Error('SKILL.md is missing frontmatter');
   }
   return { whole: frontmatter[0], body: frontmatter[1] };
 }
 
+function metadataBlock(frontmatter: string, key: FrontmatterKey): MetadataBlock {
+  const block = frontmatter.match(METADATA_BLOCK_RE);
+  if (!block || block[1] === undefined) {
+    throw new Error(`SKILL.md frontmatter has no metadata: block, so no metadata.${key}`);
+  }
+  const text = block[1];
+  const indent = text.match(/^([ \t]+)\S/m)?.[1] ?? '';
+  const lines = text.split('\n');
+  const index = lines.findIndex((line) => {
+    const field = line.replace(/\r$/, '').match(FIELD_LINE_RE);
+    return field !== null && field[1] === indent && field[2] === key;
+  });
+  return { text, lines, index, start: (block.index ?? 0) + block[0].length - text.length };
+}
+
 function frontmatterField(text: string, key: FrontmatterKey): string {
-  const field = frontmatterBlock(text).body.match(FRONTMATTER_READ[key]);
-  if (!field?.[1]) {
+  const block = metadataBlock(frontmatterBlock(text).body, key);
+  if (block.index === -1) {
     throw new Error(`SKILL.md frontmatter has no metadata.${key}`);
   }
-  return field[1];
+  return (block.lines[block.index] ?? '').replace(/\r$/, '').match(FIELD_VALUE_RE)?.[1] ?? '';
 }
 
 function replaceFrontmatterField({
@@ -224,12 +244,20 @@ function replaceFrontmatterField({
   value: string;
 }): string {
   const { whole, body } = frontmatterBlock(text);
-  const write = FRONTMATTER_WRITE[key];
-  if (!write.test(body)) {
+  const block = metadataBlock(body, key);
+  if (block.index === -1) {
     throw new Error(`SKILL.md frontmatter has no metadata.${key}`);
   }
-  const nextBlock = body.replace(write, `$1$2${value}$2`);
-  return text.replace(whole, whole.replace(body, nextBlock));
+  const lines = [...block.lines];
+  const line = lines[block.index] ?? '';
+  lines[block.index] =
+    line.replace(FIELD_LINE_RE, (...groups: string[]) => {
+      const [, indent, name, space, quote] = groups;
+      return `${indent}${name}:${space}${quote}${value}${quote}`;
+    }) + (line.endsWith('\r') ? '\r' : '');
+  const nextBlock =
+    body.slice(0, block.start) + lines.join('\n') + body.slice(block.start + block.text.length);
+  return text.replace(whole, () => whole.replace(body, () => nextBlock));
 }
 
 function splitTableRow(line: string): string[] | null {

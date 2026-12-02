@@ -1,1 +1,106 @@
-[{"updateTableBorderProperties":{"objectId":"s03_tb","tableRange":{"location":{"rowIndex":2,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":57150,"unit":"EMU"}},"fields":"weight"}},{"updateTableBorderProperties":{"objectId":"bd_tb","tableRange":{"location":{"rowIndex":2,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":19050,"unit":"EMU"}},"fields":"weight"}},{"updateTableBorderProperties":{"objectId":"sl_tb","tableRange":{"location":{"rowIndex":2,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":57150,"unit":"EMU"}},"fields":"weight"}},{"updateTableBorderProperties":{"objectId":"ak_tb","tableRange":{"location":{"rowIndex":2,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":19050,"unit":"EMU"}},"fields":"weight"}},{"updateTableBorderProperties":{"objectId":"ak_tb","tableRange":{"location":{"rowIndex":3,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":19050,"unit":"EMU"}},"fields":"weight"}},{"updateTableBorderProperties":{"objectId":"ak_tb","tableRange":{"location":{"rowIndex":4,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":57150,"unit":"EMU"}},"fields":"weight"}},{"updateTableBorderProperties":{"objectId":"ak_tb","tableRange":{"location":{"rowIndex":5,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":19050,"unit":"EMU"}},"fields":"weight"}},{"updateTableBorderProperties":{"objectId":"ak_tb","tableRange":{"location":{"rowIndex":6,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":57150,"unit":"EMU"}},"fields":"weight"}}]
+[
+  {
+    "updateTableBorderProperties": {
+      "objectId": "s03_tb",
+      "tableRange": {
+        "location": { "rowIndex": 2, "columnIndex": 0 },
+        "rowSpan": 1,
+        "columnSpan": 5
+      },
+      "borderPosition": "TOP",
+      "tableBorderProperties": { "weight": { "magnitude": 57150, "unit": "EMU" } },
+      "fields": "weight"
+    }
+  },
+  {
+    "updateTableBorderProperties": {
+      "objectId": "bd_tb",
+      "tableRange": {
+        "location": { "rowIndex": 2, "columnIndex": 0 },
+        "rowSpan": 1,
+        "columnSpan": 5
+      },
+      "borderPosition": "TOP",
+      "tableBorderProperties": { "weight": { "magnitude": 19050, "unit": "EMU" } },
+      "fields": "weight"
+    }
+  },
+  {
+    "updateTableBorderProperties": {
+      "objectId": "sl_tb",
+      "tableRange": {
+        "location": { "rowIndex": 2, "columnIndex": 0 },
+        "rowSpan": 1,
+        "columnSpan": 5
+      },
+      "borderPosition": "TOP",
+      "tableBorderProperties": { "weight": { "magnitude": 57150, "unit": "EMU" } },
+      "fields": "weight"
+    }
+  },
+  {
+    "updateTableBorderProperties": {
+      "objectId": "ak_tb",
+      "tableRange": {
+        "location": { "rowIndex": 2, "columnIndex": 0 },
+        "rowSpan": 1,
+        "columnSpan": 5
+      },
+      "borderPosition": "TOP",
+      "tableBorderProperties": { "weight": { "magnitude": 19050, "unit": "EMU" } },
+      "fields": "weight"
+    }
+  },
+  {
+    "updateTableBorderProperties": {
+      "objectId": "ak_tb",
+      "tableRange": {
+        "location": { "rowIndex": 3, "columnIndex": 0 },
+        "rowSpan": 1,
+        "columnSpan": 5
+      },
+      "borderPosition": "TOP",
+      "tableBorderProperties": { "weight": { "magnitude": 19050, "unit": "EMU" } },
+      "fields": "weight"
+    }
+  },
+  {
+    "updateTableBorderProperties": {
+      "objectId": "ak_tb",
+      "tableRange": {
+        "location": { "rowIndex": 4, "columnIndex": 0 },
+        "rowSpan": 1,
+        "columnSpan": 5
+      },
+      "borderPosition": "TOP",
+      "tableBorderProperties": { "weight": { "magnitude": 57150, "unit": "EMU" } },
+      "fields": "weight"
+    }
+  },
+  {
+    "updateTableBorderProperties": {
+      "objectId": "ak_tb",
+      "tableRange": {
+        "location": { "rowIndex": 5, "columnIndex": 0 },
+        "rowSpan": 1,
+        "columnSpan": 5
+      },
+      "borderPosition": "TOP",
+      "tableBorderProperties": { "weight": { "magnitude": 19050, "unit": "EMU" } },
+      "fields": "weight"
+    }
+  },
+  {
+    "updateTableBorderProperties": {
+      "objectId": "ak_tb",
+      "tableRange": {
+        "location": { "rowIndex": 6, "columnIndex": 0 },
+        "rowSpan": 1,
+        "columnSpan": 5
+      },
+      "borderPosition": "TOP",
+      "tableBorderProperties": { "weight": { "magnitude": 57150, "unit": "EMU" } },
+      "fields": "weight"
+    }
+  }
+]
