@@ -9,10 +9,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HARNESS_NAME = "skill_smoke.py"
 HARNESS_TEMPLATE = ROOT / "templates" / "skill" / "tests" / HARNESS_NAME
+SMOKE_SUITE_NAME = "test_skill.py"
 
 SCRIPT_SUFFIXES = {".js", ".mjs", ".py"}
 TEST_FILE_RE = re.compile(r"^(?:test_.+\.py|.+\.test\.m?js)$")
-PY_TEST_RE = re.compile(r"^\s*def test_\w+|^class \w+\((?:[\w.]*\.)?PackageSmoke\)", re.MULTILINE)
+SMOKE_SUBCLASS = r"^class \w+\((?:[\w.]*\.)?PackageSmoke\)"
+SMOKE_SUBCLASS_RE = re.compile(SMOKE_SUBCLASS, re.MULTILINE)
+PY_TEST_RE = re.compile(rf"^\s*def test_\w+|{SMOKE_SUBCLASS}", re.MULTILINE)
 JS_TEST_RE = re.compile(r"^\s*(?:test|it)(?:\.\w+)?\(", re.MULTILINE)
 
 
@@ -148,3 +151,18 @@ def coverage_errors(
                 f"{prefix} tests/{path.name} imports skill_smoke but tests/{HARNESS_NAME} is missing"
             )
     return errors
+
+
+def smoke_suite_errors(skill_dir: str, skill_path: Path) -> list[str]:
+    """Every skill with tests runs the shared structural checks, scripts or not."""
+    if not find_test_files(skill_path):
+        return []
+    suite = skill_path / "tests" / SMOKE_SUITE_NAME
+    if suite.is_file() and SMOKE_SUBCLASS_RE.search(suite.read_text(encoding="utf-8")):
+        return []
+    return [
+        f"[{skill_dir}] tests/{SMOKE_SUITE_NAME} must define a `skill_smoke.PackageSmoke` "
+        "subclass so the shared structural checks run for this skill; copy "
+        f"templates/skill/tests/{SMOKE_SUITE_NAME} and templates/skill/tests/{HARNESS_NAME} "
+        "into its tests/ folder"
+    ]

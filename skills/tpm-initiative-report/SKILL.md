@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
-  version: "2.4.7"
-  updated: "2026-11-30"
+  version: "2.4.8"
+  updated: "2026-12-02"
 ---
 
 # TPMO Initiative Report Generator
