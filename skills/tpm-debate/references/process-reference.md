@@ -10,7 +10,7 @@
 
 This skill describes how to run a **multi-agent debate**: N AI personas discuss the same program topic for R rounds, each reading the full prior transcript, with optional user steering between rounds. A neutral synthesizer then merges the thread into agreements, disagreements, a recommended path, and open questions.
 
-Why it matters for TPM work: a single LLM pass optimizes for one narrative. Structured adversarial debate forces explicit trade-off articulation — the Contrarian must steel-man the opposing view, the Edge-case finder must stress-test assumptions, and the Pragmatist must ground the conversation in what can actually ship. **Disagreement that survives multiple rounds is meaningful signal.** Convergence, when it happens, is more credible than a single-pass answer.
+Why it matters for TPM work: a single LLM pass optimizes for one narrative. Structured adversarial debate forces explicit trade-off articulation: the Contrarian must steel-man the opposing view, the Edge-case finder must stress-test assumptions, and the Pragmatist must ground the conversation in what can actually ship. **Disagreement that survives multiple rounds is meaningful signal.** Convergence, when it happens, is more credible than a single-pass answer.
 
 **Primary deliverable:** A structured **synthesis document** (markdown) with agreements, disagreements, a recommended path, and open questions — suitable for attaching to a RAID decision, program plan, or leadership brief. Optionally saved as a dated file, `tpm-debate-[YYYY-MM-DD].md`.
 
@@ -37,7 +37,7 @@ To score a finished artifact before sending, use `tpm-critique`; for a one-shot 
 | **Round** | All N personas each contribute once, reading the same full transcript snapshot |
 | **Persona** | A fixed optimization target (Systems thinker, Pragmatist, Edge-case finder, UX-focused, Contrarian); see persona table in `references/debate_references.md` |
 | **Steering** | Optional user text inserted between rounds; all agents in later rounds treat it as authoritative context |
-| **Synthesizer** | Final neutral pass — no persona bias; must not introduce facts absent from the transcript |
+| **Synthesizer** | Final neutral pass: no persona bias; must not introduce facts absent from the transcript |
 | **Parallel** | All N agents in a round respond simultaneously (using IDE subagents); no agent sees another's round-k response before producing their own |
 | **Sequential fallback** | When parallel tooling is unavailable; same N and R, N passes per round, each reading only the transcript through the previous round |
 
@@ -45,7 +45,7 @@ To score a finished artifact before sending, use `tpm-critique`; for a one-shot 
 
 ## Framework: execution outline
 
-1. **Parse the request** — topic, N personas, R rounds, and whether you want to steer between rounds.
+1. **Parse the request**: topic, N personas, R rounds, and whether you want to steer between rounds.
 2. **Load personas** — the first N rows of the persona table; the synthesizer is always neutral.
 3. **Run R rounds** — every persona in a round answers the same transcript snapshot, and the round's answers join the transcript only after the round ends.
 4. **Optional steering** — in interactive mode, you add steering text between rounds.
@@ -204,11 +204,11 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 ## Related skills
 
-- `SKILL: Stochastic Multi-Agent Consensus (TPM)` — one-shot parallel polling without multi-round rebuttal; use before debate to understand whether consensus is even plausible; see `tpm-consensus`
-- `SKILL: TPM Review Panel` — score a finished artifact through five reviewer personas; prefer it over a debate for pre-send review; see `tpm-critique`
-- `SKILL: RAID Log Management` — promote debate open questions to Issues/Assumptions, disagreements to pending Decisions, surfaced risks to the RAID risk register; see `tpm-raid-log`
-- `SKILL: Status Reporting & Program Health` — stress-test exec summary or RAG rationale with a pre-distribution debate before distribution; see `tpm-status-report`
-- `SKILL: Build a Program Plan` — use debate to pressure-test milestone ordering, dependency sequencing, or scope trade-offs before baselining; see `tpm-program-plan`
+- `SKILL: Stochastic Multi-Agent Consensus (TPM)`: one-shot parallel polling without multi-round rebuttal; use before debate to understand whether consensus is even plausible; see `tpm-consensus`
+- `SKILL: TPM Review Panel`: score a finished artifact through five reviewer personas; prefer it over a debate for pre-send review; see `tpm-critique`
+- `SKILL: RAID Log Management`: promote debate open questions to Issues/Assumptions, disagreements to pending Decisions, surfaced risks to the RAID risk register; see `tpm-raid-log`
+- `SKILL: Status Reporting & Program Health`: stress-test exec summary or RAG rationale with a pre-distribution debate before distribution; see `tpm-status-report`
+- `SKILL: Build a Program Plan`: use debate to pressure-test milestone ordering, dependency sequencing, or scope trade-offs before baselining; see `tpm-program-plan`
 
 ---
 
