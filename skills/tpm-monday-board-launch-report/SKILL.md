@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, monday, launch, reporting]
-  version: "1.2.2"
+  version: "1.2.3"
   updated: "2026-12-02"
 ---
 

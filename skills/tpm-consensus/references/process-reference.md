@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.4.2
+**Version:** 1.4.3
 
 ---
 
@@ -10,7 +10,7 @@
 
 This skill describes how to use **stochastic multi-agent consensus**: run the same program question through **N** independent analyses (default **3**, maximum **5**), each with identical context and **slightly different framing**, then **aggregate** results into consensus (strict majority), genuine **splits** (no majority), and **outliers** (ideas only one agent surfaced).
 
-Why it matters for TPM work: a single LLM pass can overfit to one narrative. Parallel runs exploit sampling variation—similar to polling multiple reviewers. **Mode** dampens one-off hallucinations and idiosyncratic bias. **Splits** flag where experts would disagree and where you need a human decision. **Outliers** capture creative or tail risks a single run often drops.
+Why it matters for TPM work: a single LLM pass can overfit to one narrative. Parallel runs exploit sampling variation (similar to polling multiple reviewers). **Mode** dampens one-off hallucinations and idiosyncratic bias. **Splits** flag where experts would disagree and where you need a human decision. **Outliers** capture creative or tail risks a single run often drops.
 
 **Primary deliverable:** A structured **consensus report** (markdown) suitable for attaching to a decision log, RAID discussion, or leadership brief, with an optional save to a dated file, `tpm-consensus-[YYYY-MM-DD].md`, in the working directory.
 
@@ -19,7 +19,7 @@ Why it matters for TPM work: a single LLM pass can overfit to one narrative. Par
 ## When to use this skill
 
 - Ranking options (vendors, milestones, cut lines, sequencing) when the trade space is nuanced
-- Strategic or architecture-adjacent questions with no single “right” answer
+- Strategic or architecture-adjacent questions with no single "right" answer
 - **Hallucination-sensitive** synthesis where you want independent corroboration before acting
 - Situations where you explicitly want **high-variance ideas** before converging
 - After initial analysis, when you want a **second line of defense** before committing in status or RAID
@@ -43,11 +43,11 @@ Use `tpm-critique` instead to score a finished artifact before you send it, and 
 
 ## Framework: execution outline
 
-1. **Parse the request** — problem statement, **N**, desired output shape (ranking, recommendation, pros/cons, go/no-go, etc.), and any hard constraints or evidence the agents must use.
-2. **Freeze shared context** — one canonical context block (facts, links, dates, scope). All N runs consume the **same** block; only the framing line differs.
-3. **Run N independent analyses** — parallel subagents where the host supports them, sequential passes with a "new analyst" reset where it does not.
-4. **Normalize and aggregate** — map each run's outputs to a common schema, then identify consensus, splits, and outliers and count raw ideas and deduplicated themes.
-5. **Report** — produce the consensus report and offer to save it.
+1. **Parse the request**: problem statement, **N**, desired output shape (ranking, recommendation, pros/cons, go/no-go, etc.), and any hard constraints or evidence the agents must use.
+2. **Freeze shared context**: one canonical context block (facts, links, dates, scope). All N runs consume the **same** block; only the framing line differs.
+3. **Run N independent analyses**: parallel subagents where the host supports them, sequential passes with a "new analyst" reset where it does not.
+4. **Normalize and aggregate**: map each run's outputs to a common schema, then identify consensus, splits, and outliers and count raw ideas and deduplicated themes.
+5. **Report**: produce the consensus report and offer to save it.
 
 The agent's steps, N limits, and save rules are in [SKILL.md — Task 1](../SKILL.md#task-1-full-consensus-run) and [SKILL.md — Subagent dispatch](../SKILL.md#subagent-dispatch). Framing presets, the per-run output schema, aggregation rules, and the report checklist are in `consensus_references.md`.
 
@@ -55,7 +55,7 @@ The agent's steps, N limits, and save rules are in [SKILL.md — Task 1](../SKIL
 
 ## Consensus report
 
-The report's section order is in [SKILL.md — Task 1](../SKILL.md#task-1-full-consensus-run) step 7, and the item-by-item checklist is in `references/consensus_references.md` — Final report checklist (`consensus_references.md#final-report-checklist`). A good report reads as one decision aid: what most runs agreed on, what is contested and what would settle it, and which single-run ideas deserve a follow-up.
+The report's section order is in [SKILL.md — Task 1](../SKILL.md#task-1-full-consensus-run) step 7, and the item-by-item checklist is in `references/consensus_references.md`: Final report checklist (`consensus_references.md#final-report-checklist`). A good report reads as one decision aid: what most runs agreed on, what is contested and what would settle it, and which single-run ideas deserve a follow-up.
 
 ---
 
@@ -164,12 +164,12 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 | Failure mode | Signs | Corrective action |
 | --- | --- | --- |
-| **Context drift** | Each “agent” was given different facts | Freeze one context block; diff before running |
-| **Fake consensus** | “All agree” but outputs are vague paraphrases | Require structured fields; demand disagreement if evidence is thin |
+| **Context drift** | Each "agent" was given different facts | Freeze one context block; diff before running |
+| **Fake consensus** | "All agree" but outputs are vague paraphrases | Require structured fields; demand disagreement if evidence is thin |
 | **N > 5 without reason** | Diminishing returns, cost noise; user asked for more than 5 agents | Cap at 5 unless the user explicitly overrides it, per [SKILL.md — Quality rules](../SKILL.md#quality-rules); offer a second wave with new context if needed |
 | **Outliers ignored** | Single-agent risks dropped silently | Log outliers in RAID or follow-up list with owner |
 | **Splits buried** | Report reads like a single opinion | Pull splits to their own section with resolution path |
-| **Sequential contamination** | Pass 2 copies phrasing from Pass 1 | Use hard separators: “New analyst; do not reuse prior wording” |
+| **Sequential contamination** | Pass 2 copies phrasing from Pass 1 | Use hard separators: "New analyst; do not reuse prior wording" |
 | **Hollow mode** | High agreement on vague phrases ("communicate more") | Demand one concrete artifact per consensus bullet |
 | **Framing drives facts** | Skeptical run invents failures not in context | Re-ground all runs; forbid new factual claims not in shared context |
 | **Outlier spam** | Single agent lists dozens of micro-points | Cap the outlier list to the top 5 by impact; put the rest in an appendix |
@@ -179,11 +179,11 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 ## Related skills
 
-- `SKILL: Status Reporting & Program Health` — consensus output can tighten exec summaries and RAG rationale; see `tpm-status-report`
-- `SKILL: RAID Log Management` — splits and outliers seed Risks, Issues, or Decisions; see `tpm-raid-log`
-- `SKILL: Build a Program Plan` — use consensus for milestone sequencing or dependency calls; see `tpm-program-plan`
-- `SKILL: TPM Multi-Agent Debate` — when consensus returns a split, deliberate on that dimension with rebuttal rounds; see `tpm-debate`
-- `SKILL: TPM Review Panel` — score a finished artifact through five reviewer personas instead of polling a question; see `tpm-critique`
+- `SKILL: Status Reporting & Program Health`: consensus output can tighten exec summaries and RAG rationale; see `tpm-status-report`
+- `SKILL: RAID Log Management`: splits and outliers seed Risks, Issues, or Decisions; see `tpm-raid-log`
+- `SKILL: Build a Program Plan`: use consensus for milestone sequencing or dependency calls; see `tpm-program-plan`
+- `SKILL: TPM Multi-Agent Debate`: when consensus returns a split, deliberate on that dimension with rebuttal rounds; see `tpm-debate`
+- `SKILL: TPM Review Panel`: score a finished artifact through five reviewer personas instead of polling a question; see `tpm-critique`
 
 ---
 
@@ -191,6 +191,7 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.4.3 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.4.2 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
 | 1.4.1 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.4.0 | 2026-10-29 | TPM Skills Repository | The N=5 cap needs an explicit user override recorded in the report header, and the steps and templates allow it; the synthesis must name a consensus item and an outlier; splits and outliers carry a resolution or next step; subagents use the host default model; failure modes moved into the process reference. |
