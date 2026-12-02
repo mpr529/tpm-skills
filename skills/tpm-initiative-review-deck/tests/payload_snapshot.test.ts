@@ -43,8 +43,9 @@ function tmpDir(t: TestContext, prefix: string): string {
 const asText = { serializers: [(text: string) => text] };
 
 function run(script: string, args: string[]): void {
-  const env = { ...process.env };
-  delete env.JIRA_BASE_URL;
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => name !== 'JIRA_BASE_URL')
+  );
   const result = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env });
   assert.equal(result.status, 0, result.stderr);
 }
