@@ -97,6 +97,63 @@ test('structure batch adds rows, duplicates one slide per L1 in order, then drop
   assert.equal(Object.keys(ids).length, 19);
 });
 
+test('the product review slide is copied before its table grows, and borders go in the last batch', () => {
+  const data = example();
+  data.product_reviews.push({ ...data.product_reviews[0] }, { ...data.product_reviews[0] });
+  const deck = build.buildDeck(data);
+  const reqs = requests(deck, 'structure: table rows and appendix slides');
+  const copies = reqs
+    .map((r, i) => (r.duplicateObject?.objectId === 's10_pg' ? i : -1))
+    .filter((i) => i >= 0);
+  const grow = reqs.findIndex((r) => r.insertTableRows?.tableObjectId === 's10_tb');
+  assert.equal(copies.length, 2);
+  assert.ok(grow > Math.max(...copies), 'bd_pg and sl_pg must copy the one-row s10_tb');
+  const last = deck.batches.at(-1);
+  assert.equal(last.label, 'row groups');
+  assert.ok(last.requests.length > 0);
+  assert.ok(last.requests.every((r) => r.updateTableBorderProperties));
+  const earlier = deck.batches.slice(0, -1).flatMap((b) => b.requests);
+  assert.ok(!earlier.some((r) => r.updateTableBorderProperties));
+});
+
+test('the shorter-text swaps match the template strings in references/template_contract.md', () => {
+  const contract = fs.readFileSync(
+    path.join(__dirname, '..', 'references', 'template_contract.md'),
+    'utf8'
+  );
+  const section = contract.slice(contract.indexOf('## Shorter slide text'));
+  const rows = section
+    .split('\n')
+    .filter((line) => /^\| `[a-z0-9_]+_pg`/.test(line))
+    .map((line) => line.split(' | ').map((part) => part.replace(/^\| /, '').replace(/ \|$/, '')));
+  const swaps = requests(build.buildDeck(example()), 'shorter slide text')
+    .filter((r) => r.replaceAllText)
+    .map((r) => ({
+      page: r.replaceAllText.pageObjectIds[0],
+      from: r.replaceAllText.containsText.text,
+      to: r.replaceAllText.replaceText,
+    }));
+  const titles = rows.filter(([page]) => /^`(s03|s04|s10|dm|s11)_pg`$/.test(page));
+  assert.equal(titles.length, 5);
+  for (const [page, template, short] of titles) {
+    const id = page.replaceAll('`', '');
+    assert.ok(
+      swaps.some((s) => s.page === id && s.from === template && s.to === short),
+      `${id}: no swap of "${template}" to "${short}"`
+    );
+  }
+  const keyTopics = rows.find(([page]) => page.startsWith('`kt1_pg`'));
+  const codes = (text) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  const from = codes(keyTopics[1]);
+  const to = keyTopics[2].split(', ').map((part) => (part === 'removed' ? '' : codes(part)[0]));
+  for (const page of ['kt1_pg', 'kt2_pg', 'kt3_pg']) {
+    assert.deepEqual(
+      swaps.filter((s) => s.page === page).map((s) => [s.from, s.to]),
+      from.map((text, i) => [text, to[i]])
+    );
+  }
+});
+
 test('every template token is replaced, with per-slide tokens scoped to their page', () => {
   const reqs = requests(build.buildDeck(example()), 'tokens on every slide').map(
     (r) => r.replaceAllText

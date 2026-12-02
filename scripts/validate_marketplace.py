@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Mirrors `checkComponentLinks` in Workiva/ai-marketplace `scripts/validate-marketplace.ts`, which fails the nightly Sync Skill Sources job on a link like that."""
+"""The `../` link check mirrors `checkComponentLinks` in Workiva/ai-marketplace
+`scripts/validate-marketplace.ts`, which fails the nightly Sync Skill Sources job on a link in
+published Markdown that points at a file the plugin does not publish."""
 
 from __future__ import annotations
 
@@ -25,6 +27,8 @@ MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(\s*<?([^()<>\s]+)>?(?:\s+"[^"]*")?\s
 BACKTICKED_PATH_RE = re.compile(r"`(\.{1,2}/[^`\s]*(?:\.[A-Za-z0-9]+|/))`")
 URI_SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
 
+# Must equal `danglingLinks.skills` for tpm in Workiva/ai-marketplace `scripts/skill-sources.ts`:
+# change both in the sync pull request that adopts the release.
 DANGLING_LINKS: tuple[str, ...] = ()
 
 

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Flags numeric literals the evaluator would allow: this repo wants them named."""
+"""Mirrors the SkillEvaluator script lint, with one difference: the evaluator flags every numeric
+literal outside 0, 1, 2 and -1, including a named constant's value, while this rule allows a
+literal as the value of a module-level UPPER_CASE constant, so it enforces naming the number."""
 
 from __future__ import annotations
 

@@ -11,6 +11,7 @@ const USAGE = [
 
 const FONT = 'Inter';
 const MAX_ROWS = 6;
+// Milestone rows are one or two lines with no pending marker, so seven fit.
 const TABLE_MAX_ROWS = { milestones: 7 };
 const MAX_CAPS = 11;
 const KT_COUNT = 3;
@@ -37,26 +38,34 @@ const LIMITS = {
   presenter: 40,
   demoMilestone: 28,
   ready: 24,
+  // 46-character titles fit one line in the first live deck.
   ktTitle: 48,
   ktHorizon: 40,
   ktOwner: 60,
   ktRelated: 70,
   ktSource: 160,
   boardUpdate: 40,
+  // Board rows are two lines tall (status and next sit under), so an item may wrap once.
   boardItem: 50,
   boardSaid: 16,
+  // Now and Next are one-line phrases an executive reads at a glance.
   boardNow: 36,
   boardNext: 18,
+  // A use case name and the key efforts' Now and Next may wrap once.
   solution: 24,
   effort: 34,
   effortNow: 60,
   effortNext: 40,
+  // Asks: the ask itself may wrap once; the asking pillar and the status share a narrow column.
   ask: 44,
   askNote: 40,
   askQuarter: 12,
   askStatus: 24,
 };
 
+// A key topic card (Where we are, Options, Ask) fits about 15 lines of 40 characters at 9 pt (the
+// live deck's cards wrap near 40); the cap is lower so each card reads in a glance. Each point is a
+// phrase on its own line, and a line may wrap once at most: longer is a sentence.
 const CARD_LINE_CHARS = 40;
 const CARD_MAX_LINES = 9;
 const CARD_POINT_LINES = 2;
@@ -107,6 +116,7 @@ const TEMPLATE_PAGES = [
 ];
 const L1_PAGE = 's13_pg';
 
+// The board roadmap check is a copy of the product review slide, placed after the milestones.
 const BOARD_PAGE = 'bd_pg';
 const BOARD_IDS = {
   s10_pg: 'bd_pg',
@@ -128,8 +138,13 @@ const BOARD_CALLS = {
   Shipped: { color: 'ACCENT3', bold: true },
   'On plan': { color: 'LIGHT2', bold: false },
 };
+// The board and key effort slides share one layout: solution, item, status, now, and call or next,
+// in the same column widths (EMU, summing to the product review table's 8.8 in), so they read as a
+// pair. The board's Next is a short line under the call. One header, Current representation, spans
+// the board item and what the board says: together they are how the board deck shows the work today.
 const BOARD_HEADER = ['Initiative/Use Case (L1)', 'Current representation', '', 'Status', 'Action'];
 const BOARD_HEADER_MERGE = { column: 1, span: 2 };
+// What plan.json calls each board column, since the merged header names two of them at once.
 const BOARD_COLUMN_NAMES = [
   'Initiative/Use Case (L1)',
   'Board item',
@@ -139,6 +154,7 @@ const BOARD_COLUMN_NAMES = [
 ];
 const COPY_COLUMN_WIDTHS = [1463040, 2103120, 1005840, 2194560, 1280160];
 const BOARD_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
+// Seven two-line rows fit above the footer once the gray note is gone.
 const BOARD_MAX_ROWS = 7;
 const ROW_GAP = 19050;
 const GROUP_GAP = 57150;
