@@ -6,11 +6,11 @@
 
 ## Overview
 
-`tpm-highlights-video` turns a pile of local screen recordings into one Workiva-branded motion reel. The agent interviews you for a reel title, a date, a theme, and — for every clip — who made it and what it shows. It writes those answers to `manifest.json`, then hands off to `scripts/assemble.ts`.
+`tpm-highlights-video` turns a pile of local screen recordings into one Workiva-branded motion reel. The agent interviews you for a reel title, a date, a theme, and, for every clip, who made it and what it shows. It writes those answers to `manifest.json`, then hands off to `scripts/assemble.ts`.
 
-The assembler probes the clips, prepares their audio, writes a HyperFrames composition (HTML, CSS, and GSAP — every frame is drawn in code), optionally synthesizes a music bed in Node (`scripts/synth.ts`), checks the composition, and renders `highlights.mp4`. It uses the 2026 Workiva brand toolkit's colours, the Workiva wordmark, and a free stand-in for the brand typeface.
+The assembler probes the clips, prepares their audio, writes a HyperFrames composition (HTML, CSS, and GSAP: every frame is drawn in code), optionally synthesizes a music bed in Node (`scripts/synth.ts`), checks the composition, and renders `highlights.mp4`. It uses the 2026 Workiva brand toolkit's colours, the Workiva wordmark, and a free stand-in for the brand typeface.
 
-The split matters. Conversation belongs to the agent; determinism belongs to the script. `manifest.json` is the contract between them, which is what makes "rebuild from an existing manifest" an ordinary task rather than a special case. If the assembler cannot do something, that is a change to `scripts/assemble.ts`, the composition template, or `scripts/synth.ts` — and their tests — not a hand-built command (see [SKILL.md — Quality rules](../SKILL.md#quality-rules)).
+The split matters. Conversation belongs to the agent; determinism belongs to the script. `manifest.json` is the contract between them, which is what makes "rebuild from an existing manifest" an ordinary task rather than a special case. If the assembler cannot do something, that is a change to `scripts/assemble.ts`, the composition template, or `scripts/synth.ts` (and their tests), not a hand-built command (see [SKILL.md — Quality rules](../SKILL.md#quality-rules)).
 
 ## When to use it
 
@@ -23,8 +23,8 @@ Good fits:
 Poor fits:
 
 - Clips that need captions, cuts inside a clip, or a real edit decision list (v2 can trim a start and an end, nothing more)
-- Vertical 9:16 social cuts — the reel is always full-screen 1920×1080
-- Footage that lives in Google Drive or behind a URL — download it locally first
+- Vertical 9:16 social cuts: the reel is always full-screen 1920×1080
+- Footage that lives in Google Drive or behind a URL: download it locally first
 
 Trigger phrases are in the `description` in [SKILL.md](../SKILL.md); in Cursor or Claude Code, `/tpm-highlights-video` runs it directly.
 
@@ -147,7 +147,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 ## Related skills
 
-- `tpm-release-announcements` — the internal Slack "Coming Soon" or "Release Announcement" message for a change a reel demos.
+- `tpm-release-announcements`: the internal Slack "Coming Soon" or "Release Announcement" message for a change a reel demos.
 
 ## Changelog
 
@@ -156,6 +156,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 | 2.5.2 | 2026-12-02 | TPM Skills Repository | Reword the install guidance to use administrator-rights wording, as 2.4.1 did for the Python assembler. `--install` help and its stop message in assemble.ts now say administrator rights, and the agent asks the user to run a step that needs those rights, or nvm, in their own terminal instead of with `! <command>`, which Cursor does not have and where a password prompt cannot be answered. Purpose no longer repeats the description. |
 | 2.5.1 | 2026-12-02 | TPM Skills Repository | Document the brand font folder as references/brand/fonts/, the one legal font location |
 | 2.5.0 | 2026-12-01 | TPM Skills Repository | The assembler and music synth are TypeScript that Node runs directly: assemble.ts, setup.ts and synth.ts replace assemble.py, setup.py and synth.mjs, and scripts/package.json keeps them ES modules under any host package.json. Python is no longer needed; the only runtime floor is Node 26 or newer, checked by a new Step 0 before any assembler command, and --check names Node.js 26+. On Linux, --install hands the user nvm install 26 for Node instead of a package-manager command. The npm install of GSAP and Source Sans 3 (installDeps in setup.ts, with its pins and sha512 integrity) behaves as in 2.4.0, and the Renovate bump script reads setup.ts. The reel is unchanged: a real render matches the previous assembler frame for frame. The scoreVolume note says the bed under clips is at least 18 dB below the cards, and a test pins that floor in both themes. |
+| 2.4.3 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 2.4.2 | 2026-12-02 | TPM Skills Repository | Fixed two links to SKILL.md that pointed at an Exit codes section that no longer exists; they now point at Troubleshooting, which holds the exit-code table |
 | 2.4.1 | 2026-12-02 | TPM Skills Repository | Reword the install guidance to use administrator-rights wording. `--install` help and its stop message now say administrator rights, and the agent asks the user to run a step that needs those rights in their own terminal instead of with `! <command>`, which Cursor does not have and where a password prompt cannot be answered. Purpose no longer repeats the description. |
 | 2.4.0 | 2026-11-30 | TPM Skills Repository | Install GSAP and Source Sans 3 from npm at render time instead of shipping them: new scripts/setup.py --deps installs the pinned packages into build/deps/ with npm install --ignore-scripts, through the same registry and --npm-registry override as HyperFrames; --check now also needs npm; the vendored gsap.min.js, Source Sans 3 fonts, vendor-manifest.json and third-party notices are gone. The install is now `npm ci` from a lockfile that pins each package's sha512 integrity (INTEGRITY in setup.py, refreshed by the Renovate post-upgrade task), with --prefer-offline, a 5 minute timeout, and a refusal to overwrite a package.json setup.py did not write; a build/deps tree is reused only when npm's record shows the pinned integrity and gsap.min.js and the three Source Sans 3 woff2 files exist, and a partial tree is reinstalled. A registry URL's user and token are masked as `//***@` in setup.py's errors, `--dry-run`, and the build log; npm still gets the real URL. |

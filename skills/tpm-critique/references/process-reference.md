@@ -2,13 +2,13 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.1.7
+**Version:** 1.1.8
 
 ---
 
 ## Purpose
 
-This skill gives a TPM on-demand, multi-perspective review of any artifact they are producing — status reports, stakeholder updates, PRDs, exec briefs, RAID summaries, or any written work product. It simulates a panel of five expert reviewers, each with a distinct lens and blunt feedback style, so the author receives honest, specific critique before sending. A well-executed review produces five independent assessments, a cross-persona synthesis identifying recurring themes, and a ranked action list the author can act on immediately.
+This skill gives a TPM on-demand, multi-perspective review of any artifact they are producing: status reports, stakeholder updates, PRDs, exec briefs, RAID summaries, or any written work product. It simulates a panel of five expert reviewers, each with a distinct lens and blunt feedback style, so the author receives honest, specific critique before sending. A well-executed review produces five independent assessments, a cross-persona synthesis identifying recurring themes, and a ranked action list the author can act on immediately.
 
 ---
 
@@ -51,9 +51,9 @@ Each review contains:
 | Section | Description |
 | --- | --- |
 | **Overall Rating** | Score out of 100 with letter grade (see `references/tpm_critique_references.md`) |
-| **What's Working** | Bulleted list of specific strengths — references actual content, not generalities |
-| **What Needs Improvement** | Bulleted list of gaps, risks, or weaknesses — direct and specific |
-| **Specific Suggested Edits** | Numbered list of concrete, actionable changes — quotes or references exact sections |
+| **What's Working** | Bulleted list of specific strengths (references actual content, not generalities) |
+| **What Needs Improvement** | Bulleted list of gaps, risks, or weaknesses (direct and specific) |
+| **Specific Suggested Edits** | Numbered list of concrete, actionable changes (quotes or references exact sections) |
 
 ### Part 2: Cross-persona synthesis table
 
@@ -87,7 +87,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact where technical credibility or engineering scope is visible.
 
-**Prompt:** Copy the Engineering Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Engineering Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block, while artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -95,7 +95,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact where business value, customer impact, or product strategy is relevant.
 
-**Prompt:** Copy the Product Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Product Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block, while artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -103,7 +103,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact that will be read by non-technical stakeholders, or where user impact needs to be visible.
 
-**Prompt:** Copy the UX Designer prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the UX Designer prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block, while artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -111,15 +111,15 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact to leadership, seeking approval, or communicating program status upward.
 
-**Prompt:** Copy the VP / Project Sponsor prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the VP / Project Sponsor prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block, while artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
 ### 5. Technical Program Manager review
 
-**When:** Before sending any program artifact where operational rigor, ownership clarity, or execution readiness needs a second set of TPM eyes — especially status reports, program plans, and RAID logs.
+**When:** Before sending any program artifact where operational rigor, ownership clarity, or execution readiness needs a second set of TPM eyes, especially status reports, program plans, and RAID logs.
 
-**Prompt:** Copy the Technical Program Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Technical Program Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block, while artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -136,9 +136,9 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 | Failure mode | Signs | Corrective action |
 | --- | --- | --- |
 | **Generic feedback** | Suggested edits say "be clearer" or "add more detail" without referencing specific content | Update the persona prompt template in `references/tpm_critique_references.md` to include: "Every suggested edit must quote or reference a specific section of the artifact" |
-| **Inflated scores** | Every persona gives a 90+ with minimal critique | A 90+ should require genuine substance through that persona's lens — but don't force critique where it doesn't exist. A solid working draft with clear intent and some gaps should land in the 80s, not the 70s. |
-| **Synthesis restates individual reviews** | Synthesis table rows are just the same bullet points from each review with no cross-cutting theme identified | Re-run synthesis with explicit instruction: "Identify themes that span multiple reviews — do not re-list individual bullet points" |
-| **Action list ordered by persona** | EM items appear first, then PM, then UX, then VP — not by impact | Re-run action list generation and emphasize: "Order strictly by impact and urgency, not by which persona raised it" |
+| **Inflated scores** | Every persona gives a 90+ with minimal critique | A 90+ should require genuine substance through that persona's lens, but don't force critique where it doesn't exist. A solid working draft with clear intent and some gaps should land in the 80s, not the 70s. |
+| **Synthesis restates individual reviews** | Synthesis table rows are just the same bullet points from each review with no cross-cutting theme identified | Re-run synthesis with explicit instruction: "Identify themes that span multiple reviews: do not re-list individual bullet points" |
+| **Action list ordered by persona** | EM items appear first, then PM, then UX, then VP, not by impact | Re-run action list generation and emphasize: "Order strictly by impact and urgency, not by which persona raised it" |
 | **Persona bleed** | All five personas produce nearly identical feedback | Persona prompts may be insufficiently differentiated; verify each prompt's role statement and tone calibration are specific to that persona |
 | **Context ignored** | Reviews don't reference the stated audience or purpose when provided | Move context to the top of the persona prompt above the artifact, not below it |
 | **Overly long synthesis** | Synthesis table has 12+ rows duplicating every bullet from every review | Consolidate related items; aim for 4–8 high-signal themes that represent the most important cross-cutting patterns |
@@ -147,10 +147,10 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 ## Related skills
 
-- `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`) — critique a drafted release message before it is posted
-- `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
-- `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact
-- `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds
+- `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`): critique a drafted release message before it is posted
+- `SKILL: Status Reporting & Program Health` (`tpm-status-report`): the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
+- `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`): poll one judgment question N ways instead of scoring an artifact
+- `SKILL: TPM Multi-Agent Debate` (`tpm-debate`): argue out a contested decision over rebuttal rounds
 
 ---
 
@@ -158,6 +158,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.1.8 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.1.7 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, reworded trigger phrases and the description in the third person, trimmed SKILL.md under 15,000 characters by moving detail into references/ or tightening wording, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
 | 1.1.6 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.1.5 | 2026-11-12 | TPM Skills Repository | Remove links to retired tpm-dev-team and tpm-guided-review skills. |
