@@ -107,6 +107,17 @@ test('has no Dart line because this repo has no Dart', () => {
   assertExcludes(prompt.toLowerCase(), 'dart');
 });
 
+test('opens a draft from the start and tells Slack that a draft PR is open', () => {
+  assertIncludes(prompt, 'open a DRAFT PR to fix it, opened as a draft from the start');
+  assertIncludes(prompt, 'leave it a draft for a person to take out of draft');
+  assertIncludes(prompt, 'indicating that a draft PR is open');
+  assertExcludes(prompt, 'ready for review');
+  assertExcludes(prompt, 'convert it to a draft');
+  assertIncludes(prompt, 'it has been a draft since you opened it');
+  assertIncludes(readme, 'always as a draft');
+  assertIncludes(readme, 'when a draft PR is open');
+});
+
 test('opens a PR with failed builds and posts one note to #pmo-app-alerts', () => {
   assertIncludes(prompt, 'link the failed builds');
   assertIncludes(

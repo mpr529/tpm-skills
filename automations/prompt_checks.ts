@@ -263,6 +263,34 @@ export function assertGhFailureNotSwallowed(prompt: string): void {
   }
 }
 
+const OPENS_PULL_REQUEST = /pull request tool|\bgh pr create\b/i;
+const OPENS_AS_DRAFT = /\bDRAFT\b|\b[Oo]pen (?:one |a |an )?(?:DRAFT|draft) (?:PR|pull request)/;
+const READY_FOR_REVIEW =
+  /\bready for review\b|\bgh pr ready\b|\bready_for_review\b|\bundraft\b|\bdraft(?:"|'|`)?\s*[:=]\s*false\b|--draft=false|\bmark(?:s|ed|ing)?\b[^.\n`]{0,30}\bready\b/i;
+
+/** A prompt that opens a pull request opens it as a draft and never takes it out of draft. */
+export function assertDraftPullRequests(prompt: string): void {
+  for (const command of commandsIn(prompt)) {
+    if (!/\bgh pr create\b/.test(command)) continue;
+    assert.match(
+      command,
+      /(?:^|\s)(?:--draft|-d)(?:\s|$)/,
+      `gh pr create without --draft: ${command}`
+    );
+  }
+  assert.doesNotMatch(
+    prompt,
+    READY_FOR_REVIEW,
+    'the prompt opens a PR ready for review, or takes one out of draft'
+  );
+  if (!OPENS_PULL_REQUEST.test(prompt)) return;
+  assert.match(
+    prompt,
+    OPENS_AS_DRAFT,
+    'the prompt opens a pull request but never says to open it as a DRAFT'
+  );
+}
+
 /** No wording may justify running the tree's code on the VM because the code is merged or trusted. */
 export function assertNoRiskAcceptance(text: string): void {
   assert.doesNotMatch(

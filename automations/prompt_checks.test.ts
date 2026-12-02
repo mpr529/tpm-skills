@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import {
   allPrompts,
+  assertDraftPullRequests,
   assertGhFailureNotSwallowed,
   assertGitHooksSkipped,
   assertIncludes,
@@ -46,6 +47,10 @@ for (const { name, prompt, readme } of prompts) {
 
   test(`${name}: never swallows a failing gh call`, () => {
     assertGhFailureNotSwallowed(prompt);
+  });
+
+  test(`${name}: opens every pull request as a draft`, () => {
+    assertDraftPullRequests(prompt);
   });
 
   test(`${name}: no wording accepts the risk of running the tree's code`, () => {
@@ -160,6 +165,31 @@ test('assertGhFailureNotSwallowed rejects gh piped or redirected into || true', 
       '```bash\ngh pr list --state open > /tmp/all.txt || echo "gh pr list failed"\ngrep x /tmp/all.txt > /tmp/f || true\n```'
     )
   );
+});
+
+test('assertDraftPullRequests rejects a prompt that opens a ready PR or undrafts one', () => {
+  for (const body of [
+    'Open the pull request with the Cursor pull request tool: base `master`, title `x`.',
+    'Open one PR with the Cursor pull request tool, then leave the PR as a draft if CI fails.',
+    'Open the pull request with the Cursor pull request tool: DRAFT, base `master`. Tell Slack the PR is ready for review.',
+    'Open the pull request with the Cursor pull request tool: DRAFT. When CI is green, mark the PR as ready.',
+    'Open the pull request with the Cursor pull request tool: DRAFT, then run `gh pr ready 12`.',
+    'Open the pull request with the Cursor pull request tool with draft: false.',
+    '```bash\ngh pr create --title x --body y\n```\nOpen it as a DRAFT.',
+  ]) {
+    assert.throws(() => assertDraftPullRequests(hostile(body)), undefined, body);
+  }
+});
+
+test('assertDraftPullRequests accepts draft PRs and prompts that open none', () => {
+  for (const body of [
+    'Open the pull request with the Cursor pull request tool: DRAFT, base `master`.',
+    'If something Critical remains, open one draft PR to fix it, with the pull request tool.',
+    '```bash\ngh pr create --draft --title x --body y\n```\nOpen it as a DRAFT.',
+    'Never comment on any pull request. Your only output is the Slack post.',
+  ]) {
+    assertDraftPullRequests(hostile(body));
+  }
 });
 
 test('assertNoRiskAcceptance rejects wording that justifies running merged code', () => {
