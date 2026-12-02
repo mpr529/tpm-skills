@@ -12,7 +12,7 @@ This skill describes how to run a **multi-agent debate**: N AI personas discuss 
 
 Why it matters for TPM work: a single LLM pass optimizes for one narrative. Structured adversarial debate forces explicit trade-off articulation: the Contrarian must steel-man the opposing view, the Edge-case finder must stress-test assumptions, and the Pragmatist must ground the conversation in what can actually ship. **Disagreement that survives multiple rounds is meaningful signal.** Convergence, when it happens, is more credible than a single-pass answer.
 
-**Primary deliverable:** A structured **synthesis document** (markdown) with agreements, disagreements, a recommended path, and open questions — suitable for attaching to a RAID decision, program plan, or leadership brief. Optionally saved as a dated file, `tpm-debate-[YYYY-MM-DD].md`.
+**Primary deliverable:** A structured **synthesis document** (markdown) with agreements, disagreements, a recommended path, and open questions, suitable for attaching to a RAID decision, program plan, or leadership brief. Optionally saved as a dated file, `tpm-debate-[YYYY-MM-DD].md`.
 
 ---
 
@@ -22,7 +22,7 @@ Why it matters for TPM work: a single LLM pass optimizes for one narrative. Stru
 - When you want adversarial pressure on a plan before it is baselined (scope, milestone ordering, dependency sequencing)
 - When a team is polarized and you want to surface and stress-test each side before facilitating a live discussion
 - When you need more than one-shot consensus: multi-round rebuttal reveals whether positions hold up under scrutiny
-- After tpm-consensus returns a split — use debate to deliberate on exactly the contested dimension
+- After tpm-consensus returns a split: use debate to deliberate on exactly the contested dimension
 - When preparing an exec narrative and you want a Contrarian and Edge-case finder to attack specific contested claims in it
 
 To score a finished artifact before sending, use `tpm-critique`; for a one-shot poll on a judgment question, use `tpm-consensus`. The routing table is in [SKILL.md — Which skill?](../SKILL.md#which-skill).
@@ -46,11 +46,11 @@ To score a finished artifact before sending, use `tpm-critique`; for a one-shot 
 ## Framework: execution outline
 
 1. **Parse the request**: topic, N personas, R rounds, and whether you want to steer between rounds.
-2. **Load personas** — the first N rows of the persona table; the synthesizer is always neutral.
-3. **Run R rounds** — every persona in a round answers the same transcript snapshot, and the round's answers join the transcript only after the round ends.
-4. **Optional steering** — in interactive mode, you add steering text between rounds.
-5. **Synthesize** — a neutral synthesizer turns the full transcript into the six required sections.
-6. **Offer to save** — the synthesis can be saved as a dated file.
+2. **Load personas**: the first N rows of the persona table; the synthesizer is always neutral.
+3. **Run R rounds**: every persona in a round answers the same transcript snapshot, and the round's answers join the transcript only after the round ends.
+4. **Optional steering**: in interactive mode, you add steering text between rounds.
+5. **Synthesize**: a neutral synthesizer turns the full transcript into the six required sections.
+6. **Offer to save**: the synthesis can be saved as a dated file.
 
 The agent's steps, N and R limits, cost confirmation, and save rules are in [SKILL.md — Task 1](../SKILL.md#task-1-full-debate) and [SKILL.md — Subagent dispatch](../SKILL.md#subagent-dispatch). Persona text, transcript rules, the sequential fallback, and the synthesizer's six sections are in `debate_references.md`.
 
