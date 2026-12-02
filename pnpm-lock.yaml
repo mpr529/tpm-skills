@@ -6,8 +6,8 @@ importers:
   .:
     configDependencies:
       '@workiva/pnpm-plugin-config':
-        specifier: 3.0.1
-        version: 3.0.1
+        specifier: 3.0.2
+        version: 3.0.2
     packageManagerDependencies:
       pnpm:
         specifier: 12.23.0
@@ -103,8 +103,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@workiva/pnpm-plugin-config@3.0.1':
-    resolution: {integrity: sha512-rKYik5zLXluGVLKp+S1teh/OfhnEDljZiK7PzNJHTT7RCjZoq1nRa10Oxf+YImwfY2ADlXddZvihrS6uPnChcw==, tarball: https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-3.0.1.tgz}
+  '@workiva/pnpm-plugin-config@3.0.2':
+    resolution: {integrity: sha512-mwEMHV08oweA5Hg/PQ0xEV9swAni+wSaPdvDgyXwz80Pp84A2lnHGV29K4wIEEpO6Vhl0AHt6RP4YBmz7vpLww==, tarball: https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-3.0.2.tgz}
 
   pnpm@12.23.0:
     resolution: {integrity: sha512-AtqU/68TP0YHQyKv5VL5DUC19xriWa77zNrMUIWx1hfpjWXgEx9XSLm2dEWXjuUFXX1ZpHPx7vDVBIVP781ZdQ==}
@@ -161,7 +161,7 @@ snapshots:
   '@pnpm/exe.win32-x64@12.23.0':
     optional: true
 
-  '@workiva/pnpm-plugin-config@3.0.1': {}
+  '@workiva/pnpm-plugin-config@3.0.2': {}
 
   pnpm@12.23.0:
     optionalDependencies:
@@ -189,7 +189,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-pnpmfileChecksum: sha256-6z9UWK0pG0HgnNp2PQcXTe39VGGMl7aWqCoxcLAZbU8=
+overrides:
+  exceljs@4>uuid@<11.1.1: ^11.1.1
+  '@mui/x-internal-exceljs-fork@4>uuid@<11.1.1': ^11.1.1
+
+pnpmfileChecksum: sha256-awtfT0LSA6A/KMXgln6elBpUCVby4SHYNK3kIv9Hpyg=
 
 importers:
 
