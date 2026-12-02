@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, risk, saas, cross-cutting]
-  version: "1.4.4"
+  version: "1.4.5"
   updated: "2026-12-02"
 ---
 

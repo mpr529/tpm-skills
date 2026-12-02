@@ -2,13 +2,13 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.4.6
+**Version:** 1.4.7
 
 ---
 
 ## Purpose
 
-A program status report is the primary communication artifact between the TPM and program stakeholders. It translates raw delivery data — JIRA Initiative and Epic progress, Monday.com board state, RAID log items, and milestone tracking — into a clear, consistent signal of program health. Done well, it surfaces issues before they escalate, builds stakeholder trust, and creates an auditable record of program trajectory over time.
+A program status report is the primary communication artifact between the TPM and program stakeholders. It translates raw delivery data (JIRA Initiative and Epic progress, Monday.com board state, RAID log items, and milestone tracking) into a clear, consistent signal of program health. Done well, it surfaces issues before they escalate, builds stakeholder trust, and creates an auditable record of program trajectory over time.
 
 This skill defines how to produce, maintain, and continuously improve program status reports in a SaaS delivery environment using JIRA and Monday.com as primary data sources.
 
@@ -27,12 +27,12 @@ This skill defines how to produce, maintain, and continuously improve program st
 
 | Term | Definition |
 | --- | --- |
-| **RAG status** | Red / Amber / Green — a standardized health signal applied at the program level and per dimension. Must be assigned against defined criteria, not subjectively. |
+| **RAG status** | Red / Amber / Green: a standardized health signal applied at the program level and per dimension. Must be assigned against defined criteria, not subjectively. |
 | **Program dimension** | A distinct aspect of program health that is assessed independently: Schedule, Scope, Quality, Resources, Dependencies, and Risks. |
 | **Initiative** | The top-level JIRA ticket representing the program. All Epics are linked to the Initiative. |
 | **Epic** | A JIRA ticket representing a major feature or workstream within the program. Epic completion is the primary schedule signal. |
 | **Monday.com board** | The program's operational board tracking task-level work, owners, and status across workstreams. Supplements JIRA for non-engineering workstreams (e.g. QA, ops, marketing, legal). |
-| **Milestone** | A named, dated, binary checkpoint in the program plan (e.g. "Design review complete," "Beta launch"). Not a percentage — either hit or not. |
+| **Milestone** | A named, dated, binary checkpoint in the program plan (e.g. "Design review complete," "Beta launch"). It is not a percentage: either hit or not. |
 | **Trend** | The directional change in RAG status over consecutive reporting periods. A stable Green is different from a Green that was Amber last week. |
 
 ---
@@ -231,15 +231,15 @@ Status reports (oldest first):
 
 ## Related skills
 
-- `tpm-raid-log` — the RAID log is the source of truth for the Issues & Escalations and Risks dimension of the status report
-- `tpm-release-announcements` — releases announced to GTM can feed the status report's accomplishments
-- `tpm-consensus` — stress-test RAG rationale or exec narrative with parallel analyses
-- `tpm-debate` — argue out a contested claim in the exec narrative before distribution
-- `tpm-critique` — five-persona review of a drafted report before distribution
-- `tpm-program-plan` — milestones in the status report are defined in the program plan
-- `tpm-async-standup-threads` — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report
-- `tpm-monday-board-launch-report` — launch-board per-person reminders that can feed status sections
-- `tpm-initiative-report` — the TPMO initiative report deck; use it instead of this skill for that deck
+- `tpm-raid-log`: the RAID log is the source of truth for the Issues & Escalations and Risks dimension of the status report
+- `tpm-release-announcements`: releases announced to GTM can feed the status report's accomplishments
+- `tpm-consensus`: stress-test RAG rationale or exec narrative with parallel analyses
+- `tpm-debate`: argue out a contested claim in the exec narrative before distribution
+- `tpm-critique`: five-persona review of a drafted report before distribution
+- `tpm-program-plan`: milestones in the status report are defined in the program plan
+- `tpm-async-standup-threads`: daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report
+- `tpm-monday-board-launch-report`: launch-board per-person reminders that can feed status sections
+- `tpm-initiative-report`: the TPMO initiative report deck; use it instead of this skill for that deck
 
 ---
 
@@ -247,6 +247,7 @@ Status reports (oldest first):
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.4.7 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.4.6 | 2026-12-02 | TPM Skills Repository | The routing list sends a RAID summary to paste into this report to tpm-raid-log |
 | 1.4.5 | 2026-11-25 | TPM Skills Repository | Trigger phrase "write status report" becomes "status report" so the evaluator no longer reads the bare word status as a shadowed built-in command (TR2); the old phrase moves into Task detection. |
 | 1.4.4 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, reworded trigger phrases and the description in the third person, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |

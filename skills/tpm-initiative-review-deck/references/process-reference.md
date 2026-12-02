@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md). Slide order, naming and brand rules: `deck_contract.md`. Builder input: `review_data_format.md`. Writing guidance for each judgment field: `authoring_guide.md`.
 
-**Version:** 1.5.1
+**Version:** 1.5.2
 
 ---
 
@@ -15,7 +15,7 @@ The deck serves five parts of the meeting, in this order:
 1. A status everyone shares, in under a minute.
 2. What the leads will focus on in the next two weeks, and whether last review's focus happened.
 3. Deliverables coming up, including demos and product decisions.
-4. The leads' biggest concerns, the questions they can’t answer yet, and what they need from pillar leads.
+4. The leads' biggest concerns, the questions they can't answer yet, and what they need from pillar leads.
 5. What pillar leads should know even if they take no action.
 
 Jira answers the first three. Only the leads can answer the last two, so the deck pre-fills drafts from Jira and leaves each lead's own answer as a bracketed placeholder.
@@ -83,6 +83,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](../SKILL
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.2 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.5.1 | 2026-11-30 | TPM Skills Repository | Merged master (1.5.0) into the evaluator cleanup. Includes the cleanup changes: Examples section, process-reference.md in references/, the Triggers list first with the first phrase "initiative review" (the old phrase "initiative review deck" moves into Task detection) and a short Not for sentence, version and updated under metadata, SKILL.md under 15,000 characters with detail in references/ (step_details.md), every script in the Available Scripts table, Purpose, Prerequisites, Troubleshooting and Limitations sections with a list-format Instructions section, references linking only SKILL.md, the tests folder named tests/, named constants in the five Python scripts, `run_script` defined as running a script through the host shell, the TPM PMO contact address in `metadata.author`, and heads_up.py dating Heads Up risks with Chicago daylight time (UTC-5) from March to November, with Unrated on its own update-due threshold. No change to what the skill does. |
 | 1.5.0 | 2026-11-30 | TPM Skills Repository | Corrects the capability-health contract to what the deck builds: up to five rows per slide, spread evenly across the slides, with a group label row counting toward the five. A committed ask past its need-by date whose ticket is still in To Do now shows NOT STARTED as well as PAST NEED-BY on the Cross-team asks slide, as the flag rules say; before, PAST NEED-BY hid it. |
 | 1.4.0 | 2026-11-25 | TPM Skills Repository | Grouping is opt-in per initiative from the L1: a `Review Deck Groups` section lists a Jira label, a heading and a one-line description per group, and each L2 joins the group whose label it carries. With it, each group gets its own capability health slides under its heading, and the status slide replaces the three bullets and the health card with a Slipped line and a group table: health counts per group in fixed columns plus a Landing and a Watch for each group (`group_status`). Capability health and group tables stripe every other row gray. The extractor reads the heading at any level or as a panel; caps headings at 40 characters and descriptions at 120; and skips repeated headings and "Other". It warns once when the fetch has no `labels`. The group table adds a No health column when needed, and the grouped Slipped line is length-checked. The bare numbers in a key list (`TPMO-1322, 1323 and 1419`) and the theme reference lines now link to their issues; a number links only when TPMO-<number> is an L2 in the review or a `short_names` key, so years and counts stay plain. The extractor reads `labels` and warns about unreadable lines, repeated labels, L2s in two groups and empty groups. Without the section the deck is unchanged, and authored `groups` still work. |
