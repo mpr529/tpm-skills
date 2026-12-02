@@ -87,7 +87,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact where technical credibility or engineering scope is visible.
 
-**Prompt:** Copy the Engineering Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Engineering Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block, while artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -95,7 +95,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact where business value, customer impact, or product strategy is relevant.
 
-**Prompt:** Copy the Product Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Product Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block, while artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -103,7 +103,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact that will be read by non-technical stakeholders, or where user impact needs to be visible.
 
-**Prompt:** Copy the UX Designer prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the UX Designer prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block, while artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -111,15 +111,15 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact to leadership, seeking approval, or communicating program status upward.
 
-**Prompt:** Copy the VP / Project Sponsor prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the VP / Project Sponsor prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block, while artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
 ### 5. Technical Program Manager review
 
-**When:** Before sending any program artifact where operational rigor, ownership clarity, or execution readiness needs a second set of TPM eyes — especially status reports, program plans, and RAID logs.
+**When:** Before sending any program artifact where operational rigor, ownership clarity, or execution readiness needs a second set of TPM eyes, especially status reports, program plans, and RAID logs.
 
-**Prompt:** Copy the Technical Program Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Technical Program Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block, while artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -137,7 +137,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 | --- | --- | --- |
 | **Generic feedback** | Suggested edits say "be clearer" or "add more detail" without referencing specific content | Update the persona prompt template in `references/tpm_critique_references.md` to include: "Every suggested edit must quote or reference a specific section of the artifact" |
 | **Inflated scores** | Every persona gives a 90+ with minimal critique | A 90+ should require genuine substance through that persona's lens — but don't force critique where it doesn't exist. A solid working draft with clear intent and some gaps should land in the 80s, not the 70s. |
-| **Synthesis restates individual reviews** | Synthesis table rows are just the same bullet points from each review with no cross-cutting theme identified | Re-run synthesis with explicit instruction: "Identify themes that span multiple reviews — do not re-list individual bullet points" |
+| **Synthesis restates individual reviews** | Synthesis table rows are just the same bullet points from each review with no cross-cutting theme identified | Re-run synthesis with explicit instruction: "Identify themes that span multiple reviews: do not re-list individual bullet points" |
 | **Action list ordered by persona** | EM items appear first, then PM, then UX, then VP — not by impact | Re-run action list generation and emphasize: "Order strictly by impact and urgency, not by which persona raised it" |
 | **Persona bleed** | All five personas produce nearly identical feedback | Persona prompts may be insufficiently differentiated; verify each prompt's role statement and tone calibration are specific to that persona |
 | **Context ignored** | Reviews don't reference the stated audience or purpose when provided | Move context to the top of the persona prompt above the artifact, not below it |
@@ -147,10 +147,10 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 ## Related skills
 
-- `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`) — critique a drafted release message before it is posted
-- `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
-- `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact
-- `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds
+- `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`): critique a drafted release message before it is posted
+- `SKILL: Status Reporting & Program Health` (`tpm-status-report`): the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
+- `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`): poll one judgment question N ways instead of scoring an artifact
+- `SKILL: TPM Multi-Agent Debate` (`tpm-debate`): argue out a contested decision over rebuttal rounds
 
 ---
 
