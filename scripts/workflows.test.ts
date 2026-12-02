@@ -380,6 +380,9 @@ test('skill-evaluator installer verify compares hashes with either tool', () => 
       spawnSync(bash, ['-c', `${snippet}\nverify "$1" "$2"`, 'bash', expected, target], {
         env: { PATH: pathDirs },
         encoding: 'utf8',
+        // A socket on stdin makes bash on Amazon Linux read /etc/bashrc, whose profile.d scripts put
+        // sha256sum back on PATH.
+        stdio: ['ignore', 'pipe', 'pipe'],
       });
 
     const own = verify(tools, digest);
