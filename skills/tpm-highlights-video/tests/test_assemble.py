@@ -2254,6 +2254,45 @@ class RenderRunTests(ClipFixture):
         self.assertIn("warning: reel loudness is -21.0 LUFS (target -16)", out)
 
 
+class LowerThirdParityTests(unittest.TestCase):
+    def test_python_and_reel_js_place_the_lower_third_in_the_same_window(self):
+        node = shutil.which("node")
+        self.assertTrue(node, "Node.js is required to compare against reel.js")
+        cases = [
+            (playing, lt_in, lt_out, transition)
+            for playing in (0.5, 1.2, 1.6, 2.0, 3.0, 5.4, 12.0)
+            for lt_in in (0.1, 0.3, 0.6)
+            for lt_out in (3.5, 5.0)
+            for transition in (0.4, 0.6, 1.2)
+        ]
+        script = (
+            "const reel = require(process.argv[1]);"
+            "const cases = JSON.parse(process.argv[2]);"
+            "process.stdout.write(JSON.stringify(cases.map(([d, a, b, t]) => "
+            "reel.lowerThirdWindow(d, a, b, t))));"
+        )
+        result = subprocess.run(
+            [node, "-e", script, str(ASM.COMPOSITION_SRC / "reel.js"), json.dumps(cases)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        from_js = json.loads(result.stdout)
+        self.assertTrue(any(w is None for w in from_js) and any(w for w in from_js))
+        for case, js in zip(cases, from_js, strict=True):
+            playing, lt_in, lt_out, transition = case
+            timing = ASM.Timing(
+                lower_third_in=lt_in, lower_third_out=lt_out, transition_seconds=transition
+            )
+            window = ASM.lower_third_window(playing, timing)
+            if js is None:
+                self.assertIsNone(window, case)
+            else:
+                self.assertIsNotNone(window, case)
+                self.assertAlmostEqual(window[0], js["start"], places=9, msg=case)
+                self.assertAlmostEqual(window[1], js["end"], places=9, msg=case)
+
+
 @unittest.skipUnless(
     os.environ.get("TPM_HIGHLIGHTS_E2E") == "1", "set TPM_HIGHLIGHTS_E2E=1 to render a real reel"
 )
