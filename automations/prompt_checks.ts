@@ -464,6 +464,25 @@ function isFullGhInvocation({ text, inline }: CommandEntry): boolean {
 }
 
 /**
+ * True when an unquoted shell pipe sits between a `gh` call and the `||` that follows it. Without
+ * `pipefail` the `||` then reads the last stage's exit status, so a failed `gh` feeds the next
+ * stage an empty input, that stage exits 0, and the failure marker never prints. A pipe inside
+ * quotes (`--jq '.[] | .conclusion'`) is gh's own and is fine.
+ */
+function pipeBeforeFailureTail(command: string): boolean {
+  const bare = command.replace(/'[^']*'|"[^"]*"/g, "''");
+  const gh = bare.search(/(?:^|[\s;&|(])gh\s/);
+  if (gh < 0) return false;
+  const [head = ''] = bare.slice(gh).split('||');
+  return /(?<!\|)\|(?!\|)/.test(head);
+}
+
+/** A command that is `matcher` and whose failure tail is not behind a shell pipe. */
+function guardedBy(matcher: RegExp, command: string): boolean {
+  return matcher.test(command) && !pipeBeforeFailureTail(command);
+}
+
+/**
  * A failed `gh` call must never read as an empty or benign result. In a command that runs `gh`,
  * every `||` must be followed by `echo "<what> failed"`, the marker the prompt then tells the agent
  * to stop on, so `|| true`, `|| :`, `|| echo ''`, `|| echo 0`, and a `|| true` mid-pipeline or inside
@@ -483,6 +502,10 @@ export function assertGhFailureNotSwallowed(prompt: string): void {
         `a gh command with arguments has no \`|| echo "<what> failed"\` tail, so a failure reads as an empty result: ${command}`
       );
     }
+    assert.ok(
+      !pipeBeforeFailureTail(command),
+      `a failure tail sits behind a shell pipe, so a failed gh call is read as an empty result: ${command}`
+    );
     for (const right of command.split('||').slice(1)) {
       assert.match(
         right.trim(),
@@ -554,7 +577,7 @@ export function assertWatchesCiAndCapsRepairs(prompt: string): void {
     'the prompt opens a pull request but leaves a CI failure for the reviewer'
   );
   assert.ok(
-    commandsIn(prompt).some((command) => CI_LIST_COMMAND.test(command)),
+    commandsIn(prompt).some((command) => guardedBy(CI_LIST_COMMAND, command)),
     'the prompt opens a pull request but never lists CI runs with `gh run list ... || echo "gh run list failed"`'
   );
   assert.match(
@@ -704,7 +727,7 @@ const OPEN_PR_LIST =
 export function assertSkipsWhileOwnPrIsOpen(name: string, prompt: string, readme: string): void {
   if (!runsOnAFixedDay(readme) && !SKIPS_WHILE_OPEN_EVERY_RUN.includes(name)) return;
   assert.ok(
-    commandsIn(prompt).some((command) => OPEN_PR_LIST.test(command)),
+    commandsIn(prompt).some((command) => guardedBy(OPEN_PR_LIST, command)),
     `${name} runs on a fixed day but never lists open PRs with \`gh pr list --state open ... || echo "gh pr list failed"\``
   );
   const pattern = BRANCH_PATTERN[name] ?? `^cursor/${name}-`;

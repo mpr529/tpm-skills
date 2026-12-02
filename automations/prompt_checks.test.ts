@@ -833,3 +833,40 @@ test('JG-025: a gh read fails with no tail even with two words, an auth call, or
   );
   assert.throws(() => assertGhFailureNotSwallowed('Count them with `N=$(gh pr checks)`.'), /gh/);
 });
+
+test('JG-026: a failure tail after a shell pipe does not count as guarding gh', () => {
+  for (const command of [
+    'gh api repos/o/r/pulls | jq length || echo "gh api failed"',
+    'gh run list --branch b --json conclusion | jq -r ".[].conclusion" || echo "gh run list failed"',
+    'N=$(gh pr list --state open | wc -l || echo "gh pr list failed")',
+  ]) {
+    assert.throws(() => assertGhFailureNotSwallowed(fenced(command)), /gh/, command);
+  }
+  assertGhFailureNotSwallowed(
+    fenced(
+      `gh run list --branch b --json conclusion --jq '.[] | .conclusion' || echo "gh run list failed"`
+    )
+  );
+});
+
+test('JG-026: a piped listing is not the CI watch command or the open-PR list', () => {
+  const piped = (command: string): string =>
+    command.replace(' || echo', ' | jq length || echo').replace(/ --jq '[^']*'/, '');
+  const list =
+    'gh run list --repo Workiva/tpm-skills --branch cursor/x --json databaseId,status --limit 10 || echo "gh run list failed"';
+  assert.ok(CI_WATCH.includes(list), 'the fixture no longer holds the listing');
+  assert.throws(
+    () => assertWatchesCiAndCapsRepairs(hostile(CI_WATCH.replace(list, piped(list)))),
+    /never lists CI runs/
+  );
+  const openList = SKIP_PROMPT.split('\n')[1] ?? '';
+  assert.throws(
+    () =>
+      assertSkipsWhileOwnPrIsOpen(
+        'x',
+        hostile(SKIP_PROMPT.replace(openList, piped(openList))),
+        SKIP_README
+      ),
+    /never lists open PRs/
+  );
+});
