@@ -120,11 +120,10 @@ In order:
   Jira or TPMO key), and a write set of code under `skills/` and `templates/` that excludes
   `.github/`, `scripts/`, `aviary.yaml`, and any credential or permissions change. It skips git hooks
   (checkout, commit, and push use `-c core.hooksPath=/dev/null` and `--no-verify`) and makes version bumps
-  as hand edits. It reads only merged repo code, never PR or comment text, so it runs the repo's
-  checks on the VM (typecheck and skill tests per group, `pnpm run ci`, the SkillEvaluator gate), a risk
-  accepted because it is the same code CI runs and the environment must hold no extra secrets; a check that
-  fails for a reason other than the run's edits ends the run `failed`, not a red draft; a change
-  that makes it read PR text while it still runs code is a finding. Slack posts only
+  as hand edits. It reads only merged repo code, never PR or comment text, and it runs no code from the checkout
+  (no install, typecheck, tests, `ci`, format, or SkillEvaluator), because the VM holds the git, gh, and
+  Slack logins; CI checks the draft PR. A change that makes it run repo code, or that reads PR text, is a
+  finding. Slack posts only
   for a created PR or a failed run. The README's stub and cron match the prompt and the test.
 
 ### External APIs & side effects
