@@ -5,6 +5,9 @@
       "path": "tsconfig.scripts.json"
     },
     {
+      "path": "tsconfig.automations.json"
+    },
+    {
       "path": "tsconfig.skills.json"
     },
     {

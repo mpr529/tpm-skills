@@ -199,8 +199,9 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   PR: each tracked `.ts` file is in the `include` of a `tsconfig*.json` beside its nearest
   `package.json` (a config in a subfolder, or one reached only through `references`, does not
   count), every `tsconfig*.json` sets `files` or `include` (`"files": []` for a base config), and
-  `typecheck` is `tsc -b`. That is why the repo tooling's project is `tsconfig.scripts.json` at the
-  root, not `scripts/tsconfig.json`. Push back on a fix that weakens that test instead of the
+  `typecheck` is `tsc -b`. That is why the root holds one config per area: `tsconfig.scripts.json` (repo tooling),
+  `tsconfig.automations.json` (`automations/`), and `tsconfig.skills.json` (skill scripts and tests),
+  not `scripts/tsconfig.json`. Push back on a fix that weakens that test instead of the
   tsconfig.
 - Workflow changes follow BUGBOT's workflow secret rules: tag pins (never commit SHAs), top-level
   `contents: read` in every workflow with wider grants on the job that needs them,
