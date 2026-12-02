@@ -11,7 +11,7 @@ python3 <path-to-this-skill>/scripts/assemble.py --manifest PATH [options]
   --quality Q            draft | delivery (default delivery)
   --snapshots            write key frames to <output-dir>/snapshots/ for review
   --check                report toolchain status and exit
-  --install              install whatever is missing (never sudo) and exit
+  --install              install whatever is missing (never as administrator) and exit
                          (with --dry-run: print the install plan, run nothing)
   --list-clips DIR       print video files in DIR (non-recursive) and exit
   --validate-only        validate the manifest and exit
