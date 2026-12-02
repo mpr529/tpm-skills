@@ -2278,8 +2278,9 @@ class LowerThirdParityTests(unittest.TestCase):
             check=True,
         )
         from_js = json.loads(result.stdout)
+        self.assertEqual(len(from_js), len(cases))
         self.assertTrue(any(w is None for w in from_js) and any(w for w in from_js))
-        for case, js in zip(cases, from_js, strict=True):
+        for case, js in zip(cases, from_js):
             playing, lt_in, lt_out, transition = case
             timing = ASM.Timing(
                 lower_third_in=lt_in, lower_third_out=lt_out, transition_seconds=transition
