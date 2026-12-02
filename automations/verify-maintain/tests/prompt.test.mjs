@@ -216,13 +216,48 @@ test('the steps run in order and the pass follows the maintenance method', () =>
   );
 });
 
-test('the outcomes are clean, changed, and blocked, and only changed opens a pull request', () => {
+test('the outcomes are clean, changed, skipped, and blocked, and only changed opens a pull request', () => {
   const outcomes = section(prompt, 'Step 4: decide the outcome');
-  for (const outcome of ['`clean`', '`changed`', '`blocked`'])
+  for (const outcome of ['`clean`', '`changed`', '`skipped`', '`blocked`'])
     assert.ok(outcomes.includes(outcome));
   assert.ok(outcomes.includes('No branch, no pull request.'));
   assert.ok(section(prompt, 'Step 5: ship (only for `changed`)').includes('Open the pull request'));
-  assert.ok(section(prompt, 'Final message').includes('`clean`, `changed`, or `blocked`'));
+  assert.ok(
+    section(prompt, 'Final message').includes('`clean`, `changed`, `skipped`, or `blocked`')
+  );
+});
+
+test('the run skips while any upkeep PR is open, and a failed read stops it instead of reading as none open', () => {
+  const pick = section(prompt, 'Step 2: choose the skill').replace(/\s+/g, ' ');
+  const [listing, , skip] = [
+    'gh pr list --repo Workiva/tpm-skills --state open',
+    "grep '^cursor/test-upkeep-'",
+    'test -s /tmp/verify-maintain-open-branches.txt && echo "previous upkeep PR still open"',
+  ].map((command) => pick.indexOf(command));
+  assert.ok(listing >= 0 && skip > listing, 'the three commands run in order');
+  assert.ok(pick.includes('with exactly these three commands'));
+  assert.ok(
+    pick.includes(
+      'the outcome is `blocked`: you cannot tell whether a skill already has an open upkeep pull request'
+    )
+  );
+  assert.ok(pick.includes('a failed read never counts as none open'));
+  assert.ok(
+    pick.includes(
+      'if the third command printed `previous upkeep PR still open`, the outcome is `skipped`'
+    )
+  );
+  assert.ok(
+    pick.includes('choose no skill, open nothing, post nothing, and go to the final message')
+  );
+  assert.ok(pick.indexOf('`skipped`') < pick.indexOf('2. Find skills that need tests'));
+});
+
+test('the rotation stays a weekday count, and the README gives the same cron as tpm-utility-apps', () => {
+  assert.ok(prompt.includes('once per weekday'));
+  assert.ok(prompt.includes('Math.min(days % 7, 5)'));
+  assert.ok(readme.includes('Workiva/tpm-utility-apps runs its matching test upkeep automation'));
+  assert.ok(readme.includes('at the same cron, `0 12 * * 1-5`'));
 });
 
 test('a change only ships once CI has seen its proof fail', () => {

@@ -373,6 +373,14 @@ test('assertSkipsWhileOwnPrIsOpen accepts the skip pattern, the weekly select fo
   );
 });
 
+test('assertSkipsWhileOwnPrIsOpen also holds verify-maintain to the rule although it runs every weekday', () => {
+  const daily = '- **Trigger:** schedule, cron `0 12 * * 1-5` (UTC)';
+  assert.throws(() =>
+    assertSkipsWhileOwnPrIsOpen('verify-maintain', hostile('Open a draft PR.'), daily)
+  );
+  assertSkipsWhileOwnPrIsOpen('other-daily', hostile('Open a draft PR.'), daily);
+});
+
 test('assertNoRiskAcceptance rejects wording that justifies running merged code', () => {
   for (const text of [
     'This is allowed for this reason: the code is merged.',

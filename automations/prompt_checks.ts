@@ -357,6 +357,12 @@ export function runsOnAFixedDay(readme: string): boolean {
   return (dayOfMonth !== undefined && dayOfMonth !== '*') || /^\d$/.test(dayOfWeek ?? '');
 }
 
+/** Daily runs that still wait for a person to deal with their previous PR. */
+const SKIPS_WHILE_OPEN_EVERY_RUN = ['verify-maintain'];
+
+/** Automations whose branches do not start with their own name. */
+const BRANCH_PREFIX: Record<string, string> = { 'verify-maintain': 'cursor/test-upkeep-' };
+
 const OPEN_PR_LIST =
   /(?:^|[\s;&|(])gh pr list\b.*--state (?:open|all)\b.*\|\|\s*echo\s+"gh pr list failed"\s*$/;
 
@@ -366,19 +372,19 @@ const OPEN_PR_LIST =
  * counts as "none open".
  */
 export function assertSkipsWhileOwnPrIsOpen(name: string, prompt: string, readme: string): void {
-  if (!runsOnAFixedDay(readme)) return;
+  if (!runsOnAFixedDay(readme) && !SKIPS_WHILE_OPEN_EVERY_RUN.includes(name)) return;
   assert.ok(
     commandsIn(prompt).some((command) => OPEN_PR_LIST.test(command)),
     `${name} runs on a fixed day but never lists open PRs with \`gh pr list --state open ... || echo "gh pr list failed"\``
   );
-  const prefix = `cursor/${name}-`;
+  const prefix = BRANCH_PREFIX[name] ?? `cursor/${name}-`;
   assert.ok(
     prompt.includes(`grep '^${prefix}'`) || prompt.includes(`startswith(\\"${prefix}\\")`),
     `${name} does not pick its open PRs by the ${prefix} branch prefix`
   );
   assert.match(
     prompt,
-    /If a command printed `gh pr list failed`, the outcome is `failed`/,
+    /gh pr list failed["`]*,? the outcome is `(?:failed|blocked)`/,
     `${name} does not stop the run when gh pr list fails`
   );
   assert.match(

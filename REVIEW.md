@@ -93,7 +93,7 @@ In order:
   templates, and rules the skill defines. Check that a changed doc rule or table still has a test
   that fails when it breaks, and that a test is not weakened to make a changed doc pass. Each
   `tests/skill_smoke.py` is an identical copy of `templates/skill/tests/skill_smoke.py`.
-- `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
+- `automations/verify-maintain/` holds the weekday test-upkeep automation (`0 12 * * 1-5`, the same cron as tpm-utility-apps; it skips while an earlier `cursor/test-upkeep-*` PR is open). A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/tests/*.test.mjs`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
   fixes`) stay inside one `skills/<skill>/` folder plus template fixes (`templates/skill/tests/`);
