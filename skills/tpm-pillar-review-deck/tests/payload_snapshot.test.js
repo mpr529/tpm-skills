@@ -17,7 +17,7 @@ const EXAMPLE = path.join(__dirname, '..', 'assets', 'example_review.json');
 function outDirText(dir) {
   const files = fs
     .readdirSync(dir)
-    .sort((a, b) => (a === 'plan.json' ? -1 : b === 'plan.json' ? 1 : a.localeCompare(b)));
+    .sort((a, b) => (a === 'plan.json' ? -1 : b === 'plan.json' ? 1 : a < b ? -1 : a > b ? 1 : 0));
   return files
     .flatMap((file) => {
       const body = fs.readFileSync(path.join(dir, file), 'utf8');
