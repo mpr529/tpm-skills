@@ -351,7 +351,9 @@ export function assertNoRepoCodeCommands(prompt: string): void {
   assert.doesNotMatch(prompt, /ci:verify|scripts\/ci-format|automations\/[\w-]+\/[\w-]+\.ts/);
 }
 
-const GIT_GLOBAL_OPTIONS = String.raw`(?:-[cC] \S+ |--(?:git-dir|work-tree|namespace|super-prefix|config-env|exec-path|attr-source)(?:=| )\S+ |--?[A-Za-z][\w-]*(?:=\S+)? )*`;
+const OPTION_VALUE = String.raw`(?:'[^']*'|"[^"]*"|\S+)`;
+const GIT_GLOBAL_OPTIONS = String.raw`(?:-[cC] ${OPTION_VALUE} |--(?:git-dir|work-tree|namespace|super-prefix|config-env|exec-path|attr-source)(?:=| )${OPTION_VALUE} |--?[A-Za-z][\w-]*(?:=${OPTION_VALUE})? )*`;
+const GIT_ALIAS_DEFINITION = /\bgit\b[^|;&\n]*?(?:-c|--config-env)\s*=?\s*["']?alias\./;
 const HOOK_FIRING_GIT = new RegExp(
   String.raw`\bgit (${GIT_GLOBAL_OPTIONS})(checkout|switch|restore|reset|commit|merge|push|revert|worktree|clone)(?=\s|$)([^|;&\`]*)`,
   'g'
@@ -381,6 +383,11 @@ export function assertGitHooksSkipped(prompt: string, readme?: string): number {
       continue;
     }
     if (command === 'git commit -a') continue;
+    assert.doesNotMatch(
+      command,
+      GIT_ALIAS_DEFINITION,
+      `hooks are not skipped: a git alias can name a hook-firing command, and no automation needs one: ${command}`
+    );
     for (const match of command.matchAll(HOOK_FIRING_GIT)) {
       firing++;
       const [, options = '', subcommand = '', rest = ''] = match;

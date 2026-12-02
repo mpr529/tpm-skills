@@ -785,3 +785,28 @@ test('JG-023: a heredoc handed to a tool that executes its --file or -F input is
     assertNoRepoCodeCommands(fenced(`cat > /tmp/fix.sh <<'SH'\nnpx vitest run\nSH\n${run}`));
   }
 });
+
+test('JG-024: a hook-firing git command is matched through a quoted -c value or -C path', () => {
+  const hooksProse =
+    '\n`.husky/pre-commit` runs lint-staged. Use git -c core.hooksPath=/dev/null and --no-verify.\n';
+  for (const command of [
+    "git -c 'user.name=Cursor Agent' commit -m x",
+    'git -C "/tmp/my repo" commit -m x',
+    'git -c alias.ci=commit ci -m x',
+    "git -c 'alias.ci=commit' ci -m x",
+    'git -c core.hooksPath=/dev/null -c alias.ci=commit ci --no-verify',
+  ]) {
+    assert.throws(
+      () => assertGitHooksSkipped(fenced(command) + hooksProse),
+      /hooks are not skipped/,
+      command
+    );
+  }
+  for (const command of [
+    "git -c core.hooksPath=/dev/null -c 'user.name=A B' commit --no-verify -m x",
+    "git -c 'user.name=A B' -c core.hooksPath=/dev/null commit --no-verify -m x",
+    'git -C "/tmp/my repo" -c core.hooksPath=/dev/null commit --no-verify -m x',
+  ]) {
+    assert.equal(assertGitHooksSkipped(fenced(command) + hooksProse), 1, command);
+  }
+});
