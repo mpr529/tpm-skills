@@ -8,7 +8,7 @@
 
 ## Purpose
 
-The TPMO runs 20+ active initiatives across GRC, Sustainability, Platform & Infrastructure, Product Experience, and AI & Intelligence. Manually assembling a status deck from Jira every week is slow and error-prone — data goes stale, epics get missed, and formatting is inconsistent.
+The TPMO runs 20+ active initiatives across GRC, Sustainability, Platform & Infrastructure, Product Experience, and AI & Intelligence. Manually assembling a status deck from Jira every week is slow and error-prone: data goes stale, epics get missed, and formatting is inconsistent.
 
 This skill automates the full pipeline: fetch live status updates and epic data from Jira into a JSON file, build a Workiva-branded Google Slides deck from that file plus the curated initiative list, and hand back the Slides link. A run never edits the builder.
 
@@ -59,10 +59,10 @@ To change layout or design, edit `scripts/slides_requests.js` and the design dec
 
 ## Dependencies
 
-- **Atlassian MCP server (Jira tools)** — Workiva org access to fetch live initiative and epic data.
-- **Google Drive MCP and Google Slides MCP** — create the deck and send the Slides requests. The flow, and what the Slides version cannot match, are in `slides_flow.md`.
-- **Brand image URLs** (optional) — a small JSON file mapping image names to public `https` URLs, passed as `--assets`. Slides cannot load a local file.
-- **Node.js** — runs `scripts/slides_requests.js`. Nothing is installed or vendored.
+- **Atlassian MCP server (Jira tools)**: Workiva org access to fetch live initiative and epic data.
+- **Google Drive MCP and Google Slides MCP**: create the deck and send the Slides requests. The flow, and what the Slides version cannot match, are in `slides_flow.md`.
+- **Brand image URLs** (optional): a small JSON file mapping image names to public `https` URLs, passed as `--assets`. Slides cannot load a local file.
+- **Node.js**: runs `scripts/slides_requests.js`. Nothing is installed or vendored.
 
 What the agent does when one of these is missing is in [SKILL.md — Instructions](../SKILL.md#instructions).
 
@@ -89,7 +89,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](..
 
 ## Related skills
 
-- `tpm-status-report` — a written program status report. Use that when the output is a document rather than the portfolio deck.
+- `tpm-status-report`: a written program status report. Use that when the output is a document rather than the portfolio deck.
 
 ## Changelog
 
