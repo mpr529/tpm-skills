@@ -272,6 +272,13 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `tpm-pillar-review-deck`, `tpm-sprint-review-slide`) ships an identical `scripts/slides_api.js`
   and `tests/slides_api.test.js` (a skill never reads another skill's scripts); `ShippedCopyTests`
   fails when they drift, so edit every copy together.
+- Each Slides skill's `tests/payload_snapshot.test.js` compares everything its script writes to
+  `--out-dir` for the example data with the approved copy in
+  `tests/payload_snapshot.test.js.snapshot` (Node's built-in snapshots). A PR that changes that
+  file must explain the payload change, and the diff should touch only the requests the change
+  meant to touch; push back on a regenerated snapshot with no reason, or one that hides an
+  unrelated change. Regenerate with
+  `node --test --test-update-snapshots skills/<name>/tests/payload_snapshot.test.js`.
 
 ## Repo-specific gotchas
 

@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md). Slide order, naming and brand rules: `deck_contract.md`. Builder input: `review_data_format.md`. Writing guidance for each judgment field: `authoring_guide.md`.
 
-**Version:** 1.5.2
+**Version:** 1.5.3
 
 ---
 
@@ -83,6 +83,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](../SKILL
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.3 | 2026-12-02 | TPM Skills Repository | The subtitle example in authoring_guide.md now uses invented people (Pat Morgan, Dana Cho, Riley Park, Sam Ortiz) in place of real names. No change to what the skill does. |
 | 1.5.2 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.5.1 | 2026-11-30 | TPM Skills Repository | Merged master (1.5.0) into the evaluator cleanup. Includes the cleanup changes: Examples section, process-reference.md in references/, the Triggers list first with the first phrase "initiative review" (the old phrase "initiative review deck" moves into Task detection) and a short Not for sentence, version and updated under metadata, SKILL.md under 15,000 characters with detail in references/ (step_details.md), every script in the Available Scripts table, Purpose, Prerequisites, Troubleshooting and Limitations sections with a list-format Instructions section, references linking only SKILL.md, the tests folder named tests/, named constants in the five Python scripts, `run_script` defined as running a script through the host shell, the TPM PMO contact address in `metadata.author`, and heads_up.py dating Heads Up risks with Chicago daylight time (UTC-5) from March to November, with Unrated on its own update-due threshold. No change to what the skill does. |
 | 1.5.0 | 2026-11-30 | TPM Skills Repository | Corrects the capability-health contract to what the deck builds: up to five rows per slide, spread evenly across the slides, with a group label row counting toward the five. A committed ask past its need-by date whose ticket is still in To Do now shows NOT STARTED as well as PAST NEED-BY on the Cross-team asks slide, as the flag rules say; before, PAST NEED-BY hid it. |

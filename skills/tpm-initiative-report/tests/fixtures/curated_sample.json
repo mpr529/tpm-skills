@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "name": "Example Compliance",
+      "subtitle": "Invented initiatives for the payload snapshot",
+      "accentColor": "0074E8",
+      "initiatives": [
+        {
+          "key": "TPMO-161",
+          "name": "Example Controls Platform",
+          "owner": "Pat Morgan",
+          "tableSummary": "Invented summary for the snapshot test: shared platform work on evidence collection, control testing, review workflows, and the reporting layer.",
+          "overview": "Invented overview for the snapshot test. It stands in for a curated paragraph long enough to wrap across several lines on the section slide, so the layout code that sizes the overview box runs the way it does on a real deck."
+        },
+        {
+          "key": "TPMO-192",
+          "name": "Example Single-Epic Initiative",
+          "owner": "Dana Cho",
+          "tableSummary": "Invented summary for an initiative with one epic, so the detail slide prints a one-row table.",
+          "overview": "Invented overview for an initiative with a single epic and no status update in the live data."
+        },
+        {
+          "key": "TPMO-39",
+          "name": "Example Long Epic List",
+          "owner": "Riley Park",
+          "tableSummary": "Invented summary for an initiative with eleven epics and a status update, so the epic table and the status box both fill.",
+          "overview": "Invented overview for the snapshot test. This initiative has a status update in the live data and enough epics that the builder has to fit the table to the slide, which is the layout path most likely to shift."
+        }
+      ]
+    },
+    {
+      "name": "Example Experience",
+      "subtitle": "A second group with a different accent",
+      "accentColor": "8C4CBD",
+      "initiatives": [
+        {
+          "key": "PRG-165 / TPMO-47",
+          "detailsKey": "PRG-165",
+          "epicsKey": "TPMO-47",
+          "name": "Example Split-Key Initiative",
+          "owner": "Sam Ortiz",
+          "tableSummary": "Invented summary for an initiative whose status and epics come from two different Jira keys (detailsKey and epicsKey).",
+          "overview": "Invented overview for the snapshot test. The status and status update come from the details key and the epic list from the epics key, so both lookups in buildGroups run."
+        }
+      ]
+    }
+  ]
+}
