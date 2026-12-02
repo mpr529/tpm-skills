@@ -35,17 +35,12 @@ test('the title carries exactly one promptVersion of the form verify-maintain/<n
 
 test('every repo path the prompt names exists', () => {
   const named = [...prompt.matchAll(/`([\w.\-/]+\.(?:md|py|mjs|json|sh|yml))`/g)].map((m) => m[1]);
-  const paths = named.filter(
-    (name) => name.includes('/') || ['AGENTS.md', '.nvmrc'].includes(name)
-  );
+  const paths = named.filter((name) => name.includes('/') || ['AGENTS.md'].includes(name));
   for (const required of [
-    'scripts/validate_skills.py',
-    'automations/verify-maintain/pick.mjs',
     'templates/skill/tests/skill_smoke.py',
     '.github/pull_request_template.md',
     'AGENTS.md',
     'CONTRIBUTING.md',
-    '.nvmrc',
   ]) {
     assert.ok(
       prompt.includes(`\`${required}\``) || prompt.includes(required),
@@ -58,26 +53,14 @@ test('every repo path the prompt names exists', () => {
   }
 });
 
-test('every pnpm script the prompt runs exists in package.json', () => {
-  const run = [...prompt.matchAll(/pnpm (?:run )?([\w:.-]+)/g)].map((m) => m[1]);
-  const scripts = run.filter((name) => name !== 'install');
-  assert.ok(scripts.length >= 5);
-  for (const name of scripts) {
-    assert.ok(pkg.scripts[name], `pnpm script "${name}" is not defined`);
-  }
-});
-
-test('the failure messages the prompt keys on are the ones the validator prints', () => {
+test('the failure signals the prompt keys on are computed by its own read-only loop', () => {
+  const step = section(prompt, 'Step 2: choose the skill');
+  assert.ok(step.includes('echo "no tests: ${dir}"'));
+  assert.ok(step.includes('echo "smoke copy differs: ${dir}"'));
+  assert.ok(step.includes('cmp -s templates/skill/tests/skill_smoke.py'));
+  assert.ok(step.includes("only CI's validator can tell"));
   const source = read('scripts/skill_test_coverage.py');
-  for (const message of [
-    'ships no tests',
-    'defines no tests',
-    'has no test',
-    'differs from templates/skill/tests/',
-  ]) {
-    assert.ok(prompt.includes(message), `prompt does not name "${message}"`);
-    assert.ok(source.includes(message), `validator does not print "${message}"`);
-  }
+  assert.ok(source.includes('differs from templates/skill/tests/'));
 });
 
 test('the credential bans are in place', () => {
@@ -106,11 +89,11 @@ test('the git and pull request rules are in place', () => {
     'At most one pull request per run',
     'Open and edit the pull request only with the Cursor pull request tool',
     'never with `gh`, `origin`, or a personal token (`origin` here means the Origin CLI, not the git remote)',
-    'pushing the one branch named in Step 5 with `git push -u origin <branch>` is expected and allowed',
+    'pushing the one branch named in Step 5 with `git -c core.hooksPath=/dev/null push --no-verify -u origin <branch>` is expected and allowed, at most 4 pushes in all (Step 5)',
     'the `gh` CLI is read-only here',
-    'Base `master`, ready for review',
+    'Base `master`, DRAFT',
     'Post no comments on any pull request and resolve no review threads',
-    'Never push to master, never force-push, never rebase; merge if you must combine branches',
+    'Never push to master, never force-push, never rebase; if you must combine branches, merge with `git -c core.hooksPath=/dev/null merge --no-verify <branch>`',
     'Commits are signed by the environment; do not bypass signing',
     'Do not change git authorship or commit-signing settings',
     '`Co-authored-by` or `Signed-off-by`',
@@ -130,33 +113,57 @@ test('the git and pull request rules are in place', () => {
   }
 });
 
-test('the only gh command is the fixed read-only branch listing', () => {
+test('the only gh commands are the fixed read-only listings', () => {
   const commands = [...prompt.matchAll(/`(gh [^`]+)`/g)].map((m) => m[1]);
-  const invocations = commands.filter((c) => /^gh (pr|api|issue|repo|run|workflow)\b/.test(c));
-  assert.equal(invocations.length, 1, invocations.join(' | '));
+  const invocations = [
+    ...new Set(commands.filter((c) => /^gh (pr|api|issue|repo|run|workflow)\b/.test(c))),
+  ];
+  assert.equal(invocations.length, 3, invocations.join(' | '));
   assert.match(
     invocations[0],
     /^gh pr list --repo Workiva\/tpm-skills --state open --json headRefName --jq '\.\[\]\.headRefName' \| grep '\^cursor\/test-upkeep-' > \/tmp\/verify-maintain-open-branches\.txt \|\| true$/
   );
-  assert.doesNotMatch(prompt, /gh pr (create|comment|review|merge|edit|close)/);
+  assert.equal(
+    invocations[1],
+    'gh run list --branch cursor/test-upkeep-<skill>-<YYYYMMDD> --json databaseId,headSha,status,conclusion --limit 10'
+  );
+  assert.equal(invocations[2], 'gh run view <databaseId> --log-failed');
+  assert.doesNotMatch(prompt, /gh pr (create|comment|review|merge|edit|close|ready)/);
+  assert.doesNotMatch(prompt, /gh (api|run (rerun|cancel|watch|download)|workflow)/);
+  assert.ok(
+    prompt.includes('where `<databaseId>` is a number copied from that list and nothing else')
+  );
 });
 
-test('the branch the prompt creates is one pick.mjs recognizes as an open upkeep branch', () => {
+test('the branch the prompt creates is one the inline pick script recognizes as an open upkeep branch', () => {
   const shape = 'cursor/test-upkeep-<skill>-<YYYYMMDD>';
   assert.ok(prompt.includes(shape));
-  const pick = (...args) => {
-    const result = spawnSync('node', [join(dir, 'pick.mjs'), '--date', '2026-11-16', ...args], {
-      encoding: 'utf8',
-    });
-    assert.equal(result.status, 0, result.stderr);
-    return JSON.parse(result.stdout);
-  };
+  const match =
+    /node --input-type=module - --open-branches-file [^\n]* <<'JS'\n([\s\S]*?)\nJS\n/.exec(prompt);
+  assert.ok(match, 'inline pick script not found');
   const tmp = mkdtempSync(join(tmpdir(), 'prompt-test-'));
   try {
-    const { skill } = pick();
+    for (const name of ['tpm-a', 'tpm-b', 'tpm-c']) {
+      mkdirSync(join(tmp, 'skills', name), { recursive: true });
+      writeFileSync(join(tmp, 'skills', name, 'SKILL.md'), '---\n---\n');
+    }
+    const run = (...args) => {
+      const result = spawnSync(
+        'node',
+        ['--input-type=module', '-', '--date', '2026-11-16', ...args],
+        {
+          cwd: tmp,
+          input: match[1],
+          encoding: 'utf8',
+        }
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return JSON.parse(result.stdout);
+    };
+    const { skill } = run();
     const file = join(tmp, 'branches.txt');
     writeFileSync(file, `${shape.replace('<skill>', skill).replace('<YYYYMMDD>', '20261116')}\n`);
-    const next = pick('--open-branches-file', file);
+    const next = run('--open-branches-file', file);
     assert.notEqual(next.skill, skill);
     assert.deepEqual(next.skipped, [skill]);
   } finally {
@@ -164,14 +171,10 @@ test('the branch the prompt creates is one pick.mjs recognizes as an open upkeep
   }
 });
 
-test('the branch date is the America/Chicago calendar date, like pick.mjs', () => {
+test('the branch date is the America/Chicago calendar date, like the inline pick script', () => {
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
   assert.ok(ship.includes('`TZ=America/Chicago date +%Y%m%d`'));
-  assert.doesNotMatch(ship, /UTC/);
-  assert.match(
-    read('automations/verify-maintain/pick.mjs'),
-    /ROTATION_TIME_ZONE = 'America\/Chicago'/
-  );
+  assert.match(prompt, /timeZone: 'America\/Chicago'/);
 });
 
 test('the steps run in order and the pass follows the maintenance method', () => {
@@ -190,12 +193,12 @@ test('the steps run in order and the pass follows the maintenance method', () =>
   const pass = section(prompt, 'Step 3: run the pass');
   const order = [
     '**Read.**',
-    '**Run.**',
+    '**Trace.**',
     '**Inventory the promises.**',
     '**Map promises to tests.**',
-    '**Prove.**',
+    '**Plan the proof.**',
     '**Triage.**',
-    '**Check the whole repo.**',
+    '**Leave the whole-repo checks to CI.**',
   ];
   const positions = order.map((label) => pass.indexOf(label));
   assert.ok(
@@ -217,16 +220,31 @@ test('the outcomes are clean, changed, and blocked, and only changed opens a pul
   assert.ok(section(prompt, 'Final message').includes('`clean`, `changed`, or `blocked`'));
 });
 
-test('a change only ships once its proof has been seen to fail', () => {
+test('a change only ships once CI has seen its proof fail', () => {
   const pass = section(prompt, 'Step 3: run the pass');
-  assert.ok(pass.includes('A test you did not see fail does not ship.'));
-  assert.ok(pass.includes('see it fail against the unfixed file'));
+  assert.ok(pass.includes('CI proves each test, not you (Hard rule 9)'));
+  assert.ok(pass.includes('A test whose mutation you cannot name does not ship'));
   assert.ok(pass.includes('A fix with no such test does not ship'));
-  assert.ok(
-    section(prompt, 'Step 5: ship (only for `changed`)').includes(
-      'lists only paths under `skills/<skill>/`'
-    )
+  const ship = section(prompt, 'Step 5: ship (only for `changed`)');
+  assert.ok(ship.includes('lists only paths under `skills/<skill>/`'));
+  assert.ok(ship.includes('**Proof state.**'));
+  assert.ok(ship.includes('**Wait for CI on the proof commit.**'));
+  assert.ok(ship.includes('Confirm that the failing tests are exactly the ones your notes expect'));
+  assert.ok(ship.includes('A test that did not fail is vacuous'));
+  assert.ok(ship.includes('**Final state.**'));
+  assert.ok(ship.includes('**Wait for CI on the final commit,**'));
+  const order = [
+    '**Proof state.**',
+    '**Wait for CI on the proof commit.**',
+    '**Final state.**',
+    '**Wait for CI on the final commit,**',
+  ];
+  const positions = order.map((label) => ship.indexOf(label));
+  assert.deepEqual(
+    positions,
+    [...positions].sort((a, b) => a - b)
   );
+  assert.ok(ship.includes('At most 4 pushes in all'));
 });
 
 test('triage sorts findings into tests, drift, harness bugs, and skill bugs', () => {
@@ -236,15 +254,20 @@ test('triage sorts findings into tests, drift, harness bugs, and skill bugs', ()
   }
 });
 
-test('a fix outside tests/ bumps the skill through bump:skill, which exists', () => {
+test('a fix outside tests/ bumps the skill by four hand edits', () => {
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
-  assert.ok(ship.includes('`pnpm run bump:skill -- <skill> patch'));
-  assert.ok(pkg.scripts['bump:skill']);
+  assert.ok(ship.includes('by hand with the file edit tool'));
+  assert.ok(ship.includes('A patch bump gives `X.Y.<Z+1>`'));
+  assert.ok(ship.includes('`TZ=UTC date +%Y-%m-%d`'));
+  assert.ok(ship.includes('set the `**Version:** X.Y.Z` line to the new version'));
+  assert.ok(
+    ship.includes(
+      '| <new version> | <date> | TPM Skills Repository | <what changed for the user> |'
+    )
+  );
   assert.ok(ship.includes('Do not add a `Skill-Version-Skip` trailer'));
-  assert.ok(ship.includes('`python3 scripts/skill_evaluator_gate.py`'));
-  assert.ok(existsSync(join(repoRoot, 'scripts', 'bump-skill.mjs')));
-  assert.ok(existsSync(join(repoRoot, 'scripts', 'skill_evaluator_gate.py')));
-  assert.ok(existsSync(join(repoRoot, 'scripts', 'install-skill-evaluator.sh')));
+  assert.ok(ship.includes('Do not edit `version` in the root `package.json`'));
+  assert.doesNotMatch(ship, /bump:skill|skill_evaluator_gate|install-skill-evaluator/);
 });
 
 test('the pull request title is the chore(cursor-verify) format with no Jira key', () => {
@@ -285,7 +308,7 @@ test('the tests the prompt asks for are deterministic and use synthetic data', (
 });
 
 test('the README documents every file in the folder and the eight setup steps', () => {
-  for (const file of ['PROMPT.md', 'pick.mjs', 'tests/pick.test.mjs', 'tests/prompt.test.mjs']) {
+  for (const file of ['PROMPT.md', 'tests/pick.test.mjs', 'tests/prompt.test.mjs']) {
     assert.ok(readme.includes(`\`${file}\``), `README does not list ${file}`);
     assert.ok(existsSync(join(dir, file)), `${file} does not exist`);
   }
@@ -424,19 +447,23 @@ test('shared-harness paths the run may edit are the ones Step 5 allows and that 
   assert.doesNotMatch(status.slice(0, status.indexOf('The repo')), /scripts\//);
 });
 
-test('the run finishes with the full ci:verify, which covers lint, every suite, and validation', () => {
+test('the run leaves lint, every suite, and validation to CI on the draft pull request', () => {
   const pass = section(prompt, 'Step 3: run the pass');
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
-  assert.ok(pass.includes('`pnpm run ci:verify`'));
-  assert.ok(ship.includes('the full `pnpm run ci:verify`'));
-  assert.ok(ship.includes('Do not skip a suite or run a subset in its place'));
+  assert.ok(pass.includes('**Leave the whole-repo checks to CI.**'));
+  assert.ok(pass.includes('you run none of them (Hard rule 9)'));
+  assert.ok(ship.includes('every check passes'));
+  assert.ok(
+    ship.includes('Add a line saying no check was run in the automation run and CI ran them all')
+  );
+  assert.ok(
+    ship.includes(
+      'Tick a checklist box that names a command only when the final CI run shows that check passing'
+    )
+  );
   const verify = pkg.scripts['ci:verify'];
   for (const part of ['pnpm run lint', 'pnpm run lint:py', 'pnpm test', 'pnpm validate:skills']) {
     assert.ok(verify.includes(part), `ci:verify does not run ${part}`);
-  }
-  const suites = pkg.scripts.test;
-  for (const part of ['test:python', 'test:node', 'test:skills', 'test:generate']) {
-    assert.ok(suites.includes(part), `pnpm test does not run ${part}`);
   }
 });
 
@@ -446,7 +473,8 @@ test('the README describes the shared-harness fixes and the same off-limits file
   );
   assert.doesNotMatch(readme, /`templates\/skill\/tests\/` and the repo `scripts\/`/);
   assert.ok(readme.includes('identical to the template'));
-  assert.ok(readme.includes('`pnpm run ci:verify`'));
+  assert.ok(readme.includes('the full CI suite on the final commit is the check'));
+  assert.doesNotMatch(readme, /ci:verify/);
   assert.ok(readme.includes('`automations/verify-maintain/`'));
   assert.ok(readme.includes('every InfoSec-owned file'));
   assert.doesNotMatch(readme, /reported, never fixed/);
@@ -455,14 +483,15 @@ test('the README describes the shared-harness fixes and the same off-limits file
 test('the fail path resets every path the run may touch, not just the skill', () => {
   const fail = section(prompt, 'If the run fails');
   const match = fail.match(
-    /Run exactly `(git reset --hard origin\/master)` and then `(git clean -fd)`/
+    /Run exactly `(git -c core\.hooksPath=\/dev\/null reset --hard origin\/master)` and then `(git clean -fd)`/
   );
   assert.ok(match, 'the fail path does not give the reset and clean commands');
   const commands = [match[1], match[2]].map((command) => command.split(' ').slice(1));
   assert.doesNotMatch(fail, /git checkout -- skills\/<skill>/);
-  assert.ok(fail.includes('never `-x`'));
-  assert.ok(fail.includes('Do not commit, do not push, and do not open a pull request'));
-  assert.ok(fail.includes('`git checkout -B work origin/master`'));
+  assert.ok(fail.includes('(never `-x`)'));
+  assert.ok(fail.includes('Do not commit and do not push anything more'));
+  assert.ok(fail.includes('leave it as it is, do not close or edit it'));
+  assert.ok(fail.includes('`git -c core.hooksPath=/dev/null checkout -B work origin/master`'));
 
   const git = (cwd, ...args) => {
     const result = spawnSync(
@@ -685,7 +714,7 @@ test('a missing or failing Slack tool never changes the outcome', () => {
 test('Slack is posted from the places the run ends: after the PR opens and after the failure reset', () => {
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
   const last = ship.trimEnd().split('\n').at(-1);
-  assert.match(last, /^7\. Once the pull request is open, post the one Slack message/);
+  assert.match(last, /^10\. Once the final CI run has finished, post the one Slack message/);
   const fail = section(prompt, 'If the run fails');
   assert.ok(fail.indexOf('git clean -fd') < fail.indexOf('Post the one failure message'));
   assert.ok(fail.includes('`## Slack (#pmo-app-alerts)`'));
