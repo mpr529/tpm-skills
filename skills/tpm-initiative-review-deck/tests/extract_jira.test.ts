@@ -255,23 +255,20 @@ describe('ExtractJiraTest', () => {
 
   test('person names convert mentions and drop placeholders and empty sections', () => {
     const desc =
-      'h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\n' +
+      'h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\n' +
       'h2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n';
-    assert.deepEqual(personNames(desc, 'Engineering Lead'), ['Brady Becker', 'Blake Roberts']);
+    assert.deepEqual(personNames(desc, 'Engineering Lead'), ['Drew Hayes', 'Blake Roberts']);
     assert.deepEqual(personNames(desc, 'UXD Lead', 'UX Designer'), []);
     assert.equal(personSection(desc, 'UX Designer'), null);
     assert.deepEqual(personNames(null, 'UXD Lead'), []);
-    assert.deepEqual(personNames('h2. UXD Lead\r\nChih Hsiao / tbh\r\n', 'UXD Lead'), [
-      'Chih Hsiao',
-    ]);
+    assert.deepEqual(personNames('h2. UXD Lead\r\nKai Tran / tbh\r\n', 'UXD Lead'), ['Kai Tran']);
   });
 
   test('retired lead headings are not read', () => {
-    const desc =
-      'h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n';
-    assert.equal(personSection(desc, 'TPM Lead'), 'Ashley Guttormson');
-    assert.deepEqual(personNames(desc, 'Product Lead'), ['Pete Marzullo']);
-    const old = 'h2. PMO Lead\r\n\r\nJenna Smith\r\nh2. UX Lead\r\n\r\nOld Ux\r\n';
+    const desc = 'h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n';
+    assert.equal(personSection(desc, 'TPM Lead'), 'Quinn Avery');
+    assert.deepEqual(personNames(desc, 'Product Lead'), ['Morgan Ellis']);
+    const old = 'h2. PMO Lead\r\n\r\nAvery Stone\r\nh2. UX Lead\r\n\r\nOld Ux\r\n';
     assert.deepEqual(buildRoles({ f: { assignee: null }, ids: DEFAULT_FIELDS, desc: old }), []);
   });
 
@@ -521,7 +518,7 @@ describe('ExtractJiraTest', () => {
   });
 
   test('humanize mentions', () => {
-    assert.equal(humanizeMentions('[~pete.marzullo]'), 'Pete Marzullo');
+    assert.equal(humanizeMentions('[~morgan.ellis]'), 'Morgan Ellis');
     assert.equal(humanizeMentions('[~riley.park] / Jo Lane'), 'Riley Park / Jo Lane');
     assert.equal(humanizeMentions('Sam Ortiz'), 'Sam Ortiz');
     assert.equal(humanizeMentions(null), null);

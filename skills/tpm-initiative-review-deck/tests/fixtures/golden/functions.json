@@ -492,101 +492,101 @@
   ],
   "extract_jira.person_section": [
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "Product Manager",
       null
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "Engineering Lead",
-      "[~brady.becker] / Blake Roberts"
+      "[~drew.hayes] / Blake Roberts"
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "UXD Lead",
       "n/a"
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "UXR Lead",
       null
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "UX Designer",
       null
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "TPM Lead",
       null
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "Product Lead",
       null
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "UX Lead",
       null
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "PMO Lead",
       null
     ],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "Product Manager", null],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "Engineering Lead", null],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UXD Lead", "Chih Hsiao / tbh"],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UXR Lead", null],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UX Designer", null],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "TPM Lead", null],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "Product Lead", null],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UX Lead", null],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "PMO Lead", null],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "Product Manager", null],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "Engineering Lead", null],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "UXD Lead", "Kai Tran / tbh"],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "UXR Lead", null],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "UX Designer", null],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "TPM Lead", null],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "Product Lead", null],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "UX Lead", null],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "PMO Lead", null],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "Product Manager",
       null
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "Engineering Lead",
       null
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "UXD Lead",
       null
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "UXR Lead",
       null
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "UX Designer",
       null
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "TPM Lead",
-      "Ashley Guttormson"
+      "Quinn Avery"
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "Product Lead",
-      "Pete Marzullo"
+      "Morgan Ellis"
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "UX Lead",
       null
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "PMO Lead",
       null
     ],
@@ -750,101 +750,101 @@
   ],
   "extract_jira.person_names": [
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "Product Manager",
       []
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "Engineering Lead",
-      ["Brady Becker", "Blake Roberts"]
+      ["Drew Hayes", "Blake Roberts"]
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "UXD Lead",
       []
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "UXR Lead",
       []
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "UX Designer",
       []
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "TPM Lead",
       []
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "Product Lead",
       []
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "UX Lead",
       []
     ],
     [
-      "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
+      "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\nh2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n",
       "PMO Lead",
       []
     ],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "Product Manager", []],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "Engineering Lead", []],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UXD Lead", ["Chih Hsiao"]],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UXR Lead", []],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UX Designer", []],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "TPM Lead", []],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "Product Lead", []],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UX Lead", []],
-    ["h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "PMO Lead", []],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "Product Manager", []],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "Engineering Lead", []],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "UXD Lead", ["Kai Tran"]],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "UXR Lead", []],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "UX Designer", []],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "TPM Lead", []],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "Product Lead", []],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "UX Lead", []],
+    ["h2. UXD Lead\r\nKai Tran / tbh\r\n", "PMO Lead", []],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "Product Manager",
       []
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "Engineering Lead",
       []
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "UXD Lead",
       []
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "UXR Lead",
       []
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "UX Designer",
       []
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "TPM Lead",
-      ["Ashley Guttormson"]
+      ["Quinn Avery"]
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "Product Lead",
-      ["Pete Marzullo"]
+      ["Morgan Ellis"]
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "UX Lead",
       []
     ],
     [
-      "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n",
+      "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n",
       "PMO Lead",
       []
     ],
@@ -1007,7 +1007,7 @@
     [null, "PMO Lead", []]
   ],
   "extract_jira.humanize_mentions": [
-    ["[~pete.marzullo]", "Pete Marzullo"],
+    ["[~morgan.ellis]", "Morgan Ellis"],
     ["[~riley.park] / Jo Lane", "Riley Park / Jo Lane"],
     ["Sam Ortiz", "Sam Ortiz"],
     [null, null],
