@@ -1,22 +1,5 @@
 #!/usr/bin/env python3
-"""
-Script lint for `skills/<name>/scripts/*.py`, mirroring the SkillEvaluator script-lint checks so a
-new skill cannot bring back a finding this repo has already cleared. `validate_skills.py` calls
-`script_lint_errors()` for every skill, so `pnpm validate:skills` fails on a Python script under
-`scripts/` (subfolders included) that does not parse, or that:
-
-1. Has no function definitions (a flat script).
-2. Nests control flow deeper than `MAX_NESTING` levels (if, for, while, try, with).
-3. Has a numeric literal outside a module-level `UPPER_CASE = ...` constant, other than 0, 1, 2
-   and -1. The evaluator flags every literal outside those four, including the right-hand side of
-   a named constant, so this rule enforces the repo's decision (name the number) rather than the
-   evaluator's exact result.
-4. Lacks a `#!` shebang line.
-5. Shows no sign of input validation (`argparse`, `raise`, `ValueError`, or a `sys.argv` length
-   check).
-
-Node scripts are not linted, as in the evaluator.
-"""
+"""Flags numeric literals the evaluator would allow: this repo wants them named."""
 
 from __future__ import annotations
 

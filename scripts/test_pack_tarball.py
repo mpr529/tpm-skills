@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Smoke tests for the marketplace release tarball produced by `pnpm pack`."""
 
 from __future__ import annotations
 
@@ -32,7 +31,6 @@ def marketplace_skill_names() -> set[str]:
 
 
 def leaked_members(members: set[str]) -> list[str]:
-    """Tarball members that must not ship: skill tests, any evals path, and bytecode."""
     leaked = []
     for member in members:
         parts = member.split("/")
@@ -47,14 +45,12 @@ def leaked_members(members: set[str]) -> list[str]:
 
 
 def pnpm_gate() -> str:
-    """`ok` when pnpm is on PATH; otherwise `fail` under `REQUIRE_PNPM=1`, else `skip`."""
     if shutil.which("pnpm") is not None:
         return "ok"
     return "fail" if os.environ.get("REQUIRE_PNPM") == "1" else "skip"
 
 
 def first_missing_ancestor(path: Path) -> Path:
-    """The topmost directory of `path` that does not exist yet (`path` itself if its parent does)."""
     missing = path
     while not missing.parent.exists():
         missing = missing.parent
@@ -103,11 +99,6 @@ class PackageFilesTests(unittest.TestCase):
         self.assertNotIn("templates", files)
 
     def test_evals_negations_follow_skills_entry(self) -> None:
-        """Convention guard: npm-packlist applies `files` in order; pnpm 12.9 is order-independent today.
-
-        With the negations before `skills`, npm ships every evals path, and a positive entry after
-        them would re-include one, so the negations must come after `skills` and end the list.
-        """
         files = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))["files"]
         for entry in EVALS_NEGATIONS:
             self.assertIn(entry, files)

@@ -1,29 +1,5 @@
 #!/usr/bin/env python3
-"""
-Validate `marketplace.yaml`, the manifest the Workiva AI Marketplace installs from.
-
-Checks:
-- `version: 1` is declared.
-- Every plugin declares a non-empty `name`, `description`, and at least one skill.
-- An optional `logo` path, when present, must be a relative file under the repo root.
-- Every listed skill path is a real `skills/<name>/` package (contains SKILL.md).
-- Every installable skill is listed exactly once. CI-only skills (marked with
-  `skills/<name>/.no-process-reference`) are exempt from marketplace listing.
-- Every relative `../` path a published Markdown file points at, as a link or a
-  backticked path, resolves to a file or folder the same plugin publishes. The
-  package leaves out `tests/`, `evals/`, and bytecode (see `files` in package.json).
-  This mirrors `checkComponentLinks` in Workiva/ai-marketplace
-  `scripts/validate-marketplace.ts`, which fails the nightly Sync Skill Sources
-  job on a link like that.
-
-The manifest is parsed with a real YAML parser (the `yaml` npm package, via
-scripts/yaml_bridge.py) and then checked against the fixed shape above: unknown
-keys and wrong types are reported instead of silently ignored.
-
-Exit codes:
-  0 — manifest is valid
-  1 — one or more errors
-"""
+"""Mirrors `checkComponentLinks` in Workiva/ai-marketplace `scripts/validate-marketplace.ts`, which fails the nightly Sync Skill Sources job on a link like that."""
 
 from __future__ import annotations
 
@@ -45,21 +21,14 @@ PLUGIN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 PLUGIN_STRING_FIELDS = ("name", "description", "logo")
 PLUGIN_KEYS = (*PLUGIN_STRING_FIELDS, "skills")
 
-# Same patterns as `linkedPaths` in Workiva/ai-marketplace scripts/validate-marketplace.ts.
 MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(\s*<?([^()<>\s]+)>?(?:\s+"[^"]*")?\s*\)')
 BACKTICKED_PATH_RE = re.compile(r"`(\.{1,2}/[^`\s]*(?:\.[A-Za-z0-9]+|/))`")
 URI_SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
 
-# Targets the published package may leave dangling on purpose, as repo-relative paths.
-# Keep this list identical to `danglingLinks.skills` for tpm in Workiva/ai-marketplace
-# `scripts/skill-sources.ts`. Their validator fails on a dangling link the list does
-# not name and on an entry that matches nothing, so adding or removing an entry here
-# needs the same change there in the sync pull request that adopts the release.
 DANGLING_LINKS: tuple[str, ...] = ()
 
 
 def parse_manifest(text: str) -> tuple[dict, list[str]]:
-    """Parse the manifest into {version, plugins} and collect shape errors."""
     errors: list[str] = []
     version: int | None = None
     plugins: dict[str, dict] = {}
@@ -112,7 +81,6 @@ def parse_manifest(text: str) -> tuple[dict, list[str]]:
 
 
 def installable_skills(skills_root: Path) -> list[str]:
-    """Skill folders the marketplace tarball ships (CI-only skills carry the exempt marker)."""
     if not skills_root.is_dir():
         return []
     return sorted(
@@ -125,7 +93,6 @@ def installable_skills(skills_root: Path) -> list[str]:
 
 
 def is_published(rel_path: str) -> bool:
-    """Whether a repo-relative path under skills/ ships in the tarball (mirrors package.json `files`)."""
     parts = rel_path.split("/")
     if len(parts) < 3 or parts[0] != "skills":
         return False
@@ -138,7 +105,6 @@ def is_published(rel_path: str) -> bool:
 
 
 def linked_paths(text: str) -> list[str]:
-    """Relative paths a Markdown file points at, as links or backticked paths."""
     paths: list[str] = []
     for pattern in (MARKDOWN_LINK_RE, BACKTICKED_PATH_RE):
         for match in pattern.finditer(text):
@@ -156,7 +122,6 @@ def published_link_errors(
     plugin_skills: dict[str, list[str]],
     dangling: tuple[str, ...] = (),
 ) -> list[str]:
-    """Report `../` paths in published Markdown that the plugin's published files do not cover."""
     errors: list[str] = []
     matched: set[str] = set()
     for plugin_id, skills in plugin_skills.items():

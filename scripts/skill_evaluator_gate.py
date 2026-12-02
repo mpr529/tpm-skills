@@ -1,21 +1,8 @@
 #!/usr/bin/env python3
-"""Run SkillEvaluator Tier 1 (no LLM) on every skill and fail on any non-pass.
-
-Every pass applies `skill_evaluator_policy.yaml` (security rules promoted to high) and fails a skill
-whose quality score is under `--min-score` (80).
-
-Each skill is checked in two passes because SkillSpector's bounded static parser cannot finish
-`scripts/` or `tests/`, and SkillEvaluator treats an unfinished scan as
-INCOMPLETE:
-
-1. `checks`: every Tier 1 check except `security`, on the skill as shipped. This covers schema,
-   version, PII, license, Bandit and Gitleaks on the code, unicode, quality, lint and harness.
-2. `security`: SkillSpector on a staged copy that leaves out executable code and binary files, so
-   the scan covers the instructions, references and templates the agent reads.
-
-The skill folder is the scan target in both passes: SkillEvaluator accepts missing-reference
-caveats only for a standalone skill, never for a folder of skills.
-"""
+"""Two passes per skill: SkillSpector's static parser cannot finish `scripts/` or `tests/`, and
+SkillEvaluator scores an unfinished scan INCOMPLETE, so security runs on a staged copy without
+executable code. The skill folder is the scan target in both passes: SkillEvaluator accepts
+missing-reference caveats only for a standalone skill."""
 
 from __future__ import annotations
 
@@ -52,7 +39,6 @@ def is_text_file(path: Path) -> bool:
 
 
 def stage_skill(skill: Path, destination: Path) -> Path:
-    """Copy `skill` to `destination/<name>` without executable code or binaries."""
     staged = destination / skill.name
     for path in sorted(skill.rglob("*")):
         relative = path.relative_to(skill)

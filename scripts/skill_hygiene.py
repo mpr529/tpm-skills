@@ -1,28 +1,5 @@
 #!/usr/bin/env python3
-"""
-Skill hygiene: the things the Workiva/ai-marketplace sync scan flags in a skill folder, caught
-here first. `validate_skills.py` calls `hygiene_errors()` for every skill, so `pnpm validate:skills`
-(and `pnpm run ci`) fail on:
-
-1. Hardcoded internal hostnames in any text file: `*.workiva.net`, `*.atlassian.net`, and any
-   `https://…workiva.com` URL. Derive a Jira base URL from an issue's `self` URL, then a
-   `JIRA_BASE_URL` environment variable, then render plain issue keys.
-2. Vendored third-party bundles: a `vendor/` (or similar) directory, a minified or bundled
-   JavaScript file, or a known library signature in JavaScript. Use an MCP the host already has
-   (for slide decks, the Google Slides MCP) instead of bundling a library.
-3. Scripts that phone home: a network call (`fetch(`, `https` / `http` / `net` imports, `urllib`,
-   `requests`, `curl`) in `skills/<name>/scripts/`. Do network work through an MCP.
-
-A line that documents the rule, or a placeholder the scan cannot tell from a real host, carries
-`hygiene-ignore: <reason>` and is skipped; a bare `hygiene-ignore` with no reason is not. An
-existing bundle is allowed one file at a time, with a reason, in
-`scripts/validate_skills.config.json` under `third_party_bundles_allowed` (keys are
-`<skill>/<path inside the skill>`).
-
-The network rule is a pattern scan, not a sandbox: it catches the common ways a script calls out
-(`fetch`, HTTP/socket/DNS/`child_process` imports including dynamic ones, Python network modules,
-and `curl`/`wget` started from code or a shell line), not code that builds a call at run time.
-"""
+"""The network rule is a pattern scan, not a sandbox: a call assembled at run time is not caught."""
 
 from __future__ import annotations
 

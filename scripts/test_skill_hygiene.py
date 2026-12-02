@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Unit tests for scripts/skill_hygiene.py: hostnames, vendored bundles, and network calls."""
 
 from __future__ import annotations
 

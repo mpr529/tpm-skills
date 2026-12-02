@@ -1,22 +1,4 @@
 #!/usr/bin/env python3
-"""
-Skill test coverage: every skill ships tests, so a change to a skill has something to break.
-`validate_skills.py` calls `coverage_errors()` for every skill, so `pnpm validate:skills` (and
-`pnpm run ci`) fail when:
-
-1. A skill has no test file under `skills/<name>/tests/` (`test_*.py` or `*.test.js` / `*.test.mjs`).
-2. A test file defines no tests (an empty file, or only imports).
-3. A script under `skills/<name>/scripts/` (`.js`, `.mjs`, `.py`) has no test that really references
-   it: an import of the script, or a string literal in code (a subprocess or exec argument, a path
-   join, a `require`) ending in its file name. A mention in a comment, a docstring, a test file's
-   name, or an assertion does not count.
-4. A skill carries a `tests/skill_smoke.py` that differs from `templates/skill/tests/skill_smoke.py`.
-   The harness is copied, not imported, because a skill ships alone; the copies must stay identical.
-
-A prompt-only skill starts from `templates/skill/tests/`: copy `skill_smoke.py` and `test_skill.py`
-into `skills/<name>/tests/`, then add the contract tests for the tables, formulas, templates, and
-rules that skill defines. `scripts/run_skill_tests.sh` and `scripts/run_skill_node_tests.sh` run them.
-"""
 
 from __future__ import annotations
 
@@ -117,14 +99,6 @@ def _javascript_names_script(text: str, script: Path) -> bool:
 
 
 def _names_script(test_path: Path, script: Path) -> bool:
-    """True when the test file really references the script, not just mentions its name.
-
-    Python tests count an import of the script's module, or a string literal in code (a subprocess
-    argument, a path join, an importlib call) whose last path part is the script's file name or
-    module name. JavaScript tests count a string literal outside comments (a `require` or `import`
-    specifier, a spawn or exec argument, a path join) with the same last part. Comments,
-    docstrings, and strings inside assertions (`assertIn("x.py", text)`) do not count.
-    """
     text = test_path.read_text(encoding="utf-8")
     if test_path.suffix == ".py":
         return _python_names_script(text, script)
