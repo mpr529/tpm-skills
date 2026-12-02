@@ -29,7 +29,7 @@ const flat = prompt.replace(/\s+/g, ' ');
 
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
 const TITLE = 'chore(cursor-prose): monthly prose pass (<YYYY-MM>)';
-const CRON = '53 2 25 * *';
+const CRON = '53 8 25 * *';
 const OTHER_MONTHLY_DAYS = [1, 10, 11];
 
 function section(text: string, heading: string): string {
@@ -739,7 +739,14 @@ test('the README stub, schedule, and title match the prompt', () => {
     stub[1],
     'Your instructions are in automations/prose-pass/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/prose-pass/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.'
   );
-  assert.ok(readme.includes(`cron \`${CRON}\`, time zone \`America/Chicago\``));
+  assert.ok(readme.includes(`UTC cron \`${CRON}\``));
+  assert.ok(readme.includes('which targets 2:53 AM Central (CST)'));
+  assert.ok(
+    readme.includes(
+      'A UTC cron does not follow daylight saving, so in summer it runs at 3:53 AM CDT.'
+    )
+  );
+  assert.doesNotMatch(readme, /time zone `America\/Chicago`|`53 2 25 \* \*`/);
   assert.ok(readme.includes(`\`${TITLE}\``));
   assert.ok(readme.includes('`cursor/prose-pass-<YYYYMM>`'));
   assert.ok(readme.includes('#pmo-app-alerts'));
@@ -747,12 +754,13 @@ test('the README stub, schedule, and title match the prompt', () => {
   assert.ok(readme.includes('`NOT CLEAN:`'));
 });
 
-test('the cron is the 25th, in the night, at an odd minute, on a day no other monthly run uses', () => {
+test('the UTC cron is the 25th, at 2:53 AM CST (3:53 AM CDT), at an odd minute, on a day no other monthly run uses', () => {
   const [minute, hour, day, month, weekday] = CRON.split(' ').map((field) => field);
+  assert.equal((Number(hour) + 24 - 6) % 24, 2, '2 AM Central standard time');
+  assert.equal((Number(hour) + 24 - 5) % 24, 3, '3 AM Central daylight time');
   assert.equal(day, '25');
   assert.equal(month, '*');
   assert.equal(weekday, '*');
-  assert.ok(Number(hour) >= 1 && Number(hour) <= 4, 'an off-peak night hour');
   assert.equal(Number(minute) % 2, 1, 'an odd minute');
   assert.ok(!OTHER_MONTHLY_DAYS.includes(Number(day)));
 });
