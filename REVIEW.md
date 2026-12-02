@@ -88,8 +88,10 @@ In order:
 - Eval content lives only in lowercase `evals/` directories (no `Evals/`, no root-level
   `evals.json` or `*.eval.*`); `files` negations and the version-bump skip stay case-sensitive.
   `test:python` sets `REQUIRE_PNPM=1`, so a PR that removes it lets the pack tests skip: 🔴.
-- Every skill ships tests; `pnpm validate:skills` fails a skill with none. A prompt-only skill's
-  `tests/test_skill.py` is `skill_smoke.PackageSmoke` plus contract tests for the tables, formulas,
+- Every skill ships tests; `pnpm validate:skills` fails a skill with none. Every skill's
+  `tests/test_skill.py` subclasses `skill_smoke.PackageSmoke`, so the structural checks run for
+  skills with scripts too (`pnpm validate:skills` fails a skill that has tests but no such
+  subclass in `tests/test_skill.py`); a prompt-only skill's adds contract tests for the tables, formulas,
   templates, and rules the skill defines. Check that a changed doc rule or table still has a test
   that fails when it breaks, and that a test is not weakened to make a changed doc pass. Each
   `tests/skill_smoke.py` is an identical copy of `templates/skill/tests/skill_smoke.py`.

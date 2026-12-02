@@ -1,6 +1,6 @@
 # assemble.py command-line reference
 
-Supporting material for [`../SKILL.md`](../SKILL.md). The steps in SKILL.md say which of these flags to use and when; exit codes and what to do about each are in [SKILL.md — Exit codes](../SKILL.md#exit-codes).
+Supporting material for [`../SKILL.md`](../SKILL.md). The steps in SKILL.md say which of these flags to use and when; exit codes and what to do about each are in [SKILL.md — Troubleshooting](../SKILL.md#troubleshooting).
 
 ```
 python3 <path-to-this-skill>/scripts/assemble.py --manifest PATH [options]
