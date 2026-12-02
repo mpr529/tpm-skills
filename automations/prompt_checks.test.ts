@@ -148,7 +148,7 @@ const withHookRule = (body: string): string =>
     `${body}\n\nGit hooks run repo code (\`.husky/pre-commit\` runs lint-staged), so use \`git -c core.hooksPath=/dev/null\` and \`--no-verify\`.`
   );
 
-test('assertGitHooksSkipped rejects a hook-firing git command that skips nothing', () => {
+test('JG-032: assertGitHooksSkipped rejects a hook-firing git command that skips nothing, with --git-dir paths that only the option grammar can match', () => {
   for (const body of [
     '```bash\ngit checkout -b cursor/x origin/master\n```',
     '```bash\ngit fetch origin master && git reset --hard origin/master\n```',
@@ -160,8 +160,8 @@ test('assertGitHooksSkipped rejects a hook-firing git command that skips nothing
     'Run `git -c core.hooksPath=/dev/null revert --no-edit HEAD`.',
     'Run `git clone https://example.com/x.git`.',
     'Run `git --no-pager commit -m "x"`.',
-    'Run `git --git-dir=.git push origin HEAD`.',
-    'Run `git --git-dir .git push --no-verify origin HEAD`.',
+    'Run `git --git-dir=/work/repo.d push origin HEAD`.',
+    'Run `git --git-dir /work/repo.d push --no-verify origin HEAD`.',
     'Run `git -p reset --hard HEAD`.',
     'Run `git --no-pager -c core.hooksPath=/dev/null commit -m "x"`.',
     'Run `git --no-pager pull origin master`.',
@@ -244,18 +244,20 @@ test('assertNoRepoCodeCommands reads the body of a heredoc the prompt writes and
   );
 });
 
-test('assertNoRepoCodeCommands reads every heredoc body, however the prompt runs the file it writes', () => {
+test('JG-032: assertNoRepoCodeCommands reads every heredoc body, however the prompt runs the file it writes (a clean body passes, so only the body scan can reject)', () => {
   const written = (body: string, run: string): string =>
     `\`\`\`bash\ncat > /tmp/fix.sh <<'SH'\n${body}\nSH\n\`\`\`\n${run}`;
   for (const run of [
     'Then `source /tmp/fix.sh`.',
     'Then `. /tmp/fix.sh`.',
     'Then `chmod +x /tmp/fix.sh && /tmp/fix.sh`.',
-    'Then `bash -e /tmp/fix.sh`.',
-    'Then `sh -eu /tmp/fix.sh`.',
+    'Then `dash -e /tmp/fix.sh`.',
+    'Then `zsh -eu /tmp/fix.sh`.',
+    'Then `ksh /tmp/fix.sh`.',
     'Then `xargs -r -n 1 /tmp/fix.sh < /tmp/list.txt`.',
     'Then nothing runs it, but it is on disk.',
   ]) {
+    assertNoRepoCodeCommands(hostile(written('echo hi', run)));
     for (const body of ['npx vitest run skills/tpm-raid-log', 'pytest -q', 'tsc -b', 'uv sync']) {
       assert.throws(
         () => assertNoRepoCodeCommands(hostile(written(body, run))),
