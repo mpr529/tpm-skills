@@ -694,9 +694,13 @@ export function runsOnAFixedDay(readme: string): boolean {
 
 const DAILY_WEEKDAYS = 5;
 
-/** How many distinct weekdays a cron day-of-week field names (`*` is 7, `1,3` is 2, `1-5` is 5); a field it cannot read counts as 0, so the open-PR check is still required. */
+/** How many distinct weekdays a cron day-of-week field names (`*` is 7, `*/2` is 4, `1,3` is 2, `1-5` is 5); a field it cannot read counts as 0, so the open-PR check is still required. */
 function weekdaysIn(field: string): number {
-  if (field === '*' || field.startsWith('*/')) return 7;
+  if (field === '*') return 7;
+  if (field.startsWith('*/')) {
+    const step = Number(field.slice(2));
+    return Number.isInteger(step) && step > 0 ? Math.ceil(7 / step) : 0;
+  }
   const days = new Set<number>();
   for (const part of field.split(',')) {
     const [from, to = from] = part.split('-');

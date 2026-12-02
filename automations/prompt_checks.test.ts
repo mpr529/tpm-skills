@@ -663,7 +663,7 @@ const SKIP_PROMPT = [
   'If a command printed `gh pr list failed`, the outcome is `failed`, so do not guess and do not go on: a failed read never counts as none open. Otherwise the outcome is `skipped`.',
 ].join('\n');
 
-test('runsOnAFixedDay is true for a monthly or weekly cron and false for a daily one', () => {
+test('JG-031: runsOnAFixedDay is true for a monthly or weekly cron, and for a stepped day-of-week under five days, and false for a daily one', () => {
   assert.equal(runsOnAFixedDay(SKIP_README), true);
   assert.equal(runsOnAFixedDay('- **Trigger:** schedule, cron `17 10 * * 1` (UTC)'), true);
   assert.equal(runsOnAFixedDay('- **Trigger:** schedule, cron `0 13 * * 1-5` (UTC)'), false);
@@ -675,7 +675,11 @@ test('runsOnAFixedDay is true for a monthly or weekly cron and false for a daily
   assert.equal(weekly('1-3'), true);
   assert.equal(weekly('MON'), true);
   assert.equal(weekly('*'), false);
-  assert.equal(weekly('*/2'), false);
+  assert.equal(weekly('*/1'), false);
+  assert.equal(weekly('*/2'), true, '*/2 is Sun, Tue, Thu, Sat');
+  assert.equal(weekly('*/3'), true, '*/3 is Sun, Wed, Sat');
+  assert.equal(weekly('*/7'), true, '*/7 is Sunday only');
+  assert.equal(weekly('*/x'), true, 'an unreadable step counts as a fixed day');
   assert.equal(weekly('0-6'), false);
   assert.equal(weekly('1-5'), false);
   assert.equal(weekly('0,1,2,3,4'), false);
