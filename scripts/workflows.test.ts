@@ -383,10 +383,15 @@ test('skill-evaluator installer verify compares hashes with either tool', () => 
     chmodSync(join(tools, 'shasum'), 0o755);
 
     const verify = (pathDirs: string, expected: string) =>
-      spawnSync(bash, ['-c', `${snippet}\nverify "$1" "$2"`, 'bash', expected, target], {
-        env: { PATH: pathDirs },
-        encoding: 'utf8',
-      });
+      spawnSync(
+        bash,
+        ['--noprofile', '--norc', '-c', `${snippet}\nverify "$1" "$2"`, 'bash', expected, target],
+        {
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: { PATH: pathDirs },
+          encoding: 'utf8',
+        }
+      );
 
     const own = verify(tools, digest);
     assert.equal(
