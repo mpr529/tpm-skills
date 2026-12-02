@@ -28,7 +28,7 @@ The unit of work is one skill: read its docs, scripts, and tests, then have CI p
 
 ## Slack
 
-The run posts to #pmo-app-alerts through the Slack tool the automation provides, following the same pattern as the Workiva/tpm-utility-apps `nightwatch`, `post-merge-review`, and `cloud-build` prompts (post only through the Slack tool, look the channel up by name, no @-mentions, nothing secret in a message).
+The run posts to #pmo-app-alerts through the Slack tool the automation provides, following the same pattern as the Workiva/tpm-utility-apps `nightwatch`, `post-merge-review`, and `cloud-build` prompts (post only through the Slack tool, post to channel ID `C0C8F5G6DDJ` and never look the channel up by name, no @-mentions, nothing secret in a message).
 
 | Event                       | Message                                                                                                                  |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |

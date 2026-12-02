@@ -107,7 +107,12 @@ test('has no Dart line because this repo has no Dart', () => {
 
 test('opens a PR with failed builds and posts one note to #pmo-app-alerts', () => {
   assertIncludes(prompt, 'link the failed builds');
-  assert.match(prompt, /send a note to the #pmo-app-alerts Slack channel/);
+  assertIncludes(
+    prompt,
+    'send a note to Slack channel ID C0C8F5G6DDJ (#pmo-app-alerts), using the ID and not a lookup by name'
+  );
+  assertExcludes(prompt, 'the #pmo-app-alerts Slack channel');
+  assertIncludes(readme, 'channel ID `C0C8F5G6DDJ`, #pmo-app-alerts');
   assertIncludes(prompt, 'Keep it succinct');
 });
 

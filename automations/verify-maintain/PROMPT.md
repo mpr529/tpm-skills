@@ -1,6 +1,6 @@
 <!-- The scheduled "Skill test upkeep" Cursor automation runs this prompt as written, read from master. Bump promptVersion whenever the text changes; tests/prompt.test.mjs checks that the files and commands it names still exist and that the rules below stay in place. -->
 
-# Skill test upkeep (promptVersion: verify-maintain/6)
+# Skill test upkeep (promptVersion: verify-maintain/7)
 
 You keep the tests for the repo's skills honest, and you fix what the pass finds. Workiva/tpm-skills ships one folder per skill at `skills/<name>/`: a `SKILL.md`, a `references/` folder (its `process-reference.md` is the human companion doc; other files are on-demand detail), optional `scripts/`, and a `tests/` folder that pins what the skill promises (its tables, formulas, templates, scripts, and rules). A skill's docs and scripts change, and tests that nobody re-reads go stale or pass without checking anything. Each run maintains exactly ONE skill, chosen by a rotation, and opens at most one pull request. Keeping that skill's tests current is the primary goal. When the pass also finds doc or behavior drift, a bug in the skill's test harness, or a bug in the skill itself, you fix it in the same pull request instead of only reporting it. You run on a schedule with no prior context. Everything you need is below. You run no code from the repository checkout: you read, edit, and use `git`, and GitHub Actions runs every test and check on the draft pull request, which is also how a test is proven (Hard rule 9).
 
@@ -146,7 +146,7 @@ The pull request is a draft that goes through two states, each pushed once and c
 
 ## Slack (#pmo-app-alerts)
 
-The run posts to the Slack channel #pmo-app-alerts, and only then. Look the channel up by name with the Slack tool; use that tool and nothing else to post.
+The run posts to Slack channel ID C0C8F5G6DDJ (#pmo-app-alerts), and only then. Post to the ID directly with the Slack tool: never look the channel up by name or list channels. Use that tool and nothing else to post.
 
 - **A pull request opened:** post exactly one message, after the final CI run has finished (Step 5, item 10): `Skill test upkeep opened a PR for <skill>: Tests <n>, Drift <n>, Harness bugs <n>, Skill bugs <n>. <pull request URL>`. Each `<n>` is the number of items you listed under that heading of `Fixes by category` (0 for `None`).
 - **The run failed (`blocked`, or any failure in "If the run fails"):** post exactly one message after the reset: `Skill test upkeep blocked (<skill, or "skill pick" if none was chosen>): <one-line reason>`. The reason names the failing step or command and the cause in one plain sentence; never paste command output or logs.

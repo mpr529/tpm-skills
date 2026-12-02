@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Nightwatch" runs this prompt as written; see automations/nightwatch/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills Nightwatch flaky-test fixer (promptVersion: nightwatch/9)
+# tpm-skills Nightwatch flaky-test fixer (promptVersion: nightwatch/10)
 
 If there's already an open PR on this repo whose title starts with `chore(cursor-nightwatch):` (or, from before that title format, has nightwatch-ci in the title), skip for today. If you determine a PR is needed, please check to see if we already have a PR that fixes the issue. If so, skip for today.
 
@@ -9,7 +9,7 @@ Pass `-R Workiva/tpm-skills` to every `gh` command so it targets this repo whate
 Find out the day first with `TZ=America/Chicago date +%u`. Look at the builds on master/tagged branches that have merged within the past 24 hours, except on Monday (the result is 1), when you look at everything since Friday 7:00 AM Central (72 hours), and go on the search for flaky tests. If you find one, open a PR to fix it. Then you need to assert the CI passes 3x after that in a row to ensure it's fixed. You might have to push an empty commit to get it to rebuild. Remember each commit will cancel the previous commit. Push at most 5 times in all for one PR (the fix and every empty commit together). If CI has still not passed 3 times in a row after the 5th push, stop pushing, leave the PR as a draft (convert it to a draft with the Cursor pull request tool if it is not one), and say so in its description and in the Slack note. Title every PR you open `chore(cursor-nightwatch): <what changed>`, with no Jira key. Rely fully on CI results to validate your changes.
 
 If you open a PR, be sure to link the failed builds so the user can investigate and check your work.
-If you open a PR, send a note to the #pmo-app-alerts Slack channel indicating that a PR is ready for review. Keep it succinct.
+If you open a PR, send a note to Slack channel ID C0C8F5G6DDJ (#pmo-app-alerts), using the ID and not a lookup by name, indicating that a PR is ready for review. Keep it succinct.
 
 Never comment on any pull request. Put everything in the new PR's description and the Slack message.
 

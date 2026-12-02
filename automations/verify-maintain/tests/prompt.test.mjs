@@ -637,7 +637,16 @@ test('rule 2 bans every other tool and allows only the Slack posting tool, for t
 test('Slack: one short message when a PR opens, one with the reason on failure, none when clean', () => {
   const slack = section(prompt, 'Slack (#pmo-app-alerts)');
   assert.ok(slack.includes('#pmo-app-alerts'));
-  assert.ok(slack.includes('Look the channel up by name with the Slack tool'));
+  assert.ok(slack.includes('Slack channel ID C0C8F5G6DDJ (#pmo-app-alerts)'));
+  assert.ok(
+    slack.includes(
+      'Post to the ID directly with the Slack tool: never look the channel up by name or list channels.'
+    )
+  );
+  assert.ok(!slack.includes('Look the channel up by name'));
+  assert.ok(
+    readme.includes('post to channel ID `C0C8F5G6DDJ` and never look the channel up by name')
+  );
 
   const opened = slack.split('\n').find((line) => line.startsWith('- **A pull request opened:**'));
   assert.ok(opened, 'no pull-request-opened rule');

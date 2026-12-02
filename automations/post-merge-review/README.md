@@ -10,7 +10,7 @@ The automation lives in Cursor, not in this repo. Its settings are the only part
 - **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)).
 - **Repository:** Workiva/tpm-skills, branch `master`.
   The agent never installs dependencies or runs the repo's scripts or tests, because the merged code under review must not run on a VM that holds logins. CI on the draft PR is its only check, so the environment needs no `pnpm install`.
-- **Tools:** `git` and `gh` for reading, the Cursor pull request tool (to open the draft PR), the Slack MCP, post-only (to post in #pmo-app-alerts; it never reads Slack), and `gh` for read commands (`gh pr list`, `gh pr checks`, `gh run view`). It pushes only to a new `cursor/` branch. It never comments on a pull request: everything goes in the new PR's description and the Slack message.
+- **Tools:** `git` and `gh` for reading, the Cursor pull request tool (to open the draft PR), the Slack MCP, post-only (to post in channel ID `C0C8F5G6DDJ`, #pmo-app-alerts; it never reads Slack and never looks the channel up by name), and `gh` for read commands (`gh pr list`, `gh pr checks`, `gh run view`). It pushes only to a new `cursor/` branch. It never comments on a pull request: everything goes in the new PR's description and the Slack message.
 
 ### Pointing the automation at the prompt
 

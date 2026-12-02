@@ -66,7 +66,19 @@ test('Slack is post-only', () => {
 });
 
 test("reviews the PR's own changes by reading, never with a /code-review command", () => {
-  assertIncludes(prompt, 'Check out the merge commit (not any version-bump commit after it)');
+  assertIncludes(
+    prompt,
+    'Check out the merge commit that triggered this run (not any version-bump commit after it)'
+  );
+  assertIncludes(
+    prompt,
+    '`git -c core.hooksPath=/dev/null checkout --detach <merge commit sha>`, and confirm `git rev-parse HEAD` prints that sha before you go on'
+  );
+  assert.ok(
+    positionOf(prompt, 'checkout --detach <merge commit sha>') <
+      positionOf(prompt, 'Never review `merge-base...HEAD` on a two-parent merge'),
+    'the checkout and its HEAD check come before the review range'
+  );
   assertExcludes(prompt, '/code-review');
   assertExcludes(readme, '/code-review');
   assertIncludes(prompt, 'Independent verification, done by reading.');
@@ -161,7 +173,13 @@ test('stays quiet unless something High or Critical remains and no fix exists', 
 });
 
 test('tells the team in #pmo-app-alerts and links both PRs', () => {
-  assertIncludes(prompt, 'team channel (#pmo-app-alerts)');
+  assertIncludes(
+    prompt,
+    'team channel ID C0C8F5G6DDJ (#pmo-app-alerts), using the ID and not a lookup by name'
+  );
+  assertExcludes(prompt, 'team channel (#pmo-app-alerts)');
+  assertIncludes(readme, 'channel ID `C0C8F5G6DDJ`, #pmo-app-alerts');
+  assertIncludes(readme, 'never looks the channel up by name');
   assertIncludes(prompt, 'the previous PR that merged causing the issue');
   assertIncludes(prompt, 'Link both PRs');
 });

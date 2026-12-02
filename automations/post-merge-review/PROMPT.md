@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Post Merge Review" runs this prompt as written; see automations/post-merge-review/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills Post Merge Review (promptVersion: post-merge-review/9)
+# tpm-skills Post Merge Review (promptVersion: post-merge-review/10)
 
 You run only after a pull request is merged into Workiva/tpm-skills. Tracker is GitHub Issues only.
 
@@ -27,7 +27,7 @@ Also stop, with no PR and no Slack message, if another run has already reviewed 
 
 ## Review
 
-Independent verification, done by reading. Check out the merge commit (not any version-bump commit after it). Review the PR's own changes only, using the range the rules below pick (`merge-base...HEAD^2` for a two-parent merge, `HEAD^1...HEAD` for a squash). Never review `merge-base...HEAD` on a two-parent merge.
+Independent verification, done by reading. Check out the merge commit that triggered this run (not any version-bump commit after it) with `git -c core.hooksPath=/dev/null checkout --detach <merge commit sha>`, and confirm `git rev-parse HEAD` prints that sha before you go on. Review the PR's own changes only, using the range the rules below pick (`merge-base...HEAD^2` for a two-parent merge, `HEAD^1...HEAD` for a squash). Never review `merge-base...HEAD` on a two-parent merge.
 
 - Find the merged PR from the trigger. If the trigger does not name it, find it with `gh pr list -R Workiva/tpm-skills --state merged --search "<merge commit sha>"`.
 - HEAD is the merge commit. Find out what kind it is with `git rev-parse --verify -q HEAD^2`. If it prints a commit, HEAD is a two-parent merge commit: the PR's own commits end at `HEAD^2`, and the merge-base is `git merge-base HEAD^1 HEAD^2`. Review `merge-base...HEAD^2`, never `merge-base...HEAD`: HEAD also holds every other PR that merged into master after this PR branched, and those belong to their own runs. If it prints nothing (it exits 1), HEAD has one parent because the PR was squash-merged, and the base is `HEAD^1`. Review the range from that base to HEAD.
@@ -59,4 +59,4 @@ Otherwise, if something Critical or High remains, open one draft PR to fix the i
 
 Validate the fix only through CI on the draft PR. Push, then read the results with `gh pr checks` and `gh run view`, and fix any failure by editing the files and pushing again, up to 3 pushes in all. Rely fully on CI results. If CI is still red after that, leave the PR as a draft and say so in its description and in the Slack message.
 
-Send a Slack message to the team channel (#pmo-app-alerts) letting us know the PR is open and what you fixed and the previous PR that merged causing the issue. Link both PRs. Keep it short, and do not @-mention anyone.
+Send a Slack message to the team channel ID C0C8F5G6DDJ (#pmo-app-alerts), using the ID and not a lookup by name, letting us know the PR is open and what you fixed and the previous PR that merged causing the issue. Link both PRs. Keep it short, and do not @-mention anyone.
