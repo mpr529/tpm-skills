@@ -42,19 +42,9 @@ const ERROR_WORDS =
   /(?<!\w)(?:errors?|exceptions?|invalid|fail|fails|failed|failures?|failing|validates?|validated|validating|validations?)(?!\w)/i;
 const ACTION_VERBS = /(?<!\w)(?:use|call|run|execute|pass|set|add|mark|update|keep)(?!\w)/i;
 const VARIATION_SELECTORS = /[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u;
-const NON_DOC_SUFFIXES = new Set(['.py', '.sh', '.json', '.csv', '.yaml', '.yml', '.toml']);
+const NON_DOC_SUFFIXES = new Set(['.sh', '.json', '.csv', '.yaml', '.yml', '.toml']);
 const FONT_SUFFIXES = new Set(['.woff', '.woff2', '.ttf', '.otf', '.eot']);
-const SCANNED_SUFFIXES = new Set([
-  '.md',
-  '.py',
-  '.js',
-  '.mjs',
-  '.ts',
-  '.json',
-  '.html',
-  '.css',
-  '.txt',
-]);
+const SCANNED_SUFFIXES = new Set(['.md', '.js', '.mjs', '.ts', '.json', '.html', '.css', '.txt']);
 const REQUIRED_SECTIONS = [
   'Purpose',
   'Task detection',
@@ -584,18 +574,26 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       );
     });
 
-    test('python and shell scripts are run through run_script', () => {
+    test('shell scripts are run through run_script', () => {
       const scripts = skill.path('scripts');
       if (!existsSync(scripts)) return;
-      const shipped = filesUnder(scripts).some((rel) =>
-        ['.py', '.sh'].includes(extname(rel[rel.length - 1]!))
-      );
+      const shipped = filesUnder(scripts).some((rel) => extname(rel[rel.length - 1]!) === '.sh');
       if (shipped) {
         assert.ok(
           skill.read().includes('run_script'),
           'define run_script and use it in the Instructions'
         );
       }
+    });
+
+    test('no Python ships in the skill', () => {
+      const python = filesUnder(skill.root)
+        .filter(
+          (rel) =>
+            ['.py', '.pyc'].includes(extname(rel[rel.length - 1]!)) || rel.includes('__pycache__')
+        )
+        .map((rel) => rel.join('/'));
+      assert.deepEqual(python, [], 'the repo holds no Python; write it in TypeScript');
     });
 
     test('quality rules are a checklist', () => {

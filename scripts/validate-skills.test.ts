@@ -52,6 +52,7 @@ import {
   DESCRIPTION_CLAUSE_SPLIT_RE,
   EVALUATOR_BUILTIN_COMMANDS,
   fontLocationErrors,
+  pythonFileErrors,
   runScriptErrors,
   shadowedCommands,
   variationSelectorErrors,
@@ -895,7 +896,7 @@ describe('trigger parsing', () => {
   });
 });
 
-describe('python parity', () => {
+describe('validator text and pattern rules', () => {
   test('py repr matches Python repr for the values JSON can carry', () => {
     assert.equal(pyRepr(null), 'None');
     assert.equal(pyRepr(true), 'True');
@@ -1914,7 +1915,7 @@ describe('structure', () => {
 
   test('reading another skills files is an error', () => {
     const errors = crossSkillFileErrors('tpm-a', 'Use `../tpm-b/references/criteria.md`.', {
-      'references/x.md': 'Run ../tpm-c/scripts/run.py',
+      'references/x.md': 'Run ../tpm-c/scripts/run.ts',
     });
     assert.equal(errors.length, 2);
     assert.ok(errors[0]!.includes('../tpm-b/references/'));
@@ -2432,7 +2433,7 @@ describe('evaluator regressions', () => {
   });
 
   test('a data or code file directly in references fails', () => {
-    for (const name of ['initiatives.json', 'build.py', 'rows.csv', 'config.yaml', 'rules.toml']) {
+    for (const name of ['initiatives.json', 'build.sh', 'rows.csv', 'config.yaml', 'rules.toml']) {
       const skill = writeSkill(skillsRoot, 'tpm-sample');
       write(join(skill, 'references', name), 'x\n');
       const found = errors();
@@ -2468,6 +2469,32 @@ describe('evaluator regressions', () => {
     write(join(folder, 'OFL.txt'), 'licence\n');
     assert.deepEqual(fontLocationErrors('tpm-sample', skill), []);
     assert.deepEqual(errors(), []);
+  });
+
+  test('a Python file or bytecode anywhere in a skill fails', () => {
+    const where = [
+      ['scripts', 'build.py'],
+      ['tests', 'helper.py'],
+      ['references', 'notes', 'sample.py'],
+      ['scripts', '__pycache__', 'build.cpython-312.pyc'],
+    ];
+    for (const parts of where) {
+      const skill = writeSkill(skillsRoot, 'tpm-sample');
+      write(join(skill, ...parts), '\0');
+      const found = pythonFileErrors('tpm-sample', skill);
+      assert.equal(found.length, 1, `${parts.join('/')}: ${found.join('\n')}`);
+      assert.ok(found[0]!.includes(parts.join('/')));
+      assert.ok(found[0]!.includes('the repo holds no Python'));
+      assert.ok(errors().some((e) => e.includes(parts.join('/'))));
+      rmSync(skill, { recursive: true, force: true });
+    }
+  });
+
+  test('a skill with only TypeScript passes the Python rule', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    write(join(skill, 'scripts', 'build.ts'), 'export {};\n');
+    write(join(skill, 'tests', 'build.test.ts'), 'export {};\n');
+    assert.deepEqual(pythonFileErrors('tpm-sample', skill), []);
   });
 
   test('shell scripts need run_script in SKILL.md', () => {

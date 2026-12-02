@@ -836,7 +836,7 @@ export function scriptsTableErrors(skillPath: string, body: string): string[] {
   const scriptsDir = join(skillPath, 'scripts');
   if (!isDir(scriptsDir)) return [];
   const shipped = rglob(scriptsDir)
-    .filter((path) => isFile(path) && !path.split(sep).includes('__pycache__'))
+    .filter((path) => isFile(path))
     .map((path) => posixRelative(skillPath, path))
     .sort();
   if (shipped.length === 0) return [];

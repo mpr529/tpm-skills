@@ -6,20 +6,22 @@
  *
  * 1. Contains a variation selector (U+FE00 to U+FE0F, U+E0100 to U+E01EF) in a text file, such as
  *    the emoji variation selector VS16 (U+FE0F). The unicode scan flags it. Use the plain emoji.
- * 2. Keeps a code or data file (.py, .sh, .json, .csv, .yaml, .yml, .toml) directly in
+ * 2. Keeps a code or data file (.sh, .json, .csv, .yaml, .yml, .toml) directly in
  *    `references/`. Code belongs in `scripts/`, data in `assets/`; `references/` holds Markdown.
  * 3. Keeps a font file (.woff, .woff2, .ttf, .otf, .eot) or its `OFL` licence text outside
  *    `references/brand/fonts/`, the one place a skill may keep fonts (the vendor hygiene scan
  *    rejects any `vendor/` directory).
- * 4. Ships a Python or shell script without `run_script` in SKILL.md. The evaluator looks for that
- *    word in a skill whose scripts are not all Node scripts; define it as running the script
- *    through the host shell.
- * 5. Contains a string the PII scan reads as a phone number, such as a `+0000` UTC offset or a
+ * 4. Ships a shell script without `run_script` in SKILL.md. The evaluator looks for that word in
+ *    a skill whose scripts are not all Node scripts; define it as running the script through the
+ *    host shell.
+ * 5. Ships a Python file (`.py`, `.pyc`, or a `__pycache__` folder) anywhere, tests included. The
+ *    repo holds no Python; write the script or test in TypeScript.
+ * 6. Contains a string the PII scan reads as a phone number, such as a `+0000` UTC offset or a
  *    `555-555-5555` number. Write the offset as `+00:00` or use `Z`.
- * 6. Contains an email address other than the contact address on the `author:` line of SKILL.md
+ * 7. Contains an email address other than the contact address on the `author:` line of SKILL.md
  *    (placeholders on example.com, example.net and example.org are fine). The PII scan exempts
  *    only that attribution line.
- * 7. Has a description clause that holds one of the evaluator's built-in command words as a bare
+ * 8. Has a description clause that holds one of the evaluator's built-in command words as a bare
  *    word next to a slash token (`/<skill-name>`). SkillSpector reports that as a shadow command
  *    (rule TR2, medium). `shadowCommandErrors()` runs from `validate-skills.ts` on every
  *    description, with the evaluator's own clause split, word list and word matching.
@@ -32,9 +34,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const VARIATION_SELECTOR_RE = /[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u;
-const NON_DOC_SUFFIXES = new Set(['.py', '.sh', '.json', '.csv', '.yaml', '.yml', '.toml']);
+const NON_DOC_SUFFIXES = new Set(['.sh', '.json', '.csv', '.yaml', '.yml', '.toml']);
 const FONT_SUFFIXES = new Set(['.woff', '.woff2', '.ttf', '.otf', '.eot']);
-const SCRIPT_SUFFIXES = new Set(['.py', '.sh']);
+const SCRIPT_SUFFIXES = new Set(['.sh']);
 const PHONE_PATTERNS = [
   /\b\d{3}[-.]\d{3}[-.]\d{4}\b/g,
   /\+\d{1,3}[\s.-]?\(?\d{1,4}\)?[\s.-]?\d{1,4}[\s.-]?\d{1,9}/g,
@@ -42,7 +44,6 @@ const PHONE_PATTERNS = [
 const PHONE_EXEMPT_LINE = ['http://', 'https://', 'pageId=', '?id=', '&id=', 'Id='];
 const SCAN_SUFFIXES = new Set([
   '.md',
-  '.py',
   '.sh',
   '.js',
   '.mjs',
@@ -109,7 +110,7 @@ function inFontsFolder(rel: readonly string[]): boolean {
 
 function shippedTextFiles(skillPath: string): string[][] {
   return filesUnder(skillPath).filter((rel) => {
-    if (rel.includes('__pycache__') || rel[0] === 'tests') return false;
+    if (rel[0] === 'tests') return false;
     if (inFontsFolder(rel)) return false;
     const name = rel[rel.length - 1]!;
     return (
@@ -169,7 +170,7 @@ function nonDocReferenceErrors(skillDir: string, skillPath: string): string[] {
 export function fontLocationErrors(skillDir: string, skillPath: string): string[] {
   const errors: string[] = [];
   for (const rel of filesUnder(skillPath)) {
-    if (rel.includes('__pycache__') || rel[0] === 'tests') continue;
+    if (rel[0] === 'tests') continue;
     if (inFontsFolder(rel)) continue;
     const name = rel[rel.length - 1]!;
     if (FONT_SUFFIXES.has(suffixOf(name)) || name.toUpperCase().startsWith('OFL')) {
@@ -182,6 +183,19 @@ export function fontLocationErrors(skillDir: string, skillPath: string): string[
   return errors;
 }
 
+export function pythonFileErrors(skillDir: string, skillPath: string): string[] {
+  return filesUnder(skillPath)
+    .filter((rel) => {
+      const suffix = suffixOf(rel[rel.length - 1]!);
+      return suffix === '.py' || suffix === '.pyc' || rel.includes('__pycache__');
+    })
+    .map(
+      (rel) =>
+        `[${skillDir}] ${rel.join('/')} is Python; the repo holds no Python, so write it in ` +
+        'TypeScript (run directly by Node) and keep it in scripts/ or tests/'
+    );
+}
+
 export function runScriptErrors(skillDir: string, skillPath: string, skillText: string): string[] {
   const scripts = join(skillPath, 'scripts');
   try {
@@ -190,12 +204,12 @@ export function runScriptErrors(skillDir: string, skillPath: string, skillText: 
     return [];
   }
   if (skillText.includes('run_script')) return [];
-  const hasShellOrPython = filesUnder(scripts).some((rel) =>
+  const hasShell = filesUnder(scripts).some((rel) =>
     SCRIPT_SUFFIXES.has(suffixOf(rel[rel.length - 1]!))
   );
-  if (!hasShellOrPython) return [];
+  if (!hasShell) return [];
   return [
-    `[${skillDir}] SKILL.md ships Python or shell scripts but never says \`run_script\`; ` +
+    `[${skillDir}] SKILL.md ships shell scripts but never says \`run_script\`; ` +
       'define it as running a script through the host shell, and use it in the Instructions',
   ];
 }
@@ -283,6 +297,7 @@ export function packageRuleErrors(
     ...variationSelectorErrors(skillDir, skillPath),
     ...nonDocReferenceErrors(skillDir, skillPath),
     ...fontLocationErrors(skillDir, skillPath),
+    ...pythonFileErrors(skillDir, skillPath),
     ...runScriptErrors(skillDir, skillPath, skillText),
     ...phoneNumberErrors(skillDir, skillPath),
     ...emailErrors(skillDir, skillPath),
