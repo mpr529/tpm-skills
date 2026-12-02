@@ -1545,7 +1545,7 @@ describe('test coverage gate', () => {
   });
 
   test('a skill whose skill.test.ts skips the package smoke call fails', () => {
-    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    const skill = writeSkill({ skillsRoot, name: 'tpm-sample' });
     const suite = join(skill, 'tests', 'skill.test.ts');
     write(suite, readFileSync(suite, 'utf8').replace('registerPackageSmoke(new', 'other(new'));
     const errors = runValidator();

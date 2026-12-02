@@ -2957,7 +2957,8 @@ test('the usage text names the TypeScript script', () => {
     const labels = cases.map((item) => {
       const data = asksData();
       data.asks.items = [item];
-      return must(insertedText(requests(build.buildDeck(data), 'asks table'), 'ak_tb', 1).at(-1));
+      const reqs = requests(build.buildDeck(data), 'asks table');
+      return must(insertedText({ reqs, objectId: 'ak_tb', row: 1 }).at(-1));
     });
     assert.equal(new Set(labels).size, cases.length, `each case shows its own label: ${labels}`);
     const sorted = (list: readonly string[]) => [...new Set(list)].sort();
