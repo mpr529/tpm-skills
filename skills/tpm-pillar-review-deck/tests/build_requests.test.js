@@ -2512,6 +2512,33 @@ test('the asks status list in review_json.md matches every status the slide can 
   assert.equal(documented.length, labels.length, 'review_json.md lists each label once');
 });
 
+test('askStatus takes every label from an ASK_STATUS entry, so ASK_STATUS_LABELS stays the whole list', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', 'scripts', 'build_requests.js'),
+    'utf8'
+  );
+  const start = source.indexOf('function askStatus(it) {');
+  const end = source.indexOf('function askForecast(', start);
+  assert.ok(start > 0 && end > start, 'askStatus is no longer found in build_requests.js');
+  const body = source.slice(start, end);
+  const returns = body.match(/return \[[^\n]*\];/g) || [];
+  assert.ok(returns.length > 0, 'askStatus has no return [label, colour]');
+  for (const line of returns) {
+    const label = line.slice('return ['.length).replace(/, '[A-Z0-9]+'\];$/, '');
+    assert.match(
+      label,
+      /^(ASK_STATUS\.\w+|parseDate\(it\.need_by\) \? ASK_STATUS\.\w+ : ASK_STATUS\.\w+)$/,
+      `askStatus returns a label that is not an ASK_STATUS entry: ${line}`
+    );
+  }
+  const literals = body.match(/'[^'\n]*'|"[^"\n]*"/g) || [];
+  for (const label of build.ASK_STATUS_LABELS) {
+    assert.ok(!literals.includes(`'${label}'`), `askStatus holds the bare label '${label}'`);
+  }
+  const used = new Set(body.match(/ASK_STATUS\.\w+/g));
+  assert.equal(used.size, build.ASK_STATUS_LABELS.length, 'every ASK_STATUS entry is used once');
+});
+
 test('an L1 with no vision, leads, or tagline prints the placeholders review_json.md names', () => {
   const doc = reviewJsonDoc();
   const vision = doc.match(/`vision` \(≤ \d+; empty prints "([^"]+)"\)/);

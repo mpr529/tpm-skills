@@ -78,7 +78,7 @@ ensure_uv() {
     "$UV_ABSENT")
       echo "uv ${version} is not on Artifactory; falling back to the SHA-256-pinned astral-sh/uv GitHub release" >&2
       install_uv_from_github "$version" || return 1
-      echo "::warning::uv ${version} came from the pinned GitHub release; Artifactory has no wheel" >&2
+      echo "::warning::uv ${version} came from the pinned GitHub release; Artifactory has no wheel"
       ;;
     *) return 1 ;;
   esac

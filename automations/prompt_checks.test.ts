@@ -109,6 +109,7 @@ test('commandsIn reads fenced lines, inline spans, and shell heredoc bodies, and
       'MD',
       '```',
       'Run `bash /tmp/check.sh`.',
+      'Open it with `gh pr create --draft --body-file /tmp/description.md || echo "gh pr create failed"`.',
     ].join('\n')
   );
   assert.deepEqual(commandsIn(prompt), [
@@ -119,6 +120,7 @@ test('commandsIn reads fenced lines, inline spans, and shell heredoc bodies, and
     'grep -c x "$1"',
     'git status',
     'bash /tmp/check.sh',
+    'gh pr create --draft --body-file /tmp/description.md || echo "gh pr create failed"',
   ]);
 });
 
@@ -157,6 +159,13 @@ test('assertGitHooksSkipped rejects a hook-firing git command that skips nothing
     'Run `git revert HEAD`.',
     'Run `git -c core.hooksPath=/dev/null revert --no-edit HEAD`.',
     'Run `git clone https://example.com/x.git`.',
+    'Run `git --no-pager commit -m "x"`.',
+    'Run `git --git-dir=.git push origin HEAD`.',
+    'Run `git --git-dir .git push --no-verify origin HEAD`.',
+    'Run `git -p reset --hard HEAD`.',
+    'Run `git --no-pager -c core.hooksPath=/dev/null commit -m "x"`.',
+    'Run `git --no-pager pull origin master`.',
+    'Run `git --git-dir=.git -c core.hooksPath=/dev/null rebase origin/master`.',
   ]) {
     assert.throws(
       () => assertGitHooksSkipped(withHookRule(body), 'core.hooksPath=/dev/null --no-verify'),
@@ -173,11 +182,12 @@ test('assertGitHooksSkipped counts the commands it checked and accepts the skipp
       'git -c core.hooksPath=/dev/null checkout -b cursor/x origin/master',
       'git -c core.hooksPath=/dev/null commit --no-verify -m "x"',
       'git -c core.hooksPath=/dev/null push --no-verify -u origin cursor/x',
+      'git --no-pager -c core.hooksPath=/dev/null commit --no-verify -m "y"',
       '```',
       'Never `git commit -a`, and a bare `git push` names the verb only.',
     ].join('\n')
   );
-  assert.equal(assertGitHooksSkipped(prompt, 'core.hooksPath=/dev/null --no-verify'), 3);
+  assert.equal(assertGitHooksSkipped(prompt, 'core.hooksPath=/dev/null --no-verify'), 4);
   assert.equal(assertGitHooksSkipped(withHookRule('No git command here.'), undefined), 0);
 });
 
@@ -234,16 +244,51 @@ test('assertNoRepoCodeCommands reads the body of a heredoc the prompt writes and
   );
 });
 
-test('assertNoRepoCodeCommands reads a heredoc body only when the prompt runs it or cannot tell', () => {
-  const text = (body: string, run: string): string =>
-    `\`\`\`bash\ncat > /tmp/description.md <<'MD'\n${body}\nMD\n\`\`\`\n${run}`;
-  assertNoRepoCodeCommands(hostile(text('Run pnpm install to see it.', 'Open the PR with it.')));
-  assertNoRepoCodeCommands(hostile(text('npm test fails today.', 'Post it to Slack.')));
-  assert.throws(
-    () => assertNoRepoCodeCommands(hostile(text('npm test', 'Run `bash /tmp/description.md`.'))),
-    undefined,
-    'a text file the prompt then runs'
+test('assertNoRepoCodeCommands reads every heredoc body, however the prompt runs the file it writes', () => {
+  const written = (body: string, run: string): string =>
+    `\`\`\`bash\ncat > /tmp/fix.sh <<'SH'\n${body}\nSH\n\`\`\`\n${run}`;
+  for (const run of [
+    'Then `source /tmp/fix.sh`.',
+    'Then `. /tmp/fix.sh`.',
+    'Then `chmod +x /tmp/fix.sh && /tmp/fix.sh`.',
+    'Then `bash -e /tmp/fix.sh`.',
+    'Then `sh -eu /tmp/fix.sh`.',
+    'Then `xargs -r -n 1 /tmp/fix.sh < /tmp/list.txt`.',
+    'Then nothing runs it, but it is on disk.',
+  ]) {
+    for (const body of ['npx vitest run skills/tpm-raid-log', 'pytest -q', 'tsc -b', 'uv sync']) {
+      assert.throws(
+        () => assertNoRepoCodeCommands(hostile(written(body, run))),
+        undefined,
+        `${run} / ${body}`
+      );
+    }
+  }
+});
+
+test('assertNoRepoCodeCommands exempts a heredoc only for a /tmp file the prompt passes as a body or message file', () => {
+  const text = (body: string, use: string): string =>
+    `\`\`\`bash\ncat > /tmp/description.md <<'MD'\n${body}\nMD\n\`\`\`\n${use}`;
+  const bodyFile =
+    'Open it with `gh pr create --draft --body-file /tmp/description.md || echo "gh pr create failed"`.';
+  assertNoRepoCodeCommands(hostile(text('Run pnpm install to see it.', bodyFile)));
+  assertNoRepoCodeCommands(hostile(text('npm test fails today.', bodyFile)));
+  assertNoRepoCodeCommands(
+    hostile(
+      text(
+        'npm test fails today.',
+        'Commit with `git -c core.hooksPath=/dev/null commit --no-verify -F /tmp/description.md`.'
+      )
+    )
   );
+  for (const use of [
+    'Open the PR with it.',
+    `${bodyFile} Then \`source /tmp/description.md\`.`,
+    `${bodyFile} Then \`bash /tmp/description.md\`.`,
+    `${bodyFile} Then \`chmod +x /tmp/description.md && /tmp/description.md\`.`,
+  ]) {
+    assert.throws(() => assertNoRepoCodeCommands(hostile(text('npm test', use))), undefined, use);
+  }
   assert.throws(
     () => assertNoRepoCodeCommands(hostile("```bash\nxargs -r <<'LIST'\nnpm test\nLIST\n```")),
     undefined,
@@ -306,6 +351,10 @@ test('assertGhFailureNotSwallowed rejects gh piped or redirected into || true', 
     'Run `gh run list || echo "gh run list failed" || true`.',
     'Run `gh run list || echo done`.',
     'Run `gh run list --json name`.',
+    'Run `PR=$(gh pr view 42)`.',
+    'Run `SHA=$(gh api repos/Workiva/tpm-skills/commits/master)`.',
+    'Run `gh pr checks 42`.',
+    'Run `gh pr view 42 > /tmp/pr.txt`.',
     'Run `gh pr view 12 --json state`.',
     'Run `gh run list --json name &> /tmp/e || echo "gh run list failed"`.',
     'Run `gh run list --json name 2>> /tmp/e || echo "gh run list failed"`.',
@@ -321,7 +370,16 @@ test('assertGhFailureNotSwallowed rejects gh piped or redirected into || true', 
 });
 
 test('assertGhFailureNotSwallowed accepts the failure marker, also inside a substitution', () => {
-  assertGhFailureNotSwallowed(hostile('Run `gh auth token` and `gh run view` as the login check.'));
+  assertGhFailureNotSwallowed(
+    hostile(
+      'Run `gh auth token` and `gh run view` as the login check; `gh pr list failed` means it failed.'
+    )
+  );
+  assertGhFailureNotSwallowed(
+    hostile(
+      'Run `PR=$(gh pr view 42 || echo "gh pr view failed")` and `gh api repos/x/y || echo "gh api failed"`.'
+    )
+  );
   assertGhFailureNotSwallowed(
     hostile(
       'Run `gh run list --json name || echo "gh run list failed"`.\nRun `N=$(gh pr list || echo "gh pr list failed")`.'
@@ -460,6 +518,10 @@ test('assertWatchesCiAndCapsRepairs accepts a full watch, other cap wordings, an
       'git ls-files -- . | sort > /tmp/x-scope.txt',
       'git diff --name-only origin/master | grep -v "^skills/"'
     ),
+    CI_WATCH.replace(
+      'gh run list --repo Workiva/tpm-skills --branch cursor/x --json databaseId,status --limit 10',
+      "gh run list --repo Workiva/tpm-skills --branch cursor/x --json databaseId,status --limit 10 --jq '.[] | .conclusion'"
+    ),
     'Never comment on any pull request. Your only output is the Slack post.',
   ]) {
     assertWatchesCiAndCapsRepairs(hostile(body));
@@ -529,6 +591,45 @@ test('assertNewFilesOnlyAsTests holds the tests-only carve-out to the anchored p
   }
 });
 
+test('assertNewFilesOnlyAsTests keys on the fences a prompt runs, not on one sentence', () => {
+  const noSentence = TESTS_ONLY_PARAGRAPH.replace(
+    'Add a new file only as a test file under `skills/<name>/tests/` or `templates/skill/tests/`: no other new file.',
+    'Edit only the scope.'
+  );
+  assert.throws(() => assertNewFilesOnlyAsTests(hostile(noSentence)), /under `skills/);
+  const sentenceKept = (body: string): string =>
+    `Add a new file only as a test file under \`skills/<name>/tests/\` or \`templates/skill/tests/\`: no other new file.\n${body}`;
+  for (const body of [
+    'Run `git ls-files --others --exclude-standard | grep -v -e "^skills/x/"`: it prints nothing.',
+    'Run `git diff --name-only --diff-filter=A origin/master | grep -v "^skills/x/"`.',
+    `Run \`git ls-files --others --exclude-standard | ${ANCHORED}\`.`,
+    `Run \`git diff --name-only --diff-filter=A origin/master | ${ANCHORED}\`.`,
+    `Run \`git diff --name-only origin/master | grep -vxFf /tmp/x-scope.txt | ${ANCHORED}\` and \`git diff --name-only --diff-filter=A origin/master | ${ANCHORED}\`.`,
+  ]) {
+    assert.throws(() => assertNewFilesOnlyAsTests(hostile(sentenceKept(body))), undefined, body);
+  }
+  const verify = prompts.find((entry) => entry.name === 'verify-maintain');
+  assert.ok(verify);
+  assertNewFilesOnlyAsTests(verify.prompt);
+  assert.throws(
+    () =>
+      assertNewFilesOnlyAsTests(
+        verify.prompt.split(`| ${ANCHORED}`).join("| grep -v -e '^skills/<skill>/'")
+      ),
+    /anchored test exemption/
+  );
+  assert.throws(
+    () =>
+      assertNewFilesOnlyAsTests(
+        verify.prompt.replace(
+          `\`git ls-files --others --exclude-standard | ${ANCHORED}\``,
+          'nothing'
+        )
+      ),
+    /untracked-paths fence/
+  );
+});
+
 const SHARED_CRONS: Record<string, string> = {
   'no-comments': '47 8 1 * *',
   'prose-pass': '53 8 25 * *',
@@ -567,6 +668,17 @@ test('runsOnAFixedDay is true for a monthly or weekly cron and false for a daily
   assert.equal(runsOnAFixedDay('- **Trigger:** schedule, cron `17 10 * * 1` (UTC)'), true);
   assert.equal(runsOnAFixedDay('- **Trigger:** schedule, cron `0 13 * * 1-5` (UTC)'), false);
   assert.equal(runsOnAFixedDay('- **Trigger:** a pull request merge, no cron'), false);
+  const weekly = (dow: string): boolean =>
+    runsOnAFixedDay(`- **Trigger:** schedule, cron \`0 13 * * ${dow}\` (UTC)`);
+  assert.equal(weekly('1,3'), true);
+  assert.equal(weekly('1,3,5'), true);
+  assert.equal(weekly('1-3'), true);
+  assert.equal(weekly('MON'), true);
+  assert.equal(weekly('*'), false);
+  assert.equal(weekly('*/2'), false);
+  assert.equal(weekly('0-6'), false);
+  assert.equal(weekly('1-5'), false);
+  assert.equal(weekly('0,1,2,3,4'), false);
 });
 
 test('assertSkipsWhileOwnPrIsOpen rejects a monthly prompt that can run over an open PR or treat a failed read as none open', () => {

@@ -184,26 +184,41 @@ function fencedScripts(body: string): { lines: string[]; heredocs: Heredoc[] } {
   return { lines, heredocs };
 }
 
-/** A heredoc that only writes a file under /tmp is text unless the prompt runs that file with `bash` or `sh`. */
-function runsOrIsUnknown(heredoc: Heredoc, text: string): boolean {
+const DATA_FILE_FLAGS = ['--body-file', '--notes-file', '--message-file', '--file', '-F'];
+
+function countOf(text: string, needle: string): number {
+  return text.split(needle).length - 1;
+}
+
+/**
+ * Every heredoc body is read as commands, because a file the prompt writes can be run in more ways
+ * than any list of runners names (`source`, `.`, `chmod +x` then the path, `bash -e`). The one
+ * exemption is a `/tmp` file the prompt provably uses only as data: its path appears nowhere but
+ * the heredoc that writes it and a `--body-file <path>`-style flag.
+ */
+function isDataFile(heredoc: Heredoc, text: string): boolean {
   const path = /^(?:cat|tee)\b[^<\n]*?(\/tmp\/[\w.-]+)/.exec(heredoc.opener)?.[1];
-  if (path === undefined) return true;
-  return text.includes(`bash ${path}`) || text.includes(`sh ${path}`);
+  if (path === undefined) return false;
+  const asData = DATA_FILE_FLAGS.reduce(
+    (sum, flag) => sum + countOf(text, `${flag} ${path}`) + countOf(text, `${flag}=${path}`),
+    0
+  );
+  return asData > 0 && countOf(text, path) === 1 + asData;
 }
 
 /**
  * Every fenced line and inline code span in the prompt, minus the standing rule line (it names the
  * banned commands on purpose). The body of a shell heredoc is scanned like any other command lines,
- * so a script the prompt writes to /tmp and then runs is held to the same rules as the prompt; a
- * heredoc that writes text to a /tmp file the prompt never runs (a PR description, a message) is
- * not read as commands. An unterminated heredoc fails the check. The
+ * so a script the prompt writes to /tmp and then runs, however it runs it, is held to the same
+ * rules as the prompt; only a /tmp file used solely as a `--body-file`-style input is skipped (see
+ * `isDataFile`). An unterminated heredoc fails the check. The
  * body of an inline `node` heredoc is JavaScript, not shell: `assertInlineScriptsSafe` reads it.
  */
 export function commandsIn(prompt: string): string[] {
   const body = prompt.replace(/^<!--.*-->\n/, '').replace(RULE_LINE, '');
   const { lines, heredocs } = fencedScripts(body);
   const shellBodies = heredocs
-    .filter((heredoc) => !INLINE_NODE.test(heredoc.opener) && runsOrIsUnknown(heredoc, body))
+    .filter((heredoc) => !INLINE_NODE.test(heredoc.opener) && !isDataFile(heredoc, body))
     .flatMap((heredoc) => heredoc.body);
   const unfenced = body.replace(/```[a-z]*\n[\s\S]*?```/g, '');
   const inline = [...unfenced.matchAll(/`([^`\n]+)`/g)].map((m) => m[1] ?? '');
@@ -316,10 +331,17 @@ export function assertNoRepoCodeCommands(prompt: string): void {
   assert.doesNotMatch(prompt, /ci:verify|scripts\/ci-format|automations\/[\w-]+\/[\w-]+\.ts/);
 }
 
-const HOOK_FIRING_GIT =
-  /\bgit ((?:-[cC] \S+ )*)(checkout|switch|restore|reset|commit|merge|push|revert|worktree|clone)(?=\s|$)([^|;&`]*)/g;
-const NOT_MERGE_ONLY =
-  /\bgit (?:-[cC] \S+ )*(pull|rebase|cherry-pick|revert|am|stash|bisect)(?=\s|$)/;
+const GIT_GLOBAL_OPTIONS = String.raw`(?:-[cC] \S+ |--(?:git-dir|work-tree|namespace|super-prefix|config-env|exec-path|attr-source)(?:=| )\S+ |--?[A-Za-z][\w-]*(?:=\S+)? )*`;
+const HOOK_FIRING_GIT = new RegExp(
+  String.raw`\bgit (${GIT_GLOBAL_OPTIONS})(checkout|switch|restore|reset|commit|merge|push|revert|worktree|clone)(?=\s|$)([^|;&\`]*)`,
+  'g'
+);
+const NOT_MERGE_ONLY = new RegExp(
+  String.raw`\bgit ${GIT_GLOBAL_OPTIONS}(pull|rebase|cherry-pick|revert|am|stash|bisect)(?=\s|$)`
+);
+const NOT_MERGE_ONLY_ANYWHERE = new RegExp(
+  String.raw`\bgit ${GIT_GLOBAL_OPTIONS}(pull|rebase|cherry-pick|revert|am|stash|worktree|bisect)\b`
+);
 
 /**
  * Hooks run repo code (`.husky/pre-commit` runs lint-staged), so every git command that can fire
@@ -352,10 +374,7 @@ export function assertGitHooksSkipped(prompt: string, readme?: string): number {
     }
     assert.doesNotMatch(command, NOT_MERGE_ONLY, `not merge-only: ${command}`);
   }
-  assert.doesNotMatch(
-    prompt,
-    /\bgit (-c \S+ )?(pull|rebase|cherry-pick|revert|am|stash|worktree|bisect)\b/
-  );
+  assert.doesNotMatch(prompt, NOT_MERGE_ONLY_ANYWHERE);
   assert.doesNotMatch(prompt, /never bypass it|If the pre-commit hook fails|HUSKY=/);
   const flat = prompt.replace(/\s+/g, ' ');
   assert.match(
@@ -380,6 +399,21 @@ export function assertGitHooksSkipped(prompt: string, readme?: string): number {
 const FAILURE_SENTINEL = /^echo\s+(["'])[^"']*\bfailed\1\s*\)?\s*$/;
 
 /**
+ * A `gh` command that does something: it has a flag, or an argument after `<group> <verb>` (`gh pr
+ * view 42`), or an argument after `gh api`. A bare name in prose (`gh run view`), the login check
+ * `gh auth token`, and the quoted failure marker (`gh pr list failed`) are not.
+ */
+function isFullGhInvocation(command: string): boolean {
+  for (const match of command.matchAll(/(?:^|[\s;&|(])gh\s+([^|;&)>]*)/g)) {
+    const args = (match[1] ?? '').trim().split(/\s+/).filter(Boolean);
+    if (args[0] === 'auth' || args.at(-1) === 'failed') continue;
+    if (args.some((arg) => arg.startsWith('-')) || args.length >= 3) return true;
+    if (args[0] === 'api' && args.length >= 2) return true;
+  }
+  return false;
+}
+
+/**
  * A failed `gh` call must never read as an empty or benign result. In a command that runs `gh`,
  * every `||` must be followed by `echo "<what> failed"`, the marker the prompt then tells the agent
  * to stop on, so `|| true`, `|| :`, `|| echo ''`, `|| echo 0`, and a `|| true` mid-pipeline or inside
@@ -391,7 +425,7 @@ const FAILURE_SENTINEL = /^echo\s+(["'])[^"']*\bfailed\1\s*\)?\s*$/;
 export function assertGhFailureNotSwallowed(prompt: string): void {
   for (const command of commandsIn(prompt)) {
     if (!/(?:^|[\s;&|(])gh\s/.test(command)) continue;
-    if (/\sgh\s+[a-z-]+(?:\s+[a-z-]+)?\s+(?:[^\n]*\s)?--?[a-zA-Z]/.test(` ${command}`)) {
+    if (isFullGhInvocation(command)) {
       assert.match(
         command,
         /\|\|\s*echo\s+["'][^"']*\bfailed["']/,
@@ -444,7 +478,7 @@ export function assertDraftPullRequests(prompt: string): void {
 const IGNORES_CI = /\bis for the reviewer(?: or the next run)? to see\b|\bnever blocks this run\b/i;
 const PUSH_CAP =
   /\b(?:at most|up to|no more than) (?:\d+|one|two|three|four|five|six) (?:repair )?(?:pushes|times)\b/i;
-const CI_LIST_COMMAND = /(?:^|[\s;&|(])gh run list\b[^|]*\|\|\s*echo\s+"gh run list failed"\s*$/;
+const CI_LIST_COMMAND = /(?:^|[\s;&|(])gh run list\b.*\|\|\s*echo\s+"gh run list failed"\s*$/;
 
 const GREEN_EXIT =
   /every `conclusion` is `success`, `skipped` or `neutral`[\s\S]*`startup_failure`[\s\S]*not green/;
@@ -524,8 +558,10 @@ export function assertScopeFenceChecksItsFile(prompt: string): void {
 
 /**
  * The only new files an automation may create are test files under `skills/<name>/tests/` and
- * `templates/skill/tests/`. A prompt that allows them carries the anchored exemption in every
- * fence, and no prompt exempts a loose `/tests/` substring, which also matches `.github/tests/`.
+ * `templates/skill/tests/`. The check keys on what the prompt does, not on one sentence: any
+ * command that lists added or untracked paths (`--diff-filter=A`, `git ls-files --others`) may be
+ * piped only through the anchored exemption, never a loose `/tests/` match (which also exempts
+ * `.github/…tests/`), and a prompt that uses the exemption anywhere carries it in all three fences.
  */
 export function assertNewFilesOnlyAsTests(prompt: string): void {
   assert.doesNotMatch(
@@ -533,19 +569,38 @@ export function assertNewFilesOnlyAsTests(prompt: string): void {
     /grep -vE? '\/tests\/'/,
     'a fence exempts any path with /tests/ in it, not only skills/<name>/tests/ and templates/skill/tests/'
   );
-  if (!/Add a new file only as a test file/.test(prompt)) return;
+  const commands = commandsIn(prompt);
+  const newFileFences = commands.filter((command) =>
+    /--diff-filter=A\b|git ls-files\b[^|]*--others\b/.test(command)
+  );
+  for (const command of newFileFences) {
+    const filter = command.split('|').slice(1).join('|').trim();
+    if (filter === '') continue;
+    assert.equal(
+      filter.replace(/`.*$/, '').replace(/:.*$/, ''),
+      TESTS_ONLY,
+      `a fence for new files filters with something other than the anchored test exemption: ${command}`
+    );
+  }
+  if (!prompt.includes(TESTS_ONLY)) return;
   assertIncludes(prompt, 'under `skills/<name>/tests/` or `templates/skill/tests/`');
-  assertIncludes(prompt, '--diff-filter=A');
-  const exempt = prompt.split(TESTS_ONLY).length - 1;
+  const exempt = (matcher: RegExp): boolean =>
+    commands.some((command) => matcher.test(command) && command.includes(`| ${TESTS_ONLY}`));
   assert.ok(
-    exempt >= 3,
-    `a prompt that allows new test files exempts them in ${exempt} fence(s), not all three (changed paths, added paths, untracked paths)`
+    exempt(/--diff-filter=A\b/),
+    'a prompt that allows new test files has no added-paths fence (`git diff --name-only --diff-filter=A <base> | grep -vE ...`)'
   );
-  assert.match(
-    prompt,
-    /grep -vxFf \/tmp\/[\w-]+-scope\.txt \| grep -vE '\^\(skills\/\[\^\/\]\+\|templates\/skill\)\/tests\/'/,
-    'the changed-paths fence rejects a new test file because the scope file never lists it'
+  assert.ok(
+    exempt(/git ls-files\b[^|]*--others\b/),
+    'a prompt that allows new test files has no untracked-paths fence (`git ls-files --others --exclude-standard | grep -vE ...`)'
   );
+  if (/grep -vxFf/.test(prompt)) {
+    assert.match(
+      prompt,
+      /grep -vxFf \/tmp\/[\w-]+-scope\.txt \| grep -vE '\^\(skills\/\[\^\/\]\+\|templates\/skill\)\/tests\/'/,
+      'the changed-paths fence rejects a new test file because the scope file never lists it'
+    );
+  }
 }
 
 /** The five-field UTC cron on the README's Trigger line, if it has one. */
@@ -557,7 +612,26 @@ export function triggerCron(readme: string): string | undefined {
 /** A run that fires on one day of the month, or on one weekday, can find its last PR still open. */
 export function runsOnAFixedDay(readme: string): boolean {
   const [, , dayOfMonth, , dayOfWeek] = (triggerCron(readme) ?? '').split(/\s+/);
-  return (dayOfMonth !== undefined && dayOfMonth !== '*') || /^\d$/.test(dayOfWeek ?? '');
+  return (
+    (dayOfMonth !== undefined && dayOfMonth !== '*') ||
+    weekdaysIn(dayOfWeek ?? '*') < DAILY_WEEKDAYS
+  );
+}
+
+const DAILY_WEEKDAYS = 5;
+
+/** How many distinct weekdays a cron day-of-week field names (`*` is 7, `1,3` is 2, `1-5` is 5); a field it cannot read counts as 0, so the open-PR check is still required. */
+function weekdaysIn(field: string): number {
+  if (field === '*' || field.startsWith('*/')) return 7;
+  const days = new Set<number>();
+  for (const part of field.split(',')) {
+    const [from, to = from] = part.split('-');
+    const start = Number(from);
+    const end = Number(to);
+    if (!Number.isInteger(start) || !Number.isInteger(end)) return 0;
+    for (let day = start; day <= Math.max(start, end); day++) days.add(day % 7);
+  }
+  return days.size;
 }
 
 /** Daily runs that still wait for a person to deal with their previous PR. */

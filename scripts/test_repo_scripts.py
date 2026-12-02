@@ -2697,7 +2697,7 @@ class CloudAgentPythonToolingTests(CloudScriptHarness):
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("lists no uv 0.13.1 manylinux wheel", proc.stderr)
         self.assertIn("falling back", proc.stderr)
-        self.assertNotIn("::warning::", proc.stderr)
+        self.assertNotIn("::warning::", proc.stdout + proc.stderr)
         self.assertTrue(
             any("releases/download/0.13.1/" in line for line in self._github_curls(root))
         )
@@ -2713,8 +2713,9 @@ class CloudAgentPythonToolingTests(CloudScriptHarness):
         self.assertIn("falling back to the SHA-256-pinned astral-sh/uv GitHub release", proc.stderr)
         self.assertIn(
             "::warning::uv 0.13.0 came from the pinned GitHub release; Artifactory has no wheel",
-            proc.stderr,
+            proc.stdout,
         )
+        self.assertNotIn("::warning::", proc.stderr)
         github = self._github_curls(root)
         self.assertEqual(len(github), 1)
         self.assertIn("https://github.com/astral-sh/uv/releases/download/0.13.0/uv-", github[0])
