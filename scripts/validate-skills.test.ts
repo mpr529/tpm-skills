@@ -36,8 +36,6 @@ import {
   REF_LINK_SCAN_RE,
   shippedSkillChanges,
   skillBodyLinksProcess,
-  splitFrontmatter,
-  splitFrontmatterRaw,
   structureErrors,
   validateRelativeMarkdownLinks,
   packageVersionErrors,
@@ -47,6 +45,7 @@ import {
   versionSkipTrailers,
 } from './validate-skills.ts';
 import type { CollectOptions } from './validate-skills.ts';
+import { splitFrontmatter, splitFrontmatterRaw } from './frontmatter.ts';
 import { defined } from './assert-defined.ts';
 import {
   COMMAND_INTERCEPTION_RE,

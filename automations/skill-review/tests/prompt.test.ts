@@ -24,7 +24,7 @@ import {
   repoHas,
   sliceBetween,
 } from '../../prompt_checks.ts';
-import { splitFrontmatter } from '../../../scripts/validate-skills.ts';
+import { splitFrontmatter } from '../../../scripts/frontmatter.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const { prompt: PROMPT, readme: README } = loadAutomation('skill-review');
