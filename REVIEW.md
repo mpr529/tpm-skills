@@ -113,6 +113,19 @@ In order:
 - No tokens, private URLs, or signed links in skill text or references. Env var names go in
   `.github/scripts/.env.example`.
 - `.agents/` planning files are never committed.
+- `automations/ts-best-practices/` holds the scheduled pstack automation (monthly). A
+  change to its `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans, the one-PR
+  rule, the installed-skill check (a vendored copy of the skill is a finding), the PR title
+  (`chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)`, no
+  Jira or TPMO key), and a write set of code under `skills/` and `templates/` that excludes
+  `.github/`, `scripts/`, `aviary.yaml`, and any credential or permissions change. It skips git hooks
+  (checkout, commit, and push use `-c core.hooksPath=/dev/null` and `--no-verify`) and makes version bumps
+  as hand edits. It reads only merged repo code, never PR or comment text, so it runs the repo's
+  checks on the VM (typecheck and skill tests per group, `pnpm run ci`, the SkillEvaluator gate), a risk
+  accepted because it is the same code CI runs and the environment must hold no extra secrets; a check that
+  fails for a reason other than the run's edits ends the run `failed`, not a red draft; a change
+  that makes it read PR text while it still runs code is a finding. Slack posts only
+  for a created PR or a failed run. The README's stub and cron match the prompt and the test.
 
 ### External APIs & side effects
 
