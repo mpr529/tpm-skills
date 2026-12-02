@@ -77,7 +77,7 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 ## Related skills
 
-- **`tpm-async-standup-threads`** — groups the same active sprint by epic for daily async standups. See `tpm-async-standup-threads`.
+- **`tpm-async-standup-threads`**: groups the same active sprint by epic for daily async standups. See `tpm-async-standup-threads`.
 
 ## Changelog
 
