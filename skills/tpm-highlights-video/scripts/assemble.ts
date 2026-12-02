@@ -208,7 +208,7 @@ export const INSTALL_BLOCK = `  Node.js ${NODE_MIN_MAJOR}+:
 
   \`assemble.ts --install --dry-run\` prints what \`--install\` would run. With the
   user's go-ahead, \`assemble.ts --install\` installs only what is missing and stops
-  before anything that needs sudo.`;
+  before anything that needs administrator rights (sudo).`;
 
 /** Expected failures that map onto a documented exit code. */
 export class AssembleError extends Error {
@@ -2566,7 +2566,7 @@ options:
   --output-name OUTPUT_NAME
                         output filename (default ${DEFAULT_OUTPUT_NAME})
   --check               report toolchain status and exit
-  --install             install whatever is missing (never sudo) and exit
+  --install             install whatever is missing (never as administrator) and exit
   --list-clips DIR      print video files in DIR (non-recursive) and exit
   --validate-only       validate the manifest and exit
   --dry-run             print the plan and every command, render nothing; with
@@ -2889,7 +2889,10 @@ export function installPlanReport(steps: readonly InstallStep[]): string {
   for (const step of steps) {
     lines.push(`  ${step.item}:`);
     lines.push(`    ${quoteArgv(step.argv)}`);
-    if (step.needsSudo) lines.push('    needs sudo: the user runs this one; --install stops here');
+    if (step.needsSudo)
+      lines.push(
+        '    needs administrator rights (sudo): the user runs this one; --install stops here'
+      );
     if (step.needsShell) {
       lines.push('    nvm is a shell function: the user runs this one; --install stops here');
     }
@@ -2913,7 +2916,7 @@ export function runInstall(
   for (const step of steps) {
     if (step.needsSudo) {
       throw new ToolchainError(
-        `tpm-highlights-video: installing ${step.item} needs sudo, so it was not run.\n\n` +
+        `tpm-highlights-video: installing ${step.item} needs administrator rights (sudo), so it was not run.\n\n` +
           `  Ask the user to run:  ${quoteArgv(step.argv)}\n` +
           '  then re-run --install.'
       );

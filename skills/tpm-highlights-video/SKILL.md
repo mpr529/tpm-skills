@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
-  version: "2.5.1"
+  version: "2.5.2"
   updated: "2026-12-02"
 ---
 
@@ -16,10 +16,9 @@ Full human context, prerequisites, and failure modes: [process reference](refere
 
 ## Purpose
 
-- Assemble local screen recordings into a single Workiva-branded motion reel.
+- Assemble local screen recordings into a single Workiva-branded motion reel: animated title card with the Workiva wordmark, colour section cards, sliding lower-third attribution, brand-colour wipes, a recap wall, and an optional synthesized music bed, drawn in code with HyperFrames and GSAP in a light or dark theme.
 - Interview the TPM for the reel title, the date, the look, and, per clip, who created it and what it shows; write `manifest.json`; then run the assembler.
 - **Never compose FFmpeg or HyperFrames commands in chat, and never hand-edit the generated composition.** Ad-hoc commands bypass validation, the toolchain gate, and the build log. Everything goes through `scripts/assemble.ts`.
-- Assembles local screen recordings into one Workiva-branded motion highlights reel: animated title card with the Workiva wordmark, colour section cards, sliding lower-third attribution, brand-colour wipes, a recap wall, and an optional synthesized music bed. Drawn in code with HyperFrames and GSAP, light or dark theme.
 
 ## Available Scripts
 
@@ -95,13 +94,13 @@ Show the user what `--check` reported missing and every command the plan lists. 
 
 > "These are the installs I'd run. Go ahead?"
 
-Run the installer only after an explicit yes. It never uses `sudo`:
+Run the installer only after an explicit yes. It never runs anything with administrator rights:
 
 ```
 node <path-to-this-skill>/scripts/assemble.ts --install
 ```
 
-If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs `sudo` or `nvm` (Linux), show them the printed command, ask them to run it with `! <command>`, and re-run `--check` afterwards.
+If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs administrator rights or `nvm` (Linux), show them the printed command, ask them to run it in their own terminal (it asks for their password when administrator rights are needed), and re-run `--check` once they say it finished.
 
 If `--check` or a render fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames and the build packages from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config. An integrity mismatch (`EINTEGRITY`) is not a login problem: show the message to the user and stop instead of retrying against another registry.
 
