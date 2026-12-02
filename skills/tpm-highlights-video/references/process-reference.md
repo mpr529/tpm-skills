@@ -6,11 +6,11 @@
 
 ## Overview
 
-`tpm-highlights-video` turns a pile of local screen recordings into one Workiva-branded motion reel. The agent interviews you for a reel title, a date, a theme, and — for every clip — who made it and what it shows. It writes those answers to `manifest.json`, then hands off to `scripts/assemble.py`.
+`tpm-highlights-video` turns a pile of local screen recordings into one Workiva-branded motion reel. The agent interviews you for a reel title, a date, a theme, and, for every clip, who made it and what it shows. It writes those answers to `manifest.json`, then hands off to `scripts/assemble.py`.
 
-The assembler probes the clips, prepares their audio, writes a HyperFrames composition (HTML, CSS, and GSAP — every frame is drawn in code), optionally synthesizes a music bed in Node (`scripts/synth.mjs`), checks the composition, and renders `highlights.mp4`. It uses the 2026 Workiva brand toolkit's colours, the Workiva wordmark, and a free stand-in for the brand typeface.
+The assembler probes the clips, prepares their audio, writes a HyperFrames composition (HTML, CSS, and GSAP: every frame is drawn in code), optionally synthesizes a music bed in Node (`scripts/synth.mjs`), checks the composition, and renders `highlights.mp4`. It uses the 2026 Workiva brand toolkit's colours, the Workiva wordmark, and a free stand-in for the brand typeface.
 
-The split matters. Conversation belongs to the agent; determinism belongs to the script. `manifest.json` is the contract between them, which is what makes "rebuild from an existing manifest" an ordinary task rather than a special case. If the assembler cannot do something, that is a change to `scripts/assemble.py`, the composition template, or `scripts/synth.mjs` — and their tests — not a hand-built command (see [SKILL.md — Quality rules](../SKILL.md#quality-rules)).
+The split matters. Conversation belongs to the agent; determinism belongs to the script. `manifest.json` is the contract between them, which is what makes "rebuild from an existing manifest" an ordinary task rather than a special case. If the assembler cannot do something, that is a change to `scripts/assemble.py`, the composition template, or `scripts/synth.mjs` (and their tests), not a hand-built command (see [SKILL.md — Quality rules](../SKILL.md#quality-rules)).
 
 ## When to use it
 
@@ -23,8 +23,8 @@ Good fits:
 Poor fits:
 
 - Clips that need captions, cuts inside a clip, or a real edit decision list (v2 can trim a start and an end, nothing more)
-- Vertical 9:16 social cuts — the reel is always full-screen 1920×1080
-- Footage that lives in Google Drive or behind a URL — download it locally first
+- Vertical 9:16 social cuts: the reel is always full-screen 1920×1080
+- Footage that lives in Google Drive or behind a URL: download it locally first
 
 Trigger phrases are in the `description` in [SKILL.md](../SKILL.md); in Cursor or Claude Code, `/tpm-highlights-video` runs it directly.
 
@@ -148,7 +148,7 @@ Unit tests need no FFmpeg, Node packages, or network. The end-to-end test render
 
 ## Related skills
 
-- `tpm-release-announcements` — the internal Slack "Coming Soon" or "Release Announcement" message for a change a reel demos.
+- `tpm-release-announcements`: the internal Slack "Coming Soon" or "Release Announcement" message for a change a reel demos.
 
 ## Changelog
 
