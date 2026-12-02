@@ -2,12 +2,12 @@
 name: tpm-raid-log
 description: >-
   Triggers: "create a RAID log", "/tpm-raid-log". Creates, triages and summarizes a RAID log. Not
-  for: status reports (tpm-status-report).
+  for: full program status reports (tpm-status-report).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, risk, saas, cross-cutting]
-  version: "1.4.3"
-  updated: "2026-11-24"
+  version: "1.4.4"
+  updated: "2026-12-02"
 ---
 
 # TPM RAID Log Management

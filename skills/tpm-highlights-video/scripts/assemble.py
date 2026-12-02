@@ -124,7 +124,7 @@ INSTALL_BLOCK = """\
 
   `assemble.py --install --dry-run` prints what `--install` would run. With the
   user's go-ahead, `assemble.py --install` installs only what is missing and stops
-  before anything that needs sudo."""
+  before anything that needs administrator rights (sudo)."""
 
 
 class AssembleError(Exception):
@@ -1957,7 +1957,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--check", action="store_true", help="report toolchain status and exit")
     parser.add_argument(
-        "--install", action="store_true", help="install whatever is missing (never sudo) and exit"
+        "--install",
+        action="store_true",
+        help="install whatever is missing (never as administrator) and exit",
     )
     parser.add_argument(
         "--list-clips", metavar="DIR", help="print video files in DIR (non-recursive) and exit"
@@ -2117,7 +2119,9 @@ def install_plan_report(steps: list[InstallStep]) -> str:
         lines.append(f"  {step.item}:")
         lines.append("    " + SETUP.display_command(step.argv))
         if step.needs_sudo:
-            lines.append("    needs sudo: the user runs this one; --install stops here")
+            lines.append(
+                "    needs administrator rights (sudo): the user runs this one; --install stops here"
+            )
         if step.note:
             lines.append(f"    note: {step.note}")
     return "\n".join(lines)
@@ -2136,7 +2140,7 @@ def run_install(
     for step in steps:
         if step.needs_sudo:
             raise ToolchainError(
-                f"tpm-highlights-video: installing {step.item} needs sudo, so it was not run.\n\n"
+                f"tpm-highlights-video: installing {step.item} needs administrator rights (sudo), so it was not run.\n\n"
                 f"  Ask the user to run:  {SETUP.display_command(step.argv)}\n"
                 "  then re-run --install."
             )
