@@ -1550,7 +1550,9 @@ describe('test coverage gate', () => {
     write(suite, readFileSync(suite, 'utf8').replace('registerPackageSmoke(new', 'other(new'));
     const errors = runValidator();
     assert.equal(errors.length, 1, errors.join('\n'));
-    assert.ok(errors[0]!.includes('tests/skill.test.ts must call `registerPackageSmoke(...)`'));
+    assert.ok(
+      defined(errors[0]).includes('tests/skill.test.ts must call `registerPackageSmoke(...)`')
+    );
   });
 
   test('an untested script fails', () => {

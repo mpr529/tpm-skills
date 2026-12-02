@@ -359,8 +359,8 @@ describe('smoke suite', () => {
     write('tests/build.test.ts', `${JS_TEST}import '../scripts/build.ts';\n`);
     const found = smokeErrors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('[tpm-sample] tests/skill.test.ts must call'));
-    assert.ok(found[0]!.includes('templates/skill/tests/skill.test.ts'));
+    assert.ok(defined(found[0]).includes('[tpm-sample] tests/skill.test.ts must call'));
+    assert.ok(defined(found[0]).includes('templates/skill/tests/skill.test.ts'));
   });
 
   test('a skill.test.ts without the registerPackageSmoke call fails', () => {
