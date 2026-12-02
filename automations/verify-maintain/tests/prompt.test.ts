@@ -120,7 +120,9 @@ test('the git and pull request rules are in place', () => {
   const rules = section(prompt, 'Hard rules');
   for (const required of [
     'At most one pull request per run',
-    'never with `gh`, `origin`, or a personal token',
+    'Open and edit the pull request only with the Cursor pull request tool',
+    'never with `gh`, `origin`, or a personal token (`origin` here means the Origin CLI, not the git remote)',
+    'pushing the one branch named in Step 5 with `git push -u origin <branch>` is expected and allowed',
     'the `gh` CLI is read-only here',
     'Base `master`, ready for review',
     'Post no comments on any pull request and resolve no review threads',

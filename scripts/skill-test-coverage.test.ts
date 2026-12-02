@@ -136,29 +136,68 @@ describe('script coverage', () => {
     assert.ok(found[0]!.includes('[tpm-sample] scripts/build.js has no test'));
   });
 
-  test('the test file name covers a script across hyphens and underscores', () => {
-    write('scripts/extract_jira.js', '');
-    write('scripts/prior_review.ts', '');
+  test('an import, a spawn or a path join in a test covers a script', () => {
+    write('scripts/slides_api.js', '');
+    write('scripts/extract_jira.ts', '');
     write('scripts/synth.mjs', '');
-    write('tests/extract-jira.test.js', JS_TEST);
-    write('tests/prior-review.test.ts', JS_TEST);
-    write('tests/synth.test.js', JS_TEST);
+    write(
+      'tests/api.test.js',
+      `${JS_TEST}import '../scripts/slides_api.js';\n` +
+        "const synth = await import('../scripts/synth');\n" +
+        "spawnSync('node', [path.join(root, 'scripts', 'extract_jira.ts')]);\n"
+    );
     assert.deepEqual(errors(), []);
   });
 
-  test('a test that names the script in its text covers it', () => {
+  test('a url in a test is not mistaken for a comment', () => {
     write('scripts/slides_api.js', '');
-    write('tests/api.test.js', `${JS_TEST}import '../scripts/slides_api.js';\n`);
+    write(
+      'tests/api.test.js',
+      `${JS_TEST}load('https://example.com', '../scripts/slides_api.js');\n`
+    );
     assert.deepEqual(errors(), []);
+  });
+
+  test('a test file named for the script that never references it fails', () => {
+    write('scripts/extract_jira.js', '');
+    write('scripts/prior_review.ts', '');
+    write('tests/extract-jira.test.js', JS_TEST);
+    write('tests/prior-review.test.ts', JS_TEST);
+    const found = errors();
+    assert.equal(found.length, 2, found.join('\n'));
+    assert.ok(found[0]!.includes('scripts/extract_jira.js has no test'));
+    assert.ok(found[1]!.includes('scripts/prior_review.ts has no test'));
+  });
+
+  test('a comment or an assertion naming the script does not count', () => {
+    write('scripts/slides_api.js', '');
+    const bodies = [
+      '// covers ../scripts/slides_api.js\n',
+      '/* slides_api.js is tested\n   in another file */\n',
+      "assert.ok(text.includes('slides_api.js'));\n",
+      "const note = 1; // see 'slides_api.js'\n",
+    ];
+    for (const body of bodies) {
+      write('tests/api.test.js', JS_TEST + body);
+      const found = errors();
+      assert.equal(found.length, 1, `${body}${found.join('\n')}`);
+      assert.ok(found[0]!.includes('scripts/slides_api.js has no test'));
+    }
+  });
+
+  test('the error says what counts', () => {
+    write('scripts/build.js', '');
+    write('tests/other.test.js', JS_TEST);
+    assert.ok(errors()[0]!.includes('import it, or run it by name'));
   });
 
   test('nested scripts are covered too', () => {
     write('scripts/lib/parse.js', '');
     write('tests/skill.test.ts', JS_TEST);
-    assert.deepEqual(errors(), [
-      '[tpm-sample] scripts/lib/parse.js has no test: name it in a test file under tests/ ' +
-        '(for example tests/parse.test.ts)',
-    ]);
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.startsWith('[tpm-sample] scripts/lib/parse.js has no test: import it'));
+    assert.ok(found[0]!.includes('(for example tests/parse.test.ts)'));
   });
 
   test('non code files under scripts are ignored, python included', () => {
@@ -173,18 +212,18 @@ describe('script coverage', () => {
     write('scripts/build_deck.ts', 'export const x = 1;\n');
     write('scripts/lib/parse.mts', 'export const y = 1;\n');
     write('tests/other.test.ts', JS_TEST);
-    assert.deepEqual(errors(), [
-      '[tpm-sample] scripts/build_deck.ts has no test: name it in a test file under tests/ ' +
-        '(for example tests/build_deck.test.ts)',
-      '[tpm-sample] scripts/lib/parse.mts has no test: name it in a test file under tests/ ' +
-        '(for example tests/parse.test.ts)',
-    ]);
+    const found = errors();
+    assert.equal(found.length, 2, found.join('\n'));
+    assert.ok(found[0]!.startsWith('[tpm-sample] scripts/build_deck.ts has no test: import it'));
+    assert.ok(found[0]!.includes('(for example tests/build_deck.test.ts)'));
+    assert.ok(found[1]!.startsWith('[tpm-sample] scripts/lib/parse.mts has no test: import it'));
+    assert.ok(found[1]!.includes('(for example tests/parse.test.ts)'));
   });
 
-  test('a .test.ts file covers a typescript script by name or by text', () => {
+  test('a .test.ts file covers typescript scripts by importing them', () => {
     write('scripts/build_deck.ts', '');
     write('scripts/slides_api.ts', '');
-    write('tests/build-deck.test.ts', JS_TEST);
+    write('tests/deck.test.ts', `${JS_TEST}import '../scripts/build_deck.ts';\n`);
     write('tests/api.test.ts', `${JS_TEST}import '../scripts/slides_api.ts';\n`);
     assert.deepEqual(errors(), []);
   });

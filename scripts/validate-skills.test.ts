@@ -2054,7 +2054,7 @@ describe('package rules', () => {
     }
     const covered = names
       .concat(names.length > 0 ? [] : ['build.ts'])
-      .map((name) => `// covers scripts/${name}\n`)
+      .map((name) => `import '../scripts/${name}';\n`)
       .join('');
     write(
       join(skill, 'tests', 'script.test.ts'),
@@ -2536,7 +2536,7 @@ describe('evaluator regressions', () => {
     write(join(skill, 'scripts', 'build.ts'), source);
     write(
       join(skill, 'tests', 'build.test.ts'),
-      "// covers scripts/build.ts\nimport test from 'node:test';\n\ntest('ok', () => {});\n"
+      "import test from 'node:test';\nimport '../scripts/build.ts';\n\ntest('ok', () => {});\n"
     );
     editSkill(
       skill,
@@ -2574,7 +2574,7 @@ describe('evaluator regressions', () => {
     );
     write(
       join(skill, 'tests', 'build.test.ts'),
-      "// covers scripts/build.ts scripts/lib/flat.ts\nimport test from 'node:test';\n\ntest('ok', () => {});\n"
+      "import test from 'node:test';\nimport '../scripts/build.ts';\nimport '../scripts/lib/flat.ts';\n\ntest('ok', () => {});\n"
     );
     const found = errors();
     assert.ok(
