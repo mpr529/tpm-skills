@@ -13,7 +13,12 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
-import { coverageErrors, definesTests, TS_HARNESS_TEMPLATE } from './skill-test-coverage.ts';
+import {
+  coverageErrors,
+  definesTests,
+  smokeSuiteErrors,
+  TS_HARNESS_TEMPLATE,
+} from './skill-test-coverage.ts';
 
 const REPO_ROOT = join(import.meta.dirname, '..');
 const SKILLS = join(REPO_ROOT, 'skills');
@@ -326,6 +331,49 @@ describe('harness copy', () => {
   });
 });
 
+describe('smoke suite', () => {
+  beforeEach(setUp);
+  afterEach(tearDown);
+
+  const SMOKE =
+    "import { registerPackageSmoke, Skill } from './skill-smoke.ts';\n\n" +
+    'registerPackageSmoke(new Skill(import.meta.filename));\n';
+
+  function smokeErrors(): string[] {
+    return smokeSuiteErrors('tpm-sample', skill);
+  }
+
+  test('a skill with only script tests must still run the smoke checks', () => {
+    write('scripts/build.ts', '');
+    write('tests/build.test.ts', `${JS_TEST}import '../scripts/build.ts';\n`);
+    const found = smokeErrors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('[tpm-sample] tests/skill.test.ts must call'));
+    assert.ok(found[0]!.includes('templates/skill/tests/skill.test.ts'));
+  });
+
+  test('a skill.test.ts without the registerPackageSmoke call fails', () => {
+    for (const body of [JS_TEST, `// registerPackageSmoke(skill);\n${JS_TEST}`]) {
+      write('tests/skill.test.ts', body);
+      assert.equal(smokeErrors().length, 1, body);
+    }
+  });
+
+  test('the call in another test file does not count', () => {
+    write('tests/other.test.ts', SMOKE);
+    assert.equal(smokeErrors().length, 1);
+  });
+
+  test('the call in skill.test.ts passes', () => {
+    write('tests/skill.test.ts', SMOKE + JS_TEST);
+    assert.deepEqual(smokeErrors(), []);
+  });
+
+  test('a skill with no tests is left to the ships-no-tests error', () => {
+    assert.deepEqual(smokeErrors(), []);
+  });
+});
+
 describe('repo skills', () => {
   const skillPaths = readdirSync(SKILLS)
     .filter((name) => existsSync(join(SKILLS, name, 'SKILL.md')))
@@ -335,6 +383,11 @@ describe('repo skills', () => {
   test('every skill ships tests', () => {
     assert.ok(skillPaths.length >= 15, `${skillPaths.length} skills`);
     const problems = skillPaths.flatMap((path) => coverageErrors(basename(path), path));
+    assert.deepEqual(problems, []);
+  });
+
+  test('every skill runs the shared smoke checks', () => {
+    const problems = skillPaths.flatMap((path) => smokeSuiteErrors(basename(path), path));
     assert.deepEqual(problems, []);
   });
 

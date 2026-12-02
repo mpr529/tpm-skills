@@ -44,6 +44,7 @@ import {
   versionBumpErrors,
   versionSkipTrailers,
 } from './validate-skills.ts';
+import { TS_HARNESS_TEMPLATE } from './skill-test-coverage.ts';
 import type { CollectOptions } from './validate-skills.ts';
 import { splitFrontmatter, splitFrontmatterRaw } from './frontmatter.ts';
 import {
@@ -192,8 +193,11 @@ function writeSkill(skillsRoot: string, name: string, options: SkillOptions = {}
   if (withTests) {
     write(
       join(skillDir, 'tests', 'skill.test.ts'),
-      "import test from 'node:test';\n\ntest('ok', () => {});\n"
+      "import test from 'node:test';\n\nimport { registerPackageSmoke, Skill } from './skill-smoke.ts';\n\n" +
+        'registerPackageSmoke(new Skill(import.meta.filename));\n' +
+        "test('ok', () => {});\n"
     );
+    write(join(skillDir, 'tests', 'skill-smoke.ts'), readFileSync(TS_HARNESS_TEMPLATE, 'utf8'));
   }
 
   if (withProcessReference) {
@@ -1376,6 +1380,15 @@ describe('test coverage gate', () => {
       withTests: false,
     });
     assert.ok(runValidator().some((e) => e.includes('ships no tests')));
+  });
+
+  test('a skill whose skill.test.ts skips the package smoke call fails', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    const suite = join(skill, 'tests', 'skill.test.ts');
+    write(suite, readFileSync(suite, 'utf8').replace('registerPackageSmoke(new', 'other(new'));
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('tests/skill.test.ts must call `registerPackageSmoke(...)`'));
   });
 
   test('an untested script fails', () => {

@@ -9,7 +9,7 @@ import { frontmatterFromParse, isMapping, loadYaml, splitFrontmatterRaw } from '
 import { allowlistErrors, hygieneErrors } from './skill-hygiene.ts';
 import { packageRuleErrors, shadowCommandErrors } from './skill-package-rules.ts';
 import { scriptLintErrors } from './skill-script-lint.ts';
-import { coverageErrors } from './skill-test-coverage.ts';
+import { coverageErrors, smokeSuiteErrors } from './skill-test-coverage.ts';
 
 export const REPO_ROOT = join(import.meta.dirname, '..');
 export const SKILLS = join(REPO_ROOT, 'skills');
@@ -1168,6 +1168,7 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     errors.push(...evalsCaseErrors(skillDir, skillsDir, repoRoot));
     errors.push(...hygieneErrors(skillDir, pkg, allowedBundles));
     errors.push(...coverageErrors(skillDir, pkg));
+    errors.push(...smokeSuiteErrors(skillDir, pkg));
 
     const [fmText, body] = splitFrontmatterRaw(text);
     if (fmText === null) {
