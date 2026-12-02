@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, risk, heads-up, onboarding, read-only, program-management]
-  version: "1.1.1"
-  updated: "2026-11-25"
+  version: "1.1.2"
+  updated: "2026-12-02"
 ---
 
 # Heads Up: onboarding
@@ -16,9 +16,9 @@ Full context, failure modes, and the changelog: [process-reference.md](reference
 
 ## Purpose
 
-- Help someone start using Heads Up (the Initiative Risk Ledger): find out where their initiative or capability stands, what to do next in the app, and how to bring an existing RAID log in.
+- Help someone start using Heads Up (the Initiative Risk Ledger): whether their initiative or capability is enrolled, who can enroll it and how, getting a ledger for a new capability, moving an existing RAID log in as drafts, and who can accept, edit or delete.
 - Read Heads Up to see the current state, and the initiative's Jira tickets for elevated risks, and explain the steps a person takes.
-- Guides a TPM through getting started with Heads Up, the Initiative Risk Ledger: whether an initiative or capability is enrolled, who can enroll it and how, getting a ledger for a new capability, moving an existing RAID log in as drafts, and who can accept, edit or delete. Read-only; it explains the steps a person takes in the app and hands drafting to tpm-heads-up-write.
+- Read only: it explains the steps a person takes in the app and hands drafting to tpm-heads-up-write.
 
 ## Task detection
 
