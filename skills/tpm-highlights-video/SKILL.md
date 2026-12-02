@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
-  version: "2.4.0"
-  updated: "2026-11-30"
+  version: "2.4.1"
+  updated: "2026-12-02"
 ---
 
 # TPM Highlights Video
@@ -85,13 +85,13 @@ Show the user what `--check` reported missing and every command the plan lists. 
 
 > "These are the installs I'd run. Go ahead?"
 
-Run the installer only after an explicit yes. It never uses `sudo`:
+Run the installer only after an explicit yes. It never runs anything with administrator rights:
 
 ```
 python3 <path-to-this-skill>/scripts/assemble.py --install
 ```
 
-If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs `sudo` (Linux), show them the printed command, ask them to run it with `! <command>`, and re-run `--check` afterwards.
+If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs administrator rights (Linux), show them the printed command, ask them to run it with `! <command>`, and re-run `--check` afterwards.
 
 If `--check` or a render fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames and the build packages from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config. An integrity mismatch (`EINTEGRITY`) is not a login problem: show the message to the user and stop instead of retrying against another registry.
 
