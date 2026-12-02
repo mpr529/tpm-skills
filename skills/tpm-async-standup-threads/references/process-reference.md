@@ -204,7 +204,7 @@ not reused.
 
 ## Related skills
 
-- `tpm-status-report`, a natural companion ritual: standup threads surface daily/weekly lane-level chatter that can feed into the rolled-up status report.
+- `tpm-status-report`: a natural companion ritual; standup threads surface daily/weekly lane-level chatter that can feed into the rolled-up status report.
 - `tpm-sprint-review-slide`: at the end of the same sprint, builds the one-slide review of goals versus results, anchored to the TPMO L1/L2.
 
 ---
