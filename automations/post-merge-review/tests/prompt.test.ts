@@ -8,6 +8,8 @@ import {
   assertExcludes,
   assertIncludes,
   assertNamesThisRepoOnly,
+  assertNewFilesOnlyAsTests,
+  assertScopeFenceChecksItsFile,
   assertNoPrComments,
   assertNoRepoCodeExecution,
   assertNoSecretShapes,
@@ -65,14 +67,75 @@ test('Slack is post-only', () => {
   assertExcludes(readme, 'read and post');
 });
 
-test("reviews the PR's own commits with /code-review", () => {
-  assertIncludes(prompt, 'Check out the merge commit (not any version-bump commit after it)');
-  assertIncludes(prompt, '`/code-review`');
-  assertIncludes(prompt, 'Never hand `/code-review` `merge-base...HEAD` on a two-parent merge');
+test("reviews the PR's own changes by reading, never with a /code-review command", () => {
+  assertIncludes(
+    prompt,
+    'Check out the merge commit that triggered this run (not any version-bump commit after it)'
+  );
+  assertIncludes(
+    prompt,
+    '`git -c core.hooksPath=/dev/null checkout --detach <merge commit sha>`, and confirm `git rev-parse HEAD` prints that sha before you go on'
+  );
+  assert.ok(
+    positionOf(prompt, 'checkout --detach <merge commit sha>') <
+      positionOf(prompt, 'Never review `merge-base...HEAD` on a two-parent merge'),
+    'the checkout and its HEAD check come before the review range'
+  );
+  assertExcludes(prompt, '/code-review');
+  assertExcludes(readme, '/code-review');
+  assertIncludes(prompt, 'Independent verification, done by reading.');
+  assertIncludes(prompt, 'Never review `merge-base...HEAD` on a two-parent merge');
   assertIncludes(prompt, 'Review `merge-base...HEAD^2`, never `merge-base...HEAD`');
   assertIncludes(prompt, '`git merge-base HEAD^1 HEAD^2`');
   assertIncludes(prompt, '`git rev-parse --verify -q HEAD^2`');
   assert.match(prompt, /squash-merged, and the base is `HEAD\^1`/);
+  const review = sliceBetween(prompt, '## Review', '## Fix');
+  for (const required of [
+    'Read the change with `git diff --stat <range>` and `git diff <range>`',
+    'read every changed file in full at the merge commit',
+    "Read `REVIEW.md` in the checkout for the repo's review conventions",
+    'Do not run tests or any command from the tree',
+    'A finding must name the file and line, the concrete failure, and the trigger that causes it',
+    'A suspicion you cannot back with a trigger is not a finding',
+  ]) {
+    assertIncludes(review, required);
+  }
+  const order = [
+    '1. Security',
+    '2. Correctness',
+    '3. Destructive',
+    '4. Delivery',
+    '5. Tests and docs',
+  ];
+  const positions = order.map((label) => positionOf(review, label));
+  assert.deepEqual(
+    positions,
+    [...positions].sort((a, b) => a - b)
+  );
+});
+
+test('rates findings on an explicit four-level scale that drives the gate', () => {
+  const review = sliceBetween(prompt, '## Review', '## Fix');
+  const rows = [...review.matchAll(/^\| (Critical|High|Medium|Low) \| (.+) \|$/gm)];
+  assert.deepEqual(
+    rows.map((row) => row[1]),
+    ['Critical', 'High', 'Medium', 'Low']
+  );
+  for (const row of rows) assert.ok((row[2] ?? '').length > 40, `${row[1]} has no definition`);
+  assertIncludes(review, '| Severity | Definition |');
+  assertIncludes(review, 'when two levels fit, take the lower one');
+  assertIncludes(review, 'Only Critical and High findings pass the gate below');
+  assertIncludes(review, 'Medium and Low findings never open a PR or send a Slack message');
+  assertIncludes(
+    review,
+    'never promote a finding to High to get a fix made, and never demote one to avoid it'
+  );
+  assertIncludes(review, 'a rule `REVIEW.md` marks 🔴');
+  assertIncludes(review, 'a rule `REVIEW.md` marks 🟡');
+  assertExcludes(prompt, 'High or Critical');
+  assertIncludes(prompt, 'Otherwise, if something Critical or High remains,');
+  assertIncludes(readme, 'only Critical and High pass the gate');
+  assertIncludes(readme, '## Review method and severity');
 });
 
 test('never reviews the whole merge commit range on a two-parent merge', () => {
@@ -102,7 +165,7 @@ test('skip check searches the exact follow-up phrase and the fix step search sta
 test('stays quiet unless something High or Critical remains and no fix exists', () => {
   assertIncludes(
     prompt,
-    'If nothing High or Critical remains, do not open a PR and do not send a Slack message.'
+    'If nothing Critical or High remains, do not open a PR and do not send a Slack message'
   );
   assertIncludes(prompt, 'If a PR already exists that fixes the issue');
   assertIncludes(prompt, '--state all --search "<merged PR number> in:title,body" --limit 100');
@@ -112,7 +175,13 @@ test('stays quiet unless something High or Critical remains and no fix exists', 
 });
 
 test('tells the team in #pmo-app-alerts and links both PRs', () => {
-  assertIncludes(prompt, 'team channel (#pmo-app-alerts)');
+  assertIncludes(
+    prompt,
+    'team channel ID C0C8F5G6DDJ (#pmo-app-alerts), using the ID and not a lookup by name'
+  );
+  assertExcludes(prompt, 'team channel (#pmo-app-alerts)');
+  assertIncludes(readme, 'channel ID `C0C8F5G6DDJ`, #pmo-app-alerts');
+  assertIncludes(readme, 'never looks the channel up by name');
   assertIncludes(prompt, 'the previous PR that merged causing the issue');
   assertIncludes(prompt, 'Link both PRs');
 });
@@ -137,6 +206,30 @@ test('never edits protected paths and reports a needed change in the PR descript
   );
 });
 
+test('allows new files only as tests under skills/<name>/tests/ and templates/skill/tests/, in every fence', () => {
+  assertNewFilesOnlyAsTests(prompt);
+  assertScopeFenceChecksItsFile(prompt);
+  assertIncludes(
+    prompt,
+    'Add a new file only as a test file under `skills/<name>/tests/` or `templates/skill/tests/`: no other new file.'
+  );
+  assertIncludes(
+    prompt,
+    "git diff --name-only <merge commit sha> | grep -vxFf /tmp/post-merge-review-scope.txt | grep -vE '^(skills/[^/]+|templates/skill)/tests/'"
+  );
+  assertIncludes(
+    prompt,
+    "git diff --name-only --diff-filter=A <merge commit sha> | grep -vE '^(skills/[^/]+|templates/skill)/tests/'"
+  );
+  assertIncludes(
+    prompt,
+    "git ls-files --others --exclude-standard | grep -vE '^(skills/[^/]+|templates/skill)/tests/'"
+  );
+  assertIncludes(prompt, 'delete a new file the other two print');
+  assertExcludes(prompt, "grep -v '/tests/'");
+  assertExcludes(prompt, 'add no new file');
+});
+
 test('never runs code from the merged tree and treats its files as data', () => {
   assertNoRepoCodeExecution(prompt);
   assertDataNotInstructions(prompt);
@@ -150,7 +243,11 @@ test('never runs code from the merged tree and treats its files as data', () => 
 
 test('validates the fix only through CI on the draft PR', () => {
   assertIncludes(prompt, 'Validate the fix only through CI on the draft PR');
-  assertIncludes(prompt, '`gh pr checks`');
+  assertIncludes(
+    prompt,
+    'gh run list --repo Workiva/tpm-skills --branch cursor/<descriptive-name>'
+  );
+  assertIncludes(prompt, 'gh run view <databaseId> --log-failed');
   assertIncludes(prompt, 'Rely fully on CI results');
   assertIncludes(prompt, 'leave the PR as a draft');
 });

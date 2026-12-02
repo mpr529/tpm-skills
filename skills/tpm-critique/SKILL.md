@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
-  version: "1.1.8"
+  version: "1.1.9"
   updated: "2026-12-02"
 ---
 

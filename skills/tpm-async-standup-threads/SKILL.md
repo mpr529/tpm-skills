@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, slack, mcp, standup, sprint]
-  version: "1.2.6"
+  version: "1.2.7"
   updated: "2026-12-02"
 ---
 

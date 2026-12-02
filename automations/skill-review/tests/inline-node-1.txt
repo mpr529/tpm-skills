@@ -1,0 +1,28 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+
+function description(text) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  const lines = match ? match[1].split(/\r?\n/) : [];
+  for (let index = 0; index < lines.length; index += 1) {
+    if (!lines[index].startsWith('description:')) continue;
+    const value = lines[index].slice('description:'.length).trim();
+    if (value[0] !== '>' && value[0] !== '|') return value.replace(/^["']+|["']+$/g, '');
+    const block = [];
+    for (const following of lines.slice(index + 1)) {
+      if (following.trim() && !/^[ \t]/.test(following)) break;
+      block.push(following.trim());
+    }
+    return block.filter(Boolean).join(value[0] === '>' ? ' ' : '\n');
+  }
+  return '';
+}
+
+let total = 0;
+for (const name of readdirSync('skills').sort()) {
+  const path = `skills/${name}/SKILL.md`;
+  if (!existsSync(path)) continue;
+  const size = [...description(readFileSync(path, 'utf8'))].length;
+  total += size;
+  console.log(size, name);
+}
+console.log(total, 'total');

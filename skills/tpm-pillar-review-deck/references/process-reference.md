@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.7.0
+**Version:** 1.7.1
 
 ---
 
@@ -135,6 +135,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.7.1 | 2026-12-02 | TPM Skills Repository | build_requests.ts exports ASK_STATUS_LABELS and askStatus builds each label from it; the asks status doc test compares against the export |
 | 1.7.0 | 2026-12-02 | TPM Skills Repository | The script is TypeScript that Node runs directly: build_requests.ts and slides_api.ts replace build_requests.js and slides_api.js, and scripts/package.json keeps them ES modules under any host package.json. The only runtime requirement is Node 26 or newer; the Step 10 command and Step 3 of Update an existing deck change to node <skill-dir>/scripts/build_requests.ts, and the batch files and plan.json are unchanged. data_sources.md names the initiative CLI's checkout entry point by its package.json bin instead of a file path. |
 | 1.6.3 | 2026-12-02 | TPM Skills Repository | review_json: list the Ticket not found and No need-by date asks statuses the slide already shows |
 | 1.6.2 | 2026-11-25 | TPM Skills Repository | Trigger phrase "pillar review deck" becomes "pillar review" so the evaluator no longer reads the bare word review as a shadowed built-in command (TR2); the old phrase moves into Task detection. |
