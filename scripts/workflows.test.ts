@@ -382,7 +382,12 @@ test('skill-evaluator installer verify compares hashes with either tool', () => 
         encoding: 'utf8',
       });
 
-    assert.equal(verify(tools, digest).status, 0, 'shasum fallback accepts its own hash');
+    const own = verify(tools, digest);
+    assert.equal(
+      own.status,
+      0,
+      `shasum fallback accepts its own hash: ${own.stderr} ${own.error?.message ?? ''}`
+    );
     const bad = verify(tools, real);
     assert.equal(bad.status, 1);
     assert.ok(bad.stderr.includes(`expected ${real}, got ${digest}`), bad.stderr);
