@@ -599,3 +599,13 @@ test('never merges a leftover remote branch into this month branch', () => {
   assert.doesNotMatch(prompt, /git fetch origin\b[^\n]*cursor\/no-comments/);
   assertIncludes(readme, 'it never merges the old branch');
 });
+
+test('the CI-repair step reads as whole sentences', () => {
+  const repair = flat.slice(flat.indexOf('Fix only what a log names'));
+  const sentence = repair.slice(0, repair.indexOf('and list the runs again'));
+  assertIncludes(
+    sentence,
+    'listed in `/tmp/no-comments-scope.txt` (a comment-only edit under `skills/`, as the fence requires; a failure that needs more than that is not repaired). Make it a fenced commit with the message `chore: no-comments CI repair <n>` (the fence checks scope and comment-only edits again). Then push'
+  );
+  assert.doesNotMatch(sentence, /\.\.|`[A-Z]/);
+});
