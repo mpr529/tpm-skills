@@ -303,6 +303,48 @@ export function assertDraftPullRequests(prompt: string): void {
   );
 }
 
+const IGNORES_CI = /\bis for the reviewer(?: or the next run)? to see\b|\bnever blocks this run\b/i;
+const PUSH_CAP =
+  /\b(?:at most|up to|no more than) (?:\d+|one|two|three|four|five|six) (?:repair )?(?:pushes|times)\b/i;
+const CI_LIST_COMMAND = /(?:^|[\s;&|(])gh run list\b[^|]*\|\|\s*echo\s+"gh run list failed"\s*$/;
+
+/**
+ * A prompt that opens a pull request must also watch CI on it, since it can run no check itself,
+ * repair a red check with a capped number of pushes, and stop when CI cannot be read.
+ */
+export function assertWatchesCiAndCapsRepairs(prompt: string): void {
+  if (!OPENS_PULL_REQUEST.test(prompt)) return;
+  assert.doesNotMatch(
+    prompt,
+    IGNORES_CI,
+    'the prompt opens a pull request but leaves a CI failure for the reviewer'
+  );
+  assert.ok(
+    commandsIn(prompt).some((command) => CI_LIST_COMMAND.test(command)),
+    'the prompt opens a pull request but never lists CI runs with `gh run list ... || echo "gh run list failed"`'
+  );
+  assert.match(
+    prompt,
+    /\bgh run view\b[^\n]*--log-failed/,
+    'the prompt opens a pull request but never reads a failed run with `gh run view --log-failed`'
+  );
+  assert.match(
+    prompt,
+    PUSH_CAP,
+    'the prompt opens a pull request but never caps its repair pushes'
+  );
+  assert.match(
+    prompt,
+    /(?:prints|printed) the words "gh run list failed"/,
+    'the prompt does not say what to do when CI cannot be read'
+  );
+  assert.match(
+    prompt,
+    /leave the (?:PR|pull request)(?: as)? a draft/i,
+    'the prompt does not say to leave the pull request a draft when CI stays red'
+  );
+}
+
 /** No wording may justify running the tree's code on the VM because the code is merged or trusted. */
 export function assertNoRiskAcceptance(text: string): void {
   assert.doesNotMatch(

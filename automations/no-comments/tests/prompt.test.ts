@@ -482,7 +482,7 @@ test('the prompt and README say the run executes no repo code and CI checks the 
   assertIncludes(step('Step 3: run the skill, one batch at a time'), '**No local checks.**');
   const step4 = step('Step 4: ship (only when files changed)');
   assertIncludes(step4, '2. Run no check.');
-  assertIncludes(step4, 'the pull request says that no check ran here');
+  assertIncludes(step4, 'The pull request says that no check ran here');
   assertIncludes(step4, 'Leave every checklist box that names a command');
   for (const gone of [
     'pnpm install',

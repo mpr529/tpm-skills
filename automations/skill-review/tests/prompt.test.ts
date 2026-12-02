@@ -121,7 +121,7 @@ test('runs no repo code, installs and builds nothing, and leaves every check to 
     'the one inline Node script in Step 3, which imports only a built-in module and reads Markdown as text',
     'this run leaves every check to CI and says so in the pull request',
     'Run no check.',
-    'it never blocks this run, and the pull request says that no check ran here',
+    'The pull request says that no check ran here, and the CI watch after the pull request is open reads CI and repairs a red check.',
     'leave every checklist box that names a command (format, lint, test, validate) unticked because CI runs those',
     'that no check was run here and CI runs them on the draft pull request',
   ]) {
@@ -555,7 +555,7 @@ test('a same-day retry gets a time-suffixed branch and never merges the old one'
   const step5 = sliceBetween(
     PROMPT,
     '### When there are fixes: open one draft pull request',
-    'Then post one Slack message'
+    'Then, after that watch, post one Slack message'
   );
   assertIncludes(
     step5,

@@ -426,7 +426,7 @@ test('every step that ran repo code is gone and CI is named as the checker', () 
   const step5 = section(prompt, 'Step 5: ship (only when files changed)').replace(/\s+/g, ' ');
   assertIncludes(step5, '2. Run no check.');
   assertIncludes(step5, "GitHub Actions runs the repository's CI on the draft pull request");
-  assertIncludes(step5, 'the pull request says that no check ran here');
+  assertIncludes(step5, 'The pull request says that no check ran here');
   assertIncludes(
     step5,
     "that this run ran no check and no repo code (Hard rule 9), and that GitHub Actions runs the repository's CI on this draft pull request"
@@ -830,12 +830,12 @@ test('it reads only merged repo code and never pull request or comment text', ()
 
   const gh = prompt
     .split('\n')
-    .filter((line) => /(^|\s)gh (pr|api|issue|repo|run|workflow|search) /.test(line));
+    .filter((line) => /(^|\s)gh (pr|api|issue|repo|workflow|search) /.test(line));
   assert.equal(gh.length, 1, gh.join(' | '));
   assert.ok(gh[0]?.includes("--json headRefName --jq '.[].headRefName'"));
   assert.doesNotMatch(
     prompt,
-    /--json [^h]|--json headRefName,|gh (api|issue|search)|gh pr (view|diff|checks)/
+    /--json (?!headRefName --jq|databaseId,name,status,conclusion)|--json headRefName,|gh (api|issue|search)|gh pr (view|diff|checks)/
   );
   assert.doesNotMatch(prompt, /reviews\.json|review lookup|--state merged|mined|review comment/i);
   assert.doesNotMatch(prompt, /Run no code from the checkout/);
@@ -888,7 +888,8 @@ test('the README and REVIEW.md say the run executes nothing and CI checks the dr
   assertIncludes(checks, "merged code (and the run's own edits) could read them");
   assertIncludes(checks, "GitHub Actions runs the repository's CI on the draft PR");
   assertIncludes(checks, 'The PR body says that no check ran in the run and that CI does');
-  assertIncludes(checks, 'it never stops the run');
+  assertExcludes(checks, 'for the reviewer or the next run to see');
+  assertIncludes(checks, 'repairs a red check with at most 3 repair pushes');
   assertExcludes(readme, 'That risk is accepted');
   assertExcludes(readme, 'installs Node, pnpm, and uv');
   assertExcludes(readme, 'NOT CLEAN:` line naming the check');

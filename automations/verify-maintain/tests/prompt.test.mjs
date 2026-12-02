@@ -125,7 +125,12 @@ test('the only gh commands are the fixed read-only listings', () => {
   );
   assert.equal(
     invocations[1],
-    'gh run list --branch cursor/test-upkeep-<skill>-<YYYYMMDD> --json databaseId,headSha,status,conclusion --limit 10'
+    'gh run list --branch cursor/test-upkeep-<skill>-<YYYYMMDD> --json databaseId,headSha,status,conclusion --limit 10 || echo "gh run list failed"'
+  );
+  assert.ok(
+    prompt.includes(
+      'If the listing prints the words "gh run list failed", or reading a failed run fails, CI could not be read'
+    )
   );
   assert.equal(invocations[2], 'gh run view <databaseId> --log-failed');
   assert.doesNotMatch(prompt, /gh pr (create|comment|review|merge|edit|close|ready)/);

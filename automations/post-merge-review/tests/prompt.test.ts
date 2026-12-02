@@ -217,7 +217,11 @@ test('never runs code from the merged tree and treats its files as data', () => 
 
 test('validates the fix only through CI on the draft PR', () => {
   assertIncludes(prompt, 'Validate the fix only through CI on the draft PR');
-  assertIncludes(prompt, '`gh pr checks`');
+  assertIncludes(
+    prompt,
+    'gh run list --repo Workiva/tpm-skills --branch cursor/<descriptive-name>'
+  );
+  assertIncludes(prompt, 'gh run view <databaseId> --log-failed');
   assertIncludes(prompt, 'Rely fully on CI results');
   assertIncludes(prompt, 'leave the PR as a draft');
 });

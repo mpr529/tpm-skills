@@ -646,7 +646,7 @@ test('Step 5 re-runs the counts script and the SKILL.md check, and runs nothing 
     'Run no other check.',
     'Do not format, lint, typecheck, test, run `ci`, or run the SkillEvaluator, and do not install anything (Hard rule 9).',
     "GitHub Actions runs the repository's CI on the draft pull request, including the format check, the version-bump check, and the SkillEvaluator gate.",
-    'it never blocks this run, and the pull request says that no check ran here',
+    'The pull request says that no check ran here, and item 8 reads CI after it is open and repairs a red check.',
   ]) {
     assert.ok(step5.includes(command), `Step 5 lacks ${command}`);
   }
