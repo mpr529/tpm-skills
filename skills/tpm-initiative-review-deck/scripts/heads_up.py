@@ -105,8 +105,6 @@ def read_values(path, what):
 
 
 def load_rows(paths, what):
-    """Rows of one tab as dicts. Several files are blocks of one tab: the first has the header,
-    later blocks may repeat it or leave it out."""
     header = None
     rows = []
     for path in paths:
@@ -139,7 +137,6 @@ def _nth_sunday(year, month, nth):
 
 
 def chicago_offset(utc):
-    """America/Chicago's UTC offset at the aware UTC datetime `utc` (CDT in summer, else CST)."""
     change = datetime.time(DST_CHANGE_HOUR, tzinfo=datetime.timezone.utc)
     starts = datetime.datetime.combine(_nth_sunday(utc.year, DST_START_MONTH, 2), change)
     ends = datetime.datetime.combine(_nth_sunday(utc.year, DST_END_MONTH, 1), change)
@@ -153,7 +150,6 @@ def chicago_date_of(utc):
 
 
 def chicago_date(timestamp):
-    """The calendar date of a timestamp in America/Chicago; a timestamp with no offset is UTC."""
     try:
         stamp = datetime.datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
     except ValueError:

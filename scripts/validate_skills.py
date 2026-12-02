@@ -1,59 +1,5 @@
 #!/usr/bin/env python3
-"""
-Validate TPM agent skills: YAML frontmatter (name, description, and under metadata the
-author, tags, semver version and YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
-table, portable references, package pairing, and duplicate trigger phrases
-across descriptions. Every paired skill has `## Purpose`, `## Task detection`,
-`## Prerequisites`, `## Instructions` (with a list), `## Examples`, `## Quality rules`,
-`## Troubleshooting` and `## Limitations` in SKILL.md and `## Common failure modes` and `## Related skills` in process-reference.md,
-and never reads another skill's `references/` or `scripts/` at run time.
-
-Skills listed under `write_gates` in the config must have a `## Write gate`
-section naming each system they write to and the approval they wait for; an
-unlisted skill with a step that looks like a post or create (in SKILL.md,
-process-reference.md, or a references/ Markdown file) gets a warning.
-
-Every SKILL.md keeps `version` and `updated` under `metadata:` only (the one place the
-agentskills.io spec allows extra fields) and fails on a top-level `version` or `updated`. It has an `## Examples` section, stays within `skill_md_max_chars` characters
-(config, 15,000), and lists every file under `scripts/` in an `## Available Scripts` table. A
-description names no first- or second-person words (I, me, my, we, our, us, you, your). A reference
-file links only to `../SKILL.md` (it names its siblings in code spans) and SKILL.md names every file
-under `references/`. `test/` is the old name for `tests/`, so a leftover `skills/*/test/` or
-`automations/*/test/` fails.
-
-`scripts/skill_test_coverage.py` fails a skill that ships no tests under `tests/`, a test file that
-defines none, a script no test names, or a `tests/skill_smoke.py` that differs from the template.
-
-`scripts/skill_hygiene.py` also fails a skill that hardcodes an internal hostname (*.workiva.net,
-*.atlassian.net, https://*.workiva.com), vendors a third-party bundle (a vendor/ directory,
-minified or bundled JavaScript), or has a script that makes a network call. An existing bundle is
-allowed one file at a time, with a reason, under `third_party_bundles_allowed` in the config.
-
-Frontmatter is parsed with a real YAML parser (the `yaml` npm package, through
-scripts/yaml_bridge.py), so frontmatter that Claude Code or Cursor would reject
-fails here too.
-
-On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
-- README.md references every newly added skills/<name>/SKILL.md.
-- Every skill whose shipped files changed raises `version`, and its `updated`
-  either changes or is already the UTC date of a commit in the PR, so a second bump
-  on the same day passes (skip one skill with a `Skill-Version-Skip: <skill>`
-  commit-message trailer).
-- The root `package.json` `version` is unchanged. Rosie bumps it after merge, so a
-  version change in a feature PR double-bumps.
-
-Pairing rules (no Python edits for new skills):
-- Each skill folder should contain `references/process-reference.md`, named in
-  `SKILL.md`, inside `skills/<skill-folder>/`. A `process-reference.md` left at the
-  skill root fails (the evaluator rejects it there).
-- CI-only / single-format skills: add empty file `skills/<name>/.no-process-reference`.
-
-Tunables: `scripts/validate_skills.config.json` (optional keys merge onto defaults).
-
-Exit codes:
-  0 — no errors (warnings may have been printed)
-  1 — one or more errors
-"""
+"""PR-only checks (version bump, root package.json version, README row) run only when PR_BASE_SHA and PR_HEAD_SHA are set, so a local pass does not exercise them."""
 
 from __future__ import annotations
 
@@ -148,7 +94,6 @@ def load_validate_config() -> dict:
 
 
 def dual_format_exempt(skill_dir: str) -> bool:
-    """Single-format skills ship `skills/<name>/.no-process-reference` (empty marker)."""
     return (SKILLS / skill_dir / ".no-process-reference").is_file()
 
 
@@ -172,7 +117,6 @@ def _frontmatter_from_parse(value: object, error: str | None) -> dict:
 
 
 def split_frontmatter(text: str) -> tuple[dict | None, str]:
-    """Return (parsed frontmatter, body). Raises ValueError when the YAML is invalid."""
     fm_text, body = _split_frontmatter_raw(text)
     if fm_text is None:
         return None, text
@@ -181,15 +125,6 @@ def split_frontmatter(text: str) -> tuple[dict | None, str]:
 
 
 def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]:
-    """
-    Parse `Triggers: "a", "b". Summary. Not for: ...` out of a description.
-
-    Returns (phrases, not_for_sentence, error). The description starts with the
-    `Triggers:` list (some harnesses show only the first ~60 characters of a
-    description, so the trigger comes first). The list must be double-quoted
-    phrases separated by commas and closed with a period; a sentence on what
-    the skill does follows it, then an optional `Not for:` sentence.
-    """
     count = description.count(TRIGGERS_LABEL)
     if count == 0:
         return [], None, ('description must include a `Triggers: "phrase one", "phrase two".` list')
@@ -256,7 +191,6 @@ def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]
 
 
 def skill_body_links_process(body: str) -> bool:
-    """Check that SKILL.md links to `references/process-reference.md`."""
     return PROCESS_REFERENCE in body
 
 
@@ -264,12 +198,10 @@ _SELF_SKILL_LINK = re.compile(r"(?<![A-Za-z0-9_/.-])\.\./SKILL\.md")
 
 
 def process_links_skill(process_text: str) -> bool:
-    """Check that process-reference.md links to its own `../SKILL.md` (not a cross-skill reference)."""
     return bool(_SELF_SKILL_LINK.search(process_text))
 
 
 def _without_fenced_code(text: str) -> str:
-    """Blank out fenced code blocks so example headings inside them are ignored."""
     out: list[str] = []
     fence: str | None = None
     for line in text.splitlines():
@@ -314,12 +246,6 @@ def _is_iso_date(value: str) -> bool:
 
 
 def parse_changelog(process_text: str) -> tuple[list[dict[str, str]] | None, list[str]]:
-    """
-    Parse the `## Changelog` pipe table.
-
-    Returns (rows, errors); rows is None when the section or table is missing.
-    Each row is {"version", "date", "author", "changes"}.
-    """
     text = _without_fenced_code(process_text)
     match = CHANGELOG_HEADING_RE.search(text)
     if not match:
@@ -377,16 +303,10 @@ def parse_changelog(process_text: str) -> tuple[list[dict[str, str]] | None, lis
 
 
 def under_evals(rel_parts: tuple[str, ...]) -> bool:
-    """True when a path below the skill folder sits in a lowercase `evals/` directory.
-
-    Matches the packer: the `package.json` `files` negations are case-sensitive, so
-    `Evals/` is not skipped here (see `evals_case_errors`).
-    """
     return "evals" in rel_parts
 
 
 def evals_case_errors(skill_dir: str) -> list[str]:
-    """Reject `Evals/`, `EVALS/`, and other mixed-case `evals` directories in a skill folder."""
     package = SKILLS / skill_dir
     return [
         f"[{skill_dir}] Directory {path.relative_to(REPO_ROOT)} must be named lowercase "
@@ -397,7 +317,6 @@ def evals_case_errors(skill_dir: str) -> list[str]:
 
 
 def validate_relative_markdown_links(skill_dir: str, errors: list[str]) -> None:
-    """Require relative Markdown links in a skill package to resolve in the repository."""
     package = SKILLS / skill_dir
     for source in sorted(package.rglob("*.md")):
         if under_evals(source.relative_to(package).parts):
@@ -438,7 +357,6 @@ SENTENCE_BREAK_RE = re.compile(r"(?<=[.!?])\s+|\n")
 
 
 def suspected_write_targets(text: str) -> set[str]:
-    """Targets named in a sentence that also uses a write verb, ignoring code, Related skills, and changelogs."""
     scanned = _without_fenced_code(text)
     changelog = CHANGELOG_HEADING_RE.search(scanned)
     if changelog:
@@ -489,7 +407,6 @@ INSTRUCTION_VERB_RE = re.compile(r"(?<!\w)(?:" + "|".join(INSTRUCTION_VERBS) + r
 
 
 def description_person_errors(description: str) -> list[str]:
-    """First- and second-person words in a description, trigger phrases included."""
     found = sorted({m.group(0).lower() for m in SECOND_PERSON_RE.finditer(description)})
     if not found:
         return []
@@ -501,7 +418,6 @@ def description_person_errors(description: str) -> list[str]:
 
 
 def body_guidance_errors(body: str) -> list[str]:
-    """Troubleshooting says what to do on an error; Instructions use imperative action verbs."""
     text = _without_fenced_code(body)
     errors = []
     troubleshooting = _h2_section(
@@ -533,7 +449,6 @@ def skill_md_size_errors(text: str, max_chars: int) -> list[str]:
 
 
 def scripts_table_errors(skill_path: Path, body: str) -> list[str]:
-    """A skill that ships `scripts/` lists every script file in `## Available Scripts`."""
     scripts_dir = skill_path / "scripts"
     if not scripts_dir.is_dir():
         return []
@@ -553,7 +468,6 @@ def scripts_table_errors(skill_path: Path, body: str) -> list[str]:
 
 
 def reference_hub_errors(skill_path: Path, body: str) -> list[str]:
-    """SKILL.md is the only hub: it names every reference file, and reference files link only to it."""
     refs_dir = skill_path / "references"
     if not refs_dir.is_dir():
         return []
@@ -601,7 +515,6 @@ def legacy_test_dir_errors() -> list[str]:
 
 
 def skill_reference_texts(skill_path: Path) -> dict[str, str]:
-    """Every Markdown file under `references/` (process-reference.md included), keyed by skill-relative path."""
     paths: list[Path] = []
     refs = skill_path / "references"
     if refs.is_dir():
@@ -636,7 +549,6 @@ CROSS_SKILL_FILE = re.compile(r"\.\./(tpm-[a-z0-9-]+)/(?:references|scripts)/")
 
 
 def structure_errors(skill_body: str, proc_text: str) -> list[str]:
-    """Sections every paired skill keeps (templates/skill/), in sentence case."""
     body = _without_fenced_code(skill_body)
     proc = _without_fenced_code(proc_text)
     errors = []
@@ -663,7 +575,6 @@ def structure_errors(skill_body: str, proc_text: str) -> list[str]:
 def cross_skill_file_errors(
     skill_dir: str, body: str, reference_texts: dict[str, str]
 ) -> list[str]:
-    """A skill ships alone, so it may link a sibling's SKILL.md but never read its files."""
     errors = []
     for rel, text in {"SKILL.md": body, **reference_texts}.items():
         for match in CROSS_SKILL_FILE.finditer(text):
@@ -681,7 +592,6 @@ def write_gate_findings(
     targets: list[str] | None,
     reference_texts: dict[str, str] | None = None,
 ) -> tuple[list[str], list[str]]:
-    """Errors for a declared writer without a `## Write gate`; warnings for an undeclared one."""
     errors: list[str] = []
     warnings: list[str] = []
     section = _h2_section(body, WRITE_GATE_HEADING_RE)
@@ -732,7 +642,6 @@ def write_gate_findings(
 def discover_skills_with_process(
     errors: list[str],
 ) -> set[str]:
-    """Return the set of skill dirs that have a `references/process-reference.md`."""
     has_process: set[str] = set()
     for skill_dir in sorted(
         p.name for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()
@@ -759,7 +668,6 @@ def _validate_description(
     desc_min: int = 0,
     desc_target_max: int | None = None,
 ) -> list[str]:
-    """Check description rules; return its trigger phrases."""
     if not isinstance(desc, str) or not desc.strip():
         errors.append(f"{prefix} description must be a non-empty string")
         return []
@@ -1112,7 +1020,6 @@ NEW_SKILL_PATH = re.compile(r"^skills/([^/]+)/SKILL\.md$")
 
 
 def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
-    """Fail CI when the PR adds a new SKILL.md but README omits that skill folder."""
     readme = REPO_ROOT / "README.md"
     if not readme.is_file():
         return ["README.md is missing — cannot verify new skills are listed."]
@@ -1175,7 +1082,6 @@ def commit_dates_utc(rev_range: str) -> set[str]:
 
 
 def shipped_skill_changes(paths: list[str]) -> set[str]:
-    """Skill folders with changed files that ship in the tarball (not tests/, evals/, or bytecode)."""
     skills: set[str] = set()
     for path in paths:
         parts = path.strip().split("/")
@@ -1194,16 +1100,10 @@ def shipped_skill_changes(paths: list[str]) -> set[str]:
 
 
 def version_skip_trailers(messages: str) -> set[str]:
-    """Skill names from `Skill-Version-Skip: <skill>` commit-message trailers."""
     return {m.group(1).lower() for m in VERSION_SKIP_TRAILER_RE.finditer(messages)}
 
 
 def _release_field(fm: dict, key: str) -> object:
-    """`version` or `updated` from frontmatter: `metadata.<key>`, else the legacy top-level key.
-
-    The top-level fallback reads a base commit from before the fields moved under `metadata:`;
-    the head side never has one, because the validator rejects it.
-    """
     metadata = fm.get("metadata")
     if isinstance(metadata, dict) and key in metadata:
         return metadata[key]
@@ -1211,13 +1111,6 @@ def _release_field(fm: dict, key: str) -> object:
 
 
 def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
-    """
-    Require a version bump for every skill whose shipped files changed in the PR.
-
-    Compares against the merge base so commits that landed on the base branch
-    after the PR branched do not count as PR changes. New, deleted, and CI-only
-    (`.no-process-reference`) skills are skipped.
-    """
     merge_base = _git("merge-base", base_sha, head_sha)
     base = merge_base.stdout.strip() if merge_base.returncode == 0 else base_sha
     diff = _git(
@@ -1286,14 +1179,6 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
 
 
 def package_version_errors(base_sha: str, head_sha: str) -> list[str]:
-    """
-    Fail when the PR changes the root `package.json` `version`.
-
-    Rosie commits `Bump version to X.Y.Z` on `master` after every merge, so a feature
-    PR that edits the field double-bumps. Compares against the merge base, like
-    `version_bump_errors`, so Rosie's commits that landed on the base branch after
-    the PR branched do not count as PR changes.
-    """
     merge_base = _git("merge-base", base_sha, head_sha)
     base = merge_base.stdout.strip() if merge_base.returncode == 0 else base_sha
     versions = []

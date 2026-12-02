@@ -71,7 +71,6 @@ IGNORE = re.compile(r"portable-ok: \S")
 
 
 def lint(code: str, rules: list[Rule]) -> list[str]:
-    """Return one finding per offending line; comments and `portable-ok: <reason>` lines pass."""
     findings = []
     for number, line in enumerate(code.splitlines(), start=1):
         if line.lstrip().startswith("#") or IGNORE.search(line):
@@ -112,7 +111,6 @@ def shell_blocks(markdown: str) -> list[str]:
 
 
 def shell_sources() -> list[tuple[str, str]]:
-    """Every tracked shell script plus the fenced shell blocks in skill docs."""
     sources = [(path, read(path)) for path in tracked("*.sh")]
     for path in tracked("skills/**/*.md"):
         for index, block in enumerate(shell_blocks(read(path)), start=1):
@@ -121,8 +119,6 @@ def shell_sources() -> list[tuple[str, str]]:
 
 
 class PosixShellRuleTests(unittest.TestCase):
-    """Each rule fails on a fixture and passes its portable form."""
-
     def test_bash_declaration_accepts_shebang_and_shellcheck_directive(self) -> None:
         self.assertTrue(declares_bash("#!/usr/bin/env bash\nset -euo pipefail\n"))
         self.assertTrue(declares_bash("# shellcheck shell=bash\n\nfoo() { [[ -n $1 ]]; }\n"))

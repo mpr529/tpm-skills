@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Unit tests for scripts/skill_test_coverage.py, and the rule applied to this repo's skills."""
 
 from __future__ import annotations
 
@@ -215,8 +214,6 @@ class HarnessCopyTests(CoverageCase):
 
 
 class RepoSkillsTests(unittest.TestCase):
-    """The rule, applied to the real skills: this is what `pnpm validate:skills` enforces."""
-
     def skill_paths(self) -> list[Path]:
         return sorted(p.parent for p in SKILLS.glob("*/SKILL.md"))
 

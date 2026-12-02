@@ -97,6 +97,63 @@ test('structure batch adds rows, duplicates one slide per L1 in order, then drop
   assert.equal(Object.keys(ids).length, 19);
 });
 
+test('the product review slide is copied before its table grows, and borders go in the last batch', () => {
+  const data = example();
+  data.product_reviews.push({ ...data.product_reviews[0] }, { ...data.product_reviews[0] });
+  const deck = build.buildDeck(data);
+  const reqs = requests(deck, 'structure: table rows and appendix slides');
+  const copies = reqs
+    .map((r, i) => (r.duplicateObject?.objectId === 's10_pg' ? i : -1))
+    .filter((i) => i >= 0);
+  const grow = reqs.findIndex((r) => r.insertTableRows?.tableObjectId === 's10_tb');
+  assert.equal(copies.length, 2);
+  assert.ok(grow > Math.max(...copies), 'bd_pg and sl_pg must copy the one-row s10_tb');
+  const last = deck.batches.at(-1);
+  assert.equal(last.label, 'row groups');
+  assert.ok(last.requests.length > 0);
+  assert.ok(last.requests.every((r) => r.updateTableBorderProperties));
+  const earlier = deck.batches.slice(0, -1).flatMap((b) => b.requests);
+  assert.ok(!earlier.some((r) => r.updateTableBorderProperties));
+});
+
+test('the shorter-text swaps match the template strings in references/template_contract.md', () => {
+  const contract = fs.readFileSync(
+    path.join(__dirname, '..', 'references', 'template_contract.md'),
+    'utf8'
+  );
+  const section = contract.slice(contract.indexOf('## Shorter slide text'));
+  const rows = section
+    .split('\n')
+    .filter((line) => /^\| `[a-z0-9_]+_pg`/.test(line))
+    .map((line) => line.split(' | ').map((part) => part.replace(/^\| /, '').replace(/ \|$/, '')));
+  const swaps = requests(build.buildDeck(example()), 'shorter slide text')
+    .filter((r) => r.replaceAllText)
+    .map((r) => ({
+      page: r.replaceAllText.pageObjectIds[0],
+      from: r.replaceAllText.containsText.text,
+      to: r.replaceAllText.replaceText,
+    }));
+  const titles = rows.filter(([page]) => /^`(s03|s04|s10|dm|s11)_pg`$/.test(page));
+  assert.equal(titles.length, 5);
+  for (const [page, template, short] of titles) {
+    const id = page.replaceAll('`', '');
+    assert.ok(
+      swaps.some((s) => s.page === id && s.from === template && s.to === short),
+      `${id}: no swap of "${template}" to "${short}"`
+    );
+  }
+  const keyTopics = rows.find(([page]) => page.startsWith('`kt1_pg`'));
+  const codes = (text) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  const from = codes(keyTopics[1]);
+  const to = keyTopics[2].split(', ').map((part) => (part === 'removed' ? '' : codes(part)[0]));
+  for (const page of ['kt1_pg', 'kt2_pg', 'kt3_pg']) {
+    assert.deepEqual(
+      swaps.filter((s) => s.page === page).map((s) => [s.from, s.to]),
+      from.map((text, i) => [text, to[i]])
+    );
+  }
+});
+
 test('every template token is replaced, with per-slide tokens scoped to their page', () => {
   const reqs = requests(build.buildDeck(example()), 'tokens on every slide').map(
     (r) => r.replaceAllText
@@ -603,7 +660,6 @@ test('a milestone without evidence shows only its remarks; the notes say what is
 test('only the template row is cleared; inserted rows are written into empty cells', () => {
   const reqs = requests(build.buildDeck(example()), 'milestones table');
   const cleared = reqs.filter((r) => r.deleteText).map((r) => r.deleteText.cellLocation.rowIndex);
-  // The use case column is inserted empty, so its header and first cell are never cleared.
   assert.deepEqual(cleared, [0, 0, 0, 0, 1, 1, 1, 1]);
   assert.equal(insertedText(reqs, 's03_tb', 2).length, 5);
 });
@@ -839,7 +895,6 @@ test('product reviews must fall inside the review window', () => {
   );
   data.product_reviews[0].date = data.review_date;
   assert.equal(errorsFor(data), '');
-  // A gate on the day of the last review came after its deck was built, so it counts here.
   data.product_reviews[0].date = data.previous_review_date;
   assert.equal(errorsFor(data), '');
 });
@@ -944,10 +999,6 @@ test('CLI writes plan.json and batch files, and exits 1 with readable errors on 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
-
-// ── Update mode ──
-// A small stand-in for the Slides API: it applies the requests this builder sends to a model of
-// the template, so a built deck can be read back as a snapshot and updated.
 
 function shape(objectId, text) {
   return { objectId, text };
@@ -1240,7 +1291,6 @@ function apply(model, reqs) {
   return model;
 }
 
-// The model as read_presentation returns it.
 function snapshotOf(model, revisionId = 'rev-1') {
   const text = (t) =>
     t === '' ? undefined : { textElements: [{}, { textRun: { content: `${t}\n` } }] };
@@ -1297,7 +1347,6 @@ function snapshotOf(model, revisionId = 'rev-1') {
   };
 }
 
-// A new deck as the flow leaves it: the build batches, then the speaker notes pass.
 function built(data, skip = []) {
   const deck = build.buildDeck(data);
   const model = withNotes(templateModel());
@@ -1578,7 +1627,6 @@ test('an update adds the board and key effort slides to a deck built without the
     fresh.map((p) => p.objectId)
   );
   assert.deepEqual(findElement(model, 'bd_tb').rows, findElement(fresh, 'bd_tb').rows);
-  // A new copy has no notes id until it exists, so a second update writes its notes.
   assert.deepEqual(
     plan.skipped.filter((s) => s.ref.endsWith(':notes')).map((s) => s.ref),
     ['bd_pg:notes', 'sl_pg:notes']
@@ -1716,7 +1764,6 @@ test('an L2 another pillar builds is left off the slides and named in its L1 not
 test('an update merges an older board header, reads merged cells by column, and lands idempotent', () => {
   const model = built(example());
   const bd = findElement(model, 'bd_tb');
-  // An older deck: five separate header cells with the old labels.
   delete bd.spans;
   bd.rows[0] = ['Initiative/Use Case (L1)', 'Board item', 'Board says', 'Now', 'Call'];
   const plan = update(model, example(), { only: ['board'] });
@@ -1894,8 +1941,6 @@ test('CLI update writes only batches with requests and the change list', () => {
   }
 });
 
-// ── Asks of the pillar ──
-
 function asksData() {
   const data = example();
   data.asks = {
@@ -2020,8 +2065,6 @@ test('the asks slide copies the product review slide after key efforts and joins
     'the gray note is deleted like the other copies'
   );
   const agenda = insertedText(requests(deck, 'agenda'), 's02_tb');
-  // Board, key efforts, and asks share one row, so the agenda stays at eight rows: one row is
-  // inserted into the seven-row template, not two.
   const inserted = requests(deck, 'structure: table rows and appendix slides').filter(
     (r) => r.insertTableRows && r.insertTableRows.tableObjectId === 's02_tb'
   );
@@ -2097,23 +2140,18 @@ test('asks colour the status and the need-by day, and link the status to the con
         r.updateTextStyle.cellLocation.columnIndex === col
     ).updateTextStyle;
   const colour = (row, col) => style(row, col).style.foregroundColor.opaqueColor.themeColor;
-  // Beyond the cone: red need-by day and status; the link is on the status.
   assert.equal(colour(1, 2), 'ACCENT5');
   assert.equal(style(1, 2).style.bold, true);
   assert.equal(colour(1, 4), 'ACCENT5');
   assert.equal(style(1, 4).style.link.url, 'https://cone.example.com/exec#forecast/TPMO-1584');
   assert.match(style(1, 4).fields, /,link$/);
-  // No ticket: red status, no link.
   assert.equal(colour(2, 4), 'ACCENT5');
   assert.equal(style(2, 4).style.link, undefined);
-  // On track: the need-by day is plain, the status green.
   assert.equal(colour(3, 2), 'DARK2');
   assert.equal(style(3, 2).style.bold, false);
   assert.equal(colour(3, 4), 'ACCENT1');
-  // Needs the optimistic day: amber.
   assert.equal(colour(4, 2), 'ACCENT2');
   assert.equal(colour(4, 4), 'ACCENT2');
-  // Delivered: its own colour, no highlight on the need-by day.
   assert.equal(colour(5, 4), 'ACCENT3');
   assert.equal(colour(5, 2), 'DARK2');
   const widths = reqs
@@ -2330,7 +2368,6 @@ test('CLI writes the asks summary and the pre-read day into plan.json', () => {
     assert.equal(build.main(['--data', plain, '--out-dir', path.join(dir, 'plain')]), 0);
     const without = JSON.parse(fs.readFileSync(path.join(dir, 'plain', 'plan.json'), 'utf8'));
     assert.equal(without.asks, null);
-    // An update plan carries the asks summary too.
     const model = built(asksData());
     const snap = path.join(dir, 'deck.json');
     fs.writeFileSync(snap, JSON.stringify(snapshotOf(model, 'rev-3')));
@@ -2347,14 +2384,11 @@ test('CLI writes the asks summary and the pre-read day into plan.json', () => {
 
 test('an overdue ask reads Overdue whatever its verdict, but a delivered one does not', () => {
   const data = asksData();
-  // No child tickets and no verdict to compare: still overdue once the need-by day has passed.
   data.asks.items[0] = { ...data.asks.items[0], overdue: true };
-  // A delivered ask is never overdue, even with the flag set.
   data.asks.items[1] = { ...data.asks.items[1], overdue: true };
   const deck = build.buildDeck(data);
   const reqs = requests(deck, 'asks table');
   const rows = [1, 2, 3, 4, 5, 6].map((n) => insertedText(reqs, 'ak_tb', n));
-  // A pillar's later rows leave the Asked by cell empty, so find a row by its ask text.
   const row = (ask) => rows.find((r) => r.includes(ask));
   assert.equal(row('Solution creation for NextGen Carbon').at(-1), 'Overdue');
   assert.equal(row('Script IAM scopes').at(-1), 'Delivered');
@@ -2366,7 +2400,6 @@ test('an overdue ask reads Overdue whatever its verdict, but a delivered one doe
   ).updateTextStyle.style;
   assert.equal(needBy.foregroundColor.opaqueColor.themeColor, 'ACCENT5');
   assert.equal(needBy.bold, true);
-  // The plan's status counts, which the Step 10 summary and the pre-read message read, agree.
   assert.equal(deck.asks.byStatus.Overdue, 1);
   assert.equal(deck.asks.byStatus.Delivered, 1);
   const attention = deck.asks.needAttention.map((a) => [a.ask, a.overdue]);
@@ -2376,9 +2409,7 @@ test('an overdue ask reads Overdue whatever its verdict, but a delivered one doe
 
 test('a done ticket or a missing one is never Overdue, even with the flag set', () => {
   const data = asksData();
-  // Jira has it done but the cone gave no delivered verdict.
   data.asks.items[1] = { ...data.asks.items[1], verdict: 'unknown', overdue: true };
-  // No ticket: the row says Ticket missing, and its need-by day is not marked late.
   data.asks.items[3] = { ...data.asks.items[3], need_by: '2026-10-01', overdue: true };
   const deck = build.buildDeck(data);
   const reqs = requests(deck, 'asks table');

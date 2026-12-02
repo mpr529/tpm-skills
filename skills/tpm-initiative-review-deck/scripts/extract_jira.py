@@ -66,7 +66,6 @@ OPEN_DONE = {"Done", "Closed"}
 
 
 def jira_base_url(issue):
-    """The scheme and host of an issue's `self` URL, so slides can link keys without a hardcoded host."""
     m = re.match(r"(https?://[^/\s]+)/", (issue or {}).get("self") or "")
     return m.group(1) if m else None
 
@@ -95,7 +94,6 @@ def parse_changelog_date(value):
 
 
 def status_update_date(text):
-    """The bracketed date at the start of a Status Update, [10/28/26] or [11/02/2026]."""
     m = re.match(r"\s*\[(\d{1,2})/(\d{1,2})/(\d{2,4})\]", text or "")
     if not m:
         return None
@@ -109,7 +107,6 @@ def status_update_date(text):
 
 
 def clean_section(text):
-    """Collapse a description section; placeholders and heading-only text count as empty."""
     text = re.sub(r"h2\.\s*Elevated Risks & Issues", "", text or "", flags=re.I)
     text = re.sub(r"\s+", " ", text).strip()
     text = re.sub(r"^[*\-•]\s*", "", text).strip()
@@ -117,7 +114,6 @@ def clean_section(text):
 
 
 def section_text(description, name):
-    """The raw text under `h2. <name>` (trailing text allowed) or a `{panel:title=<name>}` block."""
     desc = description or ""
     m = re.search(r"h2\.\s*" + re.escape(name) + r"[^\n]*(.*?)(?=\nh2\.|\Z)", desc, re.S | re.I)
     if m:
@@ -131,7 +127,6 @@ def section(description, name):
 
 
 def humanize_mentions(text):
-    """Turn `[~first.last]` mentions into `First Last`; other text is left as written."""
     if not text:
         return text
 
@@ -143,10 +138,6 @@ def humanize_mentions(text):
 
 
 def person_section(description, *names):
-    """Leads sit under a heading as `h2. Product Manager` then the name on the next line.
-
-    Pass several heading names to accept more than one; the first one that has a value wins.
-    """
     desc = description or ""
     for name in names:
         m = re.search(r"h2\.\s*" + re.escape(name) + r"\s*\n+\s*([^\n]+)", desc, re.I)
@@ -156,7 +147,6 @@ def person_section(description, *names):
 
 
 def person_names(description, *headings):
-    """Names under any of the headings. Placeholders are dropped; `[~user]` mentions become names."""
     names = []
     for heading in headings:
         raw = person_section(description, heading)
@@ -170,10 +160,6 @@ def person_names(description, *headings):
 
 
 def build_roles(f, ids, desc):
-    """Who is on a capability. Jira fields win; description headings fill the gaps.
-
-    The TPM is the assignee; the `TPM Lead` section is read only when the ticket has none.
-    """
     pm = display(f.get(ids["pm"])) or next(iter(person_names(desc, "Product Manager")), None)
     ux = [display(f.get(ids[k])) for k in ("ux_designer", "ux_researcher")]
     ux = [n for n in ux if n] or person_names(desc, "UXD Lead", "UXR Lead", "UX Designer")
@@ -190,7 +176,6 @@ def build_roles(f, ids, desc):
     return [{"role": r, "name": found[r]} for r in ROLE_ORDER if found[r]]
 
 
-# Headings the current L1 and L2 templates replaced: (retired, current, role it filled).
 RETIRED_HEADINGS = {
     "L1": [
         ("PMO Lead", "TPM Lead", "pmo"),
@@ -206,11 +191,6 @@ RETIRED_HEADINGS = {
 
 
 def retired_heading_warnings(key, desc, level, filled):
-    """A warning for each retired heading that has a name while its role came out blank.
-
-    `filled` is the set of roles that have a value. The retired heading is not read, so the
-    TPM has to rename it for the name to reach the deck.
-    """
     warnings = []
     for old, new, role in RETIRED_HEADINGS[level]:
         if role not in filled and person_names(desc, old):
@@ -259,7 +239,6 @@ def l2_keys(initiative):
 
 
 def moves_since(issue, baseline, names=None, seen=None):
-    """Date, RAG and status changes recorded after the baseline."""
     names = names or DEFAULT_CHANGELOG_NAMES
     date_names = (names["eap_name"], names["ga_name"])
     out = []
@@ -297,12 +276,6 @@ def moves_since(issue, baseline, names=None, seen=None):
 
 
 def customer_zero(description):
-    """Customer Zero (CO) date from its description heading, normalised.
-
-    Returns an ISO date, a quarter such as `2026-Q4`, short free text, or None when the section
-    is blank or still the unfilled template placeholder. `N/A` and `TBD` are kept as written so the
-    deck can tell "not applicable" from "not yet set".
-    """
     m = re.search(
         r"(?:h\d\.\s*|\*)Customer Zero(?: Date)?\*?[^\n]*\n+\s*([^\n]+)", description or "", re.I
     )
@@ -355,7 +328,6 @@ MONTHS = {
 }
 
 
-# Any full date in a line, used to spot a line that holds more than one.
 ANY_DATE = re.compile(
     r"\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}/\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}"
 )
@@ -364,16 +336,6 @@ STRUCK = re.compile(r"(?<!\S)-(?=\S)[^\n]*?(?<=\S)-(?!\S)")
 
 
 def milestone_from_description(description, heading):
-    """An EAP or GA date written in its description section, as an ISO date, else None.
-
-    Read when the Jira field is empty, from the heading line (`h2. EAP Date: 2026-11-15`), then
-    the heading section or a panel of that name; the first line that starts with a date wins, and
-    text after the date (`2026-11-15 (moved from Oct)`) is ignored. Struck-through text
-    (`-2026-10-01- 2026-11-15`) is dropped first. A line that still holds two dates, such as
-    `2026-10-01 (slipped to 2026-11-15)`, is skipped rather than guessing which one is current.
-    Takes `2026-11-15`, `11/15/2026` and `Nov 15, 2026`. A quarter, Yes, No, TBD, a month with no
-    day, or a day with no year is not a full date, so it returns None rather than guessing the year.
-    """
     desc = description or ""
     tail = re.search(r"h2\.\s*" + re.escape(heading) + r"[ \t]*[:\-–—]?([^\n]*)", desc, re.I)
     lines = [tail.group(1)] if tail else []
@@ -389,7 +351,6 @@ def milestone_from_description(description, heading):
 
 
 def date_from_text(raw):
-    """A full date at the start of `raw`, as ISO, else None. Text after the date is ignored."""
     try:
         iso = re.match(r"(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)", raw)
         if iso:
@@ -408,7 +369,6 @@ def date_from_text(raw):
 
 
 def date_field(fields, fid):
-    """A Jira date field as an ISO date, or None when it is empty, not text, or not a date."""
     value = field_value(fields, fid)
     if not isinstance(value, str):
         return None
@@ -434,7 +394,6 @@ GROUPS_PANEL_RE = re.compile(
 
 
 def groups_section(description):
-    """The text under a Review Deck Groups heading (any level, h1. to h6.) or panel, or None."""
     desc = description or ""
     m = GROUPS_SECTION_RE.search(desc) or GROUPS_PANEL_RE.search(desc)
     return m.group(1) if m else None
@@ -450,11 +409,6 @@ def capped(text, limit, what, warnings):
 
 
 def review_groups(description, caps):
-    """Groups the L1 opts into under a Review Deck Groups heading or panel, or None without one.
-
-    Each bullet is `<jira label> | <heading> | <one-line description>`; the description is optional.
-    An L2 joins the first listed group whose label it carries. Returns (groups, warnings).
-    """
     section = groups_section(description)
     if section is None:
         if re.search(re.escape(GROUPS_HEADING), description or "", re.I):

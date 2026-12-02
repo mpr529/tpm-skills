@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Smoke tests for repository shell scripts."""
 
 from __future__ import annotations
 
@@ -572,7 +571,6 @@ class CiWorkflowTests(unittest.TestCase):
         job = workflow["jobs"]["marketplace-sync"]
         self.assertEqual(job["name"], "checks / marketplace-sync")
         self.assertEqual(job["needs"], "marketplace-sync-install")
-        # Skipped on tags through `needs`; an `if` here (`always()`) could run it anyway.
         self.assertNotIn("if", job)
         self.assertEqual(job["permissions"], {})
         self.assertNotIn("env", job)
@@ -637,7 +635,6 @@ BUGBOT_RULE_LIMIT = 30_000
 
 
 def markdown_section(markdown: str, heading: str) -> str:
-    """Body of the first `## heading` section, up to the next heading at that level or above."""
     lines = markdown.split("\n")
     for start, line in enumerate(lines):
         match = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
@@ -1280,8 +1277,6 @@ class SkillTablePaddingTests(unittest.TestCase):
 
 
 class BugbotRulesTests(unittest.TestCase):
-    """`.cursor/BUGBOT.md` must stay in step with the workflows."""
-
     def setUp(self) -> None:
         self.rules = BUGBOT_RULES.read_text(encoding="utf-8")
 
@@ -1329,8 +1324,6 @@ REVIEW_HEADINGS = [
 
 
 class ReviewGuideTests(unittest.TestCase):
-    """`REVIEW.md` keeps the shared review skeleton and routes every skill."""
-
     def setUp(self) -> None:
         self.guide = REVIEW_GUIDE.read_text(encoding="utf-8")
 
@@ -1367,7 +1360,6 @@ FILE_OR_DIR_SPAN = re.compile(r"^[A-Za-z0-9_./-]+(?:\.(?:js|mjs|py)|/)$")
 
 
 def executable_skill_rows(guide: str) -> dict[str, str]:
-    """Rows of the AGENTS.md "Executable skills" table, keyed by skill name."""
     after = guide.split(EXECUTABLE_SKILLS_LEAD_IN, 1)[1]
     rows: dict[str, str] = {}
     for line in after.strip().split("\n"):
@@ -1380,8 +1372,6 @@ def executable_skill_rows(guide: str) -> dict[str, str]:
 
 
 class AgentsGuideTests(unittest.TestCase):
-    """The AGENTS.md "Executable skills" table is hand-kept, so it must match `skills/*/scripts/`."""
-
     def setUp(self) -> None:
         self.guide = AGENTS_GUIDE.read_text(encoding="utf-8")
         self.rows = executable_skill_rows(self.guide)
@@ -1434,7 +1424,6 @@ EMAIL = re.compile(r"([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 
 
 def person_addresses(line: str) -> list[str]:
-    """Person-shaped corporate addresses on one line, unless the line opts out."""
     if SAMPLE_DATA_IGNORE in line:
         return []
     return [
@@ -1447,12 +1436,9 @@ def person_addresses(line: str) -> list[str]:
 
 
 class SampleDataTests(unittest.TestCase):
-    """Skills, templates, and tests use invented people, not real employee addresses.
-
-    Code that checks the Workiva domain still needs `@workiva.com`, so the rule targets a dotted
+    """Code that checks the Workiva domain still needs `@workiva.com`, so the rule targets a dotted
     `first.last` local part on a corporate domain; role addresses such as `owner@` stay allowed.
-    Names without an email are checked in review (REVIEW.md).
-    """
+    Names without an email are checked in review (REVIEW.md)."""
 
     def test_person_addresses(self) -> None:
         corp = "work" + "iva.com"
@@ -1657,7 +1643,6 @@ class CloudAgentBashrcTests(unittest.TestCase):
 
 
 def ghs_token(exp: int) -> str:
-    """GitHub App installation token shape: `ghs_` plus a three-segment JWT."""
 
     def segment(value: dict) -> str:
         raw = json.dumps(value).encode("utf-8")
@@ -1705,15 +1690,6 @@ class CloudAgentWkLoginTests(unittest.TestCase):
     def _login(
         tokens: list[str], succeed_on: int = 1, attempts: int = 5, inherited: str = ""
     ) -> tuple[subprocess.CompletedProcess[str], list[str], list[str], list[str]]:
-        """Run `wk_login` against fake `gh` and `wk`.
-
-        `tokens[n]` is what the nth `gh auth token` prints; `FAIL` makes it exit 1,
-        and calls past the end repeat the last entry. `succeed_on` is the 1-based
-        `wk login` call that prints Authentication Complete; earlier calls exit 0
-        with the verification-failed line wk-backend prints. The last list is every
-        token `gh` printed, so a test can tell a token `wk_login` rejected from a
-        stub that printed nothing.
-        """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             bin_dir = root / "bin"
@@ -1817,12 +1793,10 @@ def shell_source(path: Path) -> str:
 
 
 def shell_code(path: Path) -> str:
-    """The script with whole-line comments removed."""
     return re.sub(r"^\s*#.*$", "", shell_source(path), flags=re.M)
 
 
 def shell_function(source: str, name: str) -> str:
-    """The body of `name() { ... }`, up to the closing brace at column 0."""
     header = f"\n{name}() {{\n"
     start = f"\n{source}".find(header)
     assert start >= 0, f"expected {name}() in the script"
@@ -1856,8 +1830,6 @@ PACK_STUB = """npm() {
 
 
 class CloudScriptHarness(unittest.TestCase):
-    """Runs shell snippets against the real `.cursor/` scripts in a temp dir."""
-
     def _run(
         self,
         body: str,
@@ -1870,8 +1842,7 @@ class CloudScriptHarness(unittest.TestCase):
         """Runs `body` under `set -euo pipefail` in a temp dir.
 
         Stubs are shell functions: bash calls a function before it searches PATH, so a
-        runner's own `curl` or `npm` never stands in for one. `$ROOT` stands in for
-        /usr/local when `fake_root` is set, and `sudo` just runs its command."""
+        runner's own `curl` or `npm` never stands in for one."""
         if root is None:
             tmp = tempfile.TemporaryDirectory()
             self.addCleanup(tmp.cleanup)
@@ -1909,9 +1880,6 @@ class CloudScriptHarness(unittest.TestCase):
 
 
 class CloudAgentSetupScriptTests(CloudScriptHarness):
-    """The `.cursor/` install shape: Node from nodejs.org, pnpm from Artifactory, wk auth,
-    and the Python tooling kept in its own file."""
-
     def test_cursor_dir_holds_the_utility_apps_shape_and_no_nvm_or_install_lib(self) -> None:
         for name in ("setup.sh", "wk-auth.sh", "python-tooling.sh", "start.sh", "BUGBOT.md"):
             self.assertTrue((CURSOR_DIR / name).is_file(), name)
@@ -2025,8 +1993,6 @@ class CloudAgentSetupScriptTests(CloudScriptHarness):
         self.assertIn('[ "$(hostname)" = "cursor" ] || exit 0', start)
         self.assertRegex(start, r"if ! cloud_wk_login; then[\s\S]*?exit 1\nfi")
 
-    # pnpm
-
     def test_ensure_pnpm_installs_from_artifactory_even_when_corepack_is_on_path(self) -> None:
         body = shell_function(shell_source(SETUP_SH), "ensure_pnpm")
         self.assertNotRegex(re.sub(r"^\s*#.*$", "", body, flags=re.M), r"\bcorepack\b")
@@ -2050,8 +2016,6 @@ class CloudAgentSetupScriptTests(CloudScriptHarness):
         self.assertEqual(self._calls(root), "artifactory\n")
 
     def _ensure_pnpm_with(self, layout: str) -> tuple[subprocess.CompletedProcess[str], Path]:
-        """Runs ensure_pnpm against a pnpm `layout` under a fake /usr/local that answers
-        the pinned version. `install_pnpm_from_artifactory` only records that it ran."""
         return self._run(
             "\n".join(
                 [
@@ -2070,7 +2034,6 @@ class CloudAgentSetupScriptTests(CloudScriptHarness):
 
     @staticmethod
     def _pnpm_at(where: str, shebang: bool = True) -> str:
-        """Shell lines that write a fake pnpm, answering the pinned version, at `where`."""
         head = "#!/bin/sh\\n" if shebang else ""
         return "\n".join(
             [
@@ -2242,8 +2205,6 @@ class CloudAgentSetupScriptTests(CloudScriptHarness):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout.split(), ["swap-failed", "previous"])
         self.assertEqual([p.name for p in (root / "usr").iterdir()], ["live"])
-
-    # Node
 
     def _node_tarball(self, directory: Path) -> tuple[Path, str]:
         tree = directory / "node-v9.9.9-linux-x64"
@@ -2514,10 +2475,6 @@ ARTIFACTORY_PYPI = "https://workivaeast.jfrog.io/workivaeast/api/pypi/pypi-prod/
 
 
 def uv_wheel_fixture(state: Path, *, sha_matches: bool = True, wheel_unpacks: bool = True) -> None:
-    """Writes a PEP 691 index and a wheel holding fake uv and uvx scripts.
-
-    With `wheel_unpacks=False` the wheel has no `uvx`, so its (valid) SHA-256 passes and
-    unpacking fails."""
     wheel = state / "uv.whl"
     with zipfile.ZipFile(wheel, "w") as zf:
         for tool in ("uv", "uvx") if wheel_unpacks else ("uv",):
@@ -2568,7 +2525,6 @@ def uv_wheel_fixture(state: Path, *, sha_matches: bool = True, wheel_unpacks: bo
 
 
 def uv_github_release_fixture(state: Path) -> str:
-    """Writes a uv release tarball (both Linux arches) and returns its SHA-256."""
     tarball = state / "uv.tar.gz"
     with tarfile.open(tarball, "w:gz") as tf:
         for arch in ("x86_64", "aarch64"):

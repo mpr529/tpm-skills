@@ -1,30 +1,4 @@
 #!/usr/bin/env python3
-"""
-File-level package rules, each one the repo's answer to a SkillEvaluator finding it has already
-cleared. `validate_skills.py` calls `package_rule_errors()` for every skill, so `pnpm
-validate:skills` fails when a skill:
-
-1. Contains a variation selector (U+FE00 to U+FE0F, U+E0100 to U+E01EF) in a text file, such as the
-   emoji variation selector VS16 (U+FE0F). The unicode scan flags it. Use the plain emoji.
-2. Keeps a code or data file (.py, .sh, .json, .csv, .yaml, .yml, .toml) directly in
-   `references/`. Code belongs in `scripts/`, data in `assets/`; `references/` holds Markdown.
-3. Keeps a font file (.woff, .woff2, .ttf, .otf, .eot) or its `OFL` licence text outside `references/vendor/`.
-4. Ships a Python or shell script without `run_script` in SKILL.md. The evaluator looks for that
-   word in a skill whose scripts are not all Node scripts; define it as running the script through
-   the host shell.
-5. Contains a string the PII scan reads as a phone number, such as a `+0000` UTC offset or a
-   `555-555-5555` number. Write the offset as `+00:00` or use `Z`.
-6. Contains an email address other than the contact address on the `author:` line of SKILL.md
-   (placeholders on example.com, example.net and example.org are fine). The PII scan exempts only
-   that attribution line.
-7. Has a description clause that holds one of the evaluator's built-in command words as a bare word
-   next to a slash token (`/<skill-name>`). SkillSpector reports that as a shadow command (rule
-   TR2, medium). `shadow_command_errors()` runs from `validate_skills.py` on every description,
-   with the evaluator's own clause split, word list and word matching.
-
-A skill's `tests/` folder is not shipped, so the unicode and phone rules skip it. Both rules also
-skip `references/vendor/` (third-party bundles).
-"""
 
 from __future__ import annotations
 
@@ -172,14 +146,6 @@ def email_errors(skill_dir: str, skill_path: Path) -> list[str]:
 
 
 def shadowed_commands(description: str) -> list[tuple[str, list[str]]]:
-    """Clauses the evaluator's TR2 rule flags, each with the built-in words it found.
-
-    Mirrors SkillSpector `static_patterns_supply_chain.py`: split the description into clauses at
-    `.;:!?` and ` - `, keep a clause that has a slash-command token or an invoke, intercept,
-    override or shadow word, lowercase it, split it on whitespace, strip one leading `/` from each
-    word, and look the whole word up in the built-in list. A word with punctuation attached, such
-    as `"review` at the start of a quoted phrase or `review",` at its end, is not a match.
-    """
     found = []
     for clause in DESCRIPTION_CLAUSE_SPLIT_RE.split(description):
         text = clause.strip().strip(",")

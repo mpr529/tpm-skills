@@ -1,5 +1,3 @@
-"""tpm-heads-up-onboarding contract: the state table, the five paths, and the read-only promise."""
-
 from __future__ import annotations
 
 import re
@@ -26,7 +24,6 @@ STATES = [
 def state_for(
     ledger: dict[str, str] | None, cache: dict[str, str] | None, enrolled_l1s: set[str]
 ) -> str:
-    """Resolve a key's state in the documented order; the first match wins."""
     if ledger:
         if ledger.get("link_state") == "Archived":
             return "Archived"

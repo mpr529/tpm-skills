@@ -1,5 +1,3 @@
-"""tpm-program-plan contract: the plan schema and the Monday.com milestone CSV stay in step."""
-
 from __future__ import annotations
 
 import csv
@@ -28,7 +26,6 @@ def column_mapping() -> list[dict[str, str]]:
 
 
 def csv_errors(text: str) -> list[str]:
-    """Check an import file against the rules in schema section 6a."""
     rows = list(csv.reader(io.StringIO(text)))
     if not rows or rows[0] != csv_header():
         return ["header row is not the documented one"]
