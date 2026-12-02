@@ -18,6 +18,7 @@ import {
   assertGitHooksSkipped,
   assertIncludes,
   assertNoRepoCodeCommands,
+  assertUtcSchedule,
   sliceBetween,
 } from '../../prompt_checks.ts';
 
@@ -32,7 +33,7 @@ const flat = prompt.replace(/\s+/g, ' ');
 
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
 const TITLE = 'chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)';
-const CRON = '41 2 11 * *';
+const CRON = '41 8 11 * *';
 const OTHER_MONTHLY_DAYS = [1, 10, 17, 25];
 
 function section(text: string, heading: string): string {
@@ -539,7 +540,8 @@ test('the README stub, schedule, and title match the prompt', () => {
     stubText,
     'Your instructions are in automations/ts-best-practices/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/ts-best-practices/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.'
   );
-  assert.ok(readme.includes(`cron \`${CRON}\`, time zone \`America/Chicago\``));
+  assertUtcSchedule(readme, CRON, '2:41 AM Central Standard Time');
+  assertIncludes(readme, 'at 3:41 AM Central');
   assert.ok(readme.includes(`\`${TITLE}\``));
   assert.ok(readme.includes('`cursor/ts-best-practices-<YYYYMM>`'));
   assert.ok(readme.includes('#pmo-app-alerts'));
@@ -547,12 +549,12 @@ test('the README stub, schedule, and title match the prompt', () => {
   assert.ok(readme.includes('`NOT CLEAN:`'));
 });
 
-test('the cron is the 11th, in the night, at an odd minute, on a day no other monthly run uses', () => {
+test('the cron is the 11th, in the Central night, at an odd minute, on a day no other monthly run uses', () => {
   const [minute, hour, day, month, weekday] = CRON.split(' ').map((field) => field);
   assert.equal(day, '11');
   assert.equal(month, '*');
   assert.equal(weekday, '*');
-  assert.ok(Number(hour) >= 1 && Number(hour) <= 4, 'an off-peak night hour');
+  assert.ok(Number(hour) >= 7 && Number(hour) <= 10, 'an off-peak Central night hour, in UTC');
   assert.equal(Number(minute) % 2, 1, 'an odd minute');
   assert.ok(!OTHER_MONTHLY_DAYS.includes(Number(day)));
 });

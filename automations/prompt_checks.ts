@@ -4,7 +4,7 @@
 // the assertions here, the same split as automations/prompt-checks.ts in Workiva/tpm-utility-apps.
 // Every export is an assertion or a small reader, and none of them runs a test by itself.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -140,64 +140,157 @@ export function assertNoRepoCodeExecution(prompt: string): void {
   assert.doesNotMatch(prompt, /run the commands it names/i);
 }
 
-const REPO_CODE_COMMANDS: RegExp[] = [
-  /\bpnpm (run|install|exec|add|dlx|validate|test|format|ci|i)\b/,
-  /\bnpm (run|install|ci|exec|test)\b/,
-  /\b(npx|yarn|uv|uvx|pip|pytest|tsc|oxfmt|oxlint|knip|clasp)\b/,
-  /\bnode (?!_|--input-type=module -(?: [\w./:-]+)* <<'JS')/,
-  /\bpython3?\b/,
-  /bash scripts\//,
+const REPO_CODE_COMMAND =
+  /(?:^|[\s;&|(])(?:pnpm|npm|npx|yarn|vitest|tsc|oxfmt|oxlint|knip|clasp|uv|uvx|pip|pytest|python3?|node|nodejs|tsx|deno|bun|bash|sh)\s/;
+const REPO_CODE_PATH = /node_modules\/\.bin|(?:^|\s)\.\/[\w.-]+\/|\bHUSKY=/;
+const REPO_CODE_NAMES: RegExp[] = [
   /install-skill-evaluator|skill[-_]evaluator[-_]gate/,
-  /node_modules\/\.bin/,
   /\bci:verify\b|\bvalidate:skills\b|\bbump:skill -- /,
   /\bPR_BASE_SHA\b/,
   /git worktree/,
 ];
-
-/** The prompt names no command that would run code from the checkout. */
-export function assertNoRepoCodeCommands(prompt: string): void {
-  const body = prompt.replace(/^<!--.*-->\n/, '');
-  for (const pattern of REPO_CODE_COMMANDS) {
-    const hit = body.split('\n').find((line) => pattern.test(line));
-    assert.equal(hit, undefined, `the prompt names a repo-code command (${pattern}): ${hit}`);
-  }
-}
-
-const HOOK_FIRING_GIT = /^git (?:-c \S+ )*(checkout|switch|restore|reset|commit|merge|push)\b/;
+const INLINE_NODE = /^node --input-type=module -(?: [\w./:-]+)* <<'JS'$/;
+const RULE_LINE = /^.*Never run code from the repository checkout\b.*$/gm;
 
 /**
- * Hooks run repo code (`.husky/pre-commit` runs lint-staged), so every git command that can fire one
- * carries `-c core.hooksPath=/dev/null`, and commit, merge, and push add `--no-verify` as well.
+ * Every fenced line and inline code span in the prompt, minus the standing rule line (it names the
+ * banned commands on purpose) and the bodies of heredocs, which are inline scripts that the prompt
+ * itself writes.
  */
-export function assertGitHooksSkipped(prompt: string, readme: string): void {
-  const SKIP = 'git -c core.hooksPath=/dev/null ';
-  const blocks = [...prompt.matchAll(/```bash\n([\s\S]*?)```/g)].flatMap((m) =>
-    (m[1] ?? '').split('\n')
-  );
-  const inline = [...prompt.matchAll(/`(git [^`]*)`/g)].map((m) => m[1] ?? '');
-  const commands = [...blocks, ...inline]
-    .filter((line) => HOOK_FIRING_GIT.test(line))
-    .filter(
-      (line) => !/ -(a|A)$/.test(line) && !/^git (commit|push|merge|checkout|reset)$/.test(line)
+export function commandsIn(prompt: string): string[] {
+  const body = prompt.replace(/^<!--.*-->\n/, '').replace(RULE_LINE, '');
+  const fenced = [...body.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].flatMap((m) => {
+    const lines: string[] = [];
+    let heredocEnd: string | undefined;
+    for (const line of (m[1] ?? '').split('\n')) {
+      if (heredocEnd !== undefined) {
+        if (line.trim() === heredocEnd) heredocEnd = undefined;
+        continue;
+      }
+      lines.push(line);
+      heredocEnd = /<<'(\w+)'\s*$/.exec(line)?.[1];
+    }
+    return lines;
+  });
+  const unfenced = body.replace(/```[a-z]*\n[\s\S]*?```/g, '');
+  const inline = [...unfenced.matchAll(/`([^`\n]+)`/g)].map((m) => m[1] ?? '');
+  return [...fenced, ...inline].map((line) => line.trim()).filter(Boolean);
+}
+
+/** The prompt names no command that would run code from the checkout (the rule line aside). */
+export function assertNoRepoCodeCommands(prompt: string): void {
+  for (const command of commandsIn(prompt)) {
+    if (INLINE_NODE.test(command)) continue;
+    assert.doesNotMatch(
+      command,
+      REPO_CODE_COMMAND,
+      `the prompt names a repo-code command: ${command}`
     );
-  assert.ok(commands.length >= 5, `too few git commands found: ${commands.length}`);
-  for (const command of commands) {
-    assert.ok(command.startsWith(SKIP), `hooks are not skipped in: ${command}`);
-    if (/^git (?:-c \S+ )*(commit|merge|push)\b/.test(command)) {
-      assert.ok(command.includes('--no-verify'), `no --no-verify in: ${command}`);
+    assert.doesNotMatch(
+      command,
+      REPO_CODE_PATH,
+      `the prompt runs something from the tree: ${command}`
+    );
+    for (const pattern of REPO_CODE_NAMES) {
+      assert.doesNotMatch(command, pattern, `the prompt names a repo-code command: ${command}`);
     }
   }
-  const flat = prompt.replace(/\s+/g, ' ');
-  assertIncludes(flat, '`.husky/pre-commit` runs lint-staged');
-  assertIncludes(flat, 'git -c core.hooksPath=/dev/null');
-  assertIncludes(flat, '--no-verify');
+  assert.doesNotMatch(prompt, /pnpm run |pnpm --filter|pnpm install --frozen-lockfile/);
+  assert.doesNotMatch(prompt, /ci:verify|scripts\/ci-format|automations\/[\w-]+\/[\w-]+\.ts/);
+}
+
+const HOOK_FIRING_GIT =
+  /\bgit ((?:-[cC] \S+ )*)(checkout|switch|restore|reset|commit|merge|push|worktree|clone)(?=\s|$)([^|;&`]*)/g;
+const NOT_MERGE_ONLY = /\bgit (?:-[cC] \S+ )*(pull|rebase|cherry-pick|am|stash|bisect)(?=\s|$)/;
+
+/**
+ * Hooks run repo code (`.husky/pre-commit` runs lint-staged), so every git command that can fire
+ * one, wherever it sits in a pipeline, carries `-c core.hooksPath=/dev/null`, and commit, merge,
+ * and push add `--no-verify` too. A code span that only names a subcommand (`git push`) or the
+ * forbidden `git commit -a` is not a command. Returns how many hook-firing commands the prompt holds, so a prompt that runs no git
+ * command can pin that count at zero.
+ */
+export function assertGitHooksSkipped(prompt: string, readme?: string): number {
+  let firing = 0;
+  for (const command of commandsIn(prompt)) {
+    if (/^git (?:checkout|switch|restore|reset|commit|merge|push|worktree|clone)$/.test(command)) {
+      continue;
+    }
+    if (command === 'git commit -a') continue;
+    for (const match of command.matchAll(HOOK_FIRING_GIT)) {
+      firing++;
+      const [, options = '', subcommand = '', rest = ''] = match;
+      assert.ok(
+        options.includes('-c core.hooksPath=/dev/null '),
+        `hooks are not skipped in: ${command}`
+      );
+      if (['commit', 'merge', 'push'].includes(subcommand)) {
+        assert.ok(rest.includes('--no-verify'), `no --no-verify in: ${command}`);
+      }
+    }
+    assert.doesNotMatch(command, NOT_MERGE_ONLY, `not merge-only: ${command}`);
+  }
   assert.doesNotMatch(
     prompt,
     /\bgit (-c \S+ )?(pull|rebase|cherry-pick|am|stash|worktree|bisect)\b/
   );
-  assert.doesNotMatch(prompt, /never bypass it|If the pre-commit hook fails/);
-  assertIncludes(readme.replace(/\s+/g, ' '), 'core.hooksPath=/dev/null');
-  assertIncludes(readme.replace(/\s+/g, ' '), '--no-verify');
+  assert.doesNotMatch(prompt, /never bypass it|If the pre-commit hook fails|HUSKY=/);
+  const flat = prompt.replace(/\s+/g, ' ');
+  assertIncludes(flat, '`.husky/pre-commit` runs lint-staged');
+  assertIncludes(flat, 'git -c core.hooksPath=/dev/null');
+  assertIncludes(flat, '--no-verify');
+  if (readme !== undefined) {
+    const readmeFlat = readme.replace(/\s+/g, ' ');
+    assertIncludes(
+      readmeFlat,
+      'core.hooksPath=/dev/null',
+      'the README does not say hooks are skipped'
+    );
+    assertIncludes(readmeFlat, '--no-verify', 'the README does not mention --no-verify');
+  }
+  return firing;
+}
+
+/** A failed `gh` call must never read as an empty result: no `gh ... || true`, piped or not. */
+export function assertGhFailureNotSwallowed(prompt: string): void {
+  for (const command of commandsIn(prompt)) {
+    if (!/(?:^|[\s;&|(])gh\s/.test(command)) continue;
+    assert.doesNotMatch(
+      command,
+      /\|\|\s*(?:true|:)\s*$/,
+      `a failing gh call is swallowed, so a failure reads as an empty result: ${command}`
+    );
+  }
+}
+
+/** No wording may justify running the tree's code on the VM because the code is merged or trusted. */
+export function assertNoRiskAcceptance(text: string): void {
+  assert.doesNotMatch(
+    text,
+    /allowed for this reason|the code they run is merged|merged repo code|why it runs the repo'?s checks locally|accept(s|ed)? (that|the) risk/i
+  );
+}
+
+/** Every automation prompt on disk, by automation folder name. */
+export function allPrompts(): { name: string; prompt: string; readme: string }[] {
+  return readdirSync(join(repoRoot, 'automations'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && repoHas(`automations/${entry.name}/PROMPT.md`))
+    .map((entry) => ({ name: entry.name, ...loadAutomation(entry.name) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The Cursor UI cron runs in UTC and does not follow daylight saving time, so the README's trigger
+ * line gives the UTC cron, the Central time it targets, and says so.
+ */
+export function assertUtcSchedule(readme: string, cron: string, central: string): void {
+  const trigger = readme.split('\n').find((line) => line.includes('**Trigger:**')) ?? '';
+  assert.ok(trigger, 'the README has no Trigger line');
+  assertIncludes(trigger, `cron \`${cron}\``, 'the Trigger line does not give the UTC cron');
+  assertIncludes(trigger, 'UTC');
+  assertIncludes(trigger, central, 'the Trigger line does not name the Central time it targets');
+  assertIncludes(trigger, 'does not follow daylight saving time');
+  assert.doesNotMatch(trigger, /time ?zone:? `?America\/Chicago/i, 'the Cursor UI cron is UTC');
 }
 
 export function assertReadmeStub(readme: string, name: string): void {

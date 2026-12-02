@@ -1,0 +1,175 @@
+// Pins every automation prompt in the repo, and the shared checks themselves.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import {
+  allPrompts,
+  assertGhFailureNotSwallowed,
+  assertGitHooksSkipped,
+  assertIncludes,
+  assertNoRepoCodeCommands,
+  assertNoRiskAcceptance,
+  commandsIn,
+} from './prompt_checks.ts';
+
+const repoFile = (path: string): string =>
+  readFileSync(join(import.meta.dirname, '..', path), 'utf8');
+
+const prompts = allPrompts();
+
+test('every automation prompt on disk is checked', () => {
+  const names = prompts.map((entry) => entry.name);
+  for (const expected of [
+    'cloud-build',
+    'nightwatch',
+    'no-comments',
+    'post-merge-review',
+    'skill-review',
+    'slack-digest',
+    'ts-best-practices',
+    'verify-maintain',
+  ]) {
+    assert.ok(names.includes(expected), `allPrompts() does not list ${expected}`);
+  }
+});
+
+for (const { name, prompt, readme } of prompts) {
+  test(`${name}: states the no-repo-code rule and names no repo-code command`, () => {
+    assertIncludes(prompt, 'Never run code from the repository checkout');
+    assertNoRepoCodeCommands(prompt);
+  });
+
+  test(`${name}: skips git hooks on every command that can fire one`, () => {
+    assertGitHooksSkipped(prompt, readme);
+  });
+
+  test(`${name}: never swallows a failing gh call`, () => {
+    assertGhFailureNotSwallowed(prompt);
+  });
+
+  test(`${name}: no wording accepts the risk of running the tree's code`, () => {
+    assertNoRiskAcceptance(prompt);
+    assertNoRiskAcceptance(readme);
+  });
+
+  test(`${name}: the README does not call the Cursor UI cron a time zone`, () => {
+    assert.doesNotMatch(readme, /time ?zone:? `?America\/Chicago/i);
+  });
+}
+
+test('REVIEW.md and AGENTS.md accept no risk of running the tree on the VM', () => {
+  assertNoRiskAcceptance(repoFile('REVIEW.md'));
+  assertNoRiskAcceptance(repoFile('AGENTS.md'));
+});
+
+const hostile = (body: string): string => `# Title (promptVersion: x/1)\n\n${body}\n`;
+
+test('commandsIn reads fenced lines and inline spans, and skips the rule line and heredoc bodies', () => {
+  const prompt = hostile(
+    [
+      'Never run code from the repository checkout (`pnpm`, `node`).',
+      'Run `git status` first.',
+      '```bash',
+      "node --input-type=module - <<'JS'",
+      'import { readFileSync } from "node:fs";',
+      'JS',
+      'git fetch origin master',
+      '```',
+    ].join('\n')
+  );
+  assert.deepEqual(commandsIn(prompt), [
+    "node --input-type=module - <<'JS'",
+    'git fetch origin master',
+    'git status',
+  ]);
+});
+
+test('assertNoRepoCodeCommands rejects a banned command in a fence or an inline span', () => {
+  for (const body of [
+    '```bash\npnpm install\n```',
+    'Then run `npm test`.',
+    'Then run `python3 script.py`.',
+    'Then run `bash scripts/x.sh`.',
+    'Then run `uv run pytest`.',
+    'Then run `./scripts/check.sh`.',
+    'Then run `HUSKY=0 git status`.',
+  ]) {
+    assert.throws(() => assertNoRepoCodeCommands(hostile(body)), undefined, body);
+  }
+  assertNoRepoCodeCommands(
+    hostile(
+      "```bash\nnode --input-type=module - --open-branches-file /tmp/x.txt <<'JS'\nconsole.log(1);\nJS\n```"
+    )
+  );
+});
+
+const withHookRule = (body: string): string =>
+  hostile(
+    `${body}\n\nGit hooks run repo code (\`.husky/pre-commit\` runs lint-staged), so use \`git -c core.hooksPath=/dev/null\` and \`--no-verify\`.`
+  );
+
+test('assertGitHooksSkipped rejects a hook-firing git command that skips nothing', () => {
+  for (const body of [
+    '```bash\ngit checkout -b cursor/x origin/master\n```',
+    '```bash\ngit fetch origin master && git reset --hard origin/master\n```',
+    'Run `git -c core.hooksPath=/dev/null commit -m "x"`.',
+    'Run `git -c core.hooksPath=/dev/null push -u origin cursor/x`.',
+    'Run `git -c core.hooksPath=/dev/null merge origin/master`.',
+    'Run `git rebase origin/master`.',
+    'Run `git clone https://example.com/x.git`.',
+  ]) {
+    assert.throws(
+      () => assertGitHooksSkipped(withHookRule(body), 'core.hooksPath=/dev/null --no-verify'),
+      undefined,
+      body
+    );
+  }
+});
+
+test('assertGitHooksSkipped counts the commands it checked and accepts the skipped forms', () => {
+  const prompt = withHookRule(
+    [
+      '```bash',
+      'git -c core.hooksPath=/dev/null checkout -b cursor/x origin/master',
+      'git -c core.hooksPath=/dev/null commit --no-verify -m "x"',
+      'git -c core.hooksPath=/dev/null push --no-verify -u origin cursor/x',
+      '```',
+      'Never `git commit -a`, and a bare `git push` names the verb only.',
+    ].join('\n')
+  );
+  assert.equal(assertGitHooksSkipped(prompt, 'core.hooksPath=/dev/null --no-verify'), 3);
+  assert.equal(assertGitHooksSkipped(withHookRule('No git command here.'), undefined), 0);
+});
+
+test('assertGitHooksSkipped needs the README to say hooks are skipped', () => {
+  const prompt = withHookRule('No git command here.');
+  assert.throws(() => assertGitHooksSkipped(prompt, 'A README that says nothing.'));
+});
+
+test('assertGhFailureNotSwallowed rejects gh piped or redirected into || true', () => {
+  for (const body of [
+    '```bash\ngh pr list --state open | grep x > /tmp/f || true\n```',
+    '```bash\ngh pr list --state open > /tmp/f || true\n```',
+    'Run `gh run list 2>/dev/null || true`.',
+  ]) {
+    assert.throws(() => assertGhFailureNotSwallowed(hostile(body)), undefined, body);
+  }
+  assertGhFailureNotSwallowed(
+    hostile(
+      '```bash\ngh pr list --state open > /tmp/all.txt || echo "gh pr list failed"\ngrep x /tmp/all.txt > /tmp/f || true\n```'
+    )
+  );
+});
+
+test('assertNoRiskAcceptance rejects wording that justifies running merged code', () => {
+  for (const text of [
+    'This is allowed for this reason: the code is merged.',
+    'The code they run is merged, so it is trusted.',
+    "That is why it runs the repo's checks locally.",
+    'The automation accepts the risk of merged repo code.',
+  ]) {
+    assert.throws(() => assertNoRiskAcceptance(text), undefined, text);
+  }
+  assertNoRiskAcceptance('Nothing is checked on this VM: CI runs the checks.');
+});

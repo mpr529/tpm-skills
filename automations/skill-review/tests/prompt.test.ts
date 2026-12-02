@@ -29,6 +29,7 @@ import {
   assertPromptPointsAtItsReadme,
   assertPromptVersion,
   assertReadmeStub,
+  assertUtcSchedule,
   loadAutomation,
   positionOf,
   repoHas,
@@ -503,8 +504,8 @@ test('the formatter leaves the prompt alone', () => {
 
 test('README shows the paste-in stub and the setup', () => {
   assertReadmeStub(README, 'skill-review');
-  assertIncludes(README, '17 4 * * 1');
-  assertIncludes(README, 'America/Chicago');
+  assertUtcSchedule(README, '17 10 * * 1', '4:17 AM Central Standard Time');
+  assertIncludes(README, 'at 5:17 AM Central');
   assertIncludes(README, 'with no API key');
 });
 

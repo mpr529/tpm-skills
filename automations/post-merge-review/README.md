@@ -37,6 +37,8 @@ The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts). The 
 
 The prompt does not depend on a review slash command, because runs reported that the command it used to name is not available, so they reviewed by hand and still assigned severities. The run reads `git diff` for the range and every changed file in full, in a fixed order (security, correctness, destructive actions, delivery, tests and docs), and reads `REVIEW.md` for the repo's red and yellow marks. A finding needs a file and line, a concrete failure, and a trigger it confirmed by reading. The prompt carries the scale: Critical (exposes a credential or secret, runs untrusted code or text with the VM's credentials, bypasses a gate, destroys data, or breaks CI or the release for everyone), High (normal use hits it and a shipped skill, script, workflow, or automation breaks its stated contract, a gate is weakened, or a `REVIEW.md` 🔴 rule is broken), Medium (a narrower case, a missing test, a misleading doc, a 🟡 rule) and Low (a nit). Take the lower level when two fit. Only Critical and High open a PR and a Slack message; Medium and Low appear in the final message and nowhere else.
 
+Git hooks are repo code too (`.husky/pre-commit` runs lint-staged), so the run starts every git command that can fire one with `git -c core.hooksPath=/dev/null` (the detached checkout included) and adds `--no-verify` to commit, merge, and push.
+
 The review range follows the same fix as Workiva/tpm-utility-apps#925: on a two-parent merge the prompt reviews `merge-base...HEAD^2`, because `merge-base...HEAD` also covers every PR that merged after this one branched. A squash merge uses `HEAD^1`.
 
 ## Tests

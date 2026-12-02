@@ -19,6 +19,7 @@ import {
   assertPromptPointsAtItsReadme,
   assertPromptVersion,
   assertReadmeStub,
+  assertUtcSchedule,
   loadAutomation,
   positionOf,
   repoHas,
@@ -567,7 +568,8 @@ test('never posts to Slack without a created PR', () => {
 
 test('README shows the paste-in stub, the schedule and the outcomes', () => {
   assertReadmeStub(readme, 'no-comments');
-  assertIncludes(readme, 'cron `47 2 1 * *`, time zone `America/Chicago`');
+  assertUtcSchedule(readme, '47 8 1 * *', '2:47 AM Central Standard Time');
+  assertIncludes(readme, 'at 3:47 AM Central');
   assertIncludes(readme, '`Outcome: <outcome>`');
   assertIncludes(readme, '`NOT CLEAN:`');
   assertIncludes(readme, '`partial`');

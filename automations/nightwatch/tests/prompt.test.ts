@@ -14,6 +14,7 @@ import {
   assertNoSecretShapes,
   assertPromptPointsAtItsReadme,
   assertPromptVersion,
+  assertUtcSchedule,
   assertReadmeStub,
   loadAutomation,
   positionOf,
@@ -50,7 +51,8 @@ test('looks back 24 hours and on Monday back to Friday 7 AM Central', () => {
   assert.ok(
     positionOf(prompt, 'TZ=America/Chicago date +%u') < positionOf(prompt, 'past 24 hours')
   );
-  assertIncludes(readme, '`0 7 * * 1-5`');
+  assertUtcSchedule(readme, '0 13 * * 1-5', '7:00 AM Central Standard Time');
+  assertIncludes(readme, 'at 8:00 AM Central');
   assertIncludes(readme, 'since Friday 7:00 AM Central');
   assertExcludes(readme, 'once a day');
 });

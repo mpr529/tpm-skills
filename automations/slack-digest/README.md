@@ -6,7 +6,7 @@ A weekday digest of open pull requests in Workiva/tpm-skills, posted as one mess
 
 The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.
 
-- **Trigger:** schedule, weekdays; set the time in the automation's trigger. The prompt checks `TZ=America/Chicago date +%u` first and does nothing on Saturday or Sunday, so a daily schedule is safe.
+- **Trigger:** schedule, weekdays, cron `45 13 * * 1-5` (13:45 UTC), which is 7:45 AM Central Standard Time. The Cursor UI cron is UTC and does not follow daylight saving time, so while Central Daylight Time is in effect (second Sunday of March to first Sunday of November) the run lands an hour later, at 8:45 AM Central. The prompt checks `TZ=America/Chicago date +%u` first and does nothing on Saturday or Sunday, so a daily schedule is safe.
 - **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)).
 - **Repository:** Workiva/tpm-skills, branch `master`.
 - **Tools:** the Slack MCP (posts to #pmo-app-alerts) and an authenticated `gh` for read commands (`gh pr list`, `gh pr view`, `gh pr diff`). No GitHub write access and no other credentials.
@@ -18,6 +18,10 @@ The automation reads `PROMPT.md` from master, so a change to the prompt goes liv
 ```text
 Your instructions are in automations/slack-digest/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/slack-digest/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.
 ```
+
+## No repo code on the VM
+
+The run's VM holds logins (`gh`, Slack), so nothing from the checkout runs on it: no `pnpm install` or `npm install` (lifecycle scripts), tests, `ci`, type checkers, formatters, linters, build, or codegen, and no script from the tree. It reads open pull requests with `gh` and posts to Slack, opens no pull request, and makes no commit, so it runs no git command at all. Git hooks are repo code too (`.husky/pre-commit` runs lint-staged), so the prompt carries the same git rule as the other automations should that ever change: every git command that can fire a hook starts with `git -c core.hooksPath=/dev/null`, and commit, merge, and push add `--no-verify`. `tests/prompt.test.ts` pins this in `PROMPT.md`, and [`../prompt_checks.test.ts`](../prompt_checks.test.ts) checks every automation prompt in the repo for the same rule.
 
 ## Credentials
 
