@@ -1,6 +1,6 @@
 {
   "name": "@workiva/tpm-skills",
-  "version": "0.2.189",
+  "version": "0.2.191",
   "description": "Workiva TPM skills for the Workiva AI Marketplace, plus repo tooling.",
   "packageManager": "pnpm@12.23.0",
   "engines": {
@@ -18,7 +18,7 @@
   ],
   "scripts": {
     "prepare": "husky",
-    "format": "oxfmt --no-error-on-unmatched-pattern \"**/*.{js,mjs,md,yml,yaml}\"",
+    "format": "oxfmt --no-error-on-unmatched-pattern \"**/*.{js,mjs,ts,md,yml,yaml}\"",
     "lint": "oxlint -c oxlint.config.mjs .",
     "lint:py": "bash scripts/lint-python.sh",
     "format:py": "bash scripts/lint-python.sh --fix",
