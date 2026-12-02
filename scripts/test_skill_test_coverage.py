@@ -232,6 +232,26 @@ class SmokeSuiteTests(CoverageCase):
             self.write("tests/test_skill.py", body)
             self.assertEqual(len(self.smoke_errors()), 1, body)
 
+    def test_only_a_one_line_single_base_header_at_column_zero_counts(self) -> None:
+        headers = (
+            "class Smoke(\n    skill_smoke.PackageSmoke\n):\n",
+            "class Smoke(skill_smoke.PackageSmoke,\n            Mixin):\n",
+            "class Smoke(Mixin, skill_smoke.PackageSmoke):\n",
+            "class Smoke(skill_smoke.PackageSmoke, Mixin):\n",
+            "if True:\n    class Smoke(skill_smoke.PackageSmoke):\n        skill = 1\n",
+        )
+        for header in headers:
+            self.write("tests/test_skill.py", "import skill_smoke\n\n" + header + PY_TEST)
+            errors = self.smoke_errors()
+            self.assertEqual(len(errors), 1, header)
+            self.assertIn("must define a `skill_smoke.PackageSmoke` subclass", errors[0])
+            self.assertIn("copy templates/skill/tests/test_skill.py", errors[0])
+
+    def test_a_dotted_or_bare_base_name_on_one_line_counts(self) -> None:
+        for base in ("skill_smoke.PackageSmoke", "tests.skill_smoke.PackageSmoke", "PackageSmoke"):
+            self.write("tests/test_skill.py", f"class Smoke({base}):\n    skill = 1\n" + PY_TEST)
+            self.assertEqual(self.smoke_errors(), [], base)
+
     def test_the_subclass_in_another_file_does_not_count(self) -> None:
         self.write("tests/test_other.py", self.SMOKE)
         self.assertEqual(len(self.smoke_errors()), 1)

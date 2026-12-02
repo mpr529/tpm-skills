@@ -78,6 +78,22 @@ const KT_FIELDS = {
   KT_ASK: { key: 'ask', card: true },
 };
 
+const ASK_STATUS = {
+  ticketMissing: 'Ticket missing',
+  ticketNotFound: 'Ticket not found',
+  deliveredLate: 'Delivered late',
+  delivered: 'Delivered',
+  overdue: 'Overdue',
+  onTrack: 'On track',
+  atRiskBeyondCone: 'At risk · beyond cone',
+  atRiskNeedsOptimistic: 'At risk · needs optimistic',
+  atRisk: 'At risk',
+  noChildren: 'No child tickets',
+  noVelocity: 'No velocity yet',
+  unknown: 'Unknown',
+  noNeedBy: 'No need-by date',
+};
+const ASK_STATUS_LABELS = Object.values(ASK_STATUS);
 const ACTION_STATUS = {
   Done: 'ACCENT3',
   'In progress': 'ACCENT1',
@@ -1145,20 +1161,20 @@ function askOverdue(it) {
 
 function askStatus(it) {
   const verdict = it.verdict || '';
-  if (it.state === 'no_ticket') return ['Ticket missing', 'ACCENT5'];
-  if (it.state === 'not_found') return ['Ticket not found', 'ACCENT5'];
-  if (verdict === 'delivered_late') return ['Delivered late', 'ACCENT5'];
-  if (askDelivered(it)) return ['Delivered', 'ACCENT3'];
-  if (askOverdue(it)) return ['Overdue', 'ACCENT5'];
-  if (verdict === 'on_track') return ['On track', 'ACCENT1'];
+  if (it.state === 'no_ticket') return [ASK_STATUS.ticketMissing, 'ACCENT5'];
+  if (it.state === 'not_found') return [ASK_STATUS.ticketNotFound, 'ACCENT5'];
+  if (verdict === 'delivered_late') return [ASK_STATUS.deliveredLate, 'ACCENT5'];
+  if (askDelivered(it)) return [ASK_STATUS.delivered, 'ACCENT3'];
+  if (askOverdue(it)) return [ASK_STATUS.overdue, 'ACCENT5'];
+  if (verdict === 'on_track') return [ASK_STATUS.onTrack, 'ACCENT1'];
   if (verdict === 'at_risk') {
-    if (it.beyond_cone) return ['At risk · beyond cone', 'ACCENT5'];
-    if (it.needs_optimistic) return ['At risk · needs optimistic', 'ACCENT2'];
-    return ['At risk', 'ACCENT2'];
+    if (it.beyond_cone) return [ASK_STATUS.atRiskBeyondCone, 'ACCENT5'];
+    if (it.needs_optimistic) return [ASK_STATUS.atRiskNeedsOptimistic, 'ACCENT2'];
+    return [ASK_STATUS.atRisk, 'ACCENT2'];
   }
-  if (it.state === 'no_children') return ['No child tickets', 'ACCENT6'];
-  if (it.state === 'no_history') return ['No velocity yet', 'ACCENT6'];
-  return [parseDate(it.need_by) ? 'Unknown' : 'No need-by date', 'ACCENT6'];
+  if (it.state === 'no_children') return [ASK_STATUS.noChildren, 'ACCENT6'];
+  if (it.state === 'no_history') return [ASK_STATUS.noVelocity, 'ACCENT6'];
+  return [parseDate(it.need_by) ? ASK_STATUS.unknown : ASK_STATUS.noNeedBy, 'ACCENT6'];
 }
 
 function askForecast(it) {
@@ -2832,6 +2848,7 @@ if (require.main === module) process.exitCode = main(process.argv.slice(2));
 module.exports = {
   ACTION_STATUS,
   ASK_MAX_ROWS,
+  ASK_STATUS_LABELS,
   BOARD_CALLS,
   DECK_TOKENS,
   HEALTH,

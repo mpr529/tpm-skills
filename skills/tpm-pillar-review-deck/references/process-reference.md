@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.6.3
+**Version:** 1.6.4
 
 ---
 
@@ -135,6 +135,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.6.4 | 2026-12-02 | TPM Skills Repository | build_requests.js exports ASK_STATUS_LABELS and askStatus builds each label from it; the asks status doc test compares against the export |
 | 1.6.3 | 2026-12-02 | TPM Skills Repository | review_json: list the Ticket not found and No need-by date asks statuses the slide already shows |
 | 1.6.2 | 2026-11-25 | TPM Skills Repository | Trigger phrase "pillar review deck" becomes "pillar review" so the evaluator no longer reads the bare word review as a shadowed built-in command (TR2); the old phrase moves into Task detection. |
 | 1.6.1 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, trimmed SKILL.md under 15,000 characters by moving detail into references/ or tightening wording, listed every script in the Available Scripts table, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings Moved `example_review.json` from `references/` to `assets/`; the test and docs follow. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |

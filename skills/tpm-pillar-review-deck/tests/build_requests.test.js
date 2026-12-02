@@ -2479,20 +2479,6 @@ function reviewJsonDoc() {
   return fs.readFileSync(path.join(__dirname, '..', 'references', 'review_json.md'), 'utf8');
 }
 
-function askStatusLabelsInSource() {
-  const source = fs.readFileSync(
-    path.join(__dirname, '..', 'scripts', 'build_requests.js'),
-    'utf8'
-  );
-  const start = source.indexOf('function askStatus(');
-  assert.ok(start >= 0, 'build_requests.js has no askStatus function');
-  const end = source.indexOf('\nfunction ', start + 1);
-  const body = source.slice(start, end);
-  return [...body.matchAll(/'([^'\n]*)'/g)]
-    .map((match) => match[1])
-    .filter((literal) => /^[A-Z]/.test(literal) && !/^ACCENT\d+$/.test(literal));
-}
-
 test('the asks status list in review_json.md matches every status the slide can show', () => {
   const sentence = reviewJsonDoc().match(/and the status as (.+?)\. Each `not_committed/);
   assert.ok(sentence, 'review_json.md has no "the status as ..." list for asks');
@@ -2521,7 +2507,7 @@ test('the asks status list in review_json.md matches every status the slide can 
   });
   assert.equal(new Set(labels).size, cases.length, `each case shows its own label: ${labels}`);
   const sorted = (list) => [...new Set(list)].sort();
-  assert.deepEqual(sorted(labels), sorted(askStatusLabelsInSource()), 'a case per askStatus label');
+  assert.deepEqual(sorted(labels), sorted(build.ASK_STATUS_LABELS), 'a case per askStatus label');
   assert.deepEqual(sorted(documented), sorted(labels), 'review_json.md lists each label once');
   assert.equal(documented.length, labels.length, 'review_json.md lists each label once');
 });
