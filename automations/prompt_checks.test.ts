@@ -569,6 +569,7 @@ test('assertScopeFenceChecksItsFile fails when a fence reads a scope file it nev
 });
 
 const ANCHORED = "grep -vE '^(skills/[^/]+|templates/skill)/tests/'";
+const PER_SKILL = "grep -vE '^(skills/<skill>|templates/skill)/tests/'";
 const TESTS_ONLY_PARAGRAPH = [
   'Add a new file only as a test file under `skills/<name>/tests/` or `templates/skill/tests/`: no other new file.',
   `Before every commit, run \`git diff --name-only origin/master | grep -vxFf /tmp/x-scope.txt | ${ANCHORED}\`, \`git diff --name-only --diff-filter=A origin/master | ${ANCHORED}\`, and \`git ls-files --others --exclude-standard | ${ANCHORED}\`: all three must print nothing.`,
@@ -616,7 +617,7 @@ test('assertNewFilesOnlyAsTests keys on the fences a prompt runs, not on one sen
   assert.throws(
     () =>
       assertNewFilesOnlyAsTests(
-        verify.prompt.split(`| ${ANCHORED}`).join("| grep -v -e '^skills/<skill>/'")
+        verify.prompt.split(`| ${PER_SKILL}`).join("| grep -v -e '^skills/<skill>/'")
       ),
     /anchored test exemption/
   );
@@ -624,7 +625,7 @@ test('assertNewFilesOnlyAsTests keys on the fences a prompt runs, not on one sen
     () =>
       assertNewFilesOnlyAsTests(
         verify.prompt.replace(
-          `\`git ls-files --others --exclude-standard | ${ANCHORED}\``,
+          `\`git ls-files --others --exclude-standard | ${PER_SKILL}\``,
           'nothing'
         )
       ),
@@ -875,4 +876,95 @@ test('JG-026: a piped listing is not the CI watch command or the open-PR list', 
       ),
     /never lists open PRs/
   );
+});
+
+const STAGING = (fences: string): string =>
+  [
+    'Open the pull request with the pull request tool.',
+    'Stage only that skill with `git add -- skills/<name>`.',
+    fenced(fences),
+  ].join('\n');
+const CHANGED_FENCE =
+  "git diff --name-only origin/master | grep -v '^skills/[^/]*/.*\\.md$' || true";
+
+test('JG-027: a prompt that stages with git add and opens a PR must fence untracked paths', () => {
+  assert.throws(
+    () => assertNewFilesOnlyAsTests(hostile(STAGING(CHANGED_FENCE))),
+    /untracked-paths fence/
+  );
+  assert.throws(
+    () =>
+      assertNewFilesOnlyAsTests(
+        hostile(STAGING(`${CHANGED_FENCE}\ngit diff --name-only --diff-filter=A origin/master`))
+      ),
+    /untracked-paths fence/
+  );
+  assertNewFilesOnlyAsTests(
+    hostile(STAGING(`${CHANGED_FENCE}\ngit ls-files --others --exclude-standard`))
+  );
+  assertNewFilesOnlyAsTests(
+    hostile(STAGING(`${CHANGED_FENCE}\ngit ls-files -o --exclude-standard`))
+  );
+  assertNewFilesOnlyAsTests(hostile('Stage with `git add -- skills/<name>`.'));
+});
+
+test('JG-027: the fence keys match every spelling of the added and untracked listings', () => {
+  for (const fence of [
+    'git diff --name-only --diff-filter=AM origin/master | grep -v x',
+    'git diff --name-only --diff-filter=ACMR origin/master | grep -v x',
+    'git ls-files -o --exclude-standard | grep -v x',
+    'git ls-files --exclude-standard -o | grep -v x',
+  ]) {
+    assert.throws(
+      () => assertNewFilesOnlyAsTests(hostile(`Run \`${fence}\`.`)),
+      /anchored test exemption/,
+      fence
+    );
+  }
+});
+
+test('JG-027: skill-review runs all three fences and the repair step reruns them', () => {
+  const review = prompts.find((entry) => entry.name === 'skill-review');
+  assert.ok(review);
+  assertNewFilesOnlyAsTests(review.prompt);
+  assert.throws(
+    () =>
+      assertNewFilesOnlyAsTests(
+        review.prompt.replace('git ls-files --others --exclude-standard\n', '')
+      ),
+    /untracked-paths fence/
+  );
+  assert.ok(review.prompt.includes('run the three fence commands from Step 4'));
+});
+
+test('JG-028/JG-029: a per-skill anchor, or a stricter pipe after the anchored filter, is accepted', () => {
+  const sentence =
+    'Add a new file only as a test file under `skills/<name>/tests/` or `templates/skill/tests/`: no other new file.';
+  const run = (added: string, untracked: string): string =>
+    `${sentence}\nRun \`git diff --name-only --diff-filter=A origin/master | ${added}\` and \`git ls-files --others --exclude-standard | ${untracked}\`.`;
+  assertNewFilesOnlyAsTests(hostile(run(PER_SKILL, PER_SKILL)));
+  assertNewFilesOnlyAsTests(hostile(run(`${ANCHORED} | grep -v x`, `${ANCHORED} | grep -v y`)));
+  assertNewFilesOnlyAsTests(hostile(run(`${PER_SKILL} | grep -v x`, ANCHORED)));
+  for (const [added, untracked] of [
+    [`grep -v x | ${ANCHORED}`, ANCHORED],
+    [PER_SKILL, "grep -vE '^(skills/<skill>|templates/skill)/'"],
+    [ANCHORED, "grep -v '/tests/'"],
+  ] as const) {
+    assert.throws(
+      () => assertNewFilesOnlyAsTests(hostile(run(added, untracked))),
+      Error,
+      `${added} / ${untracked}`
+    );
+  }
+});
+
+test('JG-029: verify-maintain bounds fences 2 and 3 to the run skill, not every skill', () => {
+  const verify = prompts.find((entry) => entry.name === 'verify-maintain');
+  assert.ok(verify);
+  const item = verify.prompt
+    .split('\n')
+    .find((line) => line.startsWith('1. `git status --porcelain`'));
+  assert.ok(item);
+  assert.equal(item.split(PER_SKILL).length - 1, 2);
+  assert.ok(!item.includes('skills/[^/]+|templates'));
 });

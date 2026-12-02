@@ -630,12 +630,30 @@ export function assertScopeFenceChecksItsFile(prompt: string): void {
   }
 }
 
+/** The anchored exemption bounded to the one skill a run maintains, as `verify-maintain` writes it. */
+const PER_SKILL_TESTS_ONLY = /grep -vE '\^\(skills\/<[a-z-]+>\|templates\/skill\)\/tests\/'/;
+const ADDED_PATHS_FENCE = /--diff-filter=[A-Za-z]*A[A-Za-z]*\b/;
+const UNTRACKED_PATHS_FENCE = /git ls-files\b[^|]*(?:--others|\s-o)\b/;
+
+/** A filter that starts with the anchored exemption (whole-repo or per-skill); a stricter pipe may follow it. */
+function startsWithTestsOnly(filter: string): boolean {
+  return (
+    filter === TESTS_ONLY ||
+    filter.startsWith(`${TESTS_ONLY} | `) ||
+    new RegExp(`^${PER_SKILL_TESTS_ONLY.source}(?: \\| |$)`).test(filter)
+  );
+}
+
 /**
  * The only new files an automation may create are test files under `skills/<name>/tests/` and
  * `templates/skill/tests/`. The check keys on what the prompt does, not on one sentence: any
- * command that lists added or untracked paths (`--diff-filter=A`, `git ls-files --others`) may be
- * piped only through the anchored exemption, never a loose `/tests/` match (which also exempts
- * `.github/…tests/`), and a prompt that uses the exemption anywhere carries it in all three fences.
+ * command that lists added or untracked paths (`--diff-filter` with an `A`, `git ls-files
+ * --others` or `-o`) may be piped only through the anchored exemption, never a loose `/tests/`
+ * match (which also exempts `.github/…tests/`), and the exemption may be bounded to one skill
+ * (`^(skills/<skill>|templates/skill)/tests/`) or followed by a stricter pipe. A prompt that opens
+ * a pull request and stages with `git add` must run an untracked-paths fence first, since `git
+ * diff` never lists an untracked file. A prompt that uses the exemption anywhere carries it in
+ * every new-file fence.
  */
 export function assertNewFilesOnlyAsTests(prompt: string): void {
   assert.doesNotMatch(
@@ -644,34 +662,43 @@ export function assertNewFilesOnlyAsTests(prompt: string): void {
     'a fence exempts any path with /tests/ in it, not only skills/<name>/tests/ and templates/skill/tests/'
   );
   const commands = commandsIn(prompt);
-  const newFileFences = commands.filter((command) =>
-    /--diff-filter=A\b|git ls-files\b[^|]*--others\b/.test(command)
-  );
-  for (const command of newFileFences) {
+  const isNewFileFence = (command: string): boolean =>
+    ADDED_PATHS_FENCE.test(command) || UNTRACKED_PATHS_FENCE.test(command);
+  for (const command of commands.filter(isNewFileFence)) {
     const filter = command.split('|').slice(1).join('|').trim();
     if (filter === '') continue;
-    assert.equal(
-      filter.replace(/`.*$/, '').replace(/:.*$/, ''),
-      TESTS_ONLY,
+    assert.ok(
+      startsWithTestsOnly(filter.replace(/`.*$/, '').replace(/:.*$/, '')),
       `a fence for new files filters with something other than the anchored test exemption: ${command}`
     );
   }
-  if (!prompt.includes(TESTS_ONLY)) return;
+  const stages = commands.some((command) => /^git\b[^|;&\n]*\badd\b/.test(command));
+  if (stages && OPENS_PULL_REQUEST.test(prompt)) {
+    assert.ok(
+      commands.some((command) => UNTRACKED_PATHS_FENCE.test(command)),
+      'the prompt stages files with `git add` but never runs an untracked-paths fence (`git ls-files --others --exclude-standard`), and `git diff` never lists an untracked file'
+    );
+  }
+  if (!prompt.includes(TESTS_ONLY) && !PER_SKILL_TESTS_ONLY.test(prompt)) return;
   assertIncludes(prompt, 'under `skills/<name>/tests/` or `templates/skill/tests/`');
   const exempt = (matcher: RegExp): boolean =>
-    commands.some((command) => matcher.test(command) && command.includes(`| ${TESTS_ONLY}`));
+    commands.some(
+      (command) =>
+        matcher.test(command) &&
+        (command.includes(`| ${TESTS_ONLY}`) || PER_SKILL_TESTS_ONLY.test(command))
+    );
   assert.ok(
-    exempt(/--diff-filter=A\b/),
+    exempt(ADDED_PATHS_FENCE),
     'a prompt that allows new test files has no added-paths fence (`git diff --name-only --diff-filter=A <base> | grep -vE ...`)'
   );
   assert.ok(
-    exempt(/git ls-files\b[^|]*--others\b/),
+    exempt(UNTRACKED_PATHS_FENCE),
     'a prompt that allows new test files has no untracked-paths fence (`git ls-files --others --exclude-standard | grep -vE ...`)'
   );
   if (/grep -vxFf/.test(prompt)) {
     assert.match(
       prompt,
-      /grep -vxFf \/tmp\/[\w-]+-scope\.txt \| grep -vE '\^\(skills\/\[\^\/\]\+\|templates\/skill\)\/tests\/'/,
+      /grep -vxFf \/tmp\/[\w-]+-scope\.txt \| grep -vE '\^\(skills\/(?:\[\^\/\]\+|<[a-z-]+>)\|templates\/skill\)\/tests\/'/,
       'the changed-paths fence rejects a new test file because the scope file never lists it'
     );
   }

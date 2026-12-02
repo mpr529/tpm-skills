@@ -512,13 +512,17 @@ test('the template propagation command copies the template over every skill copy
 });
 
 test('item 1 fences changed, added and untracked paths, and exempts only anchored test files', () => {
-  const anchored = "grep -vE '^(skills/[^/]+|templates/skill)/tests/'";
+  const anchored = "grep -vE '^(skills/<skill>|templates/skill)/tests/'";
   const item = prompt.split('\n').find((line) => line.startsWith('1. `git status --porcelain`'));
   assert.ok(item);
   assert.ok(item.includes(`git diff --name-only --diff-filter=A origin/master | ${anchored}`));
   assert.ok(item.includes(`git ls-files --others --exclude-standard | ${anchored}`));
   assert.ok(item.includes('three fences'));
   assert.ok(!item.includes("grep -v '/tests/'"));
+  assert.ok(
+    !item.includes('skills/[^/]+|templates'),
+    'a fence lets a new test file through for any skill'
+  );
   assert.ok(prompt.includes('all three fences of item 1 print nothing'));
 });
 
