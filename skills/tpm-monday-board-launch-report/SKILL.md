@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, monday, launch, reporting]
-  version: "1.2.1"
-  updated: "2026-12-01"
+  version: "1.2.2"
+  updated: "2026-12-02"
 ---
 
 # Monday board launch report (MCP)
