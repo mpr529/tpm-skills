@@ -330,7 +330,7 @@ export function renderSummary(outcomes: Outcome[]): string {
       'including the rules `scripts/skill_evaluator_policy.yaml` promotes to high. ' +
       'Other medium and low findings are advisory and do not fail the job. ' +
       'The `security` pass scans a staged copy without `scripts/`, `tests/` and ' +
-      'binary files; code is covered by the `checks` pass (Bandit, Gitleaks, PII).',
+      'binary files; code is covered by the `checks` pass (Gitleaks, PII).',
     ''
   );
   return lines.join('\n');

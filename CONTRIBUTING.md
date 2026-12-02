@@ -243,7 +243,7 @@ After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.ts`, `*.md`
 
 ### SkillEvaluator check
 
-`checks / skill-evaluator` runs [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) Tier 1 with `--no-llm` (schema, version, SkillSpector security scan, PII, license, Bandit and Gitleaks on code, unicode, quality score, lint, harness portability) on every skill through `scripts/skill-evaluator-gate.ts`. A skill fails when any of these holds:
+`checks / skill-evaluator` runs [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) Tier 1 with `--no-llm` (schema, version, SkillSpector security scan, PII, license, Gitleaks on code, unicode, quality score, lint, harness portability) on every skill through `scripts/skill-evaluator-gate.ts`. A skill fails when any of these holds:
 
 - **Quality score under 80** (`--min-score 80`; the SkillEvaluator default is 70). The score is on the `QUALITY` result in each report and in the Score column of the job summary.
 - **Any HIGH or CRITICAL finding**, including the four SkillSpector rules that `scripts/skill_evaluator_policy.yaml` promotes from medium to high with `severity_overrides`: `RP1` (npx with no pinned version), `PE2` (sudo or root), `EA1` (unrestricted tool access) and `RA2` (session persistence).
@@ -253,7 +253,7 @@ Other medium and low findings stay visible in the job summary and the uploaded `
 
 To reproduce locally on Linux or macOS (x86_64 or arm64), run `export TOOLS_DIR=$HOME/.cache/skill-evaluator` and `bash scripts/install-skill-evaluator.sh`, then `export PATH="$TOOLS_DIR/bin:$PATH" SKILLEVALUATOR_SKILLSPECTOR_PATH="$TOOLS_DIR/skillspector-venv/bin/skillspector" SKILLEVALUATOR_BANDIT_PATH="$TOOLS_DIR/skillevaluator-venv/bin/bandit"` and run `node scripts/skill-evaluator-gate.ts` (about a minute for every skill). Reports land in `skill-evaluator-reports/<skill>/{checks,security}/`. `install-skill-evaluator.sh` always installs from pypi.org without credentials: it ignores any private uv or pip index (`UV_DEFAULT_INDEX`, `PIP_INDEX_URL`, a uv config file) set in your shell. Run it before you push any change under `skills/`; `pnpm run ci` does not.
 
-The `security` pass scans a staged copy of each skill without `scripts/`, `tests/` and binary files. SkillSpector's bounded static parser cannot finish JavaScript template literals in code, and SkillEvaluator treats any unfinished scan as INCOMPLETE with no waiver. Code is covered by the `checks` pass (Bandit, Gitleaks, PII) and by the repo's own tests and hygiene gate. Do not add a baseline or waiver file to silence a finding; reword the skill, or raise a gap in the scanner upstream. The policy overlay is the one policy file: it only raises severities, and a change to it needs a reviewer.
+The `security` pass scans a staged copy of each skill without `scripts/`, `tests/` and binary files. SkillSpector's bounded static parser cannot finish JavaScript template literals in code, and SkillEvaluator treats any unfinished scan as INCOMPLETE with no waiver. Code is covered by the `checks` pass (Gitleaks, PII) and by the repo's own tests and hygiene gate. Do not add a baseline or waiver file to silence a finding; reword the skill, or raise a gap in the scanner upstream. The policy overlay is the one policy file: it only raises severities, and a change to it needs a reviewer.
 
 Conventions that keep a skill at 80 or above and clear of the promoted rules:
 

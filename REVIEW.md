@@ -214,7 +214,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `pyproject.toml`, `uv.lock`, `ruff.toml`, or `requirements*.txt` file and on a Python or Ruff
   script in `package.json`; `scripts/workflows.test.ts` fails when a job runs Ruff or a Python test.
   uv is left only for third-party CI tools: `checks / workflow-lint` runs zizmor through `uvx`, and
-  `checks / skill-evaluator` installs SkillEvaluator, SkillSpector, and Bandit with
+  `checks / skill-evaluator` installs SkillEvaluator and SkillSpector with
   `scripts/install-skill-evaluator.sh`. Push back on Python code, a Python test, or uv anywhere else.
 - Shell code must stay portable to a Mac (bash 3.2, BSD tools), dash and Actions: `scripts/posix-shell.test.ts` (in `pnpm run test:node`) fails a `*.sh` file that neither declares bash nor avoids bashisms, and bash 4 or GNU-only flags (`sed -i` with no suffix, `date -d`, `stat -c`, `grep -P`, `readlink -f`, `timeout`) in `*.sh` files and skill shell blocks outside `.cursor/`. Push back on a `portable-ok:` marker with no real reason.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/setup.sh` (the `install` command in
