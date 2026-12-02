@@ -66,7 +66,7 @@ node - <<'JS'
 const { readFileSync, readdirSync } = require('node:fs');
 
 function description(text) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const lines = match ? match[1].split(/\r?\n/) : [];
   for (const [index, line] of lines.entries()) {
     if (!line.startsWith('description:')) continue;

@@ -106,7 +106,7 @@ export function variationSelectorErrors(skillDir: string, skillPath: string): st
   const errors: string[] = [];
   for (const rel of shippedTextFiles(skillPath)) {
     linesOf(skillPath, rel).forEach((line, index) => {
-      const found = VARIATION_SELECTOR_RE.exec(line);
+      const found = line.match(VARIATION_SELECTOR_RE);
       if (found) {
         errors.push(
           `[${skillDir}] ${rel.join('/')}:${index + 1} contains the variation selector ` +
