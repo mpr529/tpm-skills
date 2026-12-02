@@ -151,30 +151,89 @@ const REPO_CODE_NAMES: RegExp[] = [
 ];
 const INLINE_NODE = /^node --input-type=module -(?: [\w./:-]+)* <<'JS'$/;
 const RULE_LINE = /^.*Never run code from the repository checkout\b.*$/gm;
+const HEREDOC_OPENER = /<<-?\s*(['"]?)(\w+)\1\s*$/;
 
-/**
- * Every fenced line and inline code span in the prompt, minus the standing rule line (it names the
- * banned commands on purpose) and the bodies of heredocs, which are inline scripts that the prompt
- * itself writes.
- */
-export function commandsIn(prompt: string): string[] {
-  const body = prompt.replace(/^<!--.*-->\n/, '').replace(RULE_LINE, '');
-  const fenced = [...body.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].flatMap((m) => {
-    const lines: string[] = [];
-    let heredocEnd: string | undefined;
-    for (const line of (m[1] ?? '').split('\n')) {
-      if (heredocEnd !== undefined) {
-        if (line.trim() === heredocEnd) heredocEnd = undefined;
+interface Heredoc {
+  opener: string;
+  body: string[];
+}
+
+/** The fenced code blocks of a prompt, as lines, with its heredocs split out of the command lines. */
+function fencedScripts(body: string): { lines: string[]; heredocs: Heredoc[] } {
+  const lines: string[] = [];
+  const heredocs: Heredoc[] = [];
+  for (const block of body.matchAll(/```[a-z]*\n([\s\S]*?)```/g)) {
+    let open: Heredoc | undefined;
+    let end = '';
+    for (const line of (block[1] ?? '').split('\n')) {
+      if (open !== undefined) {
+        if (line.trim() === end) open = undefined;
+        else open.body.push(line);
         continue;
       }
       lines.push(line);
-      heredocEnd = /<<'(\w+)'\s*$/.exec(line)?.[1];
+      const delimiter = HEREDOC_OPENER.exec(line)?.[2];
+      if (delimiter !== undefined) {
+        open = { opener: line.trim(), body: [] };
+        end = delimiter;
+        heredocs.push(open);
+      }
     }
-    return lines;
-  });
+  }
+  return { lines, heredocs };
+}
+
+/**
+ * Every fenced line and inline code span in the prompt, minus the standing rule line (it names the
+ * banned commands on purpose). The body of a shell heredoc is scanned like any other command lines,
+ * so a script the prompt writes to /tmp and then runs is held to the same rules as the prompt. The
+ * body of an inline `node` heredoc is JavaScript, not shell: `assertInlineScriptsSafe` reads it.
+ */
+export function commandsIn(prompt: string): string[] {
+  const body = prompt.replace(/^<!--.*-->\n/, '').replace(RULE_LINE, '');
+  const { lines, heredocs } = fencedScripts(body);
+  const shellBodies = heredocs
+    .filter((heredoc) => !INLINE_NODE.test(heredoc.opener))
+    .flatMap((heredoc) => heredoc.body);
   const unfenced = body.replace(/```[a-z]*\n[\s\S]*?```/g, '');
   const inline = [...unfenced.matchAll(/`([^`\n]+)`/g)].map((m) => m[1] ?? '');
-  return [...fenced, ...inline].map((line) => line.trim()).filter(Boolean);
+  return [...lines, ...shellBodies, ...inline].map((line) => line.trim()).filter(Boolean);
+}
+
+const INLINE_SCRIPT_BANS: [RegExp, string][] = [
+  [/\bimport\s*\(/, 'a dynamic import()'],
+  [/\brequire\s*\(/, 'require()'],
+  [/\beval\b|\bnew\s+Function\b|\bFunction\s*\(/, 'eval or new Function'],
+  [
+    /\bchild_process\b|\bnode:(?:vm|worker_threads|net|http|https|dns|dgram|tls|cluster)\b/,
+    'a module that runs or sends code',
+  ],
+  [
+    /\bprocess\.(?:env|binding|dlopen|execPath|argv0)\b|\bfetch\s*\(/,
+    'the environment or the network',
+  ],
+];
+
+/** An inline `node` heredoc imports only `node:fs` and runs, loads, and sends nothing. */
+export function assertInlineScriptsSafe(prompt: string): void {
+  const body = prompt.replace(/^<!--.*-->\n/, '').replace(RULE_LINE, '');
+  for (const { opener, body: script } of fencedScripts(body).heredocs) {
+    if (!INLINE_NODE.test(opener)) continue;
+    for (const line of script) {
+      for (const [pattern, what] of INLINE_SCRIPT_BANS) {
+        assert.doesNotMatch(line, pattern, `an inline node script uses ${what}: ${line}`);
+      }
+      const from = /\bfrom\s+['"]([^'"]+)['"]/.exec(line)?.[1];
+      if (from !== undefined) {
+        assert.equal(from, 'node:fs', `an inline node script imports ${from}: ${line}`);
+      }
+      assert.doesNotMatch(
+        line,
+        /^\s*import\s+['"]/,
+        `an inline node script has a bare import: ${line}`
+      );
+    }
+  }
 }
 
 /** The prompt names no command that would run code from the checkout (the rule line aside). */
@@ -203,13 +262,15 @@ export function assertNoRepoCodeCommands(prompt: string): void {
       assert.doesNotMatch(command, pattern, `the prompt names a repo-code command: ${command}`);
     }
   }
+  assertInlineScriptsSafe(prompt);
   assert.doesNotMatch(prompt, /pnpm run |pnpm --filter|pnpm install --frozen-lockfile/);
   assert.doesNotMatch(prompt, /ci:verify|scripts\/ci-format|automations\/[\w-]+\/[\w-]+\.ts/);
 }
 
 const HOOK_FIRING_GIT =
-  /\bgit ((?:-[cC] \S+ )*)(checkout|switch|restore|reset|commit|merge|push|worktree|clone)(?=\s|$)([^|;&`]*)/g;
-const NOT_MERGE_ONLY = /\bgit (?:-[cC] \S+ )*(pull|rebase|cherry-pick|am|stash|bisect)(?=\s|$)/;
+  /\bgit ((?:-[cC] \S+ )*)(checkout|switch|restore|reset|commit|merge|push|revert|worktree|clone)(?=\s|$)([^|;&`]*)/g;
+const NOT_MERGE_ONLY =
+  /\bgit (?:-[cC] \S+ )*(pull|rebase|cherry-pick|revert|am|stash|bisect)(?=\s|$)/;
 
 /**
  * Hooks run repo code (`.husky/pre-commit` runs lint-staged), so every git command that can fire
@@ -221,7 +282,11 @@ const NOT_MERGE_ONLY = /\bgit (?:-[cC] \S+ )*(pull|rebase|cherry-pick|am|stash|b
 export function assertGitHooksSkipped(prompt: string, readme?: string): number {
   let firing = 0;
   for (const command of commandsIn(prompt)) {
-    if (/^git (?:checkout|switch|restore|reset|commit|merge|push|worktree|clone)$/.test(command)) {
+    if (
+      /^git (?:checkout|switch|restore|reset|commit|merge|push|revert|worktree|clone)$/.test(
+        command
+      )
+    ) {
       continue;
     }
     if (command === 'git commit -a') continue;
@@ -240,7 +305,7 @@ export function assertGitHooksSkipped(prompt: string, readme?: string): number {
   }
   assert.doesNotMatch(
     prompt,
-    /\bgit (-c \S+ )?(pull|rebase|cherry-pick|am|stash|worktree|bisect)\b/
+    /\bgit (-c \S+ )?(pull|rebase|cherry-pick|revert|am|stash|worktree|bisect)\b/
   );
   assert.doesNotMatch(prompt, /never bypass it|If the pre-commit hook fails|HUSKY=/);
   const flat = prompt.replace(/\s+/g, ' ');
@@ -263,14 +328,30 @@ export function assertGitHooksSkipped(prompt: string, readme?: string): number {
   return firing;
 }
 
-/** A failed `gh` call must never read as an empty result: no `gh ... || true`, piped or not. */
+const FAILURE_SENTINEL = /^echo\s+(["'])[^"']*\bfailed\1\s*\)?\s*$/;
+
+/**
+ * A failed `gh` call must never read as an empty or benign result. In a command that runs `gh`,
+ * every `||` must be followed by `echo "<what> failed"`, the marker the prompt then tells the agent
+ * to stop on, so `|| true`, `|| :`, `|| echo ''`, `|| echo 0`, and a `|| true` mid-pipeline or inside
+ * `$(...)` all fail. `2>/dev/null` and a `; true` or `&& true` tail are rejected too. What the check
+ * cannot see is a swallow in prose or in a command that is not a code span: that part of the
+ * property is carried by the prompt's own wording about a failed read, which the other checks pin.
+ */
 export function assertGhFailureNotSwallowed(prompt: string): void {
   for (const command of commandsIn(prompt)) {
     if (!/(?:^|[\s;&|(])gh\s/.test(command)) continue;
+    for (const right of command.split('||').slice(1)) {
+      assert.match(
+        right.trim(),
+        FAILURE_SENTINEL,
+        `a failing gh call is swallowed, so a failure reads as an empty result: ${command}`
+      );
+    }
     assert.doesNotMatch(
       command,
-      /\|\|\s*(?:true|:)\s*$/,
-      `a failing gh call is swallowed, so a failure reads as an empty result: ${command}`
+      /2>\s*\/dev\/null|[;&]\s*(?:true|:)\s*(?:\)|$)/,
+      `a failing gh call is hidden, so a failure reads as an empty result: ${command}`
     );
   }
 }
@@ -308,6 +389,14 @@ const PUSH_CAP =
   /\b(?:at most|up to|no more than) (?:\d+|one|two|three|four|five|six) (?:repair )?(?:pushes|times)\b/i;
 const CI_LIST_COMMAND = /(?:^|[\s;&|(])gh run list\b[^|]*\|\|\s*echo\s+"gh run list failed"\s*$/;
 
+const GREEN_EXIT =
+  /When every run has finished and no `conclusion` is `failure`, `cancelled` or `timed_out`, CI is green/;
+const FILE_SCOPES = [
+  /git ls-files\b[^\n]*\|\s*sort\s*>\s*\/tmp\/[\w-]+-scope\.txt/,
+  /git diff --name-only origin\/master \| grep -v /,
+  /`git status --porcelain` lists only paths under/,
+];
+
 /**
  * A prompt that opens a pull request must also watch CI on it, since it can run no check itself,
  * repair a red check with a capped number of pushes, and stop when CI cannot be read.
@@ -342,6 +431,23 @@ export function assertWatchesCiAndCapsRepairs(prompt: string): void {
     prompt,
     /leave the (?:PR|pull request)(?: as)? a draft/i,
     'the prompt does not say to leave the pull request a draft when CI stays red'
+  );
+  assert.doesNotMatch(
+    prompt,
+    /every `conclusion` is `success`/,
+    'the prompt waits for every run to conclude `success`, but a skipped run never does'
+  );
+  if (/CI is green/.test(prompt)) {
+    assert.match(
+      prompt,
+      GREEN_EXIT,
+      'the prompt does not count a run that only finished, skipped, or ended neutral as green'
+    );
+    assertIncludes(prompt, '`skipped` and `neutral` are not failures');
+  }
+  assert.ok(
+    FILE_SCOPES.some((scope) => scope.test(prompt)),
+    'the prompt repairs from CI logs but never bounds the repair to a file scope (a `git ls-files ... | sort > /tmp/<name>-scope.txt` list, or a `git diff --name-only origin/master | grep -v` fence)'
   );
 }
 

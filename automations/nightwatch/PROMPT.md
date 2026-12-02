@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Nightwatch" runs this prompt as written; see automations/nightwatch/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills Nightwatch flaky-test fixer (promptVersion: nightwatch/12)
+# tpm-skills Nightwatch flaky-test fixer (promptVersion: nightwatch/13)
 
 If there's already an open PR on this repo whose title starts with `chore(cursor-nightwatch):` (or, from before that title format, has nightwatch-ci in the title), skip for today. If you determine a PR is needed, please check to see if we already have a PR that fixes the issue. If so, skip for today.
 
@@ -12,6 +12,14 @@ If you open a PR, be sure to link the failed builds so the user can investigate 
 If you open a PR, send a note to Slack channel ID C0C8F5G6DDJ (#pmo-app-alerts), using the ID and not a lookup by name, indicating that a draft PR is open, and whether CI has passed 3 times in a row or is still failing. Keep it succinct.
 
 Never comment on any pull request. Put everything in the new PR's description and the Slack message.
+
+Right after you create the branch and before you edit anything, write the file scope the fix may touch:
+
+```bash
+git ls-files -- . ':(exclude).github/**' ':(exclude).cursor/**' ':(exclude).husky/**' ':(exclude)automations/**' ':(exclude)aviary.yaml' ':(exclude)SECURITY.md' ':(exclude)package.json' ':(exclude)pnpm-workspace.yaml' ':(exclude)pnpm-lock.yaml' ':(exclude)uv.lock' ':(exclude)**/references/vendor/**' ':(exclude)**/*.min.*' | sort > /tmp/nightwatch-scope.txt
+```
+
+Edit only files listed in `/tmp/nightwatch-scope.txt`, and add no new file. When a log or a test says a file outside the list needs a change, make no edit there: describe the needed change in the PR description instead. Before every commit, run `git diff --name-only origin/master | grep -vxFf /tmp/nightwatch-scope.txt` and `git ls-files --others --exclude-standard`: both must print nothing. Restore a path the first prints with `git -c core.hooksPath=/dev/null checkout origin/master -- <path>`, and delete a file the second prints.
 
 Push only to a new branch named `cursor/<descriptive-name>`, and never force-push. Create it with `git -c core.hooksPath=/dev/null checkout -b cursor/<descriptive-name> origin/master`, commit with `git -c core.hooksPath=/dev/null commit --no-verify -m "<message>"`, make each rebuild commit with `git -c core.hooksPath=/dev/null commit --no-verify --allow-empty -m "<message>"`, push with `git -c core.hooksPath=/dev/null push --no-verify -u origin cursor/<descriptive-name>`, and if you must combine branches, merge with `git -c core.hooksPath=/dev/null merge --no-verify <branch>`. Never push to master or any other branch you did not create. Open pull requests only with the Cursor pull request tool, never with `gh` or a personal token; `gh` is for reading. Do not change git authorship, signing, or identity settings. Use the git identity that is already configured. Commit with the signing that is already configured, merge only (never rebase or amend), and add no author or trailer lines. Never edit `aviary.yaml` or any other InfoSec-owned file, `.github/`, `.cursor/`, `.husky/`, or `automations/`. If a fix needs a change in any of them, make no edit there: describe the needed change in the PR description instead.
 

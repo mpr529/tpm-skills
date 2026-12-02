@@ -9,6 +9,7 @@ import {
   assertGhFailureNotSwallowed,
   assertGitHooksSkipped,
   assertIncludes,
+  assertInlineScriptsSafe,
   assertNoRepoCodeCommands,
   assertNoRiskAcceptance,
   assertSkipsWhileOwnPrIsOpen,
@@ -30,6 +31,7 @@ test('every automation prompt on disk is checked', () => {
     'nightwatch',
     'no-comments',
     'post-merge-review',
+    'prose-pass',
     'skill-review',
     'slack-digest',
     'ts-best-practices',
@@ -82,7 +84,7 @@ test('REVIEW.md and AGENTS.md accept no risk of running the tree on the VM', () 
 
 const hostile = (body: string): string => `# Title (promptVersion: x/1)\n\n${body}\n`;
 
-test('commandsIn reads fenced lines and inline spans, and skips the rule line and heredoc bodies', () => {
+test('commandsIn reads fenced lines, inline spans, and shell heredoc bodies, and skips the rule line and node script bodies', () => {
   const prompt = hostile(
     [
       'Never run code from the repository checkout (`pnpm`, `node`).',
@@ -92,12 +94,17 @@ test('commandsIn reads fenced lines and inline spans, and skips the rule line an
       'import { readFileSync } from "node:fs";',
       'JS',
       'git fetch origin master',
+      "cat > /tmp/check.sh <<'SCRIPT'",
+      'grep -c x "$1"',
+      'SCRIPT',
       '```',
     ].join('\n')
   );
   assert.deepEqual(commandsIn(prompt), [
     "node --input-type=module - <<'JS'",
     'git fetch origin master',
+    "cat > /tmp/check.sh <<'SCRIPT'",
+    'grep -c x "$1"',
     'git status',
   ]);
 });
@@ -134,6 +141,8 @@ test('assertGitHooksSkipped rejects a hook-firing git command that skips nothing
     'Run `git -c core.hooksPath=/dev/null push -u origin cursor/x`.',
     'Run `git -c core.hooksPath=/dev/null merge origin/master`.',
     'Run `git rebase origin/master`.',
+    'Run `git revert HEAD`.',
+    'Run `git -c core.hooksPath=/dev/null revert --no-edit HEAD`.',
     'Run `git clone https://example.com/x.git`.',
   ]) {
     assert.throws(
@@ -190,17 +199,84 @@ test('assertNoRepoCodeCommands allows only a /tmp script the prompt writes itsel
   }
 });
 
+test('assertNoRepoCodeCommands reads the body of a heredoc the prompt writes and runs', () => {
+  const written = (script: string): string =>
+    `\`\`\`bash\ncat > /tmp/check.sh <<'SCRIPT'\n${script}\nSCRIPT\n\`\`\`\nRun \`bash /tmp/check.sh\`.`;
+  assertNoRepoCodeCommands(hostile(written('grep -c x "$1"')));
+  for (const script of [
+    'pnpm install --frozen-lockfile',
+    'npm test',
+    'python3 ./scripts/check.py',
+    './scripts/check.sh',
+    'node scripts/x.mjs',
+    'git -c core.hooksPath=/dev/null push -u origin cursor/x',
+  ]) {
+    assert.throws(
+      () =>
+        assertGitHooksSkipped(
+          withHookRule(written(script)),
+          'core.hooksPath=/dev/null --no-verify'
+        ) + assertNoRepoCodeCommands(hostile(written(script))),
+      undefined,
+      script
+    );
+  }
+});
+
+test('assertInlineScriptsSafe holds an inline node script to node:fs and no loading, running, or sending', () => {
+  const script = (body: string): string =>
+    `\`\`\`bash\nnode --input-type=module - /tmp/x.txt <<'JS'\n${body}\nJS\n\`\`\``;
+  assertInlineScriptsSafe(
+    hostile(
+      script(
+        "import { readFileSync } from 'node:fs';\nconsole.log(readFileSync(process.argv[2], 'utf8'));"
+      )
+    )
+  );
+  for (const body of [
+    "import { run } from './scripts/run.mjs';",
+    "import x from 'left-pad';",
+    "import { execSync } from 'node:child_process';",
+    "import './setup.mjs';",
+    "const m = await import('./x.mjs');",
+    "const m = require('./x.cjs');",
+    'eval(process.argv[2]);',
+    'new Function(process.argv[2])();',
+    'console.log(process.env.GH_TOKEN);',
+    "await fetch('https://example.com');",
+  ]) {
+    assert.throws(() => assertInlineScriptsSafe(hostile(script(body))), undefined, body);
+    assert.throws(() => assertNoRepoCodeCommands(hostile(script(body))), undefined, body);
+  }
+});
+
 test('assertGhFailureNotSwallowed rejects gh piped or redirected into || true', () => {
   for (const body of [
     '```bash\ngh pr list --state open | grep x > /tmp/f || true\n```',
     '```bash\ngh pr list --state open > /tmp/f || true\n```',
     'Run `gh run list 2>/dev/null || true`.',
+    'Run `gh run list --json name || :`.',
+    "Run `gh run list --json name || echo ''`.",
+    'Run `N=$(gh pr list --json number --jq length || echo 0)`.',
+    'Run `gh pr list || true | wc -l`.',
+    'Run `gh run list 2>/dev/null`.',
+    'Run `gh run list; true`.',
+    'Run `gh run list || echo "gh run list failed" || true`.',
+    'Run `gh run list || echo done`.',
   ]) {
     assert.throws(() => assertGhFailureNotSwallowed(hostile(body)), undefined, body);
   }
   assertGhFailureNotSwallowed(
     hostile(
       '```bash\ngh pr list --state open > /tmp/all.txt || echo "gh pr list failed"\ngrep x /tmp/all.txt > /tmp/f || true\n```'
+    )
+  );
+});
+
+test('assertGhFailureNotSwallowed accepts the failure marker, also inside a substitution', () => {
+  assertGhFailureNotSwallowed(
+    hostile(
+      'Run `gh run list --json name || echo "gh run list failed"`.\nRun `N=$(gh pr list || echo "gh pr list failed")`.'
     )
   );
 });
@@ -254,6 +330,8 @@ const CI_WATCH = [
   'Read CI with exactly `gh run list --repo Workiva/tpm-skills --branch cursor/x --json databaseId,status --limit 10 || echo "gh run list failed"`.',
   'Read a failed run with `gh run view <databaseId> --log-failed`.',
   'If the listing prints the words "gh run list failed", CI could not be read: make no more pushes.',
+  'When every run has finished and no `conclusion` is `failure`, `cancelled` or `timed_out`, CI is green: stop watching. (`skipped` and `neutral` are not failures.)',
+  'Bound every repair with `git ls-files -- . | sort > /tmp/x-scope.txt`.',
   'Make at most 3 repair pushes in all, then leave the pull request a draft.',
 ].join('\n');
 
@@ -274,6 +352,17 @@ test('assertWatchesCiAndCapsRepairs rejects a prompt that opens a PR and does no
     CI_WATCH.replace(' || echo "gh run list failed"', ' || true'),
     CI_WATCH.replace(' || echo "gh run list failed"', ''),
     CI_WATCH.replace('Make at most 3 repair pushes', 'Keep pushing repairs'),
+    CI_WATCH.replace(
+      'no `conclusion` is `failure`, `cancelled` or `timed_out`',
+      'every `conclusion` is `success`'
+    ),
+    CI_WATCH.replace(
+      'no `conclusion` is `failure`, `cancelled` or `timed_out`',
+      'no `conclusion` is `failure`'
+    ),
+    CI_WATCH.replace(' (`skipped` and `neutral` are not failures.)', ''),
+    without('git ls-files'),
+    CI_WATCH.replace('git ls-files -- . | sort > /tmp/x-scope.txt', 'git ls-files'),
   ]) {
     assert.throws(() => assertWatchesCiAndCapsRepairs(hostile(body)), undefined, body);
   }
@@ -286,6 +375,10 @@ test('assertWatchesCiAndCapsRepairs accepts a full watch, other cap wordings, an
     CI_WATCH.replace(
       'Make at most 3 repair pushes in all, then leave the pull request a draft.',
       'Push at most 5 times in all, then leave the PR as a draft.'
+    ),
+    CI_WATCH.replace(
+      'git ls-files -- . | sort > /tmp/x-scope.txt',
+      'git diff --name-only origin/master | grep -v "^skills/"'
     ),
     'Never comment on any pull request. Your only output is the Slack post.',
   ]) {
