@@ -57,6 +57,6 @@ test('the payload for the curated and live data fixtures matches the approved sn
   const assets = Object.fromEntries(
     generate.ASSET_FILES.map((file) => [file, `https://assets.example/${file}`])
   );
-  generate.writeBatches(groups, outDir, assets);
+  generate.writeBatches({ groups, outDir, assets });
   t.assert.snapshot(outDirText(outDir), asText);
 });
