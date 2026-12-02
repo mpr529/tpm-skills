@@ -165,7 +165,7 @@ footer so recipients understand the delta.
 | **In progress too narrow** | Many "active" rows missing (e.g. Blocked) | TPM defines expanded status list (see AI prompt #5) and documents in program norms |
 | **Ambiguous statuses** | Board status labels don't map cleanly to In progress or terminal | Quote the actual labels from `get_board_info` column settings in an output footnote |
 | **"Today" ambiguity** | Off-by-one on week boundary | State `today` explicitly at top of report; align timezone with team |
-| **Signing / paste issues** | Owners reply "which board?" | Ensure `{board name}` in intro matches `get_board_info` exactly; include board URL in global header |
+| **Signing / paste issues** | Owners reply “which board?” | Ensure `{board name}` in intro matches `get_board_info` exactly; include board URL in global header |
 
 ---
 
