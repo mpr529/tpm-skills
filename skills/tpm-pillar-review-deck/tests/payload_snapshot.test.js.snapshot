@@ -1,0 +1,683 @@
+exports[`the payload for assets/example_review.json matches the approved snapshot 1`] = `
+== plan.json
+{
+  "title": "Sustainability Pillar Review 11-4-26",
+  "templatePages": [
+    "s01_pg",
+    "s02_pg",
+    "s03_pg",
+    "s04_pg",
+    "kt1_pg",
+    "kt2_pg",
+    "kt3_pg",
+    "s10_pg",
+    "dm_pg",
+    "s11_pg",
+    "s12_pg",
+    "s13_pg"
+  ],
+  "slides": [
+    {
+      "number": 1,
+      "objectId": "s01_pg",
+      "label": "Title"
+    },
+    {
+      "number": 2,
+      "objectId": "s02_pg",
+      "label": "Agenda"
+    },
+    {
+      "number": 3,
+      "objectId": "s03_pg",
+      "label": "Shipped since last review"
+    },
+    {
+      "number": 4,
+      "objectId": "bd_pg",
+      "label": "Board roadmap check"
+    },
+    {
+      "number": 5,
+      "objectId": "sl_pg",
+      "label": "Key efforts by solution"
+    },
+    {
+      "number": 6,
+      "objectId": "s04_pg",
+      "label": "Last review's actions"
+    },
+    {
+      "number": 7,
+      "objectId": "kt1_pg",
+      "label": "Key topic 1: ISSB disclosures EAP needs a data partner"
+    },
+    {
+      "number": 8,
+      "objectId": "kt2_pg",
+      "label": "Key topic 2 (placeholder for the TPM)"
+    },
+    {
+      "number": 9,
+      "objectId": "kt3_pg",
+      "label": "Key topic 3 (placeholder for the TPM)"
+    },
+    {
+      "number": 10,
+      "objectId": "s10_pg",
+      "label": "Product reviews"
+    },
+    {
+      "number": 11,
+      "objectId": "dm_pg",
+      "label": "Demo candidates"
+    },
+    {
+      "number": 12,
+      "objectId": "s11_pg",
+      "label": "Today's actions"
+    },
+    {
+      "number": 13,
+      "objectId": "s12_pg",
+      "label": "Appendix divider"
+    },
+    {
+      "number": 14,
+      "objectId": "l1_01_pg",
+      "label": "Appendix: TPMO-1001 Regulatory reporting"
+    },
+    {
+      "number": 15,
+      "objectId": "l1_02_pg",
+      "label": "Appendix: TPMO-1002 Emissions data"
+    },
+    {
+      "number": 16,
+      "objectId": "l1_03_pg",
+      "label": "Appendix: TPMO-1003 Customer voice"
+    }
+  ],
+  "keyTopics": [
+    {
+      "slide": "kt1_pg",
+      "title": "ISSB disclosures EAP needs a data partner",
+      "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns",
+      "prompts": [
+        "options"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "Regulatory reporting",
+      "board": [
+        "CSRD report builder",
+        "ISSB disclosures"
+      ],
+      "keyEfforts": [
+        "Double materiality rework"
+      ],
+      "notShown": []
+    },
+    {
+      "name": "Carbon accounting",
+      "board": [],
+      "keyEfforts": [
+        "Supplier emissions intake"
+      ],
+      "notShown": [
+        "TPMO-1106"
+      ]
+    }
+  ],
+  "asks": null,
+  "preRead": {
+    "sendBy": "2026-11-03",
+    "sendByLabel": "Tuesday, November 3, 2026"
+  },
+  "followUp": "Read the deck and run update mode with --only notes to fill the speaker notes: a new deck has no notes ids until it exists.",
+  "batches": [
+    {
+      "file": "batch-01.json",
+      "label": "structure: table rows and appendix slides",
+      "pages": [],
+      "requests": 24
+    },
+    {
+      "file": "batch-02.json",
+      "label": "shorter slide text",
+      "pages": [],
+      "requests": 26
+    },
+    {
+      "file": "batch-03.json",
+      "label": "tokens on every slide",
+      "pages": [],
+      "requests": 66
+    },
+    {
+      "file": "batch-04.json",
+      "label": "agenda",
+      "pages": [
+        "s02_pg"
+      ],
+      "requests": 92
+    },
+    {
+      "file": "batch-05.json",
+      "label": "milestones table",
+      "pages": [
+        "s03_pg"
+      ],
+      "requests": 44
+    },
+    {
+      "file": "batch-06.json",
+      "label": "board roadmap table",
+      "pages": [
+        "bd_pg"
+      ],
+      "requests": 46
+    },
+    {
+      "file": "batch-07.json",
+      "label": "key efforts table",
+      "pages": [
+        "sl_pg"
+      ],
+      "requests": 45
+    },
+    {
+      "file": "batch-08.json",
+      "label": "previous actions table",
+      "pages": [
+        "s04_pg"
+      ],
+      "requests": 20
+    },
+    {
+      "file": "batch-09.json",
+      "label": "product review table",
+      "pages": [
+        "s10_pg"
+      ],
+      "requests": 15
+    },
+    {
+      "file": "batch-10.json",
+      "label": "demo candidates table",
+      "pages": [
+        "dm_pg"
+      ],
+      "requests": 15
+    },
+    {
+      "file": "batch-11.json",
+      "label": "appendix L2 lists",
+      "pages": [
+        "l1_01_pg",
+        "l1_02_pg",
+        "l1_03_pg"
+      ],
+      "requests": 38
+    },
+    {
+      "file": "batch-12.json",
+      "label": "row groups",
+      "pages": [
+        "s03_pg",
+        "bd_pg",
+        "sl_pg"
+      ],
+      "requests": 3
+    }
+  ]
+}
+== batch-01.json
+{"duplicateObject":{"objectId":"s10_pg","objectIds":{"s10_pg":"bd_pg","s10_eb":"bd_eb","s10_ti":"bd_ti","s10_su":"bd_su","s10_tb":"bd_tb","s10_nt":"bd_nt","s10_ft":"bd_ft"}}}
+{"updateSlidesPosition":{"slideObjectIds":["bd_pg"],"insertionIndex":3}}
+{"insertTableRows":{"tableObjectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertBelow":true,"number":1}}
+{"duplicateObject":{"objectId":"s10_pg","objectIds":{"s10_pg":"sl_pg","s10_eb":"sl_eb","s10_ti":"sl_ti","s10_su":"sl_su","s10_tb":"sl_tb","s10_nt":"sl_nt","s10_ft":"sl_ft"}}}
+{"updateSlidesPosition":{"slideObjectIds":["sl_pg"],"insertionIndex":4}}
+{"insertTableRows":{"tableObjectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertBelow":true,"number":1}}
+{"insertTableRows":{"tableObjectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":0},"insertBelow":true,"number":1}}
+{"insertTableColumns":{"tableObjectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":0},"insertRight":false,"number":1}}
+{"insertTableRows":{"tableObjectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertBelow":true,"number":1}}
+{"insertTableRows":{"tableObjectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertBelow":true,"number":1}}
+{"duplicateObject":{"objectId":"s13_pg","objectIds":{"s13_pg":"l1_03_pg","s13_eb":"l1_03_eb","s13_ti":"l1_03_ti","s13_ld":"l1_03_ld","s13_ds":"l1_03_ds","s13_pp":"l1_03_pp","s13_al":"l1_03_al","s13_ns":"l1_03_ns","s13_th":"l1_03_th","s13_h1":"l1_03_h1","s13_h2":"l1_03_h2","s13_h3":"l1_03_h3","s13_bg":"l1_03_bg","s13_fc":"l1_03_fc","s13_ac":"l1_03_ac","s13_sc":"l1_03_sc","s13_lg":"l1_03_lg","s13_src":"l1_03_src","s13_ft":"l1_03_ft"}}}
+{"duplicateObject":{"objectId":"s13_pg","objectIds":{"s13_pg":"l1_02_pg","s13_eb":"l1_02_eb","s13_ti":"l1_02_ti","s13_ld":"l1_02_ld","s13_ds":"l1_02_ds","s13_pp":"l1_02_pp","s13_al":"l1_02_al","s13_ns":"l1_02_ns","s13_th":"l1_02_th","s13_h1":"l1_02_h1","s13_h2":"l1_02_h2","s13_h3":"l1_02_h3","s13_bg":"l1_02_bg","s13_fc":"l1_02_fc","s13_ac":"l1_02_ac","s13_sc":"l1_02_sc","s13_lg":"l1_02_lg","s13_src":"l1_02_src","s13_ft":"l1_02_ft"}}}
+{"duplicateObject":{"objectId":"s13_pg","objectIds":{"s13_pg":"l1_01_pg","s13_eb":"l1_01_eb","s13_ti":"l1_01_ti","s13_ld":"l1_01_ld","s13_ds":"l1_01_ds","s13_pp":"l1_01_pp","s13_al":"l1_01_al","s13_ns":"l1_01_ns","s13_th":"l1_01_th","s13_h1":"l1_01_h1","s13_h2":"l1_01_h2","s13_h3":"l1_01_h3","s13_bg":"l1_01_bg","s13_fc":"l1_01_fc","s13_ac":"l1_01_ac","s13_sc":"l1_01_sc","s13_lg":"l1_01_lg","s13_src":"l1_01_src","s13_ft":"l1_01_ft"}}}
+{"deleteObject":{"objectId":"s13_pg"}}
+{"deleteObject":{"objectId":"s03_nt"}}
+{"deleteObject":{"objectId":"s04_nt"}}
+{"deleteObject":{"objectId":"s10_nt"}}
+{"deleteObject":{"objectId":"dm_nt"}}
+{"deleteObject":{"objectId":"s11_nt"}}
+{"deleteObject":{"objectId":"bd_nt"}}
+{"deleteObject":{"objectId":"sl_nt"}}
+{"deleteObject":{"objectId":"l1_01_src"}}
+{"deleteObject":{"objectId":"l1_02_src"}}
+{"deleteObject":{"objectId":"l1_03_src"}}
+== batch-02.json
+{"replaceAllText":{"containsText":{"text":"Milestones Achieved since Previous Review","matchCase":true},"replaceText":"Shipped Since Last Review","pageObjectIds":["s03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Stage gates and releases reached since {{PREV_REVIEW_DATE}}","matchCase":true},"replaceText":"Gates reached since {{PREV_REVIEW_DATE}}, and the evidence behind each","pageObjectIds":["s03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Action Items from Previous Review","matchCase":true},"replaceText":"Last Review's Actions","pageObjectIds":["s04_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Closing the loop on commitments from the last review.","matchCase":true},"replaceText":"Where each commitment stands.","pageObjectIds":["s04_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Product Review Rollup","matchCase":true},"replaceText":"Product Reviews","pageObjectIds":["s10_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Product reviews since the previous review: stage gate, decision sought, and outcome.","matchCase":true},"replaceText":"Since {{PREV_REVIEW_DATE}}: the gate, the decision, the outcome.","pageObjectIds":["s10_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Demo Candidates for All P&T Product Reveals","matchCase":true},"replaceText":"Demo Candidates","pageObjectIds":["dm_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Recent launches and reviewed work worth showing all of P&T, with a presenter and a ready date.","matchCase":true},"replaceText":"Worth showing at All P&T Product Reveals.","pageObjectIds":["dm_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Actions & Next Steps from Current Review","matchCase":true},"replaceText":"Today's Actions","pageObjectIds":["s11_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Actions and decisions from today’s discussion, with an owner and a due date for each.","matchCase":true},"replaceText":"An owner and a due date for each.","pageObjectIds":["s11_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Product Review Rollup","matchCase":true},"replaceText":"Board Roadmap Check","pageObjectIds":["bd_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Product reviews since the previous review: stage gate, decision sought, and outcome.","matchCase":true},"replaceText":"Pillar work represented on the Oct BoD update.","pageObjectIds":["bd_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Product Review Rollup","matchCase":true},"replaceText":"Key Efforts by Solution","pageObjectIds":["sl_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Product reviews since the previous review: stage gate, decision sought, and outcome.","matchCase":true},"replaceText":"Pillar work the Oct BoD update doesn't show.","pageObjectIds":["sl_pg"]}}
+{"replaceAllText":{"containsText":{"text":"  |  {{L1_KEY}}","matchCase":true},"replaceText":"","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"  |  {{L1_KEY}}","matchCase":true},"replaceText":"","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"  |  {{L1_KEY}}","matchCase":true},"replaceText":"","pageObjectIds":["l1_03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"  Pillar key topic","matchCase":true},"replaceText":"","pageObjectIds":["kt1_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Time Horizon: ","matchCase":true},"replaceText":"When: ","pageObjectIds":["kt1_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Related L2: ","matchCase":true},"replaceText":"Supports: ","pageObjectIds":["kt1_pg"]}}
+{"replaceAllText":{"containsText":{"text":"  Pillar key topic","matchCase":true},"replaceText":"","pageObjectIds":["kt2_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Time Horizon: ","matchCase":true},"replaceText":"When: ","pageObjectIds":["kt2_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Related L2: ","matchCase":true},"replaceText":"Supports: ","pageObjectIds":["kt2_pg"]}}
+{"replaceAllText":{"containsText":{"text":"  Pillar key topic","matchCase":true},"replaceText":"","pageObjectIds":["kt3_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Time Horizon: ","matchCase":true},"replaceText":"When: ","pageObjectIds":["kt3_pg"]}}
+{"replaceAllText":{"containsText":{"text":"Related L2: ","matchCase":true},"replaceText":"Supports: ","pageObjectIds":["kt3_pg"]}}
+== batch-03.json
+{"replaceAllText":{"containsText":{"text":"{{PILLAR_UPPER}}","matchCase":true},"replaceText":"SUSTAINABILITY"}}
+{"replaceAllText":{"containsText":{"text":"{{PILLAR}}","matchCase":true},"replaceText":"Sustainability"}}
+{"replaceAllText":{"containsText":{"text":"{{REVIEW_DATE_LONG}}","matchCase":true},"replaceText":"Wednesday, November 4, 2026"}}
+{"replaceAllText":{"containsText":{"text":"{{REVIEW_DATE_SHORT}}","matchCase":true},"replaceText":"Nov 4, 2026"}}
+{"replaceAllText":{"containsText":{"text":"{{SESSION_DATE}}","matchCase":true},"replaceText":"2026-11-04"}}
+{"replaceAllText":{"containsText":{"text":"{{PREV_REVIEW_DATE}}","matchCase":true},"replaceText":"Oct 7, 2026"}}
+{"replaceAllText":{"containsText":{"text":"{{JIRA_AS_OF}}","matchCase":true},"replaceText":"Nov 3, 2026"}}
+{"replaceAllText":{"containsText":{"text":"{{QUARTER}}","matchCase":true},"replaceText":"Q4"}}
+{"replaceAllText":{"containsText":{"text":"{{PM_LEAD}}","matchCase":true},"replaceText":"Avery Lee"}}
+{"replaceAllText":{"containsText":{"text":"{{ENG_LEAD}}","matchCase":true},"replaceText":"Jordan Park"}}
+{"replaceAllText":{"containsText":{"text":"{{UX_LEAD}}","matchCase":true},"replaceText":"Sam Rivera"}}
+{"replaceAllText":{"containsText":{"text":"{{TPM_LEAD}}","matchCase":true},"replaceText":"Casey Morgan"}}
+{"replaceAllText":{"containsText":{"text":"{{LEADERSHIP}}","matchCase":true},"replaceText":"P&T leadership team"}}
+{"replaceAllText":{"containsText":{"text":"{{KEY_TOPIC_LIST}}","matchCase":true},"replaceText":"ISSB disclosures EAP needs a data partner"}}
+{"replaceAllText":{"containsText":{"text":"{{APPENDIX_SLIDES}}","matchCase":true},"replaceText":"13–16"}}
+{"replaceAllText":{"containsText":{"text":"{{KT_TITLE}}","matchCase":true},"replaceText":"ISSB disclosures EAP needs a data partner","pageObjectIds":["kt1_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_HORIZON}}","matchCase":true},"replaceText":"Decide by Dec 1 to keep a January EAP","pageObjectIds":["kt1_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_OWNER}}","matchCase":true},"replaceText":"Avery Lee","pageObjectIds":["kt1_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_RELATED}}","matchCase":true},"replaceText":"ISSB filers on the regulatory reporting launch","pageObjectIds":["kt1_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_CONTEXT}}","matchCase":true},"replaceText":"EAP needs an unlicensed partner's emissions factors\\nNo license by Dec 1: January EAP slips to Q2\\nTwo committed customers would wait","pageObjectIds":["kt1_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_OPTIONS}}","matchCase":true},"replaceText":"[Options considered, recommended option first]","pageObjectIds":["kt1_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_ASK}}","matchCase":true},"replaceText":"Approve the partner license spend\\nOr accept a Q2 EAP and tell both customers now","pageObjectIds":["kt1_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_TITLE}}","matchCase":true},"replaceText":"[Key topic 2]","pageObjectIds":["kt2_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_HORIZON}}","matchCase":true},"replaceText":"[Now / next quarter / next year]","pageObjectIds":["kt2_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_OWNER}}","matchCase":true},"replaceText":"[Owner]","pageObjectIds":["kt2_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_RELATED}}","matchCase":true},"replaceText":"[Solution or launch it supports]","pageObjectIds":["kt2_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_CONTEXT}}","matchCase":true},"replaceText":"[Where we are: what changed and why it needs senior leadership now]","pageObjectIds":["kt2_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_OPTIONS}}","matchCase":true},"replaceText":"[Options considered, recommended option first]","pageObjectIds":["kt2_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_ASK}}","matchCase":true},"replaceText":"[The decision or support needed from senior leadership]","pageObjectIds":["kt2_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_TITLE}}","matchCase":true},"replaceText":"[Key topic 3]","pageObjectIds":["kt3_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_HORIZON}}","matchCase":true},"replaceText":"[Now / next quarter / next year]","pageObjectIds":["kt3_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_OWNER}}","matchCase":true},"replaceText":"[Owner]","pageObjectIds":["kt3_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_RELATED}}","matchCase":true},"replaceText":"[Solution or launch it supports]","pageObjectIds":["kt3_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_CONTEXT}}","matchCase":true},"replaceText":"[Where we are: what changed and why it needs senior leadership now]","pageObjectIds":["kt3_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_OPTIONS}}","matchCase":true},"replaceText":"[Options considered, recommended option first]","pageObjectIds":["kt3_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{KT_ASK}}","matchCase":true},"replaceText":"[The decision or support needed from senior leadership]","pageObjectIds":["kt3_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_KEY}}","matchCase":true},"replaceText":"TPMO-1001","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_NAME}}","matchCase":true},"replaceText":"Regulatory reporting","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_TAGLINE}}","matchCase":true},"replaceText":"Every major sustainability framework in one workflow.","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_VISION}}","matchCase":true},"replaceText":"Customers file CSRD, ISSB, and SEC climate disclosures from a single governed data set.","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_PM}}","matchCase":true},"replaceText":"Avery Lee","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_ENG}}","matchCase":true},"replaceText":"Jordan Park","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_UXD}}","matchCase":true},"replaceText":"Sam Rivera","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_TPM}}","matchCase":true},"replaceText":"Casey Morgan","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_NORTH_STAR}}","matchCase":true},"replaceText":"Disclosures filed on Workiva","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_ALLOC}}","matchCase":true},"replaceText":"—%","pageObjectIds":["l1_01_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_KEY}}","matchCase":true},"replaceText":"TPMO-1002","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_NAME}}","matchCase":true},"replaceText":"Emissions data","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_TAGLINE}}","matchCase":true},"replaceText":"","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_VISION}}","matchCase":true},"replaceText":"Vision not documented in Jira.","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_PM}}","matchCase":true},"replaceText":"Avery Lee","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_ENG}}","matchCase":true},"replaceText":"Jordan Park","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_UXD}}","matchCase":true},"replaceText":"—","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_TPM}}","matchCase":true},"replaceText":"Casey Morgan","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_NORTH_STAR}}","matchCase":true},"replaceText":"Not documented in Jira.","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_ALLOC}}","matchCase":true},"replaceText":"—%","pageObjectIds":["l1_02_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_KEY}}","matchCase":true},"replaceText":"TPMO-1003","pageObjectIds":["l1_03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_NAME}}","matchCase":true},"replaceText":"Customer voice","pageObjectIds":["l1_03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_TAGLINE}}","matchCase":true},"replaceText":"Platform L1. Only Sustainability L2s are listed.","pageObjectIds":["l1_03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_VISION}}","matchCase":true},"replaceText":"Customers tell Workiva what to improve, and the right team hears it.","pageObjectIds":["l1_03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_PM}}","matchCase":true},"replaceText":"Riley Chen","pageObjectIds":["l1_03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_ENG}}","matchCase":true},"replaceText":"Morgan Blake","pageObjectIds":["l1_03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_UXD}}","matchCase":true},"replaceText":"Sam Rivera","pageObjectIds":["l1_03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_TPM}}","matchCase":true},"replaceText":"Casey Morgan","pageObjectIds":["l1_03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_NORTH_STAR}}","matchCase":true},"replaceText":"Feedback tied to a shipped change","pageObjectIds":["l1_03_pg"]}}
+{"replaceAllText":{"containsText":{"text":"{{L1_ALLOC}}","matchCase":true},"replaceText":"—%","pageObjectIds":["l1_03_pg"]}}
+== batch-04.json
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertionIndex":0,"text":"1"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":1},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"insertionIndex":0,"text":"Shipped since last review"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":25},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"insertionIndex":0,"text":"~10 min"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":7},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"insertionIndex":0,"text":"3"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":1},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":0},"insertionIndex":0,"text":"2"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":1},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"insertionIndex":0,"text":"Board roadmap and key efforts"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":29},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"insertionIndex":0,"text":"~10 min"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":7},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"insertionIndex":0,"text":"4–5"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":3},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":0},"insertionIndex":0,"text":"3"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":1},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":1},"insertionIndex":0,"text":"Last review's actions"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":21},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":2},"insertionIndex":0,"text":"~5 min"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":3},"insertionIndex":0,"text":"6"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":3,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":1},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":0},"insertionIndex":0,"text":"4"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":1},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":1},"insertionIndex":0,"text":"Key topics (1)"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":14},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":2},"insertionIndex":0,"text":"~30 min"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":7},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":3},"insertionIndex":0,"text":"7–9"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":4,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":3},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":0},"insertionIndex":0,"text":"5"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":1},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":1},"insertionIndex":0,"text":"Product reviews"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":15},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":2},"insertionIndex":0,"text":"~5 min"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":3},"insertionIndex":0,"text":"10"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":5,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":0},"insertionIndex":0,"text":"6"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":1},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":1},"insertionIndex":0,"text":"Demo candidates"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":15},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":2},"insertionIndex":0,"text":"~5 min"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":3},"insertionIndex":0,"text":"11"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":6,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":0},"insertionIndex":0,"text":"7"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":1},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":1},"insertionIndex":0,"text":"Today's actions"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":15},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":2},"insertionIndex":0,"text":"~5 min"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":3},"insertionIndex":0,"text":"12"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":7,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":8,"columnIndex":0},"insertionIndex":0,"text":"8"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":8,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":1},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":8,"columnIndex":1},"insertionIndex":0,"text":"Appendix: L1/L2 hierarchy"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":8,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":25},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":8,"columnIndex":2},"insertionIndex":0,"text":"Reference"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":8,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":9},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s02_tb","cellLocation":{"rowIndex":8,"columnIndex":3},"insertionIndex":0,"text":"13–16"}}
+{"updateTextStyle":{"objectId":"s02_tb","cellLocation":{"rowIndex":8,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":5},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":11,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+== batch-05.json
+{"updateTableColumnProperties":{"objectId":"s03_tb","columnIndices":[0],"tableColumnProperties":{"columnWidth":{"magnitude":1463040,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"s03_tb","columnIndices":[1],"tableColumnProperties":{"columnWidth":{"magnitude":2103120,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"s03_tb","columnIndices":[2],"tableColumnProperties":{"columnWidth":{"magnitude":1005840,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"s03_tb","columnIndices":[3],"tableColumnProperties":{"columnWidth":{"magnitude":640080,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"s03_tb","columnIndices":[4],"tableColumnProperties":{"columnWidth":{"magnitude":2834640,"unit":"EMU"}},"fields":"columnWidth"}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":0},"insertionIndex":0,"text":"Initiative/Use Case (L1)"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":24},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":1},"insertionIndex":0,"text":"Capability (L2)"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":15},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":2},"insertionIndex":0,"text":"Stage gate"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":10},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":3},"insertionIndex":0,"text":"Date"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":4},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":4},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":4},"insertionIndex":0,"text":"Remarks + Data/Metrics + Feedback"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":0,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":33},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertionIndex":0,"text":"Regulatory reporting"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":20},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"insertionIndex":0,"text":"CSRD report builder"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":19},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"insertionIndex":0,"text":"GA"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"insertionIndex":0,"text":"Oct 21"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"insertionIndex":0,"text":"General availability for all CSRD customers.\\n42 tenants enabled in week 1; 3 support tickets, none P1. Two customers called out faster tagging."}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":44},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":44,"endIndex":143},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":2,"columnIndex":0},"insertionIndex":0,"text":"Carbon accounting"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":2,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":17},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"insertionIndex":0,"text":"Supplier emissions intake"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":25},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"insertionIndex":0,"text":"Customer Zero"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":13},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT4"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"insertionIndex":0,"text":"Oct 28"}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s03_tb","cellLocation":{"rowIndex":2,"columnIndex":4},"insertionIndex":0,"text":"Customer Zero with the internal ESG team."}}
+{"updateTextStyle":{"objectId":"s03_tb","cellLocation":{"rowIndex":2,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":41},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+== batch-06.json
+{"updateTableColumnProperties":{"objectId":"bd_tb","columnIndices":[0],"tableColumnProperties":{"columnWidth":{"magnitude":1463040,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"bd_tb","columnIndices":[1],"tableColumnProperties":{"columnWidth":{"magnitude":2103120,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"bd_tb","columnIndices":[2],"tableColumnProperties":{"columnWidth":{"magnitude":1005840,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"bd_tb","columnIndices":[3],"tableColumnProperties":{"columnWidth":{"magnitude":2194560,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"bd_tb","columnIndices":[4],"tableColumnProperties":{"columnWidth":{"magnitude":1280160,"unit":"EMU"}},"fields":"columnWidth"}}
+{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":0},"insertionIndex":0,"text":"Initiative/Use Case (L1)"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":24},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":1},"insertionIndex":0,"text":"Current representation"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":22},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":3},"insertionIndex":0,"text":"Status"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":4},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":4},"insertionIndex":0,"text":"Action"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":0,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"mergeTableCells":{"objectId":"bd_tb","tableRange":{"location":{"rowIndex":0,"columnIndex":1},"rowSpan":1,"columnSpan":2}}}
+{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertionIndex":0,"text":"Regulatory reporting"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":20},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"insertionIndex":0,"text":"CSRD report builder"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":19},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"insertionIndex":0,"text":"GA · Oct\\nOn Track"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":8},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":8,"endIndex":17},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"insertionIndex":0,"text":"GA Oct 21; 42 tenants in week 1"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":31},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"insertionIndex":0,"text":"Shipped\\nAs shipped"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":7},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT3"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":7,"endIndex":18},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"insertionIndex":0,"text":"ISSB disclosures"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":16},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"insertionIndex":0,"text":"EAP · Jan\\nOn Track"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":9},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":9,"endIndex":18},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"insertionIndex":0,"text":"Needs a data license by Dec 1"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":29},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":4},"insertionIndex":0,"text":"Redirect\\nShow At Risk"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":8},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":8,"endIndex":21},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+== batch-07.json
+{"updateTableColumnProperties":{"objectId":"sl_tb","columnIndices":[0],"tableColumnProperties":{"columnWidth":{"magnitude":1463040,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"sl_tb","columnIndices":[1],"tableColumnProperties":{"columnWidth":{"magnitude":2103120,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"sl_tb","columnIndices":[2],"tableColumnProperties":{"columnWidth":{"magnitude":1005840,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"sl_tb","columnIndices":[3],"tableColumnProperties":{"columnWidth":{"magnitude":2194560,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"sl_tb","columnIndices":[4],"tableColumnProperties":{"columnWidth":{"magnitude":1280160,"unit":"EMU"}},"fields":"columnWidth"}}
+{"deleteText":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":0},"insertionIndex":0,"text":"Initiative/Use Case (L1)"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":24},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":1},"insertionIndex":0,"text":"Capability (L2)"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":15},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":2},"insertionIndex":0,"text":"Status"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":3},"insertionIndex":0,"text":"Now"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":3},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":4},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":4},"insertionIndex":0,"text":"Next"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":0,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":4},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertionIndex":0,"text":"Regulatory reporting"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":20},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"insertionIndex":0,"text":"Double materiality rework"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":25},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"insertionIndex":0,"text":"Delayed"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":7},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT5"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"insertionIndex":0,"text":"Sizing under way"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":16},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"insertionIndex":0,"text":"Estimate Nov 18"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":15},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":2,"columnIndex":0},"insertionIndex":0,"text":"Carbon accounting"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":2,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":17},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"insertionIndex":0,"text":"Supplier emissions intake"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":25},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"insertionIndex":0,"text":"On track"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":8},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"insertionIndex":0,"text":"Customer Zero since Oct 28"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":26},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"sl_tb","cellLocation":{"rowIndex":2,"columnIndex":4},"insertionIndex":0,"text":"EAP in Jan"}}
+{"updateTextStyle":{"objectId":"sl_tb","cellLocation":{"rowIndex":2,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":10},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+== batch-08.json
+{"deleteText":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertionIndex":0,"text":"Confirm the EAP customer list for supplier emissions intake"}}
+{"updateTextStyle":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":59},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"insertionIndex":0,"text":"Avery Lee"}}
+{"updateTextStyle":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":9},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"insertionIndex":0,"text":"Oct 21"}}
+{"updateTextStyle":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"insertionIndex":0,"text":"Done"}}
+{"updateTextStyle":{"objectId":"s04_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":4},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT3"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s04_tb","cellLocation":{"rowIndex":2,"columnIndex":0},"insertionIndex":0,"text":"Size the double-materiality rework"}}
+{"updateTextStyle":{"objectId":"s04_tb","cellLocation":{"rowIndex":2,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":34},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s04_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"insertionIndex":0,"text":"Jordan Park"}}
+{"updateTextStyle":{"objectId":"s04_tb","cellLocation":{"rowIndex":2,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":11},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s04_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"insertionIndex":0,"text":"Oct 28"}}
+{"updateTextStyle":{"objectId":"s04_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"insertText":{"objectId":"s04_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"insertionIndex":0,"text":"In progress"}}
+{"updateTextStyle":{"objectId":"s04_tb","cellLocation":{"rowIndex":2,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":11},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+== batch-09.json
+{"deleteText":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertionIndex":0,"text":"CSRD report builder"}}
+{"updateTextStyle":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":19},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"insertionIndex":0,"text":"GA readiness"}}
+{"updateTextStyle":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":12},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"insertionIndex":0,"text":"Avery Lee"}}
+{"updateTextStyle":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":9},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"insertionIndex":0,"text":"Go for GA on Oct 21."}}
+{"updateTextStyle":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":20},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"insertionIndex":0,"text":"Oct 14"}}
+{"updateTextStyle":{"objectId":"s10_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":6},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+== batch-10.json
+{"deleteText":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"insertionIndex":0,"text":"CSRD report builder"}}
+{"updateTextStyle":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":0},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":19},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"insertionIndex":0,"text":"GA"}}
+{"updateTextStyle":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":1},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"insertionIndex":0,"text":"Avery Lee"}}
+{"updateTextStyle":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":9},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"insertionIndex":0,"text":"First CSRD release with automated tagging."}}
+{"updateTextStyle":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":3},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":42},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"insertionIndex":0,"text":"Now"}}
+{"updateTextStyle":{"objectId":"dm_tb","cellLocation":{"rowIndex":1,"columnIndex":4},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":3},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+== batch-11.json
+{"deleteText":{"objectId":"l1_01_fc","textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"l1_01_fc","insertionIndex":0,"text":"CSRD report builder\\nISSB disclosures"}}
+{"updateTextStyle":{"objectId":"l1_01_fc","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":19},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_01_fc","textRange":{"type":"FIXED_RANGE","startIndex":19,"endIndex":36},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"l1_01_ac","textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"l1_01_ac","insertionIndex":0,"text":"—%\\n—%"}}
+{"updateTextStyle":{"objectId":"l1_01_ac","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_01_ac","textRange":{"type":"FIXED_RANGE","startIndex":2,"endIndex":5},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"l1_01_sc","textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"l1_01_sc","insertionIndex":0,"text":"● GA Oct 21\\n● EAP Jan 2027"}}
+{"updateTextStyle":{"objectId":"l1_01_sc","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT3"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_01_sc","textRange":{"type":"FIXED_RANGE","startIndex":2,"endIndex":11},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_01_sc","textRange":{"type":"FIXED_RANGE","startIndex":11,"endIndex":14},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_01_sc","textRange":{"type":"FIXED_RANGE","startIndex":14,"endIndex":26},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"l1_02_fc","textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"l1_02_fc","insertionIndex":0,"text":"Supplier emissions intake"}}
+{"updateTextStyle":{"objectId":"l1_02_fc","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":25},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"l1_02_ac","textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"l1_02_ac","insertionIndex":0,"text":"—%"}}
+{"updateTextStyle":{"objectId":"l1_02_ac","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"l1_02_sc","textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"l1_02_sc","insertionIndex":0,"text":"● C0 Oct 28"}}
+{"updateTextStyle":{"objectId":"l1_02_sc","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_02_sc","textRange":{"type":"FIXED_RANGE","startIndex":2,"endIndex":11},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"l1_03_fc","textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"l1_03_fc","insertionIndex":0,"text":"CSRD report builder\\nAccessibility paydown"}}
+{"updateTextStyle":{"objectId":"l1_03_fc","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":19},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_03_fc","textRange":{"type":"FIXED_RANGE","startIndex":19,"endIndex":41},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"l1_03_ac","textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"l1_03_ac","insertionIndex":0,"text":"—%\\n—%"}}
+{"updateTextStyle":{"objectId":"l1_03_ac","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_03_ac","textRange":{"type":"FIXED_RANGE","startIndex":2,"endIndex":5},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"deleteText":{"objectId":"l1_03_sc","textRange":{"type":"ALL"}}}
+{"insertText":{"objectId":"l1_03_sc","insertionIndex":0,"text":"● GA Oct 21\\n● Discovery"}}
+{"updateTextStyle":{"objectId":"l1_03_sc","textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":2},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT3"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_03_sc","textRange":{"type":"FIXED_RANGE","startIndex":2,"endIndex":11},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_03_sc","textRange":{"type":"FIXED_RANGE","startIndex":11,"endIndex":14},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT6"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+{"updateTextStyle":{"objectId":"l1_03_sc","textRange":{"type":"FIXED_RANGE","startIndex":14,"endIndex":23},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}
+== batch-12.json
+{"updateTableBorderProperties":{"objectId":"s03_tb","tableRange":{"location":{"rowIndex":2,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":57150,"unit":"EMU"}},"fields":"weight"}}
+{"updateTableBorderProperties":{"objectId":"bd_tb","tableRange":{"location":{"rowIndex":2,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":19050,"unit":"EMU"}},"fields":"weight"}}
+{"updateTableBorderProperties":{"objectId":"sl_tb","tableRange":{"location":{"rowIndex":2,"columnIndex":0},"rowSpan":1,"columnSpan":5},"borderPosition":"TOP","tableBorderProperties":{"weight":{"magnitude":57150,"unit":"EMU"}},"fields":"weight"}}
+`;

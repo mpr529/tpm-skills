@@ -202,25 +202,25 @@ class ExtractJiraTest(unittest.TestCase):
     def test_person_names_convert_mentions_and_drop_placeholders_and_empty_sections(self):
         mod = load_module()
         desc = (
-            "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\n"
+            "h2. Engineering Lead\r\n\r\n[~drew.hayes] / Blake Roberts\r\n"
             "h2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n"
         )
         self.assertEqual(
-            mod.person_names(desc, "Engineering Lead"), ["Brady Becker", "Blake Roberts"]
+            mod.person_names(desc, "Engineering Lead"), ["Drew Hayes", "Blake Roberts"]
         )
         self.assertEqual(mod.person_names(desc, "UXD Lead", "UX Designer"), [])
         self.assertIsNone(mod.person_section(desc, "UX Designer"))
         self.assertEqual(mod.person_names(None, "UXD Lead"), [])
         self.assertEqual(
-            mod.person_names("h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UXD Lead"), ["Chih Hsiao"]
+            mod.person_names("h2. UXD Lead\r\nKai Tran / tbh\r\n", "UXD Lead"), ["Kai Tran"]
         )
 
     def test_retired_lead_headings_are_not_read(self):
         mod = load_module()
-        desc = "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n"
-        self.assertEqual(mod.person_section(desc, "TPM Lead"), "Ashley Guttormson")
-        self.assertEqual(mod.person_names(desc, "Product Lead"), ["Pete Marzullo"])
-        old = "h2. PMO Lead\r\n\r\nJenna Smith\r\nh2. UX Lead\r\n\r\nOld Ux\r\n"
+        desc = "h2. TPM Lead\r\n\r\nQuinn Avery\r\nh2. Product Lead\r\n\r\nMorgan Ellis\r\n"
+        self.assertEqual(mod.person_section(desc, "TPM Lead"), "Quinn Avery")
+        self.assertEqual(mod.person_names(desc, "Product Lead"), ["Morgan Ellis"])
+        old = "h2. PMO Lead\r\n\r\nAvery Stone\r\nh2. UX Lead\r\n\r\nOld Ux\r\n"
         self.assertEqual(mod.build_roles({"assignee": None}, mod.DEFAULT_FIELDS, old), [])
 
     def test_the_initiative_leads_ignore_retired_headings(self):
@@ -501,7 +501,7 @@ class ExtractJiraTest(unittest.TestCase):
 
     def test_humanize_mentions(self):
         mod = load_module()
-        self.assertEqual(mod.humanize_mentions("[~pete.marzullo]"), "Pete Marzullo")
+        self.assertEqual(mod.humanize_mentions("[~morgan.ellis]"), "Morgan Ellis")
         self.assertEqual(mod.humanize_mentions("[~riley.park] / Jo Lane"), "Riley Park / Jo Lane")
         self.assertEqual(mod.humanize_mentions("Sam Ortiz"), "Sam Ortiz")
         self.assertIsNone(mod.humanize_mentions(None))
