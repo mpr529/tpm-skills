@@ -41,7 +41,7 @@ Only merged code: the tracked `.ts` and `.tsx` files under `skills/` and `templa
 
 The run executes no code from the repository checkout, so none of the repo's own checks run on the VM. It does not install dependencies (installing runs lifecycle scripts), format, lint, typecheck, run tests, run `ci`, or run the SkillEvaluator. The VM holds the `git`, `gh`, and Slack logins, and merged code (and the run's own edits) could read them. The run does its own read-only checks: the scope fence, the final fence, and a re-read of every edit, restoring a file whose edit it cannot confirm by reading.
 
-GitHub Actions runs the repository's CI on the draft PR: the format check, lint, typecheck, tests, the version-bump check, and the SkillEvaluator gate. The PR body says that no check ran in the run and that CI does. A fix that fails CI is for the reviewer or the next run to see; it never stops the run. Commits and pushes skip git hooks (`git -c core.hooksPath=/dev/null` and `--no-verify`), since hooks run repo code too, and version bumps are four hand edits.
+GitHub Actions runs the repository's CI on the draft PR: the format check, lint, typecheck, tests, the version-bump check, and the SkillEvaluator gate. The PR body says that no check ran in the run and that CI does. A fix that fails CI is for the reviewer or the next run to see; it never stops the run. Git hooks run repo code too (`.husky/pre-commit` runs lint-staged), so every checkout, reset, commit, merge, and push uses `git -c core.hooksPath=/dev/null`, and commit, merge, and push add `--no-verify`. Version bumps are four hand edits.
 
 ## Credentials
 

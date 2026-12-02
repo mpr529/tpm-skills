@@ -140,6 +140,66 @@ export function assertNoRepoCodeExecution(prompt: string): void {
   assert.doesNotMatch(prompt, /run the commands it names/i);
 }
 
+const REPO_CODE_COMMANDS: RegExp[] = [
+  /\bpnpm (run|install|exec|add|dlx|validate|test|format|ci|i)\b/,
+  /\bnpm (run|install|ci|exec|test)\b/,
+  /\b(npx|yarn|uv|uvx|pip|pytest|tsc|oxfmt|oxlint|knip|clasp)\b/,
+  /\bnode (?!_)/,
+  /\bpython3? (?!-I - <<)/,
+  /bash scripts\//,
+  /install-skill-evaluator|skill[-_]evaluator[-_]gate/,
+  /node_modules\/\.bin/,
+  /\bci:verify\b|\bvalidate:skills\b|\bbump:skill -- /,
+  /\bPR_BASE_SHA\b/,
+  /git worktree/,
+];
+
+/** The prompt names no command that would run code from the checkout. */
+export function assertNoRepoCodeCommands(prompt: string): void {
+  const body = prompt.replace(/^<!--.*-->\n/, '');
+  for (const pattern of REPO_CODE_COMMANDS) {
+    const hit = body.split('\n').find((line) => pattern.test(line));
+    assert.equal(hit, undefined, `the prompt names a repo-code command (${pattern}): ${hit}`);
+  }
+}
+
+const HOOK_FIRING_GIT = /^git (?:-c \S+ )*(checkout|switch|restore|reset|commit|merge|push)\b/;
+
+/**
+ * Hooks run repo code (`.husky/pre-commit` runs lint-staged), so every git command that can fire one
+ * carries `-c core.hooksPath=/dev/null`, and commit, merge, and push add `--no-verify` as well.
+ */
+export function assertGitHooksSkipped(prompt: string, readme: string): void {
+  const SKIP = 'git -c core.hooksPath=/dev/null ';
+  const blocks = [...prompt.matchAll(/```bash\n([\s\S]*?)```/g)].flatMap((m) =>
+    (m[1] ?? '').split('\n')
+  );
+  const inline = [...prompt.matchAll(/`(git [^`]*)`/g)].map((m) => m[1] ?? '');
+  const commands = [...blocks, ...inline]
+    .filter((line) => HOOK_FIRING_GIT.test(line))
+    .filter(
+      (line) => !/ -(a|A)$/.test(line) && !/^git (commit|push|merge|checkout|reset)$/.test(line)
+    );
+  assert.ok(commands.length >= 5, `too few git commands found: ${commands.length}`);
+  for (const command of commands) {
+    assert.ok(command.startsWith(SKIP), `hooks are not skipped in: ${command}`);
+    if (/^git (?:-c \S+ )*(commit|merge|push)\b/.test(command)) {
+      assert.ok(command.includes('--no-verify'), `no --no-verify in: ${command}`);
+    }
+  }
+  const flat = prompt.replace(/\s+/g, ' ');
+  assertIncludes(flat, '`.husky/pre-commit` runs lint-staged');
+  assertIncludes(flat, 'git -c core.hooksPath=/dev/null');
+  assertIncludes(flat, '--no-verify');
+  assert.doesNotMatch(
+    prompt,
+    /\bgit (-c \S+ )?(pull|rebase|cherry-pick|am|stash|worktree|bisect)\b/
+  );
+  assert.doesNotMatch(prompt, /never bypass it|If the pre-commit hook fails/);
+  assertIncludes(readme.replace(/\s+/g, ' '), 'core.hooksPath=/dev/null');
+  assertIncludes(readme.replace(/\s+/g, ' '), '--no-verify');
+}
+
 export function assertReadmeStub(readme: string, name: string): void {
   assertIncludes(readme, `\`\`\`text\n${stubFor(name)}\n\`\`\``, 'README stub is out of date');
   assert.equal(readme.split('```text').length - 1, 1, 'README must show exactly one stub');

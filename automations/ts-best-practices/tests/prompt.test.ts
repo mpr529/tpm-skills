@@ -13,7 +13,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { assertExcludes, assertIncludes, sliceBetween } from '../../prompt_checks.ts';
+import {
+  assertExcludes,
+  assertGitHooksSkipped,
+  assertIncludes,
+  assertNoRepoCodeCommands,
+  sliceBetween,
+} from '../../prompt_checks.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, '..');
@@ -845,7 +851,13 @@ test('it reads only merged repo code and never pull request or comment text', ()
   );
 });
 
-test('it skips git hooks on every checkout, reset, commit, and push', () => {
+test('it skips git hooks on every checkout, reset, commit, merge, and push', () => {
+  assertGitHooksSkipped(prompt, readme);
+  assertIncludes(
+    prompt.replace(/\s+/g, ' '),
+    'merge with `git -c core.hooksPath=/dev/null merge --no-verify <branch>`'
+  );
+  assertNoRepoCodeCommands(prompt);
   const commands = bashBlocks(prompt)
     .join('\n')
     .split('\n')

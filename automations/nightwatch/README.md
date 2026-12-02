@@ -9,7 +9,7 @@ The automation lives in Cursor, not in this repo. Its settings are the only part
 - **Trigger:** schedule, weekdays at 7 AM America/Chicago (`0 7 * * 1-5`). The prompt looks back 24 hours, and on Monday back to Friday 7:00 AM Central, so run it once per weekday and no more often.
 - **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)).
 - **Repository:** Workiva/tpm-skills, branch `master`.
-- **Tools:** `git` and `gh` (it pushes a new `cursor/` branch; `gh` only reads), the Cursor pull request tool (the only way it opens or drafts a PR), and the Slack MCP (to post to #pmo-app-alerts when a PR is ready for review). It validates a fix by CI results only, so it waits on three green CI runs, and it stops after 5 pushes in all (the fix plus empty rebuild commits), leaving the PR a draft with a note in the description and the Slack message. It never edits `aviary.yaml` or other InfoSec-owned files, `.github/`, `.cursor/`, `.husky/`, or `automations/`; a needed change there goes in the PR description. It never comments on a pull request: everything goes in the new PR's description and the Slack note.
+- **Tools:** `git` and `gh` (it pushes a new `cursor/` branch; `gh` only reads), the Cursor pull request tool (the only way it opens or drafts a PR), and the Slack MCP (to post to #pmo-app-alerts when a PR is ready for review). It validates a fix by CI results only and runs no code from the checkout (see Credentials), so it waits on three green CI runs, and it stops after 5 pushes in all (the fix plus empty rebuild commits), leaving the PR a draft with a note in the description and the Slack message. It never edits `aviary.yaml` or other InfoSec-owned files, `.github/`, `.cursor/`, `.husky/`, or `automations/`; a needed change there goes in the PR description. It never comments on a pull request: everything goes in the new PR's description and the Slack note.
 
 ### Pointing the automation at the prompt
 
@@ -22,6 +22,8 @@ Your instructions are in automations/nightwatch/PROMPT.md on the master branch o
 ## Credentials
 
 The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK_*` env var values, `~/.netrc`, `~/.npmrc`, `~/.wk/profile`, `gh auth token`, `git credential`, and `env` or `printenv` dumps. It still runs `git` and `gh` normally; they sign in on their own. Do not add a token to the prompt or to the automation's settings text.
+
+The run executes no code from the repository checkout: it does not install dependencies (installing runs lifecycle scripts), format, lint, typecheck, run tests, or try to reproduce a flaky test, because the VM holds the `git`, `gh`, and Slack logins and merged code could read them. A fix is a text edit, and GitHub Actions CI on the PR is the only check. Git hooks are repo code too (`.husky/pre-commit` runs lint-staged), so every checkout, reset, commit, merge, and push uses `git -c core.hooksPath=/dev/null`, and commit, merge, and push add `--no-verify`.
 
 ## Files
 
