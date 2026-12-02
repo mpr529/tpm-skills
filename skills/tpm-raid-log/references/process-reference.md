@@ -151,12 +151,12 @@ Program summary: [paste]
 
 ## Related skills
 
-- `tpm-heads-up-read` and `tpm-heads-up-write` — risks that live in Heads Up (the Initiative Risk Ledger) are read and drafted there, not in a standalone log; if a request does not say which, ask once
-- `tpm-status-report` — RAID items feed the status report
-- `tpm-consensus` — poll multiple analyses before hard-committing RAID entries on judgment-heavy topics
-- `tpm-program-plan` — planning assumptions, dependencies, and decisions seed the RAID log
-- `tpm-monday-board-launch-report` — past-due or stuck launch-board items may become RAID risks or actions
-- `tpm-debate` — debate open questions become Issues or Assumptions; unresolved disagreements become pending Decisions
+- `tpm-heads-up-read` and `tpm-heads-up-write`: risks that live in Heads Up (the Initiative Risk Ledger) are read and drafted there, not in a standalone log; if a request does not say which, ask once
+- `tpm-status-report`: RAID items feed the status report
+- `tpm-consensus`: poll multiple analyses before hard-committing RAID entries on judgment-heavy topics
+- `tpm-program-plan`: planning assumptions, dependencies, and decisions seed the RAID log
+- `tpm-monday-board-launch-report`: past-due or stuck launch-board items may become RAID risks or actions
+- `tpm-debate`: debate open questions become Issues or Assumptions; unresolved disagreements become pending Decisions
 
 ---
 
