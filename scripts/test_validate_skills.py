@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 import skill_package_rules
+import skill_test_coverage
 import validate_skills
 from validate_skills import (
     _split_frontmatter_raw,
@@ -180,9 +181,14 @@ def write_skill(
     if with_tests:
         (skill_dir / "tests").mkdir(exist_ok=True)
         (skill_dir / "tests" / "test_skill.py").write_text(
-            "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n"
+            "import unittest\n\nimport skill_smoke\n\n\n"
+            "class PackageSmoke(skill_smoke.PackageSmoke):\n    skill = None\n\n\n"
+            "class T(unittest.TestCase):\n    def test_ok(self):\n"
             "        self.assertTrue(True)\n",
             encoding="utf-8",
+        )
+        (skill_dir / "tests" / "skill_smoke.py").write_bytes(
+            skill_test_coverage.HARNESS_TEMPLATE.read_bytes()
         )
 
     if with_process_reference:
@@ -1325,6 +1331,16 @@ class TestCoverageGateTests(unittest.TestCase):
         errors = [e for e in self.run_validator() if "has no test" in e]
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("scripts/build.py has no test", errors[0])
+
+    def test_a_skill_whose_test_skill_py_skips_package_smoke_fails(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        suite = skill / "tests" / "test_skill.py"
+        suite.write_text(
+            suite.read_text(encoding="utf-8").replace("PackageSmoke", "Other"), encoding="utf-8"
+        )
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("tests/test_skill.py must define a `skill_smoke.PackageSmoke`", errors[0])
 
 
 class HygieneGateTests(unittest.TestCase):
