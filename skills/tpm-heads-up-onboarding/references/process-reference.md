@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.1.1
+**Version:** 1.1.2
 
 ---
 
@@ -74,6 +74,7 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.1.2 | 2026-12-02 | TPM Skills Repository | Merged a Purpose bullet that repeated the description into the other bullets |
 | 1.1.1 | 2026-11-25 | TPM Skills Repository | Merged master (version 1.1.0, Heads Up office-hours improvements) into the evaluator cleanup. Includes everything in the 1.0.2 changes: Examples section, process-reference.md in references/, Triggers list first in the description with a short third-person description, version and updated under metadata, Related skills, Purpose, Prerequisites, Troubleshooting and Limitations sections, list-format Instructions, the TPM PMO contact address in `metadata.author`, references linking only SKILL.md, and the tests folder named tests/. No change to what the skill does. |
 | 1.1.0 | 2026-11-20 | TPM Skills Repository | Explains how Heads Up is meant to be used (L2 owners raise to L1, issues are materialized risks, Jira is for escalation, not a task list), adds a glossary for enabled and sync to Jira, the views (Show closed, Show deleted, Dependency and Decision filters, the row menu), and how priority and the update flag work. Echoes the initiative, its assignee and its capabilities for confirmation before the next action. Adds path F for users with several initiatives. Moving a RAID log maps any rating scale through tpm-heads-up-write, defaults unplaced items to the initiative's ledger, batches only across several ledgers, and ends with five next-action items. Notes that the skill works in Claude chat. Removes the stale Bulk accept hedge. Checks the Elevated Risks and Issues sections of the initiative's Jira tickets (read only, through the Atlassian MCP) and offers to import their risks, leaving out empty sections, placeholders, link-only items and lines Heads Up already sent, and keeping apart items on a capability that has no ledger yet. Answers what-is-Heads-Up questions with no reads, and path F matches full names and splits l1_keys on commas. Adds path G for people an owner asked to contribute risks, and says that a drafter can accept their own drafts while Bulk accept is the assignee's. Conceptual questions stop before the Instructions; path F finds initiatives through the user's capabilities, or asks for keys, when they are not the initiatives' assignee. Jira bullets may be indented, and ticket links fall back to JIRA_BASE_URL. |
 | 1.0.1 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |

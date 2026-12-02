@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, monday, launch, reporting]
-  version: "1.2.2"
+  version: "1.2.3"
   updated: "2026-12-02"
 ---
 
@@ -14,10 +14,9 @@ metadata:
 
 ## Purpose
 
-- Produce a grouped status report for a Monday.com board through the Monday MCP: who owes what, in **In progress**, **Past due** (deduped), and **Upcoming** sections by assignee, with links.
-- Handle the parent and subitem hierarchy (container parents, Done parents).
+- Produce a grouped status report for a Monday.com board through the Monday MCP, after a fuzzy board lookup: who owes what, in **In progress**, **Past due** (deduped), and **Upcoming** sections by assignee, with links.
+- Handle the parent and subitem hierarchy (container parents, and terminal parents such as Done, Abandoned or Duplicate).
 - Read only: it reads the board and never changes it.
-- Produces a grouped Monday.com board status report via the Monday MCP: fuzzy board lookup; In progress, Past due (deduped), and Upcoming sections by assignee with links. Handles parent/subitem hierarchy (containers, Done parents).
 
 ## Reference material
 

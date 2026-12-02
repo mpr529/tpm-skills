@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
-  version: "1.2.4"
+  version: "1.2.5"
   updated: "2026-12-02"
 ---
 
@@ -20,7 +20,6 @@ Full human context, copy-paste prompts, wiki context, and failure modes: [`proce
 - All personas in a round respond in parallel (or in the sequential fallback), each reading the **transcript through the previous round**; optional **user steering** goes between rounds.
 - A **synthesizer** merges the thread into a structured answer.
 - Why it works: the same model family with **different optimization targets** exposes different failure modes, and **disagreement across rounds** surfaces genuine judgment calls.
-- Runs a multi-round TPM persona debate (default 3 personas for 3 rounds, up to 5 personas), parallel per round, then a neutral synthesis. Sequential fallback included for non-parallel environments.
 
 ---
 

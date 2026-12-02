@@ -445,7 +445,7 @@ class InstallTests(unittest.TestCase):
             ASM.run_install(
                 cli_args(), env={}, emit=out.append, runner=runner, platform="linux", which=which
             )
-        self.assertIn("needs sudo", str(ctx.exception))
+        self.assertIn("needs administrator rights (sudo)", str(ctx.exception))
         self.assertIn("sudo apt-get install -y ffmpeg", str(ctx.exception))
         self.assertEqual(runner.calls, [])
 
@@ -504,7 +504,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(code, ASM.EXIT_OK)
         report = "\n".join(out)
         self.assertIn("sudo apt-get install -y ffmpeg", report)
-        self.assertIn("needs sudo", report)
+        self.assertIn("needs administrator rights (sudo)", report)
         self.assertFalse(any("install" in call for call in runner.calls))
 
     def test_dry_run_with_nothing_missing_says_so(self):
