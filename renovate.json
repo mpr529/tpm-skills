@@ -100,16 +100,6 @@
       ],
       "depNameTemplate": "gitleaks/gitleaks",
       "datasourceTemplate": "github-release-attachments"
-    },
-    {
-      "customType": "regex",
-      "description": "Bump the pinned wk build and its SHA-256 in .cursor/wk-auth.sh. Workiva/wk GitHub releases carry the same wk.linux-amd64 that wk-backend serves; github-release-attachments finds the asset whose hash matches WK_SHA256 and writes that asset's hash for the new version.",
-      "managerFilePatterns": ["/^\\.cursor/wk-auth\\.sh$/"],
-      "matchStrings": [
-        "\\nWK_VERSION=\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\"\\nWK_SHA256=\"(?<currentDigest>[0-9a-f]{64})\"\\n"
-      ],
-      "depNameTemplate": "Workiva/wk",
-      "datasourceTemplate": "github-release-attachments"
     }
   ],
   "packageRules": [
@@ -145,8 +135,8 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Hold the SkillEvaluator tag and the SkillSpector and Gitleaks releases in scripts/install-skill-evaluator.sh, and the wk release in .cursor/wk-auth.sh, for the same 7 days. Scoped to those two files: GitHub Actions in .github/workflows/ use the same github-tags datasource, and Renovate applies the last matching rule, so an unscoped rule here would override the preset's exemption for Workiva/ actions.",
-      "matchFileNames": ["scripts/install-skill-evaluator.sh", ".cursor/wk-auth.sh"],
+      "description": "Hold the SkillEvaluator tag and the SkillSpector and Gitleaks releases in scripts/install-skill-evaluator.sh for the same 7 days. Scoped to that file: GitHub Actions in .github/workflows/ use the same github-tags datasource, and Renovate applies the last matching rule, so an unscoped rule here would override the preset's exemption for Workiva/ actions.",
+      "matchFileNames": ["scripts/install-skill-evaluator.sh"],
       "matchDatasources": ["github-tags", "github-releases", "github-release-attachments"],
       "minimumReleaseAge": "7 days"
     },

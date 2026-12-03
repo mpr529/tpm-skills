@@ -186,12 +186,6 @@ const REGEX_MANAGERS: Record<string, ManagerLiterals> = {
       /\nGITLEAKS_VERSION="(?<currentValue>v[^"]+)"\nGITLEAKS_CHECKSUMS_SHA256="(?<currentDigest>[0-9a-f]{64})"\n/g,
     ],
   },
-  'Workiva/wk': {
-    files: [/^\.cursor\/wk-auth\.sh$/],
-    match: [
-      /\nWK_VERSION="(?<currentValue>v\d+\.\d+\.\d+)"\nWK_SHA256="(?<currentDigest>[0-9a-f]{64})"\n/g,
-    ],
-  },
 };
 
 function managerKey(manager: CustomManager): string {
@@ -397,12 +391,9 @@ test('renovate holds every package for 7 days, including the pnpm plugin', () =>
     'github-release-attachments',
   ]);
   assert.equal(githubRule.matchPackageNames, undefined);
-  // GitHub Actions use github-tags too; scoping to these files keeps the preset's Workiva/ actions
+  // GitHub Actions use github-tags too; scoping to this file keeps the preset's Workiva/ actions
   // exemption.
-  assert.deepEqual(githubRule.matchFileNames, [
-    'scripts/install-skill-evaluator.sh',
-    '.cursor/wk-auth.sh',
-  ]);
+  assert.deepEqual(githubRule.matchFileNames, ['scripts/install-skill-evaluator.sh']);
 
   const uvRule = rules.find((rule) => rule.matchPackageNames?.includes('astral-sh/uv'));
   assert.ok(uvRule, 'expected a minimumReleaseAge packageRule for the uv setup-uv installs');
@@ -486,11 +477,6 @@ test('the 7 day holds cover every GitHub-hosted tool pin', () => {
       packageFile: INSTALLER,
     },
     { depName: 'semgrep', datasource: 'pypi', packageFile: INSTALLER },
-    {
-      depName: 'Workiva/wk',
-      datasource: 'github-release-attachments',
-      packageFile: '.cursor/wk-auth.sh',
-    },
     {
       depName: 'astral-sh/uv',
       datasource: 'github-releases',
@@ -727,18 +713,15 @@ test('renovate bumps every pin in install-skill-evaluator.sh', () => {
   );
 });
 
-test('renovate bumps the Cloud Agent wk pin and its SHA-256 from Workiva/wk releases', () => {
-  const manager = readRenovateConfig().customManagers?.find(
-    (candidate) => candidate.depNameTemplate === 'Workiva/wk'
-  );
-  assert.ok(manager, 'expected a Workiva/wk custom manager in renovate.json');
-  assert.equal(manager.datasourceTemplate, 'github-release-attachments');
-  assert.deepEqual(manager.managerFilePatterns, ['/^\\.cursor/wk-auth\\.sh$/']);
-  const wkAuth = readFileSync(join(root, '.cursor/wk-auth.sh'), 'utf8');
-  const [pattern] = literalsFor(manager).match;
-  assert.ok(pattern);
-  const matches = renovateMatchAll(pattern, wkAuth);
-  assert.equal(matches.length, 1, 'expected one WK_VERSION/WK_SHA256 pair');
-  assert.match(matches[0]?.groups?.['currentValue'] ?? '', /^v\d+\.\d+\.\d+$/);
-  assert.match(matches[0]?.groups?.['currentDigest'] ?? '', /^[0-9a-f]{64}$/);
+test('no Renovate manager reads the wk pin, which is bumped by hand', () => {
+  // Workiva/wk is private: Renovate's github-release-attachments lookup gets a 404 on its asset
+  // downloads, which fails every Renovate run.
+  const wkAuth = '.cursor/wk-auth.sh';
+  for (const manager of readRenovateConfig().customManagers ?? []) {
+    assert.notEqual(manager.depNameTemplate, 'Workiva/wk', manager.description);
+    for (const pattern of manager.managerFilePatterns ?? []) {
+      const regex = new RegExp(pattern.replace(/^\/(.*)\/$/, '$1'));
+      assert.ok(!regex.test(wkAuth), `${manager.description} reads ${wkAuth}`);
+    }
+  }
 });

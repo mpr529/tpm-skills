@@ -2,11 +2,12 @@
 # Shared Workiva auth for Cloud Agent install/start. Source it; do not run it.
 set -euo pipefail
 
-# Pinned wk build. Renovate bumps both lines together from Workiva/wk GitHub releases (the
-# wk.linux-amd64 asset there is the binary wk-backend serves), so keep them adjacent and in this
-# form. To bump by hand, take a release tag and its wk.linux-amd64 `sha256sum`.
-WK_VERSION="v1.56.75"
-WK_SHA256="7f85e99e10c5fe0a69417d23681d763786cba782ab5134a7be6e05fdf5181cd0"
+# Pinned wk build, bumped by hand: Workiva/wk is private, and Renovate cannot download its release
+# assets to hash them. Pick a Workiva/wk release at least 7 days old, run
+# `gh release download <tag> --repo Workiva/wk --pattern wk.linux-amd64`, and replace both values
+# with the tag and that file's `sha256sum` (the wk.linux-amd64 there is the binary wk-backend serves).
+WK_VERSION="v1.58.22"
+WK_SHA256="b69be6be682b4343b477653161a632190826163cc955a9824a25532e51a92fcb"
 WK_BACKEND_URL="https://h.inf.workiva.net/s/wk-backend"
 
 # Login shells read this file; the first line of ~/.bashrc sources it for every
