@@ -390,19 +390,21 @@ test('skill-evaluator job requires Semgrep and pins uv', () => {
   assert.equal(versions.size, 1, 'every setup-uv step installs the same uv');
 });
 
-/** Runs the installer's inline Node planner on PyPI release JSON written to a scratch folder. */
-function runPypiPlan(arch: string, glibc: string, releases: object[]) {
+/**
+ * Runs the installer's inline Node planner on PyPI release JSON written to a scratch folder.
+ * Without a SkillSpector release, the planner gets a path that does not exist, as when curl fails.
+ */
+function runPypiPlan(arch: string, glibc: string, semgrep: object, skillspector?: object) {
   const text = read('scripts/install-skill-evaluator.sh');
   const script = text.match(/<<'JS'\n([\s\S]*?)\nJS\n/)?.[1];
   assert.ok(script, 'no inline Node planner');
   const dir = mkdtempSync(join(tmpdir(), 'installer-plan-'));
   try {
-    const paths = releases.map((release, index) => {
-      const path = join(dir, `${index}.json`);
-      writeFileSync(path, JSON.stringify(release));
-      return path;
-    });
-    return spawnSync(process.execPath, ['-', '7', arch, glibc, ...paths], {
+    const semgrepPath = join(dir, 'pypi-semgrep.json');
+    const skillspectorPath = join(dir, 'pypi-skillspector.json');
+    writeFileSync(semgrepPath, JSON.stringify(semgrep));
+    if (skillspector) writeFileSync(skillspectorPath, JSON.stringify(skillspector));
+    return spawnSync(process.execPath, ['-', '7', arch, glibc, semgrepPath, skillspectorPath], {
       input: script,
       encoding: 'utf8',
     });
@@ -428,40 +430,68 @@ const SEMGREP = pypiRelease('semgrep', '1.0.0', [
 ]);
 
 test('installer resolves PyPI as of the newest pinned upload, rounded up to the second', () => {
-  const plan = runPypiPlan('x86_64', '2.39', [SPECTOR, SEMGREP]);
+  const plan = runPypiPlan('x86_64', '2.39', SEMGREP, SPECTOR);
   assert.equal(plan.status, 0, plan.stderr);
   assert.equal(plan.stdout, '2026-01-05T10:00:01Z\t\n');
-  assert.equal(runPypiPlan('', '', [SEMGREP, SPECTOR]).stdout, '2026-01-05T10:00:01Z\t\n');
+  assert.equal(runPypiPlan('', '', SEMGREP).stdout, '2026-01-05T10:00:01Z\t\n');
 });
 
 test('installer skips Semgrep on a glibc older than its oldest manylinux wheel', () => {
+  assert.equal(runPypiPlan('x86_64', '2.34', SEMGREP, SPECTOR).stdout, '2026-01-05T10:00:01Z\t\n');
   assert.equal(
-    runPypiPlan('x86_64', '2.34', [SPECTOR, SEMGREP]).stdout,
-    '2026-01-05T10:00:01Z\t\n'
-  );
-  assert.equal(
-    runPypiPlan('x86_64', '2.31', [SPECTOR, SEMGREP]).stdout,
+    runPypiPlan('x86_64', '2.31', SEMGREP, SPECTOR).stdout,
     '2026-01-05T10:00:01Z\tSemgrep 1.0.0 needs glibc 2.34 or newer, and this machine has 2.31\n'
   );
   assert.equal(
-    runPypiPlan('aarch64', '2.39', [SPECTOR, SEMGREP]).stdout,
+    runPypiPlan('aarch64', '2.39', SEMGREP, SPECTOR).stdout,
     '2026-01-05T10:00:01Z\tSemgrep 1.0.0 has no manylinux aarch64 wheel\n'
   );
-  assert.equal(runPypiPlan('aarch64', '', [SPECTOR, SEMGREP]).stdout, '2026-01-05T10:00:01Z\t\n');
+  assert.equal(runPypiPlan('aarch64', '', SEMGREP, SPECTOR).stdout, '2026-01-05T10:00:01Z\t\n');
 });
 
 test('installer refuses a pinned PyPI release inside the 7 day hold', () => {
   const fresh = new Date(Date.now() - 6 * 86_400_000).toISOString();
-  const plan = runPypiPlan('', '', [
-    SPECTOR,
+  const plan = runPypiPlan(
+    '',
+    '',
     pypiRelease('semgrep', '9.9.9', [['semgrep-9.9.9.tar.gz', fresh]]),
-  ]);
+    SPECTOR
+  );
   assert.equal(plan.status, 1);
   assert.equal(plan.stdout, '');
   assert.match(
     plan.stderr,
     /::error::semgrep 9\.9\.9 was uploaded \d{4}-\d{2}-\d{2}, under 7 days ago/
   );
+});
+
+test('installer takes the cutoff from SkillSpector on PyPI only when it is there, and never holds it', () => {
+  const missing = runPypiPlan('x86_64', '2.39', SEMGREP);
+  assert.equal(missing.status, 0, missing.stderr);
+  assert.equal(missing.stdout, '2026-01-05T10:00:01Z\t\n');
+  const late = pypiRelease('skillspector', '2.0.0', [
+    ['skillspector-2.0.0-py3-none-any.whl', '2026-02-01T00:00:00Z'],
+  ]);
+  assert.equal(runPypiPlan('', '', SEMGREP, late).stdout, '2026-02-01T00:00:01Z\t\n');
+  const fresh = new Date(Date.now() - 86_400_000);
+  const recent = pypiRelease('skillspector', '2.0.1', [
+    ['skillspector-2.0.1-py3-none-any.whl', fresh.toISOString()],
+  ]);
+  const plan = runPypiPlan('', '', SEMGREP, recent);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.equal(plan.stdout.slice(0, 10), fresh.toISOString().slice(0, 10));
+  const noFiles = runPypiPlan('', '', SEMGREP, pypiRelease('skillspector', '2.0.0', []));
+  assert.equal(noFiles.stdout, '2026-01-05T10:00:01Z\t\n');
+});
+
+test('installer keeps going when SkillSpector has no PyPI entry', () => {
+  const text = read('scripts/install-skill-evaluator.sh');
+  assert.ok(text.includes('rm -f "$tools/pypi-skillspector.json"'));
+  assert.match(
+    text,
+    /^"\$\{CURL\[@\]\}" -o "\$tools\/pypi-skillspector\.json" \\\n {2}"https:\/\/pypi\.org\/pypi\/skillspector\/\$\{SKILLSPECTOR_VERSION#v\}\/json" \|\|\n {2}echo /m
+  );
+  assert.match(text, /^"\$\{CURL\[@\]\}" -o "\$tools\/pypi-semgrep\.json" "[^"\n]+"$/m);
 });
 
 test('installer reads SKILLEVALUATOR_REQUIRE_SEMGREP the way SkillEvaluator does', () => {

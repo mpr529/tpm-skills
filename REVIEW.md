@@ -263,7 +263,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   and its commit), SkillSpector (a release wheel checked against its SHA-256), Gitleaks (a
   release checked against its checksums file, whose SHA-256 is pinned), and Semgrep (a PyPI
   version, required in CI through `SKILLEVALUATOR_REQUIRE_SEMGREP=1`), resolving Python
-  dependencies as of the newest pinned PyPI upload, from pypi.org and github.com with no credentials, then runs `scripts/skill-evaluator-gate.ts`: SkillEvaluator
+  dependencies as of the newest pinned PyPI upload (only Semgrep installs from PyPI, so only Semgrep is held 7 days there; a late or missing SkillSpector entry never fails the install), from pypi.org and github.com with no credentials, then runs `scripts/skill-evaluator-gate.ts`: SkillEvaluator
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
   as shipped; `security` on a staged copy without `scripts/`, `tests/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats

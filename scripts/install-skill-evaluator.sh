@@ -118,45 +118,56 @@ PYPI_INDEX="https://pypi.org/simple"
 # retries, before the venvs need it.
 retry uv_public python install "$TOOL_PYTHON"
 
-"${CURL[@]}" -o "$tools/pypi-skillspector.json" \
-  "https://pypi.org/pypi/skillspector/${SKILLSPECTOR_VERSION#v}/json"
 "${CURL[@]}" -o "$tools/pypi-semgrep.json" "https://pypi.org/pypi/semgrep/${SEMGREP_VERSION}/json"
+# SkillSpector installs from the GitHub wheel above. Its PyPI upload only moves the cutoff, so a
+# release that reaches PyPI late, or never, still installs.
+rm -f "$tools/pypi-skillspector.json"
+"${CURL[@]}" -o "$tools/pypi-skillspector.json" \
+  "https://pypi.org/pypi/skillspector/${SKILLSPECTOR_VERSION#v}/json" ||
+  echo "SkillSpector ${SKILLSPECTOR_VERSION#v} has no PyPI entry; the cutoff uses Semgrep's upload alone." >&2
 glibc=""
 if [[ -n "$wheel_arch" ]]; then
   glibc="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{ print $2 }' || true)"
 fi
 # Prints the cutoff, a tab, and why this machine cannot take the pinned Semgrep wheel (empty when
-# it can). Semgrep's manylinux tag names the oldest glibc it runs on.
+# it can). Semgrep's manylinux tag names the oldest glibc it runs on. Only Semgrep installs from
+# PyPI, so only Semgrep is held for PYPI_MIN_AGE_DAYS.
 pypi_plan="$(node - "$PYPI_MIN_AGE_DAYS" "$wheel_arch" "$glibc" \
-  "$tools/pypi-skillspector.json" "$tools/pypi-semgrep.json" <<'JS'
-const { readFileSync } = require('node:fs');
-const [minAgeDays, arch, glibc, ...paths] = process.argv.slice(2);
+  "$tools/pypi-semgrep.json" "$tools/pypi-skillspector.json" <<'JS'
+const { existsSync, readFileSync } = require('node:fs');
+const [minAgeDays, arch, glibc, semgrepPath, skillspectorPath] = process.argv.slice(2);
 const DAY = 86_400_000;
 const parts = (version) => version.split('.').slice(0, 2).map(Number);
 const older = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
-let newest = 0;
+const uploadedAt = (release) =>
+  Math.max(...release.urls.map((file) => Date.parse(file.upload_time_iso_8601)));
+const semgrep = JSON.parse(readFileSync(semgrepPath, 'utf8'));
+const { version } = semgrep.info;
+let newest = uploadedAt(semgrep);
+if (Date.now() - newest < Number(minAgeDays) * DAY) {
+  const day = new Date(newest).toISOString().slice(0, 10);
+  console.error(`::error::semgrep ${version} was uploaded ${day}, under ${minAgeDays} days ago`);
+  process.exit(1);
+}
+if (skillspectorPath && existsSync(skillspectorPath)) {
+  try {
+    const uploaded = uploadedAt(JSON.parse(readFileSync(skillspectorPath, 'utf8')));
+    if (Number.isFinite(uploaded)) newest = Math.max(newest, uploaded);
+  } catch {
+    console.error('SkillSpector PyPI metadata is unreadable; the cutoff uses Semgrep alone.');
+  }
+}
 let reason = '';
-for (const path of paths) {
-  const release = JSON.parse(readFileSync(path, 'utf8'));
-  const { name, version } = release.info;
-  const uploaded = Math.max(...release.urls.map((file) => Date.parse(file.upload_time_iso_8601)));
-  if (Date.now() - uploaded < Number(minAgeDays) * DAY) {
-    const day = new Date(uploaded).toISOString().slice(0, 10);
-    console.error(`::error::${name} ${version} was uploaded ${day}, under ${minAgeDays} days ago`);
-    process.exit(1);
-  }
-  newest = Math.max(newest, uploaded);
-  if (name.toLowerCase() === 'semgrep' && arch && glibc) {
-    const pattern = new RegExp(`manylinux_(\\d+)_(\\d+)_${arch}\\.whl$`);
-    const tags = release.urls
-      .map((file) => pattern.exec(file.filename))
-      .filter(Boolean)
-      .map((match) => [Number(match[1]), Number(match[2])]);
-    const need = tags.reduce((low, tag) => (low && !older(tag, low) ? low : tag), null);
-    if (!need) reason = `Semgrep ${version} has no manylinux ${arch} wheel`;
-    else if (older(parts(glibc), need))
-      reason = `Semgrep ${version} needs glibc ${need.join('.')} or newer, and this machine has ${glibc}`;
-  }
+if (arch && glibc) {
+  const pattern = new RegExp(`manylinux_(\\d+)_(\\d+)_${arch}\\.whl$`);
+  const tags = semgrep.urls
+    .map((file) => pattern.exec(file.filename))
+    .filter(Boolean)
+    .map((match) => [Number(match[1]), Number(match[2])]);
+  const need = tags.reduce((low, tag) => (low && !older(tag, low) ? low : tag), null);
+  if (!need) reason = `Semgrep ${version} has no manylinux ${arch} wheel`;
+  else if (older(parts(glibc), need))
+    reason = `Semgrep ${version} needs glibc ${need.join('.')} or newer, and this machine has ${glibc}`;
 }
 const cutoff = new Date(Math.floor(newest / 1000) * 1000 + 1000).toISOString().replace('.000Z', 'Z');
 console.log(`${cutoff}\t${reason}`);
