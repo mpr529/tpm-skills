@@ -132,7 +132,6 @@ test('excludes what is not ours to edit', () => {
     '.cursor/**',
     '.husky/**',
     'automations/**',
-    '**/references/vendor/**',
     '**/*.min.js',
     '**/fixtures/**',
     '**/evals/**',

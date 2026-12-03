@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Post Merge Review" runs this prompt as written; see automations/post-merge-review/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills Post Merge Review (promptVersion: post-merge-review/15)
+# tpm-skills Post Merge Review (promptVersion: post-merge-review/16)
 
 You run only after a pull request is merged into Workiva/tpm-skills. Tracker is GitHub Issues only.
 
@@ -60,7 +60,7 @@ Otherwise, if something Critical or High remains, open one draft PR to fix the i
 Before you edit anything for the fix, write the file scope it may touch, from the merge commit you checked out:
 
 ```bash
-git ls-files -- . ':(exclude).github/**' ':(exclude).cursor/**' ':(exclude).husky/**' ':(exclude)automations/**' ':(exclude)aviary.yaml' ':(exclude)SECURITY.md' ':(exclude)package.json' ':(exclude)pnpm-workspace.yaml' ':(exclude)pnpm-lock.yaml' ':(exclude)uv.lock' ':(exclude)**/references/vendor/**' ':(exclude)**/*.min.*' | sort > /tmp/post-merge-review-scope.txt
+git ls-files -- . ':(exclude).github/**' ':(exclude).cursor/**' ':(exclude).husky/**' ':(exclude)automations/**' ':(exclude)aviary.yaml' ':(exclude)SECURITY.md' ':(exclude)package.json' ':(exclude)pnpm-workspace.yaml' ':(exclude)pnpm-lock.yaml' ':(exclude)**/*.min.*' | sort > /tmp/post-merge-review-scope.txt
 ```
 
 Edit only files listed in `/tmp/post-merge-review-scope.txt`. Add a new file only as a test file under `skills/<name>/tests/` or `templates/skill/tests/`: no other new file. When a finding says a file outside that scope needs a change, make no edit there: describe the needed change in the PR description instead. Before every commit, run `test -s /tmp/post-merge-review-scope.txt` (if it fails, the scope file is missing or empty, so write it again with the command above first, and never treat a fence that prints nothing as clean without it), then `git diff --name-only <merge commit sha> | grep -vxFf /tmp/post-merge-review-scope.txt | grep -vE '^(skills/[^/]+|templates/skill)/tests/'`, `git diff --name-only --diff-filter=A <merge commit sha> | grep -vE '^(skills/[^/]+|templates/skill)/tests/'`, and `git ls-files --others --exclude-standard | grep -vE '^(skills/[^/]+|templates/skill)/tests/'`: all three must print nothing. Restore a path the first prints with `git -c core.hooksPath=/dev/null checkout <merge commit sha> -- <path>`, and delete a new file the other two print.
