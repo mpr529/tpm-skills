@@ -134,7 +134,8 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Hold the SkillEvaluator tags and Gitleaks releases in scripts/install-skill-evaluator.sh, and the wk release in .cursor/wk-auth.sh, for the same 7 days.",
+      "description": "Hold the SkillEvaluator tags and Gitleaks releases in scripts/install-skill-evaluator.sh, and the wk release in .cursor/wk-auth.sh, for the same 7 days. Scoped to those two files: GitHub Actions also use the github-tags datasource, and the preset's exemption for Workiva/ actions stays.",
+      "matchFileNames": ["scripts/install-skill-evaluator.sh", ".cursor/wk-auth.sh"],
       "matchDatasources": ["github-tags", "github-releases", "github-release-attachments"],
       "minimumReleaseAge": "7 days"
     },

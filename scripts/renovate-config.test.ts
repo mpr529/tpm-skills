@@ -318,7 +318,12 @@ test('renovate holds every package for 7 days, including the pnpm plugin', () =>
     'github-release-attachments',
   ]);
   assert.equal(githubRule.matchPackageNames, undefined);
-  assert.equal(githubRule.matchFileNames, undefined);
+  // GitHub Actions use github-tags too; scoping to these files keeps the preset's Workiva/ actions
+  // exemption.
+  assert.deepEqual(githubRule.matchFileNames, [
+    'scripts/install-skill-evaluator.sh',
+    '.cursor/wk-auth.sh',
+  ]);
 
   assert.equal(rules.length, 4, 'no other packageRule may shorten or lengthen the 7 day cooldown');
   for (const rule of rules) {
