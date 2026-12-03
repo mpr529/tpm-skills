@@ -37,6 +37,11 @@ import {
   type NpmRunner,
 } from '../scripts/setup.ts';
 
+/** The pins as the scripts print them, read from DEPS so a Renovate pin bump needs no test edit. */
+const PINS = Object.entries(DEPS)
+  .map(([name, pin]) => `${name}@${pin}`)
+  .join(', ');
+
 const TOKEN_URL = 'https://user:s3cr3t-token@host.example/api/npm/npm/';
 const OTHER_INTEGRITY = `sha512-${'A'.repeat(86)}==`;
 
@@ -377,7 +382,7 @@ describe('setup', () => {
     });
     assert.equal(code, EXIT_OK);
     assert.equal(npm.calls.length, 1);
-    assert.ok(out.join('\n').includes('gsap@3.15.1, @fontsource/source-sans-3@5.3.1'));
+    assert.ok(out.join('\n').includes(PINS));
   });
 
   test('main rejects missing and unknown arguments with exit 2', () => {

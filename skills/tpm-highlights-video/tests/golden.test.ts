@@ -52,6 +52,12 @@ import {
   type Toolchain,
   type Which,
 } from '../scripts/assemble.ts';
+import { DEPS } from '../scripts/setup.ts';
+
+/** The pins as the scripts print them, read from DEPS so a Renovate pin bump needs no test edit. */
+const PINS = Object.entries(DEPS)
+  .map(([name, pin]) => `${name}@${pin}`)
+  .join(', ');
 
 const SKILL = path.resolve(import.meta.dirname, '..');
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
@@ -109,7 +115,7 @@ function ported(text: string): string {
 
 const BUILD_DEPS_CHECK_LINES =
   '  npm:           <root>/bin/npm\n' +
-  '  build deps:    gsap@3.15.1, @fontsource/source-sans-3@5.3.1 (installed into build/deps/ at render)\n';
+  `  build deps:    ${PINS} (installed into build/deps/ at render)\n`;
 
 /** The `[build deps]` line the dry run now lists first, derived from the recorded npx calls. */
 function buildDepsCommandLine(text: string): string {

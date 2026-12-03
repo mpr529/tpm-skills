@@ -149,6 +149,11 @@ import {
   type NpmRunner,
 } from '../scripts/setup.ts';
 
+/** The pins as the scripts print them, read from DEPS so a Renovate pin bump needs no test edit. */
+const PINS = Object.entries(DEPS)
+  .map(([name, pin]) => `${name}@${pin}`)
+  .join(', ');
+
 const SCRIPT_TEXT = readFileSync(
   path.join(import.meta.dirname, '..', 'scripts', 'assemble.ts'),
   'utf8'
@@ -1039,7 +1044,7 @@ describe('cli', () => {
       assert.ok(report.includes(`hyperframes:   ${HYPERFRAMES_VERSION}`));
       assert.ok(report.includes('doctor Chrome:'));
       assert.ok(report.includes(`npm:           ${path.join(root, 'bin', 'npm')}`));
-      assert.ok(report.includes('build deps:    gsap@3.15.1, @fontsource/source-sans-3@5.3.1'));
+      assert.ok(report.includes(`build deps:    ${PINS}`));
       assert.ok(report.includes('brand font:'));
     } finally {
       rmSync(root, { recursive: true, force: true });
