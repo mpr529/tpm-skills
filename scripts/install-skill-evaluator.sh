@@ -1,26 +1,30 @@
 #!/usr/bin/env bash
-# Bump a pin by changing it here, then run `pnpm run test:node`. A Gitleaks bump
-# takes all four hashes from that release's gitleaks_<version>_checksums.txt.
+# Renovate bumps every pin below (customManagers in renovate.json); keep each on its own line in
+# this form. A _COMMIT or _SHA256 line belongs to the _VERSION line above it, and Renovate moves
+# the two together: SKILLEVALUATOR_COMMIT is the commit the tag points at, SKILLSPECTOR_SHA256
+# the release's wheel, and GITLEAKS_CHECKSUMS_SHA256 the release's checksums file.
 set -euo pipefail
 
-SKILLEVALUATOR_COMMIT="940ed63300f7a2e008c9bc1ef6ced84afc4c03cd"
-SKILLSPECTOR_VERSION="2.13.4"
-SKILLSPECTOR_SHA256="c5e7f290897c65018013a6e37022fabdd2ba1aeeb4994b65df2de8b0d536bea0"
-GITLEAKS_VERSION="8.30.0"
-GITLEAKS_SHA256_LINUX_X64="79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e"
-GITLEAKS_SHA256_LINUX_ARM64="b4cbbb6ddf7d1b2a603088cd03a4e3f7ce48ee7fd449b51f7de6ee2906f5fa2f"
-GITLEAKS_SHA256_DARWIN_X64="ca221d012d247080c2f6f61f4b7a83bffa2453806b0c195c795bbe9a8c775ed5"
-GITLEAKS_SHA256_DARWIN_ARM64="b251ab2bcd4cd8ba9e56ff37698c033ebf38582b477d21ebd86586d927cf87e7"
-# Transitive Python dependencies resolve as of this date, so a rerun later
-# installs the same set.
-PYPI_CUTOFF="2026-11-16T00:00:00Z"
+SKILLEVALUATOR_VERSION="v1.2.1"
+SKILLEVALUATOR_COMMIT="f7fcd35d79d0506fadbd79f2b3ff384c98bd10f3"
+SKILLSPECTOR_VERSION="v2.13.7"
+SKILLSPECTOR_SHA256="e2356aa11f0d484f789543f25da6208fe2408641c8b16e7b59bc6600c5c39ffb"
+SEMGREP_VERSION="1.187.0"
+GITLEAKS_VERSION="v8.30.0"
+GITLEAKS_CHECKSUMS_SHA256="78e53de2429bde6500a6f22793546babe6ae75634a0c250c37e3a07703856a90"
+# Python dependencies resolve as of the newest upload among the pinned PyPI releases, so the same
+# pins always install the same set. A pinned release younger than this fails: the same 7 day hold
+# Renovate and pnpm apply.
+PYPI_MIN_AGE_DAYS=7
 TOOL_PYTHON="3.12"
 
+semgrep_skip=""
+wheel_arch=""
 case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64) gitleaks_platform=linux_x64 gitleaks_sha="$GITLEAKS_SHA256_LINUX_X64" ;;
-  Linux-aarch64 | Linux-arm64) gitleaks_platform=linux_arm64 gitleaks_sha="$GITLEAKS_SHA256_LINUX_ARM64" ;;
-  Darwin-x86_64) gitleaks_platform=darwin_x64 gitleaks_sha="$GITLEAKS_SHA256_DARWIN_X64" ;;
-  Darwin-arm64) gitleaks_platform=darwin_arm64 gitleaks_sha="$GITLEAKS_SHA256_DARWIN_ARM64" ;;
+  Linux-x86_64) gitleaks_platform=linux_x64 wheel_arch=x86_64 ;;
+  Linux-aarch64 | Linux-arm64) gitleaks_platform=linux_arm64 wheel_arch=aarch64 ;;
+  Darwin-x86_64) gitleaks_platform=darwin_x64 semgrep_skip="Semgrep ${SEMGREP_VERSION} has no Intel macOS wheel" ;;
+  Darwin-arm64) gitleaks_platform=darwin_arm64 ;;
   *)
     echo "install-skill-evaluator.sh supports Linux and macOS on x86_64 or arm64, not $(uname -s)-$(uname -m)." >&2
     exit 1
@@ -42,10 +46,16 @@ else
   exit 1
 fi
 
+# The same truthy values SkillEvaluator accepts for SKILLEVALUATOR_REQUIRE_SEMGREP.
+require_semgrep=false
+case "$(printf '%s' "${SKILLEVALUATOR_REQUIRE_SEMGREP:-}" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+  1 | true | yes) require_semgrep=true ;;
+esac
+
 tools="${TOOLS_DIR:-${RUNNER_TEMP:-/tmp}/skill-evaluator-tools}"
 mkdir -p "$tools/bin"
 
-# The two tools take different flags for checking a file against a hash, so print
+# sha256sum and shasum take different flags for checking a file against a hash, so print
 # the hash and compare it here.
 verify() {
   local actual
@@ -75,14 +85,22 @@ retry() {
   done
 }
 
-wheel="skillspector-${SKILLSPECTOR_VERSION}-py3-none-any.whl"
+wheel="skillspector-${SKILLSPECTOR_VERSION#v}-py3-none-any.whl"
 "${CURL[@]}" -o "$tools/$wheel" \
-  "https://github.com/NVIDIA/SkillSpector/releases/download/v${SKILLSPECTOR_VERSION}/${wheel}"
+  "https://github.com/NVIDIA/SkillSpector/releases/download/${SKILLSPECTOR_VERSION}/${wheel}"
 verify "$SKILLSPECTOR_SHA256" "$tools/$wheel"
 
-archive="gitleaks_${GITLEAKS_VERSION}_${gitleaks_platform}.tar.gz"
-"${CURL[@]}" -o "$tools/$archive" \
-  "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+gitleaks_release="https://github.com/gitleaks/gitleaks/releases/download/${GITLEAKS_VERSION}"
+archive="gitleaks_${GITLEAKS_VERSION#v}_${gitleaks_platform}.tar.gz"
+checksums="gitleaks_${GITLEAKS_VERSION#v}_checksums.txt"
+"${CURL[@]}" -o "$tools/$checksums" "${gitleaks_release}/${checksums}"
+verify "$GITLEAKS_CHECKSUMS_SHA256" "$tools/$checksums"
+"${CURL[@]}" -o "$tools/$archive" "${gitleaks_release}/${archive}"
+gitleaks_sha="$(awk -v name="$archive" '$2 == name { print $1 }' "$tools/$checksums")"
+[[ "$gitleaks_sha" =~ ^[0-9a-f]{64}$ ]] || {
+  echo "::error::$checksums has no sha256 for $archive" >&2
+  exit 1
+}
 verify "$gitleaks_sha" "$tools/$archive"
 tar -xzf "$tools/$archive" -C "$tools/bin" gitleaks
 
@@ -97,19 +115,96 @@ uv_public() {
 PYPI_INDEX="https://pypi.org/simple"
 
 # uv downloads a managed CPython from GitHub when the runner has none, so fetch it once, with
-# retries, before the two venvs need it.
+# retries, before the venvs need it.
 retry uv_public python install "$TOOL_PYTHON"
 
-uv_public venv --python "$TOOL_PYTHON" "$tools/skillspector-venv"
-retry uv_public pip install --python "$tools/skillspector-venv/bin/python" \
-  --default-index "$PYPI_INDEX" --exclude-newer "$PYPI_CUTOFF" "$tools/$wheel"
+"${CURL[@]}" -o "$tools/pypi-semgrep.json" "https://pypi.org/pypi/semgrep/${SEMGREP_VERSION}/json"
+# SkillSpector installs from the GitHub wheel above. Its PyPI upload only moves the cutoff, so a
+# release that reaches PyPI late, or never, still installs.
+rm -f "$tools/pypi-skillspector.json"
+"${CURL[@]}" -o "$tools/pypi-skillspector.json" \
+  "https://pypi.org/pypi/skillspector/${SKILLSPECTOR_VERSION#v}/json" ||
+  echo "SkillSpector ${SKILLSPECTOR_VERSION#v} has no PyPI entry; the cutoff uses Semgrep's upload alone." >&2
+glibc=""
+if [[ -n "$wheel_arch" ]]; then
+  glibc="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{ print $2 }' || true)"
+fi
+# Prints the cutoff, a tab, and why this machine cannot take the pinned Semgrep wheel (empty when
+# it can). Semgrep's manylinux tag names the oldest glibc it runs on. Only Semgrep installs from
+# PyPI, so only Semgrep is held for PYPI_MIN_AGE_DAYS.
+pypi_plan="$(node - "$PYPI_MIN_AGE_DAYS" "$wheel_arch" "$glibc" \
+  "$tools/pypi-semgrep.json" "$tools/pypi-skillspector.json" <<'JS'
+const { existsSync, readFileSync } = require('node:fs');
+const [minAgeDays, arch, glibc, semgrepPath, skillspectorPath] = process.argv.slice(2);
+const DAY = 86_400_000;
+const parts = (version) => version.split('.').slice(0, 2).map(Number);
+const older = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+const uploadedAt = (release) =>
+  Math.max(...release.urls.map((file) => Date.parse(file.upload_time_iso_8601)));
+const semgrep = JSON.parse(readFileSync(semgrepPath, 'utf8'));
+const { version } = semgrep.info;
+let newest = uploadedAt(semgrep);
+if (Date.now() - newest < Number(minAgeDays) * DAY) {
+  const day = new Date(newest).toISOString().slice(0, 10);
+  console.error(`::error::semgrep ${version} was uploaded ${day}, under ${minAgeDays} days ago`);
+  process.exit(1);
+}
+if (skillspectorPath && existsSync(skillspectorPath)) {
+  try {
+    const uploaded = uploadedAt(JSON.parse(readFileSync(skillspectorPath, 'utf8')));
+    if (Number.isFinite(uploaded)) newest = Math.max(newest, uploaded);
+  } catch {
+    console.error('SkillSpector PyPI metadata is unreadable; the cutoff uses Semgrep alone.');
+  }
+}
+let reason = '';
+if (arch && glibc) {
+  const pattern = new RegExp(`manylinux_(\\d+)_(\\d+)_${arch}\\.whl$`);
+  const tags = semgrep.urls
+    .map((file) => pattern.exec(file.filename))
+    .filter(Boolean)
+    .map((match) => [Number(match[1]), Number(match[2])]);
+  const need = tags.reduce((low, tag) => (low && !older(tag, low) ? low : tag), null);
+  if (!need) reason = `Semgrep ${version} has no manylinux ${arch} wheel`;
+  else if (older(parts(glibc), need))
+    reason = `Semgrep ${version} needs glibc ${need.join('.')} or newer, and this machine has ${glibc}`;
+}
+const cutoff = new Date(Math.floor(newest / 1000) * 1000 + 1000).toISOString().replace('.000Z', 'Z');
+console.log(`${cutoff}\t${reason}`);
+JS
+)"
+IFS=$'\t' read -r pypi_cutoff glibc_reason <<<"$pypi_plan"
+semgrep_skip="${semgrep_skip:-$glibc_reason}"
+echo "Python packages resolve as of ${pypi_cutoff}, the newest pinned PyPI upload." >&2
 
-uv_public venv --python "$TOOL_PYTHON" "$tools/skillevaluator-venv"
-retry uv_public pip install --python "$tools/skillevaluator-venv/bin/python" \
-  --default-index "$PYPI_INDEX" --exclude-newer "$PYPI_CUTOFF" \
+# Each tool gets its own venv, so one tool's dependencies cannot change another's.
+pip_install() {
+  local venv="$1"
+  shift
+  uv_public venv --clear --python "$TOOL_PYTHON" "$tools/$venv"
+  retry uv_public pip install --python "$tools/$venv/bin/python" \
+    --default-index "$PYPI_INDEX" --exclude-newer "$pypi_cutoff" "$@"
+}
+
+pip_install skillspector-venv "$tools/$wheel"
+pip_install skillevaluator-venv \
   "skillevaluator @ git+https://github.com/NVIDIA/SkillEvaluator.git@${SKILLEVALUATOR_COMMIT}"
-
 ln -sf "$tools/skillevaluator-venv/bin/skillevaluator" "$tools/bin/skillevaluator"
+installed="$("$tools/bin/skillevaluator" --version | awk '{ print $NF }')"
+[[ "$installed" == "${SKILLEVALUATOR_VERSION#v}" ]] || {
+  echo "::error::SKILLEVALUATOR_COMMIT installs skillevaluator ${installed}, not ${SKILLEVALUATOR_VERSION}; take both lines from the same tag" >&2
+  exit 1
+}
+
+if [[ -z "$semgrep_skip" ]]; then
+  pip_install semgrep-venv --only-binary semgrep "semgrep==${SEMGREP_VERSION}"
+  ln -sf "$tools/semgrep-venv/bin/semgrep" "$tools/bin/semgrep"
+elif [[ "$require_semgrep" == true ]]; then
+  echo "::error::${semgrep_skip}, and SKILLEVALUATOR_REQUIRE_SEMGREP is set." >&2
+  exit 1
+else
+  echo "${semgrep_skip}; Code Risk Analysis skips Semgrep here (CI requires it)." >&2
+fi
 export SKILLEVALUATOR_SKILLSPECTOR_PATH="$tools/skillspector-venv/bin/skillspector"
 
 if [[ -n "${GITHUB_PATH:-}" ]]; then
@@ -119,4 +214,10 @@ if [[ -n "${GITHUB_ENV:-}" ]]; then
   echo "SKILLEVALUATOR_SKILLSPECTOR_PATH=$SKILLEVALUATOR_SKILLSPECTOR_PATH" >>"$GITHUB_ENV"
 fi
 
-PATH="$tools/bin:$PATH" skillevaluator doctor --tier 1 || true
+# doctor fails when Semgrep is missing, so a machine that skipped it probes only SkillSpector;
+# Gitleaks and Bandit were installed above from a checked archive and a resolved venv.
+if [[ -z "$semgrep_skip" ]]; then
+  PATH="$tools/bin:$PATH" skillevaluator doctor --tier 1
+else
+  PATH="$tools/bin:$PATH" skillevaluator doctor --tier 1 --checks security
+fi

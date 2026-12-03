@@ -309,7 +309,7 @@ test('skill-evaluator job blocks and holds no credentials', () => {
   assert.ok(install !== -1 && gate !== -1, runs.join(' | '));
   assert.ok(install < gate, 'the installer runs before the gate');
   const setupNode = steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
-  assert.ok(setupNode !== -1 && setupNode < gate, 'setup-node runs before the gate');
+  assert.ok(setupNode !== -1 && setupNode < install, 'setup-node runs before the installer');
   assert.deepEqual(steps[setupNode]?.with, {
     'node-version-file': '.nvmrc',
     'package-manager-cache': false,
@@ -322,21 +322,194 @@ test('skill-evaluator job blocks and holds no credentials', () => {
   assert.ok(upload.if?.includes('cancelled()'));
 });
 
-test('skill-evaluator installer pins every download', () => {
+test('skill-evaluator installer pins every tool by version and hash', () => {
   const text = read('scripts/install-skill-evaluator.sh');
-  assert.match(text, /SKILLEVALUATOR_COMMIT="[0-9a-f]{40}"/);
-  assert.match(text, /SKILLSPECTOR_SHA256="[0-9a-f]{64}"/);
-  for (const platform of ['LINUX_X64', 'LINUX_ARM64', 'DARWIN_X64', 'DARWIN_ARM64']) {
-    const line = text.split('\n').find((entry) => entry.startsWith(`GITLEAKS_SHA256_${platform}=`));
-    assert.match(line ?? '', /^GITLEAKS_SHA256_[A-Z0-9_]+="[0-9a-f]{64}"$/, platform);
-  }
-  assert.match(text, /SKILLSPECTOR_VERSION="\d+\.\d+\.\d+"/);
-  assert.match(text, /GITLEAKS_VERSION="\d+\.\d+\.\d+"/);
+  assert.match(
+    text,
+    /^SKILLEVALUATOR_VERSION="v\d+\.\d+\.\d+"\nSKILLEVALUATOR_COMMIT="[0-9a-f]{40}"$/m
+  );
+  assert.match(
+    text,
+    /^SKILLSPECTOR_VERSION="v\d+\.\d+\.\d+"\nSKILLSPECTOR_SHA256="[0-9a-f]{64}"$/m
+  );
+  assert.match(
+    text,
+    /^GITLEAKS_VERSION="v\d+\.\d+\.\d+"\nGITLEAKS_CHECKSUMS_SHA256="[0-9a-f]{64}"$/m
+  );
+  assert.match(text, /^SEMGREP_VERSION="\d+\.\d+\.\d+"$/m);
+  assert.ok(text.includes('releases/download/${SKILLSPECTOR_VERSION}/${wheel}"'));
+  assert.ok(text.includes('verify "$SKILLSPECTOR_SHA256" "$tools/$wheel"'));
+  assert.ok(text.includes('pip_install skillspector-venv "$tools/$wheel"'));
+  assert.ok(text.includes('"semgrep==${SEMGREP_VERSION}"'));
+  assert.ok(text.includes('SkillEvaluator.git@${SKILLEVALUATOR_COMMIT}"'));
+  assert.ok(text.includes('--exclude-newer "$pypi_cutoff"'));
+  assert.match(text, /^PYPI_MIN_AGE_DAYS=7$/m);
+  assert.doesNotMatch(text, /PYPI_CUTOFF=|PYPI_MIN_AGE=/);
   assert.equal(countMatches(text, /^verify\(\) \{$/gm), 1);
-  assert.equal(countMatches(text, /^verify "\$/gm), 2);
-  assert.equal(countMatches(text, /^"\$\{CURL\[@\]\}" -o /gm), 2);
+  // The checksums file is checked against its pin before the archive hash is read from it.
+  const checksums = text.indexOf('verify "$GITLEAKS_CHECKSUMS_SHA256" "$tools/$checksums"');
+  const archive = text.indexOf('verify "$gitleaks_sha" "$tools/$archive"');
+  assert.ok(
+    checksums >= 0 && checksums < text.indexOf('gitleaks_sha="$(awk'),
+    'checksums pin first'
+  );
+  assert.ok(archive > checksums);
+  assert.equal(countMatches(text, /^verify "\$/gm), 3);
+  assert.equal(countMatches(text, /^"\$\{CURL\[@\]\}" -o /gm), 5);
+  assert.ok(text.includes('ln -sf "$tools/semgrep-venv/bin/semgrep" "$tools/bin/semgrep"'));
   assert.ok(!text.includes('ARTIFACTORY'));
   assert.ok(!text.includes('npmrc'));
+});
+
+test('skill-evaluator installer fails when the commit installs another release', () => {
+  const text = read('scripts/install-skill-evaluator.sh');
+  assert.ok(
+    text.includes(`installed="$("$tools/bin/skillevaluator" --version | awk '{ print $NF }')"`)
+  );
+  assert.ok(text.includes('[[ "$installed" == "${SKILLEVALUATOR_VERSION#v}" ]] || {'));
+});
+
+test('skill-evaluator installer runs doctor strictly', () => {
+  const text = read('scripts/install-skill-evaluator.sh');
+  const doctor = text.split('\n').filter((line) => line.includes('skillevaluator doctor'));
+  assert.deepEqual(doctor, [
+    '  PATH="$tools/bin:$PATH" skillevaluator doctor --tier 1',
+    '  PATH="$tools/bin:$PATH" skillevaluator doctor --tier 1 --checks security',
+  ]);
+  assert.doesNotMatch(text, /doctor[^\n]*\|\|/);
+});
+
+test('skill-evaluator job requires Semgrep and pins uv', () => {
+  assert.deepEqual(job(ci, 'skill-evaluator').env, { SKILLEVALUATOR_REQUIRE_SEMGREP: '1' });
+  const versions = new Set<unknown>();
+  for (const { where, step } of allSteps()) {
+    if (!step.uses?.startsWith('astral-sh/setup-uv@')) continue;
+    assert.match(String(step.with?.['version']), /^\d+\.\d+\.\d+$/, where);
+    versions.add(step.with?.['version']);
+  }
+  assert.equal(versions.size, 1, 'every setup-uv step installs the same uv');
+});
+
+/**
+ * Runs the installer's inline Node planner on PyPI release JSON written to a scratch folder.
+ * Without a SkillSpector release, the planner gets a path that does not exist, as when curl fails.
+ */
+function runPypiPlan(arch: string, glibc: string, semgrep: object, skillspector?: object) {
+  const text = read('scripts/install-skill-evaluator.sh');
+  const script = text.match(/<<'JS'\n([\s\S]*?)\nJS\n/)?.[1];
+  assert.ok(script, 'no inline Node planner');
+  const dir = mkdtempSync(join(tmpdir(), 'installer-plan-'));
+  try {
+    const semgrepPath = join(dir, 'pypi-semgrep.json');
+    const skillspectorPath = join(dir, 'pypi-skillspector.json');
+    writeFileSync(semgrepPath, JSON.stringify(semgrep));
+    if (skillspector) writeFileSync(skillspectorPath, JSON.stringify(skillspector));
+    return spawnSync(process.execPath, ['-', '7', arch, glibc, semgrepPath, skillspectorPath], {
+      input: script,
+      encoding: 'utf8',
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function pypiRelease(name: string, version: string, files: Array<[string, string]>) {
+  return {
+    info: { name, version },
+    urls: files.map(([filename, upload]) => ({ filename, upload_time_iso_8601: upload })),
+  };
+}
+
+const SPECTOR = pypiRelease('skillspector', '2.0.0', [
+  ['skillspector-2.0.0-py3-none-any.whl', '2026-01-02T03:04:05.678901Z'],
+]);
+const SEMGREP = pypiRelease('semgrep', '1.0.0', [
+  ['semgrep-1.0.0-py3-none-manylinux_2_34_x86_64.whl', '2026-01-05T10:00:00.250000Z'],
+  ['semgrep-1.0.0-py3-none-manylinux_2_35_x86_64.whl', '2026-01-05T09:00:00Z'],
+  ['semgrep-1.0.0-py3-none-musllinux_1_2_aarch64.whl', '2026-01-04T00:00:00Z'],
+]);
+
+test('installer resolves PyPI as of the newest pinned upload, rounded up to the second', () => {
+  const plan = runPypiPlan('x86_64', '2.39', SEMGREP, SPECTOR);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.equal(plan.stdout, '2026-01-05T10:00:01Z\t\n');
+  assert.equal(runPypiPlan('', '', SEMGREP).stdout, '2026-01-05T10:00:01Z\t\n');
+});
+
+test('installer skips Semgrep on a glibc older than its oldest manylinux wheel', () => {
+  assert.equal(runPypiPlan('x86_64', '2.34', SEMGREP, SPECTOR).stdout, '2026-01-05T10:00:01Z\t\n');
+  assert.equal(
+    runPypiPlan('x86_64', '2.31', SEMGREP, SPECTOR).stdout,
+    '2026-01-05T10:00:01Z\tSemgrep 1.0.0 needs glibc 2.34 or newer, and this machine has 2.31\n'
+  );
+  assert.equal(
+    runPypiPlan('aarch64', '2.39', SEMGREP, SPECTOR).stdout,
+    '2026-01-05T10:00:01Z\tSemgrep 1.0.0 has no manylinux aarch64 wheel\n'
+  );
+  assert.equal(runPypiPlan('aarch64', '', SEMGREP, SPECTOR).stdout, '2026-01-05T10:00:01Z\t\n');
+});
+
+test('installer refuses a pinned PyPI release inside the 7 day hold', () => {
+  const fresh = new Date(Date.now() - 6 * 86_400_000).toISOString();
+  const plan = runPypiPlan(
+    '',
+    '',
+    pypiRelease('semgrep', '9.9.9', [['semgrep-9.9.9.tar.gz', fresh]]),
+    SPECTOR
+  );
+  assert.equal(plan.status, 1);
+  assert.equal(plan.stdout, '');
+  assert.match(
+    plan.stderr,
+    /::error::semgrep 9\.9\.9 was uploaded \d{4}-\d{2}-\d{2}, under 7 days ago/
+  );
+});
+
+test('installer takes the cutoff from SkillSpector on PyPI only when it is there, and never holds it', () => {
+  const missing = runPypiPlan('x86_64', '2.39', SEMGREP);
+  assert.equal(missing.status, 0, missing.stderr);
+  assert.equal(missing.stdout, '2026-01-05T10:00:01Z\t\n');
+  const late = pypiRelease('skillspector', '2.0.0', [
+    ['skillspector-2.0.0-py3-none-any.whl', '2026-02-01T00:00:00Z'],
+  ]);
+  assert.equal(runPypiPlan('', '', SEMGREP, late).stdout, '2026-02-01T00:00:01Z\t\n');
+  const fresh = new Date(Date.now() - 86_400_000);
+  const recent = pypiRelease('skillspector', '2.0.1', [
+    ['skillspector-2.0.1-py3-none-any.whl', fresh.toISOString()],
+  ]);
+  const plan = runPypiPlan('', '', SEMGREP, recent);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.equal(plan.stdout.slice(0, 10), fresh.toISOString().slice(0, 10));
+  const noFiles = runPypiPlan('', '', SEMGREP, pypiRelease('skillspector', '2.0.0', []));
+  assert.equal(noFiles.stdout, '2026-01-05T10:00:01Z\t\n');
+});
+
+test('installer keeps going when SkillSpector has no PyPI entry', () => {
+  const text = read('scripts/install-skill-evaluator.sh');
+  assert.ok(text.includes('rm -f "$tools/pypi-skillspector.json"'));
+  assert.match(
+    text,
+    /^"\$\{CURL\[@\]\}" -o "\$tools\/pypi-skillspector\.json" \\\n {2}"https:\/\/pypi\.org\/pypi\/skillspector\/\$\{SKILLSPECTOR_VERSION#v\}\/json" \|\|\n {2}echo /m
+  );
+  assert.match(text, /^"\$\{CURL\[@\]\}" -o "\$tools\/pypi-semgrep\.json" "[^"\n]+"$/m);
+});
+
+test('installer reads SKILLEVALUATOR_REQUIRE_SEMGREP the way SkillEvaluator does', () => {
+  const text = read('scripts/install-skill-evaluator.sh');
+  const snippet = text.match(/^require_semgrep=false\n[\s\S]*?^esac\n/m)?.[0];
+  assert.ok(snippet, 'no require_semgrep block');
+  const read_ = (value: string | undefined) =>
+    spawnSync('bash', ['-c', `${snippet}\necho "$require_semgrep"`], {
+      env:
+        value === undefined
+          ? { PATH: process.env['PATH'] ?? '' }
+          : { PATH: process.env['PATH'] ?? '', SKILLEVALUATOR_REQUIRE_SEMGREP: value },
+      encoding: 'utf8',
+    }).stdout.trim();
+  for (const value of ['1', 'true', 'YES', ' True ']) assert.equal(read_(value), 'true', value);
+  for (const value of [undefined, '', '0', 'false', 'no', 'on'])
+    assert.equal(read_(value), 'false', String(value));
+  assert.ok(text.includes('elif [[ "$require_semgrep" == true ]]; then'));
 });
 
 function countMatches(text: string, pattern: RegExp): number {
@@ -352,14 +525,21 @@ test('skill-evaluator installer retries every network step', () => {
     assert.ok(flags.includes(flag), flag);
   }
   assert.doesNotMatch(text, /^\s*(retry\s+)?curl\s/m, 'download without the CURL array');
-  assert.equal(countMatches(text, /^"\$\{CURL\[@\]\}" -o /gm), 2);
+  assert.equal(countMatches(text, /^"\$\{CURL\[@\]\}" -o /gm), 5);
   assert.equal(
     countMatches(text, /^\s*(uv|uv_public) pip install/gm),
     0,
     'uv pip install without retry'
   );
   assert.equal(countMatches(text, /^\s*uv (pip|venv|python) /gm), 0, 'bare uv call');
-  assert.equal(countMatches(text, /^retry uv_public pip install /gm), 2);
+  // Every install goes through pip_install, which retries.
+  assert.equal(countMatches(text, /^ {2}retry uv_public pip install /gm), 1);
+  assert.equal(countMatches(text, /^\s*pip_install [a-z]+-venv /gm), 3);
+  assert.equal(
+    countMatches(text, /^ {2}uv_public venv --clear /gm),
+    1,
+    'a rerun replaces each venv'
+  );
   const python = text.indexOf('retry uv_public python install "$TOOL_PYTHON"');
   assert.ok(python >= 0, 'no retried uv python install');
   assert.ok(

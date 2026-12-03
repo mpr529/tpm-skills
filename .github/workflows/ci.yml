@@ -138,6 +138,8 @@ jobs:
           package-manager: uv
 
       - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: 0.13.10
 
       - name: Lint workflows (zizmor)
         run: uvx zizmor@1.33.1 --offline --config .github/zizmor.yml .github/workflows
@@ -152,19 +154,24 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    # A missing Semgrep fails the install and makes Code Risk Analysis INCOMPLETE, not skipped.
+    env:
+      SKILLEVALUATOR_REQUIRE_SEMGREP: '1'
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: 0.13.10
 
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
 
-      - name: Install pinned SkillEvaluator, SkillSpector and Gitleaks
+      - name: Install pinned SkillEvaluator, SkillSpector, Semgrep and Gitleaks
         run: bash scripts/install-skill-evaluator.sh
 
       - name: Validate skills (SkillEvaluator Tier 1, no LLM)

@@ -2,10 +2,9 @@
 # Shared Workiva auth for Cloud Agent install/start. Source it; do not run it.
 set -euo pipefail
 
-# Pinned wk build. To bump, read "version" from
-# https://h.inf.workiva.net/s/wk-backend/cli/version/latest (Authorization: Token <gh token>),
-# download that version's wk.linux-amd64, and replace both values with the new
-# version and its `sha256sum`.
+# Pinned wk build. Renovate bumps both lines together from Workiva/wk GitHub releases (the
+# wk.linux-amd64 asset there is the binary wk-backend serves), so keep them adjacent and in this
+# form. To bump by hand, take a release tag and its wk.linux-amd64 `sha256sum`.
 WK_VERSION="v1.56.75"
 WK_SHA256="7f85e99e10c5fe0a69417d23681d763786cba782ab5134a7be6e05fdf5181cd0"
 WK_BACKEND_URL="https://h.inf.workiva.net/s/wk-backend"

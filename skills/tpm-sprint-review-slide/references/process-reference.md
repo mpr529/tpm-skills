@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.3.0
+**Version:** 1.3.1
 
 ---
 
@@ -83,6 +83,7 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.1 | 2026-12-03 | TPM Skills Repository | SKILL.md links the sample assets/example_slide.json next to the slide.json format, so SkillEvaluator's quality score no longer reports undocumented resources. |
 | 1.3.0 | 2026-12-02 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts, slides_api.ts and sprint_tools.ts replace slides_requests.js, slides_api.js and sprint_tools.py. Python is no longer needed; the only runtime requirement is Node 26 or newer, and the commands in Steps 2, 3 and 8 change to node $SK/scripts/<name>.ts. The shared Slides flow in references/slides_flow.md now says "the request builder" instead of naming slides_requests.js. |
 | 1.2.7 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.2.6 | 2026-11-25 | TPM Skills Repository | Trigger phrase "sprint review slide" becomes "sprint review" so the evaluator no longer reads the bare word review as a shadowed built-in command (TR2); the old phrase moves into Task detection. |
