@@ -41,7 +41,7 @@
       "customType": "regex",
       "description": "Bump the HyperFrames version tpm-highlights-video runs through npx",
       "managerFilePatterns": ["/^skills/tpm-highlights-video/scripts/assemble\\.ts$/"],
-      "matchStrings": ["^export const HYPERFRAMES_VERSION = '(?<currentValue>[^']+)';"],
+      "matchStrings": ["\\nexport const HYPERFRAMES_VERSION = '(?<currentValue>[^']+)';"],
       "depNameTemplate": "hyperframes",
       "datasourceTemplate": "npm"
     },
@@ -50,8 +50,8 @@
       "description": "Bump the npm packages a skill's scripts/setup.ts installs into the build folder (DEPS pins); a post-upgrade task refreshes their INTEGRITY hashes",
       "managerFilePatterns": ["/^skills/[^/]+/scripts/setup\\.ts$/"],
       "matchStrings": [
-        "^  (?<depName>[a-z][\\w-]*): '(?<currentValue>\\d[^']*)',$",
-        "^  '(?<depName>[^']+)': '(?<currentValue>\\d[^']*)',$"
+        "\\n  (?<depName>[a-z][\\w-]*): '(?<currentValue>\\d[^']*)',",
+        "\\n  '(?<depName>[^']+)': '(?<currentValue>\\d[^']*)',"
       ],
       "datasourceTemplate": "npm"
     },
@@ -68,34 +68,45 @@
       "description": "Bump the SkillEvaluator release tag and the commit it points at, which scripts/install-skill-evaluator.sh installs",
       "managerFilePatterns": ["/^scripts/install-skill-evaluator\\.sh$/"],
       "matchStrings": [
-        "^SKILLEVALUATOR_VERSION=\"(?<currentValue>[^\"]+)\"\\nSKILLEVALUATOR_COMMIT=\"(?<currentDigest>[0-9a-f]{40})\"$"
+        "\\nSKILLEVALUATOR_VERSION=\"(?<currentValue>v[^\"]+)\"\\nSKILLEVALUATOR_COMMIT=\"(?<currentDigest>[0-9a-f]{40})\"\\n"
       ],
       "depNameTemplate": "NVIDIA/SkillEvaluator",
       "datasourceTemplate": "github-tags"
     },
     {
       "customType": "regex",
-      "description": "Bump the SkillSpector and Semgrep versions scripts/install-skill-evaluator.sh installs from PyPI",
+      "description": "Bump the SkillSpector release and the SHA-256 of its wheel, which scripts/install-skill-evaluator.sh downloads from the GitHub release; github-release-attachments finds the asset whose hash matches SKILLSPECTOR_SHA256 and writes that asset's hash for the new version",
       "managerFilePatterns": ["/^scripts/install-skill-evaluator\\.sh$/"],
-      "matchStrings": ["^(?<depName>SKILLSPECTOR|SEMGREP)_VERSION=\"(?<currentValue>[^\"]+)\"$"],
-      "depNameTemplate": "{{{lowercase depName}}}",
+      "matchStrings": [
+        "\\nSKILLSPECTOR_VERSION=\"(?<currentValue>v[^\"]+)\"\\nSKILLSPECTOR_SHA256=\"(?<currentDigest>[0-9a-f]{64})\"\\n"
+      ],
+      "depNameTemplate": "NVIDIA/SkillSpector",
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "customType": "regex",
+      "description": "Bump the Semgrep version scripts/install-skill-evaluator.sh installs from PyPI",
+      "managerFilePatterns": ["/^scripts/install-skill-evaluator\\.sh$/"],
+      "matchStrings": ["\\nSEMGREP_VERSION=\"(?<currentValue>[^\"]+)\"\\n"],
+      "depNameTemplate": "semgrep",
       "datasourceTemplate": "pypi"
     },
     {
       "customType": "regex",
-      "description": "Bump the Gitleaks release scripts/install-skill-evaluator.sh downloads",
+      "description": "Bump the Gitleaks release and the SHA-256 of its checksums file, which scripts/install-skill-evaluator.sh checks before it trusts the archive hash listed there",
       "managerFilePatterns": ["/^scripts/install-skill-evaluator\\.sh$/"],
-      "matchStrings": ["^GITLEAKS_VERSION=\"(?<currentValue>[^\"]+)\"$"],
+      "matchStrings": [
+        "\\nGITLEAKS_VERSION=\"(?<currentValue>v[^\"]+)\"\\nGITLEAKS_CHECKSUMS_SHA256=\"(?<currentDigest>[0-9a-f]{64})\"\\n"
+      ],
       "depNameTemplate": "gitleaks/gitleaks",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
+      "datasourceTemplate": "github-release-attachments"
     },
     {
       "customType": "regex",
       "description": "Bump the pinned wk build and its SHA-256 in .cursor/wk-auth.sh. Workiva/wk GitHub releases carry the same wk.linux-amd64 that wk-backend serves; github-release-attachments finds the asset whose hash matches WK_SHA256 and writes that asset's hash for the new version.",
       "managerFilePatterns": ["/^\\.cursor/wk-auth\\.sh$/"],
       "matchStrings": [
-        "^WK_VERSION=\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\"\\nWK_SHA256=\"(?<currentDigest>[0-9a-f]{64})\"$"
+        "\\nWK_VERSION=\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\"\\nWK_SHA256=\"(?<currentDigest>[0-9a-f]{64})\"\\n"
       ],
       "depNameTemplate": "Workiva/wk",
       "datasourceTemplate": "github-release-attachments"
@@ -129,14 +140,20 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Hold PyPI packages (the zizmor version CI runs through uvx, and SkillSpector and Semgrep in scripts/install-skill-evaluator.sh) for the same 7 days as every other dependency source.",
+      "description": "Hold PyPI packages (the zizmor version CI runs through uvx, and Semgrep in scripts/install-skill-evaluator.sh) for the same 7 days as every other dependency source.",
       "matchDatasources": ["pypi"],
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Hold the SkillEvaluator tags and Gitleaks releases in scripts/install-skill-evaluator.sh, and the wk release in .cursor/wk-auth.sh, for the same 7 days. Scoped to those two files: GitHub Actions also use the github-tags datasource, and the preset's exemption for Workiva/ actions stays.",
+      "description": "Hold the SkillEvaluator tag and the SkillSpector and Gitleaks releases in scripts/install-skill-evaluator.sh, and the wk release in .cursor/wk-auth.sh, for the same 7 days. Scoped to those two files: GitHub Actions in .github/workflows/ use the same github-tags datasource, and Renovate applies the last matching rule, so an unscoped rule here would override the preset's exemption for Workiva/ actions.",
       "matchFileNames": ["scripts/install-skill-evaluator.sh", ".cursor/wk-auth.sh"],
       "matchDatasources": ["github-tags", "github-releases", "github-release-attachments"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Hold the uv version astral-sh/setup-uv installs in CI (its version input, which Renovate's github-actions manager reads) for the same 7 days. Scoped to astral-sh/uv so it never matches a Workiva/ action.",
+      "matchPackageNames": ["astral-sh/uv"],
+      "matchDatasources": ["github-releases"],
       "minimumReleaseAge": "7 days"
     },
     {

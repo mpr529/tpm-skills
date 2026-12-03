@@ -260,8 +260,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   one without the other) are the only outside downloads. Push back on a new one unless the PR says
   Artifactory has no route for it.
 - `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a release tag
-  and its commit), SkillSpector and Semgrep (PyPI versions), and Gitleaks (a release checked
-  against its checksums file) from pypi.org and github.com with no credentials, then runs `scripts/skill-evaluator-gate.ts`: SkillEvaluator
+  and its commit), SkillSpector (a release wheel checked against its SHA-256), Gitleaks (a
+  release checked against its checksums file, whose SHA-256 is pinned), and Semgrep (a PyPI
+  version, required in CI through `SKILLEVALUATOR_REQUIRE_SEMGREP=1`), resolving Python
+  dependencies as of the newest pinned PyPI upload, from pypi.org and github.com with no credentials, then runs `scripts/skill-evaluator-gate.ts`: SkillEvaluator
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
   as shipped; `security` on a staged copy without `scripts/`, `tests/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
@@ -269,7 +271,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
   to hide a finding, a pin bump without `pnpm run test:node`, or a new pin in
   `scripts/install-skill-evaluator.sh` with no Renovate custom manager (`scripts/renovate-config.test.ts`
-  fails on one). A new HIGH finding or an
+  fails on one). Renovate compiles a regex manager's `matchStrings` with the `g` flag alone, so
+  `^` and `$` anchor to the whole file: push back on an anchored pattern (the same test fails when
+  a manager finds no pin), a `_SHA256` or `_COMMIT` line moved away from its `_VERSION` line, or a
+  `minimumReleaseAge` rule that could match a `Workiva/` action. A new HIGH finding or an
   INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in
   [CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check).
 - `automations/skill-review/` is the weekly Skill Review Cursor automation (`PROMPT.md`, `README.md`, and a TypeScript prompt test, `tests/prompt.test.ts`, built on `automations/prompt_checks.ts` and run by `pnpm run test:node`; keep it TypeScript, with no Python test), and it goes live on merge. Check that the prompt keeps the credential bans and the no-API-key rule, installs and runs no third-party tool and no code from the checkout in the agent session (no package manager, scanner, formatter, validator, `bump:skill`, or test suite; version bumps are four hand edits, the budget script is an inline Node script that imports only `node:fs`, and Tier 1 and every other check are left to CI on its fix PR), limits its edits to low-risk text in Markdown files under `skills/` (patch bump and changelog row per skill, a plain-words single-quoted summary, no non-Markdown file, no baseline, waiver, or policy change), keeps judgment calls in the PR body, and has a bumped `promptVersion`, and that the README's paste-in stub is unchanged and `test/prompt.test.ts` still matches the prompt.
