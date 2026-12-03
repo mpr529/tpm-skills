@@ -29,6 +29,7 @@ import {
   installDeps,
   main,
   missingFiles,
+  pinsSummary,
   redactUrls,
   resolveNpm,
   type NpmHost,
@@ -37,9 +38,7 @@ import {
   type NpmRunner,
 } from '../scripts/setup.ts';
 
-const PINS = Object.entries(DEPS)
-  .map(([name, pin]) => `${name}@${pin}`)
-  .join(', ');
+const PINS_PATTERN = /gsap@\d+\.\d+\.\d+, @fontsource\/source-sans-3@\d+\.\d+\.\d+/;
 
 const TOKEN_URL = 'https://user:s3cr3t-token@host.example/api/npm/npm/';
 const OTHER_INTEGRITY = `sha512-${'A'.repeat(86)}==`;
@@ -133,6 +132,7 @@ describe('setup', () => {
 
   test('pins are exact versions', () => {
     assert.ok(Object.keys(DEPS).length > 0);
+    assert.match(pinsSummary(), new RegExp(`^${PINS_PATTERN.source}$`));
     for (const [name, pin] of Object.entries(DEPS)) assert.match(pin, /^\d+\.\d+\.\d+$/, name);
   });
 
@@ -381,7 +381,7 @@ describe('setup', () => {
     });
     assert.equal(code, EXIT_OK);
     assert.equal(npm.calls.length, 1);
-    assert.ok(out.join('\n').includes(PINS));
+    assert.match(out.join('\n'), new RegExp(`^setup\\.ts: ${PINS_PATTERN.source} in `, 'm'));
   });
 
   test('main rejects missing and unknown arguments with exit 2', () => {

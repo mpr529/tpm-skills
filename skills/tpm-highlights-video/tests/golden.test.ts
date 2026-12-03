@@ -61,11 +61,14 @@ import {
   parseJson,
   readJson,
 } from './test-json.ts';
-import { DEPS } from '../scripts/setup.ts';
 
-const PINS = Object.entries(DEPS)
-  .map(([name, pin]) => `${name}@${pin}`)
-  .join(', ');
+/** The pinned packages in `build deps:`, by name and order; the versions are Renovate's to move. */
+const PINS_PATTERN = /gsap@\d+\.\d+\.\d+, @fontsource\/source-sans-3@\d+\.\d+\.\d+/g;
+const MASKED_PINS = 'gsap@<version>, @fontsource/source-sans-3@<version>';
+
+function maskPins(text: string): string {
+  return text.replaceAll(PINS_PATTERN, MASKED_PINS);
+}
 
 const SKILL = path.resolve(import.meta.dirname, '..');
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
@@ -123,7 +126,7 @@ function ported(text: string): string {
 
 const BUILD_DEPS_CHECK_LINES =
   '  npm:           <root>/bin/npm\n' +
-  `  build deps:    ${PINS} (installed into build/deps/ at render)\n`;
+  `  build deps:    ${MASKED_PINS} (installed into build/deps/ at render)\n`;
 
 /** The `[build deps]` line the dry run now lists first, derived from the recorded npx calls. */
 function buildDepsCommandLine(text: string): string {
@@ -330,8 +333,8 @@ describe('command line goldens recorded from the python assembler', () => {
         const scrub = scrubber(root);
         const text = (lines: string[]): string => scrub(lines.map((line) => `${line}\n`).join(''));
         assert.equal(status, recorded.status);
-        assert.equal(text(out), ported(recorded.stdout));
-        assert.equal(text(err), ported(recorded.stderr));
+        assert.equal(maskPins(text(out)), ported(recorded.stdout));
+        assert.equal(maskPins(text(err)), ported(recorded.stderr));
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
