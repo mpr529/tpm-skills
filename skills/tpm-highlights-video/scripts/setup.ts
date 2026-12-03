@@ -244,6 +244,13 @@ export function installedIntegrity(modules: string, name: string): string | null
   return isObject(entry) && typeof entry['integrity'] === 'string' ? entry['integrity'] : null;
 }
 
+/** Every pinned package as `name@pin`, comma separated, in `DEPS` order. */
+export function pinsSummary(): string {
+  return Object.entries(DEPS)
+    .map(([name, pin]) => `${name}@${pin}`)
+    .join(', ');
+}
+
 /** `name@pin` for each package that is missing or installed at another version. */
 export function mismatched(modules: string): string[] {
   return Object.entries(DEPS)
@@ -431,10 +438,7 @@ export function main(argv: readonly string[], options: MainOptions = {}): number
       registry: args.npmRegistry,
       runner: options.runner,
     });
-    const pins = Object.entries(DEPS)
-      .map(([name, pin]) => `${name}@${pin}`)
-      .join(', ');
-    out(`setup.ts: ${pins} in ${modules}`);
+    out(`setup.ts: ${pinsSummary()} in ${modules}`);
     return EXIT_OK;
   } catch (error) {
     if (!(error instanceof SetupError)) throw error;

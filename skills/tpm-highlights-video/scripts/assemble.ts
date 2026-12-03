@@ -29,11 +29,11 @@ import { homedir, constants as osConstants, tmpdir } from 'node:os';
 import path from 'node:path';
 
 import {
-  DEPS,
   SetupError,
   depsArgv,
   displayCommand,
   installDeps,
+  pinsSummary,
   redactUrls,
   resolveNpm,
   spawnNpm,
@@ -3177,12 +3177,6 @@ function usesAdelle(faces: readonly FontFace[]): boolean {
   );
 }
 
-export function depsSummary(): string {
-  return Object.entries(DEPS)
-    .map(([name, pin]) => `${name}@${pin}`)
-    .join(', ');
-}
-
 export function toolchainReport(tc: Toolchain, faces: readonly FontFace[] = fontFaces()): string {
   const lines = [
     'tpm-highlights-video: toolchain OK',
@@ -3196,7 +3190,7 @@ export function toolchainReport(tc: Toolchain, faces: readonly FontFace[] = font
     lines.push(`  doctor ${`${name}:`.padEnd(DOCTOR_NAME_WIDTH)} ${ok ? 'ok' : 'FAIL'}  ${detail}`);
   }
   lines.push(`  npm:           ${tc.render.npm}`);
-  lines.push(`  build deps:    ${depsSummary()} (installed into build/deps/ at render)`);
+  lines.push(`  build deps:    ${pinsSummary()} (installed into build/deps/ at render)`);
   lines.push(
     `  brand font:    ${usesAdelle(faces) ? 'Adelle Sans' : 'Source Sans 3 (Adelle stand-in)'}`
   );
@@ -3634,7 +3628,7 @@ export function installBuildDeps({
     log.record(`[${command.label}] FAILED\n${error.message}`);
     log.save();
     throw new ToolchainError(
-      `tpm-highlights-video: could not install ${depsSummary()}.\n\n${error.message}` +
+      `tpm-highlights-video: could not install ${pinsSummary()}.\n\n${error.message}` +
         `${registryHint(error.message)}\n\n  Full log: ${log.path}`,
       { cause: error }
     );
