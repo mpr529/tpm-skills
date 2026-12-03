@@ -122,8 +122,12 @@ function packageJsonScripts(): Record<string, string> {
   return (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
 }
 
-/** The condition every ci.yml job but bump-gate and validate uses to skip on a version bump. */
+/** The condition every ci.yml job but bump-gate, validate and ci-extras uses to skip on a version bump. */
 const BUMP_SKIP_IF = "${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}";
+
+/** Skips on a bump push to master but runs on the bump tag, which the release pipeline checks. */
+const BUMP_TAG_KEEP_IF =
+  "${{ !cancelled() && (needs.bump-gate.outputs.bump-only != 'true' || github.ref_type == 'tag') }}";
 
 const MARKETPLACE_GUARD_COMMAND =
   'bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace';
@@ -894,14 +898,24 @@ test('every other ci.yml job waits on bump-gate and runs when it is skipped or f
     assert.equal(entry.needs, 'bump-gate', name);
     // `!cancelled()` makes the job run when bump-gate is skipped (PRs) or fails.
     assert.match(entry.if ?? '', /^\$\{\{ !cancelled\(\) && /, name);
-    if (name === 'validate' || name === 'marketplace-sync-install') continue;
+    if (name === 'validate' || name === 'ci-extras' || name === 'marketplace-sync-install')
+      continue;
     assert.equal(entry.if, BUMP_SKIP_IF, name);
   }
 });
 
 test('validate keeps running on a bump tag, which is the build the release publishes', () => {
-  assert.equal(
-    job(ci, 'validate').if,
-    "${{ !cancelled() && (needs.bump-gate.outputs.bump-only != 'true' || github.ref_type == 'tag') }}"
-  );
+  assert.equal(job(ci, 'validate').if, BUMP_TAG_KEEP_IF);
+});
+
+test('ci-extras keeps running on a bump tag, which is the Skynet result the release checks', () => {
+  assert.equal(job(ci, 'ci-extras').if, BUMP_TAG_KEEP_IF);
+  const uploaders = Object.entries(ci.jobs)
+    .filter(([, entry]) =>
+      flattenSteps(entry.steps).some((step) =>
+        step.uses?.startsWith('Workiva/gha-upload-test-reports@')
+      )
+    )
+    .map(([name, entry]) => [name, entry.if]);
+  assert.deepEqual(uploaders, [['ci-extras', BUMP_TAG_KEEP_IF]]);
 });
