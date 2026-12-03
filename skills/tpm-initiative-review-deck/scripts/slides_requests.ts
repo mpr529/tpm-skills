@@ -97,6 +97,19 @@ const SLIPPED_MAX = 130;
 const GROUP_LABEL_MAX = 40;
 const GROUP_LABEL_LINE = 34;
 const GROUP_DESCRIPTION_MAX = 120;
+// Heights Google Slides draws on the status slide, in authored inches, measured on rendered decks.
+// Slides pads every cell and never draws a row shorter than its text plus that padding, so
+// planning shorter rows only hides the overflow. Every group cell holds two lines (the name and
+// the L2 count), a long name three; "Not started" wraps in its column, so the header is two lines.
+const STATUS_TABLE_TOP = 2.02;
+const STATUS_TABLE_GAP = 0.12;
+const STATUS_BOTTOM = 6.85;
+const GROUP_HEAD_H = 0.53;
+const GROUP_ROW_H = 0.58;
+const GROUP_ROW_LONG_H = 0.72;
+const MOVES_HEADING_H = 0.33;
+const MOVES_HEAD_H = 0.42;
+const MOVES_ROW_H = 0.44;
 
 const SW = 13.33;
 const SH = 7.5;
@@ -524,6 +537,18 @@ function groupHealth(
   }));
 }
 
+// How many moves fit under the group table on the status slide: an empty list still draws one row.
+export function movesThatFit(groupLabels: string[]): number {
+  const groups = groupLabels.reduce(
+    (h, l) => h + (l.length > GROUP_LABEL_LINE ? GROUP_ROW_LONG_H : GROUP_ROW_H),
+    GROUP_HEAD_H
+  );
+  const free = STATUS_BOTTOM - STATUS_TABLE_TOP - groups - STATUS_TABLE_GAP;
+  let n = MAX_MOVES;
+  while (n > 0 && MOVES_HEADING_H + MOVES_HEAD_H + MOVES_ROW_H * Math.max(1, n) > free) n--;
+  return n;
+}
+
 function capabilityName(
   cap: { key: string; name: string },
   shortNames?: Record<string, string> | null
@@ -739,9 +764,19 @@ function validate(data: ReviewData): string[] {
     });
   if (l1Grouped) {
     const labels = new Set(reviewGroups.map((g) => g.label).concat(OTHER_GROUP));
-    const shown = groupMembers(Array.isArray(caps) ? caps : [], reviewGroups)
-      .map((g) => g.label)
-      .filter((l) => l !== OTHER_GROUP);
+    const rowLabels = groupMembers(Array.isArray(caps) ? caps : [], reviewGroups).map(
+      (g) => g.label
+    );
+    const shown = rowLabels.filter((l) => l !== OTHER_GROUP);
+    // The group table also has a row for Other when some capabilities are in no group.
+    const roomFor = movesThatFit(rowLabels);
+    const moveCount = Array.isArray(data.moves) ? data.moves.length : 0;
+    if (moveCount > roomFor)
+      err(
+        roomFor
+          ? `moves has ${moveCount} entries, but under ${rowLabels.length} group rows the status slide has room for ${roomFor}; keep the most important and put the rest in the Slipped line`
+          : `${rowLabels.length} group rows fill the status slide and leave no room for the Moved table; the L1 defines too many groups for one slide`
+      );
     const gs = data.group_status;
     if (!gs || typeof gs !== 'object' || Array.isArray(gs))
       err('group_status is required when the L1 defines review groups');
@@ -2034,22 +2069,14 @@ function buildDeck(data: ReviewData): {
       });
       const countW = counts.map(() => 0.78);
       const textW = (12.13 - 2.45 - countW.reduce((a, b) => a + b, 0)) / 2;
-      // Slides pads cells, so the header and two-line rows render taller than their text;
-      // these heights are what Slides draws. Leave room for the Moved table and its heading.
-      const headH = 0.4;
-      const movesBlock = 0.33 + 0.32 * (Math.max(1, data.moves.length) + 1);
-      const room = 6.85 - movesBlock - 0.12 - 2.02 - headH;
-      const planned = rowsG.map((g) => (g.label.length > GROUP_LABEL_LINE ? 0.58 : 0.44));
-      const total = planned.reduce((a, b) => a + b, 0);
-      const fit = Math.min(1, room / Math.max(total, 0.01));
-      const rowHs = planned.map((h) => h * fit);
-      if (fit < 1)
-        warnings.push(
-          `status slide: ${body.length} group rows need ${total.toFixed(2)} in but ${room.toFixed(2)} in is free; rows are shrunk and may push the Moved table into the footer`
-        );
+      // Validation keeps the moves to what fits (movesThatFit), so these rows are what Slides draws.
+      const headH = GROUP_HEAD_H;
+      const rowHs = rowsG.map((g) =>
+        g.label.length > GROUP_LABEL_LINE ? GROUP_ROW_LONG_H : GROUP_ROW_H
+      );
       s.addTable([head].concat(zebra(body)), {
         x: MX,
-        y: 2.02,
+        y: STATUS_TABLE_TOP,
         w: 12.13,
         colW: [2.45, ...countW, textW, textW],
         rowH: [headH].concat(rowHs),
@@ -2058,7 +2085,10 @@ function buildDeck(data: ReviewData): {
         fill: { color: C.paper },
         valign: 'middle',
       });
-      movesShift = Math.max(0, 2.02 + headH + rowHs.reduce((a, b) => a + b, 0) + 0.12 - 4.55);
+      movesShift = Math.max(
+        0,
+        STATUS_TABLE_TOP + headH + rowHs.reduce((a, b) => a + b, 0) + STATUS_TABLE_GAP - 4.55
+      );
     } else {
       card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds');
       const runs: Run[] = [];
@@ -2209,8 +2239,8 @@ function buildDeck(data: ReviewData): {
       y: 4.88 + movesShift,
       w: 12.13,
       colW: [2.9, 6.2, 0.9, 2.13],
-      rowH: 0.32,
-      h: 0.32 * (rows.length + 1),
+      rowH: [MOVES_HEAD_H, ...rows.map(() => MOVES_ROW_H)],
+      h: MOVES_HEAD_H + MOVES_ROW_H * rows.length,
       border,
       fill: { color: C.paper },
       valign: 'middle',

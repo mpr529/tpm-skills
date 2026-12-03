@@ -22,8 +22,8 @@ exports[`the payload for the Jira and authored fixtures matches the approved sna
       "objectId": "review02",
       "label": "Example Platform Reliability",
       "batch": "batch-02.json",
-      "requests": 140,
-      "bytes": 31117
+      "requests": 141,
+      "bytes": 31286
     },
     {
       "n": 3,
@@ -278,12 +278,13 @@ exports[`the payload for the Jira and authored fixtures matches the approved sna
 {"createShape":{"objectId":"review02-31","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"review02","size":{"width":{"magnitude":6356623,"unit":"EMU"},"height":{"magnitude":283512,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":320143,"translateY":3075450,"unit":"EMU"}}}}
 {"insertText":{"objectId":"review02-31","text":"Moved in the last 14 days (since 10/20) · Jira changelog and status updates"}}
 {"updateTextStyle":{"objectId":"review02-31","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":9,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"green":0.455,"blue":0.91}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
-{"createTable":{"objectId":"review02-tbl1","rows":2,"columns":4,"elementProperties":{"pageObjectId":"review02","size":{"width":{"magnitude":8320833,"unit":"EMU"},"height":{"magnitude":439022,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":411583,"translateY":3347541,"unit":"EMU"}}}}
+{"createTable":{"objectId":"review02-tbl1","rows":2,"columns":4,"elementProperties":{"pageObjectId":"review02","size":{"width":{"magnitude":8320833,"unit":"EMU"},"height":{"magnitude":589935,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":411583,"translateY":3347541,"unit":"EMU"}}}}
 {"updateTableColumnProperties":{"objectId":"review02-tbl1","columnIndices":[0],"tableColumnProperties":{"columnWidth":{"magnitude":1989317,"unit":"EMU"}},"fields":"columnWidth"}}
 {"updateTableColumnProperties":{"objectId":"review02-tbl1","columnIndices":[1],"tableColumnProperties":{"columnWidth":{"magnitude":4253023,"unit":"EMU"}},"fields":"columnWidth"}}
 {"updateTableColumnProperties":{"objectId":"review02-tbl1","columnIndices":[2],"tableColumnProperties":{"columnWidth":{"magnitude":617374,"unit":"EMU"}},"fields":"columnWidth"}}
 {"updateTableColumnProperties":{"objectId":"review02-tbl1","columnIndices":[3],"tableColumnProperties":{"columnWidth":{"magnitude":1461119,"unit":"EMU"}},"fields":"columnWidth"}}
-{"updateTableRowProperties":{"objectId":"review02-tbl1","rowIndices":[0,1],"tableRowProperties":{"minRowHeight":{"magnitude":219511,"unit":"EMU"}},"fields":"minRowHeight"}}
+{"updateTableRowProperties":{"objectId":"review02-tbl1","rowIndices":[0],"tableRowProperties":{"minRowHeight":{"magnitude":288108,"unit":"EMU"}},"fields":"minRowHeight"}}
+{"updateTableRowProperties":{"objectId":"review02-tbl1","rowIndices":[1],"tableRowProperties":{"minRowHeight":{"magnitude":301827,"unit":"EMU"}},"fields":"minRowHeight"}}
 {"updateTableBorderProperties":{"objectId":"review02-tbl1","borderPosition":"ALL","tableBorderProperties":{"tableBorderFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}},"weight":{"magnitude":0.75,"unit":"PT"},"dashStyle":"SOLID"},"fields":"tableBorderFill.solidFill.color,weight,dashStyle"}}
 {"updateTableCellProperties":{"objectId":"review02-tbl1","tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"contentAlignment":"MIDDLE"},"fields":"tableCellBackgroundFill.solidFill.color,contentAlignment"}}
 {"updateTableCellProperties":{"objectId":"review02-tbl1","tableRange":{"location":{"rowIndex":0,"columnIndex":0},"rowSpan":1,"columnSpan":4},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
