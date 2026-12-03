@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.5.2
+**Version:** 2.5.3
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.5.3 | 2026-12-03 | TPM Skills Repository | Bump hyperframes to 0.9.99. |
 | 2.5.2 | 2026-12-02 | TPM Skills Repository | Reword the install guidance to use administrator-rights wording, as 2.4.1 did for the Python assembler. `--install` help and its stop message in assemble.ts now say administrator rights, and the agent asks the user to run a step that needs those rights, or nvm, in their own terminal instead of with `! <command>`, which Cursor does not have and where a password prompt cannot be answered. Purpose no longer repeats the description. |
 | 2.5.1 | 2026-12-02 | TPM Skills Repository | Document the brand font folder as references/brand/fonts/, the one legal font location |
 | 2.5.0 | 2026-12-01 | TPM Skills Repository | The assembler and music synth are TypeScript that Node runs directly: assemble.ts, setup.ts and synth.ts replace assemble.py, setup.py and synth.mjs, and scripts/package.json keeps them ES modules under any host package.json. Python is no longer needed; the only runtime floor is Node 26 or newer, checked by a new Step 0 before any assembler command, and --check names Node.js 26+. On Linux, --install hands the user nvm install 26 for Node instead of a package-manager command. The npm install of GSAP and Source Sans 3 (installDeps in setup.ts, with its pins and sha512 integrity) behaves as in 2.4.0, and the Renovate bump script reads setup.ts. The reel is unchanged: a real render matches the previous assembler frame for frame. The scoreVolume note says the bed under clips is at least 18 dB below the cards, and a test pins that floor in both themes. |
