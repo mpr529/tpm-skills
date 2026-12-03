@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# Bump a pin by changing it here, then run `pnpm run test:node`. A Gitleaks bump
-# takes all four hashes from that release's gitleaks_<version>_checksums.txt.
+# Renovate bumps every pin below (customManagers in renovate.json); keep each on its own line in
+# this form. SKILLEVALUATOR_COMMIT is the commit SKILLEVALUATOR_VERSION tags, and Renovate moves
+# the two together.
 set -euo pipefail
 
-SKILLEVALUATOR_COMMIT="940ed63300f7a2e008c9bc1ef6ced84afc4c03cd"
-SKILLSPECTOR_VERSION="2.13.4"
-SKILLSPECTOR_SHA256="c5e7f290897c65018013a6e37022fabdd2ba1aeeb4994b65df2de8b0d536bea0"
+SKILLEVALUATOR_VERSION="v1.2.1"
+SKILLEVALUATOR_COMMIT="f7fcd35d79d0506fadbd79f2b3ff384c98bd10f3"
+SKILLSPECTOR_VERSION="2.13.7"
+SEMGREP_VERSION="1.187.0"
 GITLEAKS_VERSION="8.30.0"
-GITLEAKS_SHA256_LINUX_X64="79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e"
-GITLEAKS_SHA256_LINUX_ARM64="b4cbbb6ddf7d1b2a603088cd03a4e3f7ce48ee7fd449b51f7de6ee2906f5fa2f"
-GITLEAKS_SHA256_DARWIN_X64="ca221d012d247080c2f6f61f4b7a83bffa2453806b0c195c795bbe9a8c775ed5"
-GITLEAKS_SHA256_DARWIN_ARM64="b251ab2bcd4cd8ba9e56ff37698c033ebf38582b477d21ebd86586d927cf87e7"
-# Transitive Python dependencies resolve as of this date, so a rerun later
-# installs the same set.
-PYPI_CUTOFF="2026-11-16T00:00:00Z"
+# Python packages, including each tool's dependencies, install only once they are this old: the
+# same 7 day hold Renovate and pnpm apply.
+PYPI_MIN_AGE="7 days"
 TOOL_PYTHON="3.12"
 
+# Semgrep publishes no wheel for Intel macOS; SkillEvaluator then skips its Semgrep scan there.
+semgrep_wheel=true
 case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64) gitleaks_platform=linux_x64 gitleaks_sha="$GITLEAKS_SHA256_LINUX_X64" ;;
-  Linux-aarch64 | Linux-arm64) gitleaks_platform=linux_arm64 gitleaks_sha="$GITLEAKS_SHA256_LINUX_ARM64" ;;
-  Darwin-x86_64) gitleaks_platform=darwin_x64 gitleaks_sha="$GITLEAKS_SHA256_DARWIN_X64" ;;
-  Darwin-arm64) gitleaks_platform=darwin_arm64 gitleaks_sha="$GITLEAKS_SHA256_DARWIN_ARM64" ;;
+  Linux-x86_64) gitleaks_platform=linux_x64 ;;
+  Linux-aarch64 | Linux-arm64) gitleaks_platform=linux_arm64 ;;
+  Darwin-x86_64) gitleaks_platform=darwin_x64 semgrep_wheel=false ;;
+  Darwin-arm64) gitleaks_platform=darwin_arm64 ;;
   *)
     echo "install-skill-evaluator.sh supports Linux and macOS on x86_64 or arm64, not $(uname -s)-$(uname -m)." >&2
     exit 1
@@ -45,7 +45,7 @@ fi
 tools="${TOOLS_DIR:-${RUNNER_TEMP:-/tmp}/skill-evaluator-tools}"
 mkdir -p "$tools/bin"
 
-# The two tools take different flags for checking a file against a hash, so print
+# sha256sum and shasum take different flags for checking a file against a hash, so print
 # the hash and compare it here.
 verify() {
   local actual
@@ -75,14 +75,17 @@ retry() {
   done
 }
 
-wheel="skillspector-${SKILLSPECTOR_VERSION}-py3-none-any.whl"
-"${CURL[@]}" -o "$tools/$wheel" \
-  "https://github.com/NVIDIA/SkillSpector/releases/download/v${SKILLSPECTOR_VERSION}/${wheel}"
-verify "$SKILLSPECTOR_SHA256" "$tools/$wheel"
-
+# The release's own checksums file catches a truncated or corrupted download.
+gitleaks_release="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
 archive="gitleaks_${GITLEAKS_VERSION}_${gitleaks_platform}.tar.gz"
-"${CURL[@]}" -o "$tools/$archive" \
-  "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+checksums="gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+"${CURL[@]}" -o "$tools/$archive" "${gitleaks_release}/${archive}"
+"${CURL[@]}" -o "$tools/$checksums" "${gitleaks_release}/${checksums}"
+gitleaks_sha="$(awk -v name="$archive" '$2 == name { print $1 }' "$tools/$checksums")"
+[[ "$gitleaks_sha" =~ ^[0-9a-f]{64}$ ]] || {
+  echo "::error::$checksums has no sha256 for $archive" >&2
+  exit 1
+}
 verify "$gitleaks_sha" "$tools/$archive"
 tar -xzf "$tools/$archive" -C "$tools/bin" gitleaks
 
@@ -97,19 +100,29 @@ uv_public() {
 PYPI_INDEX="https://pypi.org/simple"
 
 # uv downloads a managed CPython from GitHub when the runner has none, so fetch it once, with
-# retries, before the two venvs need it.
+# retries, before the venvs need it.
 retry uv_public python install "$TOOL_PYTHON"
 
-uv_public venv --python "$TOOL_PYTHON" "$tools/skillspector-venv"
-retry uv_public pip install --python "$tools/skillspector-venv/bin/python" \
-  --default-index "$PYPI_INDEX" --exclude-newer "$PYPI_CUTOFF" "$tools/$wheel"
+# Each tool gets its own venv, so one tool's dependencies cannot change another's.
+pip_install() {
+  local venv="$1"
+  shift
+  uv_public venv --python "$TOOL_PYTHON" "$tools/$venv"
+  retry uv_public pip install --python "$tools/$venv/bin/python" \
+    --default-index "$PYPI_INDEX" --exclude-newer "$PYPI_MIN_AGE" "$@"
+}
 
-uv_public venv --python "$TOOL_PYTHON" "$tools/skillevaluator-venv"
-retry uv_public pip install --python "$tools/skillevaluator-venv/bin/python" \
-  --default-index "$PYPI_INDEX" --exclude-newer "$PYPI_CUTOFF" \
+pip_install skillspector-venv "skillspector==${SKILLSPECTOR_VERSION}"
+pip_install skillevaluator-venv \
   "skillevaluator @ git+https://github.com/NVIDIA/SkillEvaluator.git@${SKILLEVALUATOR_COMMIT}"
-
 ln -sf "$tools/skillevaluator-venv/bin/skillevaluator" "$tools/bin/skillevaluator"
+
+if [[ "$semgrep_wheel" == true ]]; then
+  pip_install semgrep-venv --only-binary semgrep "semgrep==${SEMGREP_VERSION}"
+  ln -sf "$tools/semgrep-venv/bin/semgrep" "$tools/bin/semgrep"
+else
+  echo "Semgrep ${SEMGREP_VERSION} has no Intel macOS wheel; Code Risk Analysis skips Semgrep here (CI runs it)." >&2
+fi
 export SKILLEVALUATOR_SKILLSPECTOR_PATH="$tools/skillspector-venv/bin/skillspector"
 
 if [[ -n "${GITHUB_PATH:-}" ]]; then

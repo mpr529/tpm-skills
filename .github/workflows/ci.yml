@@ -164,7 +164,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
 
-      - name: Install pinned SkillEvaluator, SkillSpector and Gitleaks
+      - name: Install pinned SkillEvaluator, SkillSpector, Semgrep and Gitleaks
         run: bash scripts/install-skill-evaluator.sh
 
       - name: Validate skills (SkillEvaluator Tier 1, no LLM)

@@ -32,6 +32,7 @@ interface CustomManager {
   depNameTemplate?: string;
   managerFilePatterns?: string[];
   matchStrings?: string[];
+  extractVersionTemplate?: string;
 }
 
 interface RenovateConfig {
@@ -309,7 +310,13 @@ test('renovate holds every package for 7 days, including the pnpm plugin', () =>
   assert.equal(pypiRule.matchPackageNames, undefined);
   assert.equal(pypiRule.matchFileNames, undefined);
 
-  assert.equal(rules.length, 3, 'no other packageRule may shorten or lengthen the 7 day cooldown');
+  const githubRule = rules.find((rule) => rule.matchDatasources?.includes('github-tags'));
+  assert.ok(githubRule, 'expected a minimumReleaseAge packageRule for the GitHub datasources');
+  assert.deepEqual(githubRule.matchDatasources, ['github-tags', 'github-releases']);
+  assert.equal(githubRule.matchPackageNames, undefined);
+  assert.equal(githubRule.matchFileNames, undefined);
+
+  assert.equal(rules.length, 4, 'no other packageRule may shorten or lengthen the 7 day cooldown');
   for (const rule of rules) {
     assert.equal(rule.minimumReleaseAge, '7 days');
   }
@@ -473,4 +480,55 @@ test('renovate has no ruff manager and no uv project to maintain', () => {
   assert.doesNotMatch(JSON.stringify(renovate), /ruff|uv\.lock|pyproject|pep621/i);
   assert.equal(existsSync(join(root, '.github/pyproject.toml')), false);
   assert.equal(existsSync(join(root, '.github/uv.lock')), false);
+});
+
+const INSTALLER = 'scripts/install-skill-evaluator.sh';
+
+test('renovate bumps every pin in install-skill-evaluator.sh', () => {
+  const renovate = readRenovateConfig();
+  const text = readFileSync(join(root, INSTALLER), 'utf8');
+  const managers = (renovate.customManagers ?? []).filter((manager) =>
+    manager.managerFilePatterns?.includes('/^scripts/install-skill-evaluator\\.sh$/')
+  );
+  const found = new Map<string, { datasource?: string; value?: string; digest?: string }>();
+  const matchedLines = new Set<string>();
+  for (const manager of managers) {
+    for (const matchString of manager.matchStrings ?? []) {
+      for (const match of text.matchAll(new RegExp(matchString, 'gm'))) {
+        const groups = match.groups ?? {};
+        const depName =
+          manager.depNameTemplate === '{{{lowercase depName}}}'
+            ? groups['depName']?.toLowerCase()
+            : manager.depNameTemplate;
+        assert.ok(depName, matchString);
+        found.set(depName, {
+          datasource: manager.datasourceTemplate,
+          value: groups['currentValue'],
+          digest: groups['currentDigest'],
+        });
+        for (const line of match[0].split('\n')) matchedLines.add(line);
+      }
+    }
+  }
+  assert.deepEqual(Object.fromEntries([...found].map(([name, dep]) => [name, dep.datasource])), {
+    'NVIDIA/SkillEvaluator': 'github-tags',
+    skillspector: 'pypi',
+    semgrep: 'pypi',
+    'gitleaks/gitleaks': 'github-releases',
+  });
+  assert.match(found.get('NVIDIA/SkillEvaluator')?.value ?? '', /^v\d+\.\d+\.\d+$/);
+  assert.match(found.get('NVIDIA/SkillEvaluator')?.digest ?? '', /^[0-9a-f]{40}$/);
+  for (const name of ['skillspector', 'semgrep', 'gitleaks/gitleaks']) {
+    assert.match(found.get(name)?.value ?? '', /^\d+\.\d+\.\d+$/, name);
+  }
+  const gitleaks = managers.find((manager) => manager.depNameTemplate === 'gitleaks/gitleaks');
+  assert.equal(gitleaks?.extractVersionTemplate, '^v(?<version>.*)$');
+  // A new pin in the installer needs a manager here, or Renovate never bumps it.
+  const pinLines = text
+    .split('\n')
+    .filter((line) => /^[A-Z_]+_(VERSION|COMMIT|SHA256)=/.test(line));
+  assert.deepEqual(
+    pinLines.filter((line) => !matchedLines.has(line)),
+    []
+  );
 });

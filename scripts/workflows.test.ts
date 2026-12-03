@@ -322,19 +322,25 @@ test('skill-evaluator job blocks and holds no credentials', () => {
   assert.ok(upload.if?.includes('cancelled()'));
 });
 
-test('skill-evaluator installer pins every download', () => {
+test('skill-evaluator installer pins every tool by version', () => {
   const text = read('scripts/install-skill-evaluator.sh');
-  assert.match(text, /SKILLEVALUATOR_COMMIT="[0-9a-f]{40}"/);
-  assert.match(text, /SKILLSPECTOR_SHA256="[0-9a-f]{64}"/);
-  for (const platform of ['LINUX_X64', 'LINUX_ARM64', 'DARWIN_X64', 'DARWIN_ARM64']) {
-    const line = text.split('\n').find((entry) => entry.startsWith(`GITLEAKS_SHA256_${platform}=`));
-    assert.match(line ?? '', /^GITLEAKS_SHA256_[A-Z0-9_]+="[0-9a-f]{64}"$/, platform);
+  assert.match(text, /^SKILLEVALUATOR_VERSION="v\d+\.\d+\.\d+"$/m);
+  assert.match(text, /^SKILLEVALUATOR_COMMIT="[0-9a-f]{40}"$/m);
+  for (const name of ['SKILLSPECTOR', 'SEMGREP', 'GITLEAKS']) {
+    assert.match(text, new RegExp(`^${name}_VERSION="\\d+\\.\\d+\\.\\d+"$`, 'm'), name);
   }
-  assert.match(text, /SKILLSPECTOR_VERSION="\d+\.\d+\.\d+"/);
-  assert.match(text, /GITLEAKS_VERSION="\d+\.\d+\.\d+"/);
+  assert.ok(text.includes('"skillspector==${SKILLSPECTOR_VERSION}"'));
+  assert.ok(text.includes('"semgrep==${SEMGREP_VERSION}"'));
+  assert.ok(text.includes('SkillEvaluator.git@${SKILLEVALUATOR_COMMIT}"'));
+  assert.ok(text.includes('--exclude-newer "$PYPI_MIN_AGE"'));
+  assert.match(text, /^PYPI_MIN_AGE="7 days"$/m);
+  assert.doesNotMatch(text, /PYPI_CUTOFF|_SHA256=/);
+  // Gitleaks is checked against its release's own checksums file.
   assert.equal(countMatches(text, /^verify\(\) \{$/gm), 1);
-  assert.equal(countMatches(text, /^verify "\$/gm), 2);
+  assert.equal(countMatches(text, /^verify "\$/gm), 1);
+  assert.ok(text.includes('gitleaks_${GITLEAKS_VERSION}_checksums.txt'));
   assert.equal(countMatches(text, /^"\$\{CURL\[@\]\}" -o /gm), 2);
+  assert.ok(text.includes('ln -sf "$tools/semgrep-venv/bin/semgrep" "$tools/bin/semgrep"'));
   assert.ok(!text.includes('ARTIFACTORY'));
   assert.ok(!text.includes('npmrc'));
 });
@@ -359,7 +365,9 @@ test('skill-evaluator installer retries every network step', () => {
     'uv pip install without retry'
   );
   assert.equal(countMatches(text, /^\s*uv (pip|venv|python) /gm), 0, 'bare uv call');
-  assert.equal(countMatches(text, /^retry uv_public pip install /gm), 2);
+  // Every install goes through pip_install, which retries.
+  assert.equal(countMatches(text, /^ {2}retry uv_public pip install /gm), 1);
+  assert.equal(countMatches(text, /^\s*pip_install [a-z]+-venv /gm), 3);
   const python = text.indexOf('retry uv_public python install "$TOOL_PYTHON"');
   assert.ok(python >= 0, 'no retried uv python install');
   assert.ok(

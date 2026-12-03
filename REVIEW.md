@@ -258,15 +258,17 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `.cursor/` setup installs pnpm from Artifactory only; Node (nodejs.org) and the pinned `wk`
   (wk-backend) are the only outside downloads. Push back on a new one unless the PR says
   Artifactory has no route for it.
-- `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a pinned git
-  commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
-  github.com with no credentials, then runs `scripts/skill-evaluator-gate.ts`: SkillEvaluator
+- `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a release tag
+  and its commit), SkillSpector and Semgrep (PyPI versions), and Gitleaks (a release checked
+  against its checksums file) from pypi.org and github.com with no credentials, then runs `scripts/skill-evaluator-gate.ts`: SkillEvaluator
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
   as shipped; `security` on a staged copy without `scripts/`, `tests/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
   an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author`, `tags`, `version` or `updated` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `scripts/docs-drift.test.ts` enforces it), a
   `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
-  to hide a finding, or a pin bump without `pnpm run test:node`. A new HIGH finding or an
+  to hide a finding, a pin bump without `pnpm run test:node`, or a new pin in
+  `scripts/install-skill-evaluator.sh` with no Renovate custom manager (`scripts/renovate-config.test.ts`
+  fails on one). A new HIGH finding or an
   INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in
   [CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check).
 - `automations/skill-review/` is the weekly Skill Review Cursor automation (`PROMPT.md`, `README.md`, and a TypeScript prompt test, `tests/prompt.test.ts`, built on `automations/prompt_checks.ts` and run by `pnpm run test:node`; keep it TypeScript, with no Python test), and it goes live on merge. Check that the prompt keeps the credential bans and the no-API-key rule, installs and runs no third-party tool and no code from the checkout in the agent session (no package manager, scanner, formatter, validator, `bump:skill`, or test suite; version bumps are four hand edits, the budget script is an inline Node script that imports only `node:fs`, and Tier 1 and every other check are left to CI on its fix PR), limits its edits to low-risk text in Markdown files under `skills/` (patch bump and changelog row per skill, a plain-words single-quoted summary, no non-Markdown file, no baseline, waiver, or policy change), keeps judgment calls in the PR body, and has a bumped `promptVersion`, and that the README's paste-in stub is unchanged and `test/prompt.test.ts` still matches the prompt.
