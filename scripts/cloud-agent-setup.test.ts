@@ -974,12 +974,40 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
     assert.doesNotMatch(code, /\bgh\b|GITHUB_TOKEN|api\.github\.com|github\.com/);
   });
 
-  test('wk-auth.sh downloads only the pinned wk, from wk-backend', () => {
+  test('wk-auth.sh installs wk only through the wk-backend installer, with no pin to bump', () => {
     const wkAuth = readFileSync(WK_AUTH_SH, 'utf8');
     assert.deepEqual(urlHosts(wkAuth), ['h.inf.workiva.net']);
-    assert.match(wkAuth, /^WK_VERSION="v\d+\.\d+\.\d+"$/m);
-    assert.match(wkAuth, /^WK_SHA256="[0-9a-f]{64}"$/m);
-    assert.match(wkAuth, /sha256sum --check/);
+    assert.match(wkAuth, /"\$\{WK_BACKEND_URL\}\/install\.sh"/);
+    assert.doesNotMatch(wkAuth, /WK_VERSION|WK_SHA256|\/dl\/wk\//);
+  });
+
+  test('ensure_wk_cli runs the wk-backend installer with the gh token in its environment only', (t) => {
+    const dir = tempDir(t, 'wk-install-');
+    const run = runShell(
+      dir,
+      [
+        'cloud_agent_vm() { return 0; }',
+        'gh() { echo "gh $*" >> "$CALLS"; echo gho_test_token; }',
+        'curl() {',
+        '  echo "curl $*" >> "$CALLS"',
+        '  local out=""',
+        '  while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done',
+        '  printf \'%s\\n\' \'echo "installer token=$HOMEBREW_GITHUB_API_TOKEN args=$#" >> "$CALLS"\' > "$out"',
+        '}',
+        'ensure_wk_cli',
+      ].join('\n')
+    );
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(
+      run.calls,
+      /^curl -fsSL -o \S+ https:\/\/h\.inf\.workiva\.net\/s\/wk-backend\/install\.sh$/m
+    );
+    assert.match(run.calls, /^installer token=gho_test_token args=0$/m);
+    assert.doesNotMatch(
+      run.calls,
+      /^curl .*gho_test_token/m,
+      'the token stays out of curl arguments'
+    );
   });
 
   test('setup.sh and start.sh install no uv and sync no Python project', () => {
