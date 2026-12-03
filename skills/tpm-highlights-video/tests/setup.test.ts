@@ -37,7 +37,6 @@ import {
   type NpmRunner,
 } from '../scripts/setup.ts';
 
-/** The pins as the scripts print them, read from DEPS so a Renovate pin bump needs no test edit. */
 const PINS = Object.entries(DEPS)
   .map(([name, pin]) => `${name}@${pin}`)
   .join(', ');
