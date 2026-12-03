@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, planning, jira, monday, saas, discovery]
-  version: "1.5.3"
-  updated: "2026-12-02"
+  version: "1.5.4"
+  updated: "2026-12-03"
 ---
 
 # Build a Program Plan
