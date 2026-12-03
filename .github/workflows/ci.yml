@@ -26,8 +26,42 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # After each merge, rmconsole pushes a commit that changes only `version` in package.json,
+  # then a tag on it. The merge commit's own run already checked that tree, so on a bump the
+  # other jobs skip, except `validate` on the tag: the release publishes that build. A failed
+  # or skipped gate leaves `bump-only` empty, which runs every job. Skipped on PRs.
+  bump-gate:
+    name: checks / bump-gate
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref_type == 'tag')
+    runs-on: xs-al2023
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      bump-only: ${{ steps.classify.outputs.bump-only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Check whether this push only bumps the version
+        id: classify
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+          # Checkout keeps no credentials, and a tag run fetches master to prove the tag is on it.
+          GIT_AUTH_TOKEN: ${{ github.ref_type == 'tag' && github.token || '' }}
+        run: node .github/scripts/ci-bump-only.ts
+
   validate:
     name: checks / skills
+    needs: bump-gate
+    if: ${{ !cancelled() && (needs.bump-gate.outputs.bump-only != 'true' || github.ref_type == 'tag') }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -69,6 +103,8 @@ jobs:
           NPM: workiva-tpm-skills-*.tgz
 
   checks:
+    needs: bump-gate
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
     uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.9.3
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
@@ -84,6 +120,8 @@ jobs:
   # gha-ts additional-checks PATH (Node's python3, no pip) cannot bootstrap uv.
   workflow-lint:
     name: checks / workflow-lint
+    needs: bump-gate
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -107,6 +145,8 @@ jobs:
   # where a release asset is downloaded) and holds no credentials, so no OIDC or secrets here.
   skill-evaluator:
     name: checks / skill-evaluator
+    needs: bump-gate
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
     runs-on: small-al2023
     timeout-minutes: 20
     permissions:
@@ -140,6 +180,8 @@ jobs:
 
   ci-extras:
     name: checks / ci-extras
+    needs: bump-gate
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -187,7 +229,8 @@ jobs:
 
   marketplace-sync-install:
     name: checks / marketplace-sync-install
-    if: github.ref_type != 'tag'
+    needs: bump-gate
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && github.ref_type != 'tag' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -281,9 +324,12 @@ jobs:
   # Runs the real Cloud Agent install on a clean runner. CLOUD_AGENT_CI=1 skips only
   # the Cursor-VM hostname check; the wk install and `wk login` run as on the VM, with
   # the job's GITHUB_TOKEN as the gh token, and setup.sh packs pnpm from Artifactory
-  # with the credentials wk writes. No `needs`: it runs beside lint and tests.
+  # with the credentials wk writes. It needs only `bump-gate`, which PRs skip, so it runs
+  # beside lint and tests.
   cloud-agent:
     name: checks / cloud-agent
+    needs: bump-gate
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:

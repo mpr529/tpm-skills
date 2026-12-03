@@ -48,6 +48,7 @@ interface WorkflowJob {
   if?: string;
   uses?: string;
   needs?: string | string[];
+  outputs?: Record<string, string>;
   with?: Record<string, unknown>;
   secrets?: unknown;
   permissions?: Record<string, string>;
@@ -126,6 +127,9 @@ function packageJsonScripts(): Record<string, string> {
     'package.json'
   ).scripts;
 }
+
+/** The condition every ci.yml job but bump-gate and validate uses to skip on a version bump. */
+const BUMP_SKIP_IF = "${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}";
 
 const MARKETPLACE_GUARD_COMMAND =
   'bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace';
@@ -214,7 +218,7 @@ test('ci-extras no longer runs release gates', () => {
 });
 
 test('ci-extras runs alongside checks without an install', () => {
-  assert.equal(job(ci, 'ci-extras').needs, undefined);
+  assert.equal(job(ci, 'ci-extras').needs, 'bump-gate');
   const steps = jobSteps(ci, 'ci-extras');
   for (const step of steps) {
     assert.ok(!(step.uses ?? '').includes('gha-ts/setup-node'), String(step.uses));
@@ -622,8 +626,9 @@ test('install-check job removed', () => {
 test('cloud-agent job runs the real install script on every PR', () => {
   const agent = job(ci, 'cloud-agent');
   assert.equal(agent.name, 'checks / cloud-agent');
-  assert.equal(agent.needs, undefined);
-  assert.equal(agent.if, undefined);
+  // bump-gate is skipped on PRs and the condition runs the job when it is.
+  assert.equal(agent.needs, 'bump-gate');
+  assert.equal(agent.if, BUMP_SKIP_IF);
   assert.ok(ci.on?.pull_request, 'ci.yml runs on pull_request');
   assert.equal(ci.on.pull_request.paths, undefined);
   assert.deepEqual(agent.permissions, { contents: 'read' });
@@ -678,7 +683,10 @@ const MARKETPLACE_INSTALL_ALLOWED = [
 test('marketplace-sync-install job holds the credentials and runs no scripts', () => {
   const install = job(ci, 'marketplace-sync-install');
   assert.equal(install.name, 'checks / marketplace-sync-install');
-  assert.equal(install.if, "github.ref_type != 'tag'");
+  assert.equal(
+    install.if,
+    "${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && github.ref_type != 'tag' }}"
+  );
   assert.deepEqual(install.permissions, { contents: 'read', 'id-token': 'write' });
   const steps = jobSteps(ci, 'marketplace-sync-install');
   const uses = steps.map((step) => step.uses ?? '');
@@ -857,4 +865,53 @@ test('ci.yml cancels superseded PR runs but never master runs', () => {
       assert.equal(cancel, "${{ github.event_name == 'pull_request' }}", where);
     }
   }
+});
+
+test('bump-gate runs only on pushes to master and tags, with read-only contents', () => {
+  const gate = job(ci, 'bump-gate');
+  assert.equal(gate.name, 'checks / bump-gate');
+  assert.equal(
+    gate.if,
+    "github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref_type == 'tag')"
+  );
+  assert.equal(gate.needs, undefined);
+  assert.deepEqual(gate.permissions, { contents: 'read' });
+  assert.equal(gate.outputs?.['bump-only'], '${{ steps.classify.outputs.bump-only }}');
+  const steps = jobSteps(ci, 'bump-gate');
+  const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@'));
+  assert.equal(checkout?.with?.['fetch-depth'], 2, 'the gate diffs HEAD against HEAD^');
+  const classify = steps.find((step) => step.id === 'classify');
+  assert.equal(classify?.run, 'node .github/scripts/ci-bump-only.ts');
+  assert.equal(classify.env?.['PUSH_BEFORE'], '${{ github.event.before }}');
+  assert.equal(
+    classify.env?.['GIT_AUTH_TOKEN'],
+    "${{ github.ref_type == 'tag' && github.token || '' }}",
+    'only a tag run gets the job token, to fetch master'
+  );
+  for (const step of steps) {
+    assert.doesNotMatch(step.run ?? '', /\b(pnpm|npm) (install|ci)\b/, 'the gate installs nothing');
+  }
+});
+
+test('every other ci.yml job waits on bump-gate and runs when it is skipped or fails', () => {
+  for (const [name, entry] of Object.entries(ci.jobs)) {
+    if (name === 'bump-gate') continue;
+    if (name === 'marketplace-sync') {
+      // Follows marketplace-sync-install through `needs`.
+      assert.equal(entry.needs, 'marketplace-sync-install');
+      continue;
+    }
+    assert.equal(entry.needs, 'bump-gate', name);
+    // `!cancelled()` makes the job run when bump-gate is skipped (PRs) or fails.
+    assert.match(entry.if ?? '', /^\$\{\{ !cancelled\(\) && /, name);
+    if (name === 'validate' || name === 'marketplace-sync-install') continue;
+    assert.equal(entry.if, BUMP_SKIP_IF, name);
+  }
+});
+
+test('validate keeps running on a bump tag, which is the build the release publishes', () => {
+  assert.equal(
+    job(ci, 'validate').if,
+    "${{ !cancelled() && (needs.bump-gate.outputs.bump-only != 'true' || github.ref_type == 'tag') }}"
+  );
 });

@@ -209,6 +209,13 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
   runs steps. `scripts/workflows.test.ts` checks all of these, and `scripts/docs-drift.test.ts`
   fails when a `ci.yml` or `jira.yml` job has no row in `.github/workflows/README.md`.
+- `checks / bump-gate` lets rmconsole's `Bump version to N` push and its tag skip CI. On the tag,
+  only `checks / skills` runs, because the release publishes that build. The verdict comes from
+  `.github/scripts/ci-bump-only.ts`, which checks the commit's content: one parent, one commit in
+  the push, and a diff of nothing but `version` in `package.json`; on a tag the commit must also be
+  among the last 50 commits of `origin/master`, or full CI runs. Push back on a gate keyed on the
+  author, the message, or a path filter, and on a job condition that drops `!cancelled()`. Without
+  it, a skipped or failed gate would skip that job instead of running it.
 - Skill scripts are `.ts` files, and Node refuses to strip types under `node_modules`. `checks / skills`
   runs `scripts/smoke-installed-package.ts` on the packed tarball: a script run in place from the
   installed package must fail with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`, and a copy outside
