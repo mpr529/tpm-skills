@@ -149,7 +149,7 @@ test('jira ticket job runs on synchronize', () => {
 test('jira.yml runs the TPMO ticket script on Node, not Python', () => {
   const ticket = job(workflowDoc('jira.yml'), 'ticket');
   const steps = flattenSteps(ticket.steps);
-  const setupNode = steps.findIndex((step) => step.uses === 'Workiva/gha-ts/setup-node@v1.9.2');
+  const setupNode = steps.findIndex((step) => step.uses?.startsWith('Workiva/gha-ts/setup-node@'));
   const run = steps.findIndex((step) => (step.run ?? '').includes('create-jira-pr-ticket'));
   assert.ok(setupNode !== -1 && setupNode < run, 'gha-ts/setup-node runs before the script');
   assert.equal(steps[run]?.run, 'node .github/scripts/create-jira-pr-ticket.ts');
