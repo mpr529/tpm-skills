@@ -712,16 +712,3 @@ test('renovate bumps every pin in install-skill-evaluator.sh', () => {
     []
   );
 });
-
-test('no Renovate manager reads the wk pin, which is bumped by hand', () => {
-  // Workiva/wk is private: Renovate's github-release-attachments lookup gets a 404 on its asset
-  // downloads, which fails every Renovate run.
-  const wkAuth = '.cursor/wk-auth.sh';
-  for (const manager of readRenovateConfig().customManagers ?? []) {
-    assert.notEqual(manager.depNameTemplate, 'Workiva/wk', manager.description);
-    for (const pattern of manager.managerFilePatterns ?? []) {
-      const regex = new RegExp(pattern.replace(/^\/(.*)\/$/, '$1'));
-      assert.ok(!regex.test(wkAuth), `${manager.description} reads ${wkAuth}`);
-    }
-  }
-});

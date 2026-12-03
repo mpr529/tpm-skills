@@ -2,12 +2,8 @@
 # Shared Workiva auth for Cloud Agent install/start. Source it; do not run it.
 set -euo pipefail
 
-# Pinned wk build, bumped by hand: Workiva/wk is private, and Renovate cannot download its release
-# assets to hash them. Pick a Workiva/wk release at least 7 days old, run
-# `gh release download <tag> --repo Workiva/wk --pattern wk.linux-amd64`, and replace both values
-# with the tag and that file's `sha256sum` (the wk.linux-amd64 there is the binary wk-backend serves).
-WK_VERSION="v1.58.22"
-WK_SHA256="b69be6be682b4343b477653161a632190826163cc955a9824a25532e51a92fcb"
+# wk comes from wk-backend's own installer, which installs the wk build wk-backend currently
+# serves to ~/.wk/bin. Nothing is pinned, so there is no version to bump (tpm-docs does the same).
 WK_BACKEND_URL="https://h.inf.workiva.net/s/wk-backend"
 
 # Login shells read this file; the first line of ~/.bashrc sources it for every
@@ -42,27 +38,27 @@ ensure_wk_cli() {
     echo "wk is not installed and this is not a Cloud Agent VM" >&2
     return 1
   fi
-  if [ "$(uname -m)" != "x86_64" ]; then
-    echo "wk ${WK_VERSION} is pinned for linux-amd64 only, not $(uname -m)" >&2
+  local installer token
+  token="$(gh auth token 2>/dev/null)" || token=""
+  if [ -z "${token}" ]; then
+    echo "gh auth token is empty; wk-backend needs it to install wk" >&2
     return 1
   fi
-  local download
-  download="$(mktemp)"
-  # The header goes through stdin so the token never appears in curl's arguments.
-  if ! printf 'Authorization: Token %s\n' "$(gh auth token)" |
-    curl -fsSL -H @- -o "${download}" "${WK_BACKEND_URL}/dl/wk/${WK_VERSION}/wk.linux-amd64"; then
-    rm -f "${download}"
-    echo "could not download wk ${WK_VERSION}" >&2
+  installer="$(mktemp)"
+  if ! curl -fsSL -o "${installer}" "${WK_BACKEND_URL}/install.sh"; then
+    rm -f "${installer}"
+    echo "could not download the wk installer from wk-backend" >&2
     return 1
   fi
-  if ! echo "${WK_SHA256}  ${download}" | sha256sum --check --quiet -; then
-    rm -f "${download}"
-    echo "wk ${WK_VERSION} failed its SHA-256 check" >&2
+  # The installer reads the gh token from HOMEBREW_GITHUB_API_TOKEN, so the token never appears in
+  # an argument list. stdin is closed so its one prompt (removing an old /usr/local/bin/wk) cannot
+  # wait for input.
+  if ! HOMEBREW_GITHUB_API_TOKEN="${token}" bash "${installer}" </dev/null; then
+    rm -f "${installer}"
+    echo "wk-backend's wk installer failed" >&2
     return 1
   fi
-  mkdir -p "$HOME/.wk/bin"
-  install -m 0755 "${download}" "$HOME/.wk/bin/wk"
-  rm -f "${download}"
+  rm -f "${installer}"
 }
 
 # Ubuntu's stock ~/.bashrc returns immediately for non-interactive shells, so
