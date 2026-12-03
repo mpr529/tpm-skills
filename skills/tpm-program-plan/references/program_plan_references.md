@@ -183,6 +183,7 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed â€
 | Infra | Cloud, networking, capacity | Infra/SRE lead |
 | Compliance | Legal, security, privacy sign-off | Named counsel or security partner |
 | Data | Schema, migration, warehouse | Data engineering lead |
+| Other | Anything that fits none of the types above | Named counterpart on the owning team |
 
 ---
 

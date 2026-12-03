@@ -96,7 +96,7 @@ Maintain this alongside §6 so milestones can be **imported or pasted** into Mon
 | Name | Name (item title) | Milestone | Primary item name; required; keep concise |
 | M-ID | Text | M-ID | e.g. `M04`; use for filters, formulas, and joins to the status report |
 | Target date | Date | Target date | Use **Date** for single-day gates, or **Timeline** (single-day span) if the org standard requires it |
-| Owner email | People | Owner | Use work email; Monday matches users on import when the column is mapped to People; else assign manually |
+| Owner email | People | Owner email (optional) | Use work email; Monday matches users on import when the column is mapped to People; else assign manually |
 | Success criteria | Text or Long Text | Success criteria | Paste binary criteria verbatim |
 | Depends on | Text | Depends on | Comma-separated M-IDs; optionally upgrade to an **Item link** column later |
 | Critical path | Text | Critical path | `Y` or `N` |

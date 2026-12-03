@@ -14,6 +14,7 @@ import {
 
 const SKILL = new Skill(import.meta.filename);
 const SCHEMA = SKILL.read('references/program_plan_schema.md');
+const REFERENCES = SKILL.read('references/program_plan_references.md');
 const IMPORT = section(SCHEMA, '6a.');
 const STATUS_LABELS = ['Not started', 'On track', 'At risk', 'Done', 'Missed'];
 const M_ID = /^M\d{2,}$/;
@@ -167,6 +168,16 @@ describe('schema', () => {
       assert.ok(column.includes(kind), kind);
     }
   });
+
+  test('reference dependency types match the register column', () => {
+    const register = tableHeader(section(SCHEMA, '7. Dependency register'), 'ID');
+    const column = register.find((c) => c.startsWith('Type')) ?? '';
+    const kinds = (column.match(/\(([^)]*)\)/)?.[1] ?? '').split(' / ').map((k) => k.trim());
+    const rows = tableWith(REFERENCES, 'Type', 'Typical external owner');
+    const referenced = rows.map((r) => clean(r['Type'] ?? ''));
+    assert.ok(kinds.length > 0, 'the register Type column lists no kinds');
+    assert.deepEqual([...referenced].sort(), [...kinds].sort());
+  });
 });
 
 describe('monday import', () => {
@@ -181,6 +192,15 @@ describe('monday import', () => {
     for (const row of columnMapping()) {
       assert.ok(clean(row['Maps from plan field'] ?? ''), row['CSV column'] ?? '');
     }
+  });
+
+  test('owner email column maps from the milestone table owner email column', () => {
+    const row = columnMapping().find((r) => clean(r['CSV column'] ?? '') === 'Owner email');
+    assert.ok(row, 'the column mapping has no Owner email row');
+    const source = clean(row['Maps from plan field'] ?? '');
+    const plan = tableHeader(section(SCHEMA, '6. Milestone plan'), 'M-ID', 'Milestone');
+    assert.ok(plan.includes(source), `"${source}" is not a column in the milestone table`);
+    assert.match(source, /email/i, 'the Owner email CSV column must map from an email column');
   });
 
   test('status labels documented for the board are the ones the csv accepts', () => {
