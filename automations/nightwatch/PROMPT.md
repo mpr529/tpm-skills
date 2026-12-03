@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Nightwatch" runs this prompt as written; see automations/nightwatch/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills Nightwatch flaky-test fixer (promptVersion: nightwatch/15)
+# tpm-skills Nightwatch flaky-test fixer (promptVersion: nightwatch/16)
 
 If there's already an open PR on this repo whose title starts with `chore(cursor-nightwatch):` (or, from before that title format, has nightwatch-ci in the title), skip for today. If you determine a PR is needed, please check to see if we already have a PR that fixes the issue. If so, skip for today.
 
@@ -16,7 +16,7 @@ Never comment on any pull request. Put everything in the new PR's description an
 Right after you create the branch and before you edit anything, write the file scope the fix may touch:
 
 ```bash
-git ls-files -- . ':(exclude).github/**' ':(exclude).cursor/**' ':(exclude).husky/**' ':(exclude)automations/**' ':(exclude)aviary.yaml' ':(exclude)SECURITY.md' ':(exclude)package.json' ':(exclude)pnpm-workspace.yaml' ':(exclude)pnpm-lock.yaml' ':(exclude)uv.lock' ':(exclude)**/references/vendor/**' ':(exclude)**/*.min.*' | sort > /tmp/nightwatch-scope.txt
+git ls-files -- . ':(exclude).github/**' ':(exclude).cursor/**' ':(exclude).husky/**' ':(exclude)automations/**' ':(exclude)aviary.yaml' ':(exclude)SECURITY.md' ':(exclude)package.json' ':(exclude)pnpm-workspace.yaml' ':(exclude)pnpm-lock.yaml' ':(exclude)**/*.min.*' | sort > /tmp/nightwatch-scope.txt
 ```
 
 Edit only files listed in `/tmp/nightwatch-scope.txt`. Add a new file only as a test file under `skills/<name>/tests/` or `templates/skill/tests/`: no other new file. When a log or a test says a file outside that scope needs a change, make no edit there: describe the needed change in the PR description instead. Before every commit, run `test -s /tmp/nightwatch-scope.txt` (if it fails, the scope file is missing or empty, so write it again with the command above first, and never treat a fence that prints nothing as clean without it), then `git diff --name-only origin/master | grep -vxFf /tmp/nightwatch-scope.txt | grep -vE '^(skills/[^/]+|templates/skill)/tests/'`, `git diff --name-only --diff-filter=A origin/master | grep -vE '^(skills/[^/]+|templates/skill)/tests/'`, and `git ls-files --others --exclude-standard | grep -vE '^(skills/[^/]+|templates/skill)/tests/'`: all three must print nothing. Restore a path the first prints with `git -c core.hooksPath=/dev/null checkout origin/master -- <path>`, and delete a new file the other two print.
