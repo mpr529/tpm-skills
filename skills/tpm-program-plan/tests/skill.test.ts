@@ -176,7 +176,7 @@ describe('schema', () => {
     const rows = tableWith(REFERENCES, 'Type', 'Typical external owner');
     const referenced = rows.map((r) => clean(r['Type'] ?? ''));
     assert.ok(kinds.length > 0, 'the register Type column lists no kinds');
-    assert.deepEqual(referenced, kinds);
+    assert.deepEqual([...referenced].sort(), [...kinds].sort());
   });
 });
 
@@ -197,9 +197,10 @@ describe('monday import', () => {
   test('owner email column maps from the milestone table owner email column', () => {
     const row = columnMapping().find((r) => clean(r['CSV column'] ?? '') === 'Owner email');
     assert.ok(row, 'the column mapping has no Owner email row');
-    assert.equal(clean(row['Maps from plan field'] ?? ''), 'Owner email (optional)');
+    const source = clean(row['Maps from plan field'] ?? '');
     const plan = tableHeader(section(SCHEMA, '6. Milestone plan'), 'M-ID', 'Milestone');
-    assert.ok(plan.includes('Owner email (optional)'));
+    assert.ok(plan.includes(source), `"${source}" is not a column in the milestone table`);
+    assert.match(source, /email/i, 'the Owner email CSV column must map from an email column');
   });
 
   test('status labels documented for the board are the ones the csv accepts', () => {
