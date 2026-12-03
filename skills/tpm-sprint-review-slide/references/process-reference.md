@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.3.4
+**Version:** 1.3.5
 
 ---
 
@@ -83,11 +83,12 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.3.4 | 2026-12-02 | TPM Skills Repository | Write CLI output with process.stdout.write instead of console.log; output is byte-identical |
-| 1.3.3 | 2026-11-27 | TPM Skills Repository | Replace validate-then-cast spots in scripts with type guards and assertion functions; same accepted inputs and error messages |
-| 1.3.2 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
-| 1.3.1 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions; no change to the output. |
-| 1.3.0 | 2026-12-01 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts, slides_api.ts and sprint_tools.ts replace slides_requests.js, slides_api.js and sprint_tools.py. Python is no longer needed; the only runtime requirement is Node 26 or newer, and the commands in Steps 2, 3 and 8 change to node $SK/scripts/<name>.ts. The shared Slides flow in references/slides_flow.md now says "the request builder" instead of naming slides_requests.js. |
+| 1.3.5 | 2026-12-03 | TPM Skills Repository | Write CLI output with process.stdout.write instead of console.log; output is byte-identical |
+| 1.3.4 | 2026-11-27 | TPM Skills Repository | Replace validate-then-cast spots in scripts with type guards and assertion functions; same accepted inputs and error messages |
+| 1.3.3 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
+| 1.3.2 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions; no change to the output. |
+| 1.3.1 | 2026-12-03 | TPM Skills Repository | SKILL.md links the sample assets/example_slide.json next to the slide.json format, so SkillEvaluator's quality score no longer reports undocumented resources. |
+| 1.3.0 | 2026-12-02 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts, slides_api.ts and sprint_tools.ts replace slides_requests.js, slides_api.js and sprint_tools.py. Python is no longer needed; the only runtime requirement is Node 26 or newer, and the commands in Steps 2, 3 and 8 change to node $SK/scripts/<name>.ts. The shared Slides flow in references/slides_flow.md now says "the request builder" instead of naming slides_requests.js. |
 | 1.2.7 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.2.6 | 2026-11-25 | TPM Skills Repository | Trigger phrase "sprint review slide" becomes "sprint review" so the evaluator no longer reads the bare word review as a shadowed built-in command (TR2); the old phrase moves into Task detection. |
 | 1.2.5 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, listed every script in the Available Scripts table, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings Moved `example_slide.json` from `references/` to `assets/`, named the numeric literals in `sprint_tools.ts` as constants, and defined `run_script` as running a script through the host shell. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |

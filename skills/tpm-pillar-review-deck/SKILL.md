@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
-  version: "1.7.5"
-  updated: "2026-12-02"
+  version: "1.7.6"
+  updated: "2026-12-03"
 ---
 
 # tpm-pillar-review-deck
@@ -20,7 +20,7 @@ metadata:
 
 Full human context, deck anatomy, setup, and failure modes: [process-reference.md](references/process-reference.md). Template ids, tokens, and styles: [references/template_contract.md](references/template_contract.md). Data file the builder reads: [references/review_json.md](references/review_json.md) (sample: [assets/example_review.json](assets/example_review.json)). Where each field comes from: [references/data_sources.md](references/data_sources.md). Google Slides flow (copy, send, check): [references/slides_flow.md](references/slides_flow.md).
 
-`<skill-dir>` is this skill's folder. Work in a scratch folder such as `"$(mktemp -d)"`, never inside `<skill-dir>`.
+`<skill-dir>` is this skill's folder. Work in a new temporary folder outside `<skill-dir>`, never inside it.
 
 ## Task detection
 
