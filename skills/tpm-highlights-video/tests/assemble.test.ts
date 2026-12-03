@@ -159,7 +159,7 @@ const SCRIPT_TEXT = readFileSync(
 const DOCTOR_OK = JSON.stringify({
   ok: false,
   checks: [
-    { name: 'Version', ok: true, detail: '0.8.81' },
+    { name: 'Version', ok: true, detail: HYPERFRAMES_VERSION },
     { name: 'Node.js', ok: true, detail: 'v26.13.1' },
     { name: 'TTS (Kokoro)', ok: false, detail: 'Not installed (optional)' },
     { name: 'BGM (MusicGen)', ok: false, detail: 'Not installed (optional)' },

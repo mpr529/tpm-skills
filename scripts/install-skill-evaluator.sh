@@ -10,8 +10,8 @@ SKILLEVALUATOR_COMMIT="f7fcd35d79d0506fadbd79f2b3ff384c98bd10f3"
 SKILLSPECTOR_VERSION="v2.13.7"
 SKILLSPECTOR_SHA256="e2356aa11f0d484f789543f25da6208fe2408641c8b16e7b59bc6600c5c39ffb"
 SEMGREP_VERSION="1.187.0"
-GITLEAKS_VERSION="v8.30.0"
-GITLEAKS_CHECKSUMS_SHA256="78e53de2429bde6500a6f22793546babe6ae75634a0c250c37e3a07703856a90"
+GITLEAKS_VERSION="v8.30.1"
+GITLEAKS_CHECKSUMS_SHA256="061476c21adaf5441516f96f185c1a4706a83cd6329b9b38762271b3d4a52fae"
 # Python dependencies resolve as of the newest upload among the pinned PyPI releases, so the same
 # pins always install the same set. A pinned release younger than this fails: the same 7 day hold
 # Renovate and pnpm apply.

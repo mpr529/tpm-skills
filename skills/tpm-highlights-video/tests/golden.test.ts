@@ -25,6 +25,7 @@ import {
   FONT_PACKAGE,
   FrameTimingUnknown,
   GSAP_FILE,
+  HYPERFRAMES_VERSION,
   buildSegmentPlan,
   chapterSummary,
   compositionHtml,
@@ -82,12 +83,20 @@ function golden(name: string): string {
   return readFileSync(path.join(GOLDEN, name), 'utf8');
 }
 
+/** The HyperFrames pin the goldens were recorded at; Renovate moves the pin in assemble.ts. */
+const RECORDED_HYPERFRAMES = '0.8.81';
+
+/** The recording with the HyperFrames version it was made at swapped for the current pin. */
+function pinned(text: string): string {
+  return text.replaceAll(RECORDED_HYPERFRAMES, HYPERFRAMES_VERSION);
+}
+
 const PROBES = parseJson(fixture('probes.json'), isRecord, 'probes.json');
-const DOCTOR = fixture('doctor.json');
+const DOCTOR = pinned(fixture('doctor.json'));
 
 /** The intended differences between the Python output and the TypeScript port. */
 function ported(text: string): string {
-  return text
+  return pinned(text)
     .replaceAll('assemble.py', 'assemble.ts')
     .replaceAll('synth.mjs', 'synth.ts')
     .replaceAll(

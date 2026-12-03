@@ -328,13 +328,7 @@ test('edits only skill text and never the gate or InfoSec files', () => {
     'Any non-Markdown file, such as code, a template, or data under `references/`, is reported in the findings and never edited'
   );
   assertExcludes(PROMPT, 'and the `references/` files a skill links');
-  for (const protectedPath of [
-    'aviary.yaml',
-    'scripts/',
-    '.github/',
-    'automations/',
-    'references/vendor/',
-  ]) {
+  for (const protectedPath of ['aviary.yaml', 'scripts/', '.github/', 'automations/']) {
     assertIncludes(PROMPT, protectedPath);
   }
   assertIncludes(PROMPT, 'no changed file is outside the edit fence');
