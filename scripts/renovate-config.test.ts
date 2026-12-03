@@ -92,8 +92,9 @@ function majorFromNodeRange(range: string): string | undefined {
 }
 
 /** Renovate compiles every regex-manager matchString with the `g` flag alone (no `m`), so `^` and `$` anchor to the whole file. */
-function renovateMatchAll(matchString: string, text: string): RegExpExecArray[] {
-  return [...text.matchAll(new RegExp(matchString, 'g'))];
+function renovateMatchAll(pattern: RegExp, text: string): RegExpExecArray[] {
+  assert.equal(pattern.flags, 'g', pattern.source);
+  return [...text.matchAll(pattern)];
 }
 
 function readRenovateConfig(): RenovateConfig {
@@ -140,9 +141,80 @@ function collectPostUpgradeCommands(config: RenovateConfig): string[] {
 
 const SETUP_FILE_PATTERN = /^skills\/[^/]+\/scripts\/setup\.ts$/;
 const SETUP_PIN_PATTERNS = [
-  /\n {2}(?<depName>[a-z][\w-]*): '(?<currentValue>\d[^']*)',/g,
-  /\n {2}'(?<depName>[^']+)': '(?<currentValue>\d[^']*)',/g,
+  /\n  (?<depName>[a-z][\w-]*): '(?<currentValue>\d[^']*)',/g,
+  /\n  '(?<depName>[^']+)': '(?<currentValue>\d[^']*)',/g,
 ];
+
+interface ManagerLiterals {
+  files: RegExp[];
+  match: RegExp[];
+}
+
+/**
+ * One literal per regex manager, keyed by depNameTemplate. The tests run these literals instead of
+ * compiling renovate.json strings, and literalsFor() fails when renovate.json drifts from them.
+ */
+const REGEX_MANAGERS: Record<string, ManagerLiterals> = {
+  hyperframes: {
+    files: [/^skills\/tpm-highlights-video\/scripts\/assemble\.ts$/],
+    match: [/\nexport const HYPERFRAMES_VERSION = '(?<currentValue>[^']+)';/g],
+  },
+  'setup.ts DEPS': { files: [SETUP_FILE_PATTERN], match: SETUP_PIN_PATTERNS },
+  zizmor: {
+    files: [/^\.github\/workflows\/ci\.yml$/, /^\.github\/zizmor\.yml$/],
+    match: [/uvx zizmor@(?<currentValue>[^\s]+)/g],
+  },
+  'NVIDIA/SkillEvaluator': {
+    files: [/^scripts\/install-skill-evaluator\.sh$/],
+    match: [
+      /\nSKILLEVALUATOR_VERSION="(?<currentValue>v[^"]+)"\nSKILLEVALUATOR_COMMIT="(?<currentDigest>[0-9a-f]{40})"\n/g,
+    ],
+  },
+  'NVIDIA/SkillSpector': {
+    files: [/^scripts\/install-skill-evaluator\.sh$/],
+    match: [
+      /\nSKILLSPECTOR_VERSION="(?<currentValue>v[^"]+)"\nSKILLSPECTOR_SHA256="(?<currentDigest>[0-9a-f]{64})"\n/g,
+    ],
+  },
+  semgrep: {
+    files: [/^scripts\/install-skill-evaluator\.sh$/],
+    match: [/\nSEMGREP_VERSION="(?<currentValue>[^"]+)"\n/g],
+  },
+  'gitleaks/gitleaks': {
+    files: [/^scripts\/install-skill-evaluator\.sh$/],
+    match: [
+      /\nGITLEAKS_VERSION="(?<currentValue>v[^"]+)"\nGITLEAKS_CHECKSUMS_SHA256="(?<currentDigest>[0-9a-f]{64})"\n/g,
+    ],
+  },
+  'Workiva/wk': {
+    files: [/^\.cursor\/wk-auth\.sh$/],
+    match: [
+      /\nWK_VERSION="(?<currentValue>v\d+\.\d+\.\d+)"\nWK_SHA256="(?<currentDigest>[0-9a-f]{64})"\n/g,
+    ],
+  },
+};
+
+function managerKey(manager: CustomManager): string {
+  return manager.depNameTemplate ?? 'setup.ts DEPS';
+}
+
+function literalsFor(manager: CustomManager): ManagerLiterals {
+  const key = managerKey(manager);
+  const literals = REGEX_MANAGERS[key];
+  assert.ok(literals, `${key}: add its literal patterns to REGEX_MANAGERS`);
+  assert.deepEqual(
+    manager.matchStrings,
+    literals.match.map((pattern) => pattern.source),
+    `${key}: renovate.json matchStrings drifted from REGEX_MANAGERS`
+  );
+  assert.deepEqual(
+    manager.managerFilePatterns,
+    literals.files.map((pattern) => `/${pattern.source.replaceAll('\\/', '/')}/`),
+    `${key}: renovate.json managerFilePatterns drifted from REGEX_MANAGERS`
+  );
+  for (const pattern of literals.files) assert.equal(pattern.flags, '', pattern.source);
+  return literals;
+}
 
 function setupFiles(): string[] {
   const skillsDir = join(root, 'skills');
@@ -160,14 +232,10 @@ test('renovate bumps every scripts/setup.ts DEPS pin and patch-bumps the skill',
   const files = setupFiles();
   assert.ok(files.length > 0, 'expected at least one skills/*/scripts/setup.ts');
   assert.deepEqual(manager.managerFilePatterns, ['/^skills/[^/]+/scripts/setup\\.ts$/']);
-  assert.deepEqual(
-    manager.matchStrings,
-    SETUP_PIN_PATTERNS.map((pattern) => pattern.source.replace(' {2}', '  '))
-  );
-  const pinPatterns = SETUP_PIN_PATTERNS;
+  const pinPatterns = literalsFor(manager).match;
   const matchPins = (text: string): string[] =>
     pinPatterns.flatMap((pattern) =>
-      [...text.matchAll(pattern)].map(
+      renovateMatchAll(pattern, text).map(
         (m) => `${m.groups?.['depName']}@${m.groups?.['currentValue']}`
       )
     );
@@ -438,19 +506,20 @@ test('the 7 day holds cover every GitHub-hosted tool pin', () => {
 
 test('every regex manager finds a pin in each file it names', () => {
   const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n');
+  const seen = new Set<string>();
   for (const manager of readRenovateConfig().customManagers ?? []) {
     if (manager.customType !== 'regex') continue;
-    const patterns = (manager.managerFilePatterns ?? []).map(
-      (entry) => new RegExp(entry.slice(1, -1))
-    );
-    const files = tracked.filter((file) => patterns.some((pattern) => pattern.test(file)));
+    seen.add(managerKey(manager));
+    const literals = literalsFor(manager);
+    const files = tracked.filter((file) => literals.files.some((pattern) => pattern.test(file)));
     assert.ok(files.length > 0, `${manager.description}: no file`);
     for (const file of files) {
       const text = readFileSync(join(root, file), 'utf8');
-      const found = (manager.matchStrings ?? []).flatMap((entry) => renovateMatchAll(entry, text));
+      const found = literals.match.flatMap((pattern) => renovateMatchAll(pattern, text));
       assert.ok(found.length > 0, `${manager.description}: nothing in ${file}`);
     }
   }
+  assert.deepEqual([...seen].sort(), Object.keys(REGEX_MANAGERS).sort());
 });
 
 test('pnpm and Renovate use the same 7 day dependency cooldown', () => {
@@ -544,7 +613,9 @@ test('renovate finds the HyperFrames pin in assemble.ts', () => {
     join(root, 'skills/tpm-highlights-video/scripts/assemble.ts'),
     'utf8'
   );
-  const pins = renovateMatchAll(manager.matchStrings?.[0] ?? '', assemble);
+  const [pattern] = literalsFor(manager).match;
+  assert.ok(pattern);
+  const pins = renovateMatchAll(pattern, assemble);
   assert.equal(pins.length, 1);
   assert.equal(pins[0]?.groups?.['currentValue'], hyperframesPin(assemble));
   assert.match(hyperframesPin(assemble), PNPM_SEMVER_RE);
@@ -619,10 +690,10 @@ test('renovate bumps every pin in install-skill-evaluator.sh', () => {
   const found = new Map<string, { datasource?: string; value?: string; digest?: string }>();
   const matchedLines = new Set<string>();
   for (const manager of managers) {
-    for (const matchString of manager.matchStrings ?? []) {
-      for (const match of renovateMatchAll(matchString, text)) {
+    for (const pattern of literalsFor(manager).match) {
+      for (const match of renovateMatchAll(pattern, text)) {
         const groups = match.groups ?? {};
-        assert.ok(manager.depNameTemplate, matchString);
+        assert.ok(manager.depNameTemplate, pattern.source);
         found.set(manager.depNameTemplate, {
           datasource: manager.datasourceTemplate,
           value: groups['currentValue'],
@@ -664,8 +735,9 @@ test('renovate bumps the Cloud Agent wk pin and its SHA-256 from Workiva/wk rele
   assert.equal(manager.datasourceTemplate, 'github-release-attachments');
   assert.deepEqual(manager.managerFilePatterns, ['/^\\.cursor/wk-auth\\.sh$/']);
   const wkAuth = readFileSync(join(root, '.cursor/wk-auth.sh'), 'utf8');
-  assert.equal(manager.matchStrings?.length, 1);
-  const matches = renovateMatchAll(manager.matchStrings?.[0] ?? '', wkAuth);
+  const [pattern] = literalsFor(manager).match;
+  assert.ok(pattern);
+  const matches = renovateMatchAll(pattern, wkAuth);
   assert.equal(matches.length, 1, 'expected one WK_VERSION/WK_SHA256 pair');
   assert.match(matches[0]?.groups?.['currentValue'] ?? '', /^v\d+\.\d+\.\d+$/);
   assert.match(matches[0]?.groups?.['currentDigest'] ?? '', /^[0-9a-f]{64}$/);
