@@ -15,7 +15,7 @@ Call `jira_get_fields` and `jira_get_link_types`. Use the fallback field ids in 
 `GENERATED` is today's date (`date +%F`). Search the output folder with the Drive search tool (`search_files` on the claude.ai Google Drive connector) for Google Slides files whose title contains `<KEY> Initiative Review` with `FOLDER_ID` as the parent. Decks are titled `<KEY> Initiative Review <YYYY-MM-DD>`; take the newest whose date is strictly before `GENERATED`, ignoring any other title.
 
 - With none, there is no previous review (`PRIOR_DATE` empty).
-- Otherwise `PRIOR_DATE` is that deck's date. Call `read_presentation` for it with `fields` `["slides.objectId","slides.pageElements.shape.text.textElements.textRun.content","slides.pageElements.table.tableRows.tableCells.text.textElements.textRun.content"]`, save the result unchanged to `$WORK/prior.json` (it is usually saved to a file for you; otherwise write it unchanged), and run `node <skill-dir>/scripts/prior_review.ts "$WORK/prior.json"` to read the focus rows the leads committed to. If that exits 4, treat the deck as having no focus slide, tell the user, and continue without a prior review.
+- Otherwise `PRIOR_DATE` is that deck's date. Call `read_presentation` for it with `fields` `["slides.objectId","slides.pageElements.shape.text.textElements.textRun.content","slides.pageElements.table.tableRows.tableCells.text.textElements.textRun.content"]`, save the result unchanged to `$WORK/prior.json` (it is usually saved to a file for you; otherwise write it unchanged), and run `node <skill-dir>/scripts/prior_review.ts "$WORK/prior.json" > "$WORK/prior_rows.json"` to read the focus rows the leads committed to; the trace check in Step 7 reads that file. If that exits 4, treat the deck as having no focus slide, tell the user, and continue without a prior review.
 
 ## Step 6: Extract the Jira facts
 
@@ -39,6 +39,8 @@ Fetch the printed `keys` with `jira_batch_get_issues` (Claude Code: `mcp__atlass
 
 When `extract.json` has `groups`, the L1 sets the grouping. Leave `groups` out of `review.json`, write only the Slipped status bullet, write `group_status` (a Landing and a Watch for each group), and report each group warning from Step 6 so the TPM can fix the label or the L1 line in Jira.
 
+When `review.json` is written, run the trace check in `trace_check.md`: `trace_items.ts` writes `trace.json`, one sub-agent checks every item against its facts, and you fix or delete what it reports, then check the changed items once more. Build in Step 8 only after that.
+
 ## Step 8: Build the Slides requests
 
 ```bash
@@ -51,11 +53,11 @@ node <skill-dir>/scripts/slides_requests.ts --extract "$WORK/extract.json" --aut
 
 ## Step 9: Confirm, then create the deck
 
-Tell the user the deck title (`title` in `$WORK/slides/plan.json`, `<KEY> Initiative Review <GENERATED>`) and its slide count. If the folder search showed a deck with that title, say so and that this run adds another file and never replaces it. Ask "Create this Google Slides deck in <folder name>?" (name the folder from the metadata in Step 1) and wait for a yes. Then follow `slides_flow.md` with `parentId` `FOLDER_ID`: create the empty deck, send every `batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail. Then add the speaker notes as in step 4 of the flow, for the slide named in `$WORK/slides/speaker-notes.json`, with that file's `text`. These notes tell leads how to clear the template material.
+Tell the user the deck title (`title` in `$WORK/slides/plan.json`, `<KEY> Initiative Review <GENERATED>`) and its slide count. If the folder search showed a deck with that title, say so and that this run adds another file and never replaces it. Ask "Create this Google Slides deck in <folder name>?" (name the folder from the metadata in Step 1) and wait for a yes. Then follow `slides_flow.md` with `parentId` `FOLDER_ID`: create the empty deck, start one sub-agent per three slides to send and check the batches, record each answer in the checklist, redo any slide that failed, send `order.json`, add the speaker notes (step 7 of the flow, including the slide named in `$WORK/slides/speaker-notes.json`, with that file's `text`; these notes tell leads how to clear the template material), and delete the starting slide. Do not open the batch files in the main agent.
 
 ## Step 10: Report
 
-Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, whether Heads Up was read (open risks, how many raised to L1, and any not shown), stale status updates, each `extract_jira: warning:` line, each `extract_asks: warning:` line, with an asks slide each flag shown and its meaning (`flag_meanings` in `asks.json`) and the labelled tickets missing from the list, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link clears the yellow and the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
+Give the Google Slides link, one line per slide from the checklist (verified, thumbnail viewed, anything fixed), the trace check counts (items checked; fixed, deleted, kept), the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, whether Heads Up was read (open risks, how many raised to L1, and any not shown), stale status updates, each `extract_jira: warning:` line, each `extract_asks: warning:` line, with an asks slide each flag shown and its meaning (`flag_meanings` in `asks.json`) and the labelled tickets missing from the list, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link clears the yellow and the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
 
 ## Finalize
 

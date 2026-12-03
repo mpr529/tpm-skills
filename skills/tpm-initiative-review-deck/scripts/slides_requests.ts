@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { compactRequests } from './compact_requests.ts';
 import { createDeck, rgbColor } from './slides_api.ts';
 import type {
   Align,
@@ -3216,6 +3217,19 @@ function buildDeck(data: ReviewData): {
   return { deck, title: deckTitle, slideTitles, warnings };
 }
 
+// Batches can be sent in any order (for example by several sub-agents at once), and Slides adds
+// each new slide at the end. order.json then puts the slides in plan order: moving the slide for
+// position i to index i, one at a time, is valid whatever order they arrived in.
+const ORDER_FILE = 'order.json';
+
+export function orderRequests(
+  slideIds: string[]
+): { updateSlidesPosition: { slideObjectIds: string[]; insertionIndex: number } }[] {
+  return slideIds.map((id, i) => ({
+    updateSlidesPosition: { slideObjectIds: [id], insertionIndex: i },
+  }));
+}
+
 interface Args {
   extract?: string;
   authored?: string;
@@ -3282,7 +3296,14 @@ function main(): void {
     console.error(layoutErrors.map((e) => `slides_requests: ${e}`).join('\n'));
     process.exit(1);
   }
-  const plan = deck.writeBatches(args.outDir, { title });
+  deck.slides.forEach((slide) => {
+    slide.requests = compactRequests(slide.requests);
+  });
+  const plan = deck.writeBatches(args.outDir, { title, extra: { order: ORDER_FILE } });
+  writeFileSync(
+    join(args.outDir, ORDER_FILE),
+    `${JSON.stringify(orderRequests(deck.slides.map((slide) => slide.id)))}\n`
+  );
   writeFileSync(
     join(args.outDir, 'speaker-notes.json'),
     `${JSON.stringify({ slide: 'review01', text: speakerNotes(data.initiative.key) }, null, 2)}\n`
