@@ -12,7 +12,7 @@ node <skill-dir>/scripts/trace_items.ts --extract "$WORK/extract.json" --authore
 
 ## Start the checker
 
-Start one sub-agent (Claude Code: the Agent tool, general-purpose; Cursor: a subagent) with the brief below, filling in the path. It needs only file reading; give it no Jira, Drive or Slides work. Wait for its answer. Where the host cannot start a sub-agent, skip the check, say so in the delivery note, and build.
+Start one sub-agent (Claude Code: the Agent tool, general-purpose; Cursor: the Task tool) with the brief below, filling in the path. It needs only file reading; give it no Jira, Drive or Slides work. Wait for its answer. Where the host cannot start a sub-agent, skip the check, say so in the delivery note, and build.
 
 > Read `<WORK>/trace.json`. For each entry in `items`, decide whether its `text` is supported by the facts in the same file: the `facts` records for its `keys` first, then any other record, `signals`, `asks`, `heads_up` or `prior_rows`. A field such as `status_update`, `risks`, `blockers`, `moves`, `co`, `eap`, `ga`, `rag`, `roles` or `update` counts as a source; your own knowledge does not. Report an item only when one of these is true:
 >

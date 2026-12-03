@@ -60,6 +60,30 @@ describe('trace items on the example authored file', () => {
     );
   });
 
+  test('Heads Up ids and prior outcomes are labels, not items; what happened is checked', () => {
+    const items = itemsOf({
+      why: { 'TPMO-1': { tags: ['SCOPE'], text: 'Scope is open.', heads_up: ['R-0042'] } },
+      themes: [{ refs: ['TPMO-1'], title: 'Scope', question: 'Who decides?', heads_up: [] }],
+      prior: {
+        date: '2026-11-20',
+        rows: [
+          { type: 'Decision', focus: 'Sign off', outcome: 'Done', happened: 'Jira: signed 11/24' },
+        ],
+      },
+    });
+    assert.deepEqual(
+      items.map((i) => i.path),
+      [
+        'why.TPMO-1.text',
+        'themes[0].title',
+        'themes[0].question',
+        'prior.date',
+        'prior.rows[0].focus',
+        'prior.rows[0].happened',
+      ]
+    );
+  });
+
   test('facts hold the initiative and every capability, by key', () => {
     const facts = buildTrace(read(EXTRACT), read(AUTHORED))['facts'] as Record<
       string,

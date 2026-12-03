@@ -22,8 +22,21 @@ const USAGE =
   'usage: node scripts/trace_items.ts --extract <extract.json> --authored <review.json> [--asks <asks.json>] [--heads-up <heads_up.json>] [--prior <prior_rows.json>] --out <trace.json>';
 const EXIT_INPUT = 2;
 const KEY = /\b[A-Z][A-Z0-9]+-\d+\b/g;
-// Fixed vocabularies and ids, not sentences: nothing to trace.
-const SKIP = new Set(['tags', 'type', 'direction', 'label', 'refs', 'key', 'id', 'carried']);
+// Fixed vocabularies and ids, not sentences: nothing to trace. `heads_up` holds risk ids and
+// `outcome` one of Done, Partial, Not done, Dropped or [Confirm]; the `happened` text beside an
+// outcome is the claim the checker reads.
+const SKIP = new Set([
+  'tags',
+  'type',
+  'direction',
+  'label',
+  'refs',
+  'key',
+  'id',
+  'carried',
+  'heads_up',
+  'outcome',
+]);
 const PLACEHOLDER = /^\s*\[[^\]]*\]\s*$/;
 
 type Dict = Record<string, unknown>;
