@@ -29,6 +29,7 @@ interface PackageRule {
 
 interface CustomManager {
   customType?: string;
+  description?: string;
   datasourceTemplate?: string;
   depNameTemplate?: string;
   managerFilePatterns?: string[];
