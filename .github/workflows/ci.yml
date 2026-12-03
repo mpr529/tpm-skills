@@ -28,8 +28,9 @@ concurrency:
 jobs:
   # After each merge, rmconsole pushes a commit that changes only `version` in package.json,
   # then a tag on it. The merge commit's own run already checked that tree, so on a bump the
-  # other jobs skip, except `validate` on the tag: the release publishes that build. A failed
-  # or skipped gate leaves `bump-only` empty, which runs every job. Skipped on PRs.
+  # other jobs skip, except `validate` and `ci-extras` on the tag: the release publishes the
+  # `validate` build and checks the Skynet test report `ci-extras` uploads. A failed or skipped
+  # gate leaves `bump-only` empty, which runs every job. Skipped on PRs.
   bump-gate:
     name: checks / bump-gate
     if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref_type == 'tag')
@@ -181,7 +182,7 @@ jobs:
   ci-extras:
     name: checks / ci-extras
     needs: bump-gate
-    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    if: ${{ !cancelled() && (needs.bump-gate.outputs.bump-only != 'true' || github.ref_type == 'tag') }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:

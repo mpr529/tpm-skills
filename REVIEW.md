@@ -210,7 +210,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   runs steps. `scripts/workflows.test.ts` checks all of these, and `scripts/docs-drift.test.ts`
   fails when a `ci.yml` or `jira.yml` job has no row in `.github/workflows/README.md`.
 - `checks / bump-gate` lets rmconsole's `Bump version to N` push and its tag skip CI. On the tag,
-  only `checks / skills` runs, because the release publishes that build. The verdict comes from
+  only `checks / skills` and `checks / ci-extras` run: the release publishes the `checks / skills`
+  build, and its Verify Latest Skynet Result step needs the test report `checks / ci-extras`
+  uploads. Push back on a change that skips either on a tag, or that moves the
+  `gha-upload-test-reports` step to a job that skips on the tag. The verdict comes from
   `.github/scripts/ci-bump-only.ts`, which checks the commit's content: one parent, one commit in
   the push, and a diff of nothing but `version` in `package.json`; on a tag the commit must also be
   among the last 50 commits of `origin/master`, or full CI runs. Push back on a gate keyed on the
