@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
-  version: "1.3.0"
-  updated: "2026-12-02"
+  version: "1.3.1"
+  updated: "2026-12-03"
 ---
 
 # Sprint review slide
@@ -110,7 +110,7 @@ Description: 1–2 sentences, at most 300 characters, taken from the issue's Vis
 
 Links come from the Jira data you already fetched, with no prompt for a URL. Copy the `self` value of any issue Jira returned in Steps 2–4 (for example `https://<host>/rest/api/2/issue/10042`) into `slide.json` as `jira_self`, unchanged; the script turns it into the base URL and links each TPMO key to `<base>/browse/<KEY>`. If no issue carried a `self`, the `JIRA_BASE_URL` environment variable is used when set, and otherwise the slide prints TPMO keys as plain text and you say so. Never guess a host.
 
-Write `slide.json` as described in [references/slide_json.md](references/slide_json.md), then:
+Write `slide.json` as described in [references/slide_json.md](references/slide_json.md) (a complete sample asset: [assets/example_slide.json](assets/example_slide.json)), then:
 
 ```bash
 node $SK/scripts/slides_requests.ts --data slide.json --out-dir "$WORK/slides" [--jira-base <url>]
