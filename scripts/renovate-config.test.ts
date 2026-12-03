@@ -312,7 +312,11 @@ test('renovate holds every package for 7 days, including the pnpm plugin', () =>
 
   const githubRule = rules.find((rule) => rule.matchDatasources?.includes('github-tags'));
   assert.ok(githubRule, 'expected a minimumReleaseAge packageRule for the GitHub datasources');
-  assert.deepEqual(githubRule.matchDatasources, ['github-tags', 'github-releases']);
+  assert.deepEqual(githubRule.matchDatasources, [
+    'github-tags',
+    'github-releases',
+    'github-release-attachments',
+  ]);
   assert.equal(githubRule.matchPackageNames, undefined);
   assert.equal(githubRule.matchFileNames, undefined);
 
@@ -531,4 +535,19 @@ test('renovate bumps every pin in install-skill-evaluator.sh', () => {
     pinLines.filter((line) => !matchedLines.has(line)),
     []
   );
+});
+
+test('renovate bumps the Cloud Agent wk pin and its SHA-256 from Workiva/wk releases', () => {
+  const manager = readRenovateConfig().customManagers?.find(
+    (candidate) => candidate.depNameTemplate === 'Workiva/wk'
+  );
+  assert.ok(manager, 'expected a Workiva/wk custom manager in renovate.json');
+  assert.equal(manager.datasourceTemplate, 'github-release-attachments');
+  assert.deepEqual(manager.managerFilePatterns, ['/^\\.cursor/wk-auth\\.sh$/']);
+  const wkAuth = readFileSync(join(root, '.cursor/wk-auth.sh'), 'utf8');
+  assert.equal(manager.matchStrings?.length, 1);
+  const matches = [...wkAuth.matchAll(new RegExp(manager.matchStrings?.[0] ?? '', 'gm'))];
+  assert.equal(matches.length, 1, 'expected one WK_VERSION/WK_SHA256 pair');
+  assert.match(matches[0]?.groups?.['currentValue'] ?? '', /^v\d+\.\d+\.\d+$/);
+  assert.match(matches[0]?.groups?.['currentDigest'] ?? '', /^[0-9a-f]{64}$/);
 });

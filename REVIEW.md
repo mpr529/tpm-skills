@@ -256,7 +256,8 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `minimumReleaseAge` (10080 minutes) in `.pnpmfile.mjs`. Push back on a shorter window, a Renovate `packageRule` that sets
   another age, or a `minimumReleaseAge` in `pnpm-workspace.yaml` (the plugin overwrites it).
   `.cursor/` setup installs pnpm from Artifactory only; Node (nodejs.org) and the pinned `wk`
-  (wk-backend) are the only outside downloads. Push back on a new one unless the PR says
+  (wk-backend; Renovate bumps `WK_VERSION` and `WK_SHA256` together, so push back on a change to
+  one without the other) are the only outside downloads. Push back on a new one unless the PR says
   Artifactory has no route for it.
 - `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a release tag
   and its commit), SkillSpector and Semgrep (PyPI versions), and Gitleaks (a release checked
