@@ -85,6 +85,43 @@ describe('§6 table rules', () => {
     hasProblem({ plan: table('| Milestone 1 | B | c | 2027-01-04 | A | | — | Y |') }, /is not M01/);
   });
 
+  test('a duplicate M-ID is reported once, as used twice, not also as out of order', () => {
+    const second = ok.replace('Kickoff', 'Again');
+    const found = details({ plan: table(ok, second) });
+    assert.deepEqual(
+      found.filter((d) => /M01/.test(d)),
+      ['M-ID M01 is used twice']
+    );
+  });
+
+  test('milestones are listed in ascending date order, not just M-ID order', () => {
+    hasProblem(
+      {
+        plan: table(
+          ok,
+          '| M02 | B | c | 2027-03-01 | A | | — | N |',
+          '| M03 | C | c | 2027-02-01 | A | | — | N |'
+        ),
+      },
+      /M03 \(2027-02-01\) is dated before M02 \(2027-03-01\), which is listed above it; list milestones in ascending date order/
+    );
+  });
+
+  test('same-day, TBD and undated milestones do not break the date order', () => {
+    const found = details({
+      plan: table(
+        ok,
+        '| M02 | B | c | 2027-01-04 | A | | — | N |',
+        '| M03 | C | c | TBD | A | | — | N |',
+        '| M04 | D | c | 2027-02-01 | A | | — | N |'
+      ),
+    });
+    assert.deepEqual(
+      found.filter((d) => /order/.test(d)),
+      []
+    );
+  });
+
   test('every Depends on resolves to an M-ID, never to itself', () => {
     hasProblem(
       { plan: table(ok, '| M02 | B | c | 2027-01-05 | A | | M09 | N |') },
@@ -186,6 +223,12 @@ describe('§6a CSV rules', () => {
       /not an M-ID in the CSV/
     );
     hasProblem({ csv: `${HEADER}\nB,M02,,,c,,N,Not started\n${row}\n` }, /M01 is out of order/);
+    hasProblem(
+      {
+        csv: `${HEADER}\nB,M01,2027-03-01,,c,,N,Not started\nC,M02,2027-02-01,,c,,N,Not started\n`,
+      },
+      /M02 \(2027-02-01\) is dated before M01 \(2027-03-01\)/
+    );
   });
 
   test('one CSV row per §6 milestone, with the same values', () => {
@@ -260,6 +303,7 @@ describe('the script and the docs agree', () => {
     for (const rule of [
       'unique',
       'ascending',
+      'ascending date order',
       'resolves',
       'cycle',
       'dated before',

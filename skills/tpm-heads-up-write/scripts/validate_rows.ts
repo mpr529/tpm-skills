@@ -173,11 +173,19 @@ function idProblems(row: Draft): string[] {
   return isoDay(match.slice(1).join('-')) === null ? ['draft_id date is not a real date'] : [];
 }
 
+/**
+ * Sheets can read a cell that starts with = + - or @ as a formula. A hyphen then a space is a plain
+ * bullet and is allowed; `-1` and `-SUM(1)` are not.
+ */
+function startsLikeFormula(cell: string): boolean {
+  return /^(?:[=+@]|-(?!\s))/.test(cell);
+}
+
 /** Everything wrong with one row, read on its own. */
 export function rowProblems(row: Draft, { today, fix }: { today: string; fix: boolean }): string[] {
   const problems = [...idProblems(row), ...choiceProblems(row)];
-  if (Object.values(row).some((cell) => cell.startsWith('=') || cell.startsWith('+'))) {
-    problems.push('a cell starts with = or +; rephrase it');
+  if (Object.values(row).some(startsLikeFormula)) {
+    problems.push('a cell starts with =, +, @ or a - not followed by a space; rephrase it');
   }
   if (!EMAIL.test(row.proposed_by.trim())) problems.push('proposed_by must be a work email');
   if (isoDay(row.proposed_at) === null) problems.push('proposed_at must be YYYY-MM-DD');

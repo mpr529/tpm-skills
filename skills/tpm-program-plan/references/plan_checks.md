@@ -20,6 +20,7 @@ Run it in Tasks 1, 2, 5 and 7, and in Task 4 when it outputs the CSV, after the 
 What it checks, on the §6 table and on the CSV alike:
 
 - M-IDs are `M01`, `M02`, … (two or more digits), unique, and ascending in table order. Gaps are fine: a merged milestone keeps its M-ID retired.
+- Dated milestones are listed in ascending date order (same day is fine); a milestone dated before one listed above it is reported. `TBD` and empty dates are skipped.
 - Every **Depends on** entry resolves to an M-ID in the same table, never to itself, and the dependencies form no cycle (the cycle is printed as `M01 → M03 → M02 → M01`).
 - No milestone is dated before one it depends on (same day is fine).
 - Target dates are real `YYYY-MM-DD` dates; §6 also accepts `TBD`, and the CSV leaves a TBD date empty.

@@ -176,11 +176,50 @@ describe('command line', () => {
   test('with themes it prints the synthesis table', (t) => {
     const themes = join(scratch(t), 'themes.txt');
     writeFileSync(themes, 'Vague progress: em-1\nDate risk: em-2, vp-1\n');
-    const { status, stdout } = run(['--artifact', ARTIFACT, '--themes', themes, ...REVIEWS]);
-    assert.equal(status, 0);
+    const { stdout } = run(['--artifact', ARTIFACT, '--themes', themes, ...REVIEWS]);
     assert.ok(stdout.includes('## Cross-Persona Synthesis'));
     assert.ok(stdout.includes('| Date risk | 🔴 | — | — | 🟡 | — | Med |'));
     assert.ok(stdout.includes('warning: 2 themes; aim for 4 to 8'));
+  });
+
+  test('with themes it exits 0 when the reviews are sound and every flag is grouped', (t) => {
+    const themes = join(scratch(t), 'themes.txt');
+    writeFileSync(themes, 'Everything: em-1, em-2\n');
+    const { status, stdout } = run(['--artifact', ARTIFACT, '--themes', themes, REVIEWS[0] ?? '']);
+    assert.equal(status, 0, stdout);
+  });
+
+  test('with themes it still exits 3 for a quote not in the artifact', (t) => {
+    const dir = scratch(t);
+    const bad = join(dir, 'em.md');
+    writeFileSync(
+      bad,
+      readFileSync(REVIEWS[0] ?? '', 'utf8').replace(
+        'assumes the billing team finishes its schema change',
+        'a sentence the artifact never says'
+      )
+    );
+    const themes = join(dir, 'themes.txt');
+    writeFileSync(themes, 'Vague progress: em-1\n');
+    const { status, stdout } = run(['--artifact', ARTIFACT, '--themes', themes, bad]);
+    assert.equal(status, EXIT_PROBLEM);
+    assert.ok(stdout.includes('NOT FOUND'));
+    assert.ok(!stdout.includes('problem:'), 'the themes grouping itself is clean');
+  });
+
+  test('with themes it still exits 3 for an unusable review', (t) => {
+    const themes = join(scratch(t), 'themes.txt');
+    writeFileSync(themes, 'Everything: em-1, em-2\n');
+    const { status, stdout } = run([
+      '--artifact',
+      ARTIFACT,
+      '--themes',
+      themes,
+      REVIEWS[0] ?? '',
+      REVIEWS[1] ?? '',
+    ]);
+    assert.equal(status, EXIT_PROBLEM);
+    assert.ok(stdout.includes('pm unusable'));
   });
 
   test('bad arguments exit 2 with the usage line', () => {

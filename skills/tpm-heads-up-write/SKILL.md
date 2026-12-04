@@ -98,7 +98,7 @@ A few lines, with [references/chat_display.md](references/chat_display.md) in ch
 ## Quality rules
 
 - Nothing is written before the user's explicit yes, except a withdrawal the user asked for; nothing reaches the ledger until a person accepts it. <!-- accept-gate -->
-- Every row passed `validate_rows.ts` before the plan and before sending: exactly 19 text values, never padded, a unique `draft_id`, allowed values only, no cell starting `=` or `+`, a new risk with title, description, impact and source, a change with at least one field. Headers, protected ranges and every `update_values` range were checked before writing; after a write error the rows were read back by `draft_id`, never retried blindly.
+- Every row passed `validate_rows.ts` before the plan and before sending: exactly 19 text values, never padded, a unique `draft_id`, allowed values only, no cell starting `=`, `+`, `@` or a `-` with no space after it, a new risk with title, description, impact and source, a change with at least one field. Headers, protected ranges and every `update_values` range were checked before writing; after a write error the rows were read back by `draft_id`, never retried blindly.
 - Nothing pending on the ledger is drafted again, whoever drafted it, matched through `tracker_key`.
 - Nothing is invented: owners, dates, ratings and numbers come from the source or a confirmed mapping, and the source check found none unsupported. Named-person and missing-cause items wait for their own answer; a missing owner or date is left blank and the plan says so.
 - Drafts from a document or thread carry its link in `links`.

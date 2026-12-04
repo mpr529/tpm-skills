@@ -88,6 +88,22 @@ describe('check_raid on the example log', () => {
   });
 });
 
+describe('check_raid from_risks', () => {
+  test('a risk with a blank id does not make blank from_risk issues count as promoted', () => {
+    const log = {
+      risks: [{ id: '' }, { id: '  ' }, { id: 'R-1' }],
+      issues: [
+        { id: 'I-1', from_risk: '' },
+        { id: 'I-2' },
+        { id: 'I-3', from_risk: 'R-1' },
+        { id: 'I-4', from_risk: 'R-404' },
+      ],
+    };
+    const { counts } = report(log);
+    assert.equal(counts['issues']?.['from_risks'], 1);
+  });
+});
+
 describe('check_raid rules', () => {
   const risk = (extra: Record<string, unknown>) => ({
     risks: [

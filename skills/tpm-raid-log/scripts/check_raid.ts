@@ -254,7 +254,7 @@ export function checkRaid(log: unknown, today: string): Dict {
   ).length;
   const statuses = assumptions.map((a) => checkAssumption(a, today, findings));
   for (const d of decisions) checkDecision(d, findings);
-  const riskIds = new Set(risks.map((r) => text(r['id'])));
+  const riskIds = new Set(risks.map((r) => text(r['id'])).filter(Boolean));
   const materialized = issues.filter((i) => riskIds.has(text(i['from_risk']))).length;
   const count = (s: string): number => statuses.filter((x) => x === s).length;
   return {

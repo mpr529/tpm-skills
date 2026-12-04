@@ -415,7 +415,7 @@ export function main(argv: string[]): number {
         lines.push(`warning: ${themes.length} themes; aim for ${THEMES_MIN} to ${THEMES_MAX}`);
       }
       lines.push(...problems.map((p) => `problem: ${p}`), '', synthesisTable(rows, reviews));
-      problem = problems.length > 0;
+      problem ||= problems.length > 0;
     }
     console.log(lines.join('\n'));
     return problem ? EXIT_PROBLEM : EXIT_OK;

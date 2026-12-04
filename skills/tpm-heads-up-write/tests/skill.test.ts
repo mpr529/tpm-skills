@@ -313,6 +313,7 @@ describe('allowed values', () => {
       'at most 2,000 characters',
       'at most 40 characters',
       'cell that **starts with `=` or `+`**',
+      'starts with `@` or with a `-` that has no space after it',
     ]) {
       assert.ok(COLUMNS.includes(phrase), phrase);
     }

@@ -143,9 +143,17 @@ describe('validate rows', () => {
     assert.match(problems([row({ raised_to_l1: 'yes' })]).join(), /raised_to_l1 must be TRUE/);
   });
 
-  test('no cell starts with = or +', () => {
-    assert.match(problems([row({ description: '=SUM(A1)' })]).join(), /starts with = or \+/);
-    assert.match(problems([row({ next_step_or_outcome: '+1 engineer' })]).join(), /= or \+/);
+  test('no cell starts like a formula: = + @ or a hyphen with no space after it', () => {
+    assert.match(problems([row({ description: '=SUM(A1)' })]).join(), /starts with =, \+, @/);
+    assert.match(problems([row({ next_step_or_outcome: '+1 engineer' })]).join(), /=, \+, @/);
+    for (const cell of ['-1 engineer', '-SUM(A1)', '@mention the owner', '-']) {
+      assert.match(
+        problems([row({ next_step_or_outcome: cell })]).join(),
+        /starts with =, \+, @/,
+        cell
+      );
+    }
+    assert.deepEqual(problems([row({ next_step_or_outcome: 'Plan -1 week' })]), []);
     assert.deepEqual(problems([row({ next_step_or_outcome: '- Plus one engineer' })]), []);
   });
 

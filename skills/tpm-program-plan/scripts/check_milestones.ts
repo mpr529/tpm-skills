@@ -283,19 +283,30 @@ export function milestoneProblems(rows: Milestone[], label: string): Problem[] {
   const problems: Problem[] = [];
   const byId = new Map<string, Milestone>();
   let previous = -1;
+  let latest: { id: string; date: string } | undefined;
   for (const m of rows) {
     if (!M_ID.test(m.id)) {
       problems.push({ where: m.where, detail: `M-ID ${JSON.stringify(m.id)} is not M01, M02, …` });
       continue;
     }
     if (byId.has(m.id)) problems.push({ where: m.where, detail: `M-ID ${m.id} is used twice` });
-    else byId.set(m.id, m);
-    if (idNumber(m.id) <= previous)
-      problems.push({
-        where: m.where,
-        detail: `${m.id} is out of order; list M-IDs in ascending schedule order`,
-      });
+    else {
+      byId.set(m.id, m);
+      if (idNumber(m.id) <= previous)
+        problems.push({
+          where: m.where,
+          detail: `${m.id} is out of order; list M-IDs in ascending order`,
+        });
+    }
     previous = Math.max(previous, idNumber(m.id));
+    if (realDate(m.date)) {
+      if (latest && m.date < latest.date)
+        problems.push({
+          where: m.where,
+          detail: `${m.id} (${m.date}) is dated before ${latest.id} (${latest.date}), which is listed above it; list milestones in ascending date order`,
+        });
+      else latest = { id: m.id, date: m.date };
+    }
     if (!m.name) problems.push({ where: m.where, detail: `${m.id} has no milestone name` });
     if (m.critical !== 'Y' && m.critical !== 'N')
       problems.push({

@@ -172,7 +172,7 @@ Program summary: [paste]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.5.0 | 2026-12-04 | TPM Skills Repository | Adds check_raid.ts, which checks a RAID log saved as JSON for missing owners and dates, TBD values, matrix priority mismatches, unflagged P1s, stale items and overdue assumptions and counts entries; triage, the Task 1 self-check and close-out counts use it, and task steps moved to references/task_steps.md. |
+| 1.5.0 | 2026-12-04 | TPM Skills Repository | Adds check_raid.ts, which checks a RAID log saved as JSON for missing owners and dates, TBD values, matrix priority mismatches, unflagged P1s, stale items and overdue assumptions and counts entries; triage, the Task 1 self-check and close-out counts use it, and task steps moved to references/task_steps.md. check_raid.ts no longer counts issues with a blank from_risk as promoted from a risk when a risk has a blank id. |
 | 1.4.6 | 2026-12-04 | TPM Skills Repository | The generate prompt asks for 5–8 risks, as Task 1 does, instead of at least 5–8. |
 | 1.4.5 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.4.4 | 2026-12-02 | TPM Skills Repository | The description's Not for line now names full program status reports, so a RAID summary for a status report stays here (Task 4) |
