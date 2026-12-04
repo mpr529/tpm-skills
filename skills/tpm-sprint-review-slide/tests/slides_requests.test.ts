@@ -9,14 +9,22 @@ import type { TestContext } from 'node:test';
 import * as generate from '../scripts/slides_requests.ts';
 import type { SlideData } from '../scripts/slides_requests.ts';
 import type { SlidesRequest } from '../scripts/slides_api.ts';
+import { hasFields, isArrayOf, isNumber, isRecord, isString, readJson } from './test-json.ts';
 
 const SKILL = join(import.meta.dirname, '..');
 const EXAMPLE = join(SKILL, 'assets/example_slide.json');
 const SCRIPT = join(SKILL, 'scripts/slides_requests.ts');
 const GOLDEN = join(SKILL, 'tests/fixtures/golden/slides');
 
+const isSlideData = (value: unknown): value is SlideData =>
+  isRecord(value) &&
+  isString(value['team']) &&
+  isRecord(value['sprint']) &&
+  isRecord(value['anchor']) &&
+  Array.isArray(value['goals']);
+
 function example(): SlideData {
-  return JSON.parse(readFileSync(EXAMPLE, 'utf8')) as SlideData;
+  return readJson(EXAMPLE, isSlideData, 'example_slide.json');
 }
 
 function tmpDir(t: TestContext): string {
@@ -142,44 +150,54 @@ test('without a Jira base the keys render as plain text and no link is written',
 test('resolveJiraBase prefers slide.json, then --jira-base, then JIRA_BASE_URL, with no default', () => {
   const env = { JIRA_BASE_URL: 'https://env.example' };
   assert.equal(
-    generate.resolveJiraBase(
-      { jira_base: ' https://data.example ' },
-      { jiraBase: 'https://cli.example' },
-      env
-    ),
+    generate.resolveJiraBase({
+      data: { jira_base: ' https://data.example ' },
+      args: { jiraBase: 'https://cli.example' },
+      env,
+    }),
     'https://data.example'
   );
   assert.equal(
-    generate.resolveJiraBase({}, { jiraBase: 'https://cli.example' }, env),
+    generate.resolveJiraBase({ data: {}, args: { jiraBase: 'https://cli.example' }, env }),
     'https://cli.example'
   );
-  assert.equal(generate.resolveJiraBase({}, {}, env), 'https://env.example');
-  assert.equal(generate.resolveJiraBase({}, {}, {}), null);
-  assert.equal(generate.resolveJiraBase({ jira_base: '  ' }, {}, {}), null);
+  assert.equal(generate.resolveJiraBase({ data: {}, args: {}, env }), 'https://env.example');
+  assert.equal(generate.resolveJiraBase({ data: {}, args: {}, env: {} }), null);
+  assert.equal(generate.resolveJiraBase({ data: { jira_base: '  ' }, args: {}, env: {} }), null);
 });
 
 test('prepareData applies the CLI resolution order without mutating its input', () => {
   const env = { JIRA_BASE_URL: 'https://env.example' };
   const data = { team: 'T', jira_base: '   ' };
-  assert.equal(generate.prepareData(data, {}, env).jira_base, 'https://env.example');
+  assert.equal(generate.prepareData({ data, args: {}, env }).jira_base, 'https://env.example');
   assert.equal(
-    generate.prepareData(data, { jiraBase: 'https://cli.example' }, env).jira_base,
+    generate.prepareData({ data, args: { jiraBase: 'https://cli.example' }, env }).jira_base,
     'https://cli.example'
   );
-  assert.equal(generate.prepareData(data, {}, {}).jira_base, null);
+  assert.equal(generate.prepareData({ data, args: {}, env: {} }).jira_base, null);
   assert.equal(
-    generate.prepareData({ ...data, jira_self: 'https://self.example/rest/api/2/issue/1' }, {}, env)
-      .jira_base,
+    generate.prepareData({
+      data: { ...data, jira_self: 'https://self.example/rest/api/2/issue/1' },
+      args: {},
+      env,
+    }).jira_base,
     'https://self.example'
   );
   assert.equal(data.jira_base, '   ');
-  assert.deepEqual(generate.validateData(generate.prepareData(example(), {}, {})), []);
-  assert.equal(generate.prepareData(null, {}, env), null);
+  assert.deepEqual(
+    generate.validateData(generate.prepareData({ data: example(), args: {}, env: {} })),
+    []
+  );
+  assert.equal(generate.prepareData({ data: null, args: {}, env }), null);
 });
 
 test('an invalid jira_base is not replaced by --jira-base or JIRA_BASE_URL', () => {
   const data = { ...example(), jira_base: 'jira.example.com' };
-  const prepared = generate.prepareData(data, { jiraBase: 'https://cli.example' }, {});
+  const prepared = generate.prepareData({
+    data,
+    args: { jiraBase: 'https://cli.example' },
+    env: {},
+  });
   assert.equal(prepared.jira_base, 'jira.example.com');
   assert.match(generate.validateData(prepared)[0] ?? '', /jira_base must be an http\(s\) URL/);
 });
@@ -220,10 +238,13 @@ test('jira_self wins over every other source, and a bad one is rejected', () => 
     jira_base: 'https://b.example',
   };
   assert.equal(
-    generate.resolveJiraBase(data, { jiraBase: 'https://cli.example' }, env),
+    generate.resolveJiraBase({ data, args: { jiraBase: 'https://cli.example' }, env }),
     'https://issue.example'
   );
-  assert.equal(generate.resolveJiraBase({ jira_self: 'nonsense' }, {}, env), 'https://env.example');
+  assert.equal(
+    generate.resolveJiraBase({ data: { jira_self: 'nonsense' }, args: {}, env }),
+    'https://env.example'
+  );
   assert.match(
     errorsFor((d) => (d.jira_self = 'https://x.example/browse/A-1'))[0] ?? '',
     /jira_self must be/
@@ -231,7 +252,7 @@ test('jira_self wins over every other source, and a bad one is rejected', () => 
   const d = example();
   delete d.jira_base;
   d.jira_self = 'https://issue.example/rest/api/2/issue/9';
-  d.jira_base = generate.resolveJiraBase(d, {}, {});
+  d.jira_base = generate.resolveJiraBase({ data: d, args: {}, env: {} });
   assert.ok(links(allRequests(d)).includes('https://issue.example/browse/TPMO-1270'));
 });
 
@@ -285,7 +306,7 @@ test('the skill ships no PptxGenJS, JSZip, or PPTX tooling', () => {
 test('notes ride in the plan, not in the batch', (t) => {
   const dir = join(tmpDir(t), 'out');
   const notes = example().notes ?? '';
-  const plan = generate.buildPlan(example(), dir);
+  const plan = generate.buildPlan({ rawData: example(), outDir: dir });
   assert.equal(plan.slides[0]?.notes, notes);
   assert.ok(!readFileSync(join(dir, 'batch-01.json'), 'utf8').includes(notes));
 });
@@ -294,7 +315,12 @@ test('buildPlan resolves the Jira base from its args and environment', (t) => {
   const dir = join(tmpDir(t), 'out');
   const data = example();
   delete data.jira_base;
-  generate.buildPlan(data, dir, { jiraBase: 'https://cli.example' }, {});
+  generate.buildPlan({
+    rawData: data,
+    outDir: dir,
+    args: { jiraBase: 'https://cli.example' },
+    env: {},
+  });
   const batch = readFileSync(join(dir, 'batch-01.json'), 'utf8');
   assert.match(batch, /https:\/\/cli\.example\/browse\//);
 });
@@ -429,8 +455,10 @@ test('validateData rejects text that cannot fit its card', () => {
 });
 
 test('fitPt shrinks long text and keeps short text at the maximum', () => {
-  assert.equal(generate.fitPt('Short goal', 3.0, 1.5, 16, 10), 16);
-  assert.ok(generate.fitPt('word '.repeat(80), 3.0, 1.0, 16, 10) < 16);
+  assert.equal(generate.fitPt({ text: 'Short goal', w: 3.0, h: 1.5, maxPt: 16, minPt: 10 }), 16);
+  assert.ok(
+    generate.fitPt({ text: 'word '.repeat(80), w: 3.0, h: 1.0, maxPt: 16, minPt: 10 }) < 16
+  );
 });
 
 test('chipText colours an unlinked goal and prefixes the L1 on the team level', () => {
@@ -473,12 +501,17 @@ test('the usage text names the TypeScript script', () => {
   );
 });
 
-function runCli(
-  t: TestContext,
-  extraArgs: string[],
-  extraEnv: Record<string, string>,
-  mutate: (d: SlideData) => unknown
-) {
+function runCli({
+  t,
+  extraArgs,
+  extraEnv,
+  mutate,
+}: {
+  t: TestContext;
+  extraArgs: string[];
+  extraEnv: Record<string, string>;
+  mutate: (d: SlideData) => unknown;
+}) {
   const dir = tmpDir(t);
   const data = example();
   mutate(data);
@@ -504,22 +537,39 @@ test('CLI takes the Jira base from --jira-base or JIRA_BASE_URL, and none means 
     return readFileSync(join(outDir, 'batch-01.json'), 'utf8');
   };
   assert.match(
-    batchOf(runCli(t, ['--jira-base', 'https://cli.example'], {}, noBase)),
+    batchOf(
+      runCli({ t, extraArgs: ['--jira-base', 'https://cli.example'], extraEnv: {}, mutate: noBase })
+    ),
     /https:\/\/cli\.example\/browse\/TPMO-1401/
   );
   assert.match(
-    batchOf(runCli(t, [], { JIRA_BASE_URL: 'https://env.example' }, noBase)),
+    batchOf(
+      runCli({
+        t,
+        extraArgs: [],
+        extraEnv: { JIRA_BASE_URL: 'https://env.example' },
+        mutate: noBase,
+      })
+    ),
     /https:\/\/env\.example\/browse\/TPMO-1401/
   );
-  assert.doesNotMatch(batchOf(runCli(t, [], {}, noBase)), /\/browse\//);
+  assert.doesNotMatch(
+    batchOf(runCli({ t, extraArgs: [], extraEnv: {}, mutate: noBase })),
+    /\/browse\//
+  );
 });
 
 test('CLI treats a blank jira_base as unset instead of failing validation', (t) => {
   const blank = (d: SlideData) => (d.jira_base = '   ');
-  const plain = runCli(t, [], {}, blank);
+  const plain = runCli({ t, extraArgs: [], extraEnv: {}, mutate: blank });
   assert.equal(plain.result.status, 0, plain.result.stderr);
   assert.doesNotMatch(readFileSync(join(plain.outDir, 'batch-01.json'), 'utf8'), /\/browse\//);
-  const viaEnv = runCli(t, [], { JIRA_BASE_URL: 'https://env.example' }, blank);
+  const viaEnv = runCli({
+    t,
+    extraArgs: [],
+    extraEnv: { JIRA_BASE_URL: 'https://env.example' },
+    mutate: blank,
+  });
   assert.equal(viaEnv.result.status, 0, viaEnv.result.stderr);
   assert.match(
     readFileSync(join(viaEnv.outDir, 'batch-01.json'), 'utf8'),
@@ -528,12 +578,18 @@ test('CLI treats a blank jira_base as unset instead of failing validation', (t) 
 });
 
 test('CLI writes plan.json and one batch file that is a bare requests array', (t) => {
-  const { result, outDir } = runCli(t, [], {}, () => {});
+  const { result, outDir } = runCli({ t, extraArgs: [], extraEnv: {}, mutate: () => {} });
   assert.equal(result.status, 0, result.stderr);
-  const plan = JSON.parse(readFileSync(join(outDir, 'plan.json'), 'utf8')) as {
-    slideCount: number;
-    slides: { batch: string; requests: number }[];
-  };
+  const plan = readJson(
+    join(outDir, 'plan.json'),
+    hasFields<{ slideCount: number; slides: { batch: string; requests: number }[] }>({
+      slideCount: isNumber,
+      slides: isArrayOf(
+        hasFields<{ batch: string; requests: number }>({ batch: isString, requests: isNumber })
+      ),
+    }),
+    'plan.json'
+  );
   assert.equal(plan.slideCount, 1);
   assert.equal(plan.slides[0]?.batch, 'batch-01.json');
   const batch: unknown = JSON.parse(readFileSync(join(outDir, 'batch-01.json'), 'utf8'));
@@ -542,9 +598,14 @@ test('CLI writes plan.json and one batch file that is a bare requests array', (t
 });
 
 test('CLI exits 1, names every problem, and writes nothing on invalid data', (t) => {
-  const { result, outDir } = runCli(t, [], {}, (d) => {
-    delete (d as Partial<SlideData>).team;
-    goal(d, 0).status = 'green' as 'met';
+  const { result, outDir } = runCli({
+    t,
+    extraArgs: [],
+    extraEnv: {},
+    mutate: (d) => {
+      delete (d as Partial<SlideData>).team;
+      goal(d, 0).status = 'green' as 'met';
+    },
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /team is required/);
@@ -582,7 +643,19 @@ interface GoldenRun {
 // Recorded from the JavaScript builder before the TypeScript port; the port must match it byte for
 // byte, including what it prints.
 test('CLI output matches the golden files recorded before the TypeScript port', (t) => {
-  const runs = JSON.parse(readFileSync(join(GOLDEN, 'cli.json'), 'utf8')) as GoldenRun[];
+  const runs = readJson(
+    join(GOLDEN, 'cli.json'),
+    isArrayOf(
+      hasFields<GoldenRun>({
+        name: isString,
+        args: isArrayOf(isString),
+        status: isNumber,
+        stdout: isString,
+        stderr: isString,
+      })
+    ),
+    'cli.json'
+  );
   assert.ok(runs.length >= 5);
   for (const run of runs) {
     const out = join(tmpDir(t), 'out');

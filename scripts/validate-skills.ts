@@ -5,7 +5,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
-import { frontmatterFromParse, isMapping, loadYaml, splitFrontmatterRaw } from './frontmatter.ts';
+import { frontmatterFromParse, loadYaml, splitFrontmatterRaw } from './frontmatter.ts';
+import { isRecord } from './json-file.ts';
 import { allowlistErrors, hygieneErrors } from './skill-hygiene.ts';
 import { packageRuleErrors, shadowCommandErrors } from './skill-package-rules.ts';
 import { scriptLintErrors } from './skill-script-lint.ts';
@@ -69,7 +70,7 @@ export function nextH2From(text: string, pos = 0): RegExpMatchArray | undefined 
 }
 
 function matchEnd(match: RegExpMatchArray): number {
-  return match.index! + match[0].length;
+  return (match.index ?? 0) + match[0].length;
 }
 
 // Python helpers, so messages, lengths and whitespace rules stay the same.
@@ -135,7 +136,7 @@ function splitlines(text: string): string[] {
   const lines: string[] = [];
   let start = 0;
   for (let index = 0; index < text.length; index++) {
-    if (!LINE_BREAKS.has(text[index]!)) continue;
+    if (!LINE_BREAKS.has(text.charAt(index))) continue;
     lines.push(text.slice(start, index));
     if (text[index] === '\r' && text[index + 1] === '\n') index++;
     start = index + 1;
@@ -150,7 +151,7 @@ function pyStringRepr(value: string): string {
   const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
   let out = quote;
   for (const char of value) {
-    const code = char.codePointAt(0)!;
+    const code = char.codePointAt(0) ?? 0;
     if (char === quote || char === '\\') out += `\\${char}`;
     else if (char === '\t') out += '\\t';
     else if (char === '\n') out += '\\n';
@@ -195,7 +196,7 @@ export function pyRepr(value: unknown): string {
   if (typeof value === 'number') return pyNumber(value);
   if (typeof value === 'string') return pyStringRepr(value);
   if (Array.isArray(value)) return `[${value.map(pyRepr).join(', ')}]`;
-  if (isMapping(value)) {
+  if (isRecord(value)) {
     const items = Object.entries(value).map(([key, item]) => `${pyRepr(key)}: ${pyRepr(item)}`);
     return `{${items.join(', ')}}`;
   }
@@ -205,6 +206,10 @@ export function pyRepr(value: unknown): string {
 /** Python's `str()` of a JSON value. */
 function pyStr(value: unknown): string {
   return typeof value === 'string' ? value : pyRepr(value);
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 function own(mapping: Record<string, unknown>, key: string): unknown {
@@ -238,9 +243,9 @@ function readText(path: string): string {
 function byParts(a: string, b: string): number {
   const left = a.split(sep);
   const right = b.split(sep);
-  for (let index = 0; index < Math.min(left.length, right.length); index++) {
-    const x = left[index]!;
-    const y = right[index]!;
+  for (const [index, x] of left.entries()) {
+    const y = right[index];
+    if (y === undefined) break;
     if (x !== y) return x < y ? -1 : 1;
   }
   return left.length - right.length;
@@ -295,8 +300,16 @@ export interface ValidateConfig {
   third_party_bundles_allowed: Record<string, string>;
 }
 
+function configError(key: string, expected: string): Error {
+  return new Error(`validate_skills.config.json \`${key}\` must be ${expected}`);
+}
+
+function stringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
 export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateConfig {
-  const cfg: Record<string, unknown> = {
+  const cfg: ValidateConfig = {
     cursor_description_max: 1024,
     skill_md_max_chars: 15000,
     description_min_chars: 50,
@@ -305,14 +318,43 @@ export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateCo
     write_gates: {},
     third_party_bundles_allowed: {},
   };
-  if (isFile(configPath)) {
-    const raw = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, unknown>;
-    for (const [key, value] of Object.entries(raw)) {
-      if (key.startsWith('_') || !Object.hasOwn(cfg, key)) continue;
-      cfg[key] = value;
-    }
+  if (!isFile(configPath)) return cfg;
+  const raw: unknown = JSON.parse(readFileSync(configPath, 'utf8'));
+  if (!isRecord(raw)) throw new Error('validate_skills.config.json must be a JSON object');
+  for (const key of [
+    'cursor_description_max',
+    'skill_md_max_chars',
+    'description_min_chars',
+    'description_max_chars',
+  ] as const) {
+    const value = own(raw, key);
+    if (value === undefined) continue;
+    if (typeof value !== 'number') throw configError(key, 'a number');
+    cfg[key] = value;
   }
-  return cfg as unknown as ValidateConfig;
+  const gates = own(raw, 'write_gates');
+  if (gates !== undefined) {
+    if (!isRecord(gates)) throw configError('write_gates', 'an object of skill name to list');
+    const entries = Object.entries(gates);
+    const parsed = entries.flatMap(([skill, headings]): [string, string[]][] =>
+      stringList(headings) ? [[skill, headings]] : []
+    );
+    if (parsed.length !== entries.length)
+      throw configError('write_gates', 'an object of string lists');
+    cfg.write_gates = Object.fromEntries(parsed);
+  }
+  for (const key of ['third_party_bundles_allowed', 'script_lint_exempt'] as const) {
+    const value = own(raw, key);
+    if (value === undefined) continue;
+    if (!isRecord(value)) throw configError(key, 'an object');
+    const entries = Object.entries(value);
+    const parsed = entries.flatMap(([path, reason]): [string, string][] =>
+      typeof reason === 'string' ? [[path, reason]] : []
+    );
+    if (parsed.length !== entries.length) throw configError(key, 'an object of strings');
+    cfg[key] = Object.fromEntries(parsed);
+  }
+  return cfg;
 }
 
 export function dualFormatExempt(skillDir: string, skillsDir: string = SKILLS): boolean {
@@ -406,7 +448,7 @@ function withoutFencedCode(text: string): string {
   for (const line of splitlines(text)) {
     const match = line.match(FENCE_RE);
     if (fence === null && match) {
-      fence = match[1]!;
+      fence = match[1] ?? '';
       out.push('');
       continue;
     }
@@ -442,7 +484,8 @@ function compareSemver(a: string, b: string): number {
   const left = semverKey(a);
   const right = semverKey(b);
   for (let index = 0; index < 3; index++) {
-    if (left[index] !== right[index]) return left[index]! - right[index]!;
+    const difference = (left[index] ?? 0) - (right[index] ?? 0);
+    if (difference !== 0) return difference;
   }
   return 0;
 }
@@ -453,7 +496,7 @@ function isIsoDate(value: string): boolean {
   const [year = 0, month = 0, day = 0] = value.split('-').map((part) => Number(part));
   if (year < 1 || month < 1 || month > 12 || day < 1) return false;
   const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]!;
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 0;
   return day <= days;
 }
 
@@ -476,19 +519,20 @@ export function parseChangelog(processText: string): [ChangelogRow[] | null, str
     if (pyStrip(line).startsWith('|')) table.push(line);
     else if (table.length) break;
   }
-  if (table.length < 2) {
+  const [headerLine, separatorLine] = table;
+  if (headerLine === undefined || separatorLine === undefined) {
     return [null, ['`## Changelog` must contain a pipe table (header, separator, rows)']];
   }
 
   const errors: string[] = [];
-  const header = splitTableRow(table[0]!);
+  const header = splitTableRow(headerLine);
   if (JSON.stringify(header) !== JSON.stringify(CHANGELOG_HEADER)) {
     errors.push(
       'Changelog header must be exactly `| Version | Date | Author | Changes |` ' +
-        `(got ${pyRepr(pyStrip(table[0]!))})`
+        `(got ${pyRepr(pyStrip(headerLine))})`
     );
   }
-  const separator = splitTableRow(table[1]!) ?? [];
+  const separator = splitTableRow(separatorLine) ?? [];
   if (!separator.length || !separator.every((cell) => TABLE_SEPARATOR_CELL_RE.test(cell))) {
     errors.push('Changelog table is missing its `| --- | --- | --- | --- |` separator row');
   }
@@ -517,8 +561,9 @@ export function parseChangelog(processText: string): [ChangelogRow[] | null, str
 
   if (!rows.length) errors.push('Changelog table has no version rows');
   for (let index = 1; index < rows.length; index++) {
-    const prev = rows[index - 1]!;
-    const cur = rows[index]!;
+    const prev = rows[index - 1];
+    const cur = rows[index];
+    if (prev === undefined || cur === undefined) continue;
     if (compareSemver(cur.version, prev.version) >= 0) {
       errors.push(
         'Changelog rows must be newest version first (strictly descending): ' +
@@ -533,11 +578,15 @@ export function underEvals(relParts: readonly string[]): boolean {
   return relParts.includes('evals');
 }
 
-export function evalsCaseErrors(
-  skillDir: string,
-  skillsDir: string = SKILLS,
-  repoRoot: string = REPO_ROOT
-): string[] {
+export function evalsCaseErrors({
+  skillDir,
+  skillsDir = SKILLS,
+  repoRoot = REPO_ROOT,
+}: {
+  skillDir: string;
+  skillsDir?: string;
+  repoRoot?: string;
+}): string[] {
   return rglob(join(skillsDir, skillDir))
     .filter((path) => {
       const name = basename(path);
@@ -550,24 +599,29 @@ export function evalsCaseErrors(
     );
 }
 
-export function validateRelativeMarkdownLinks(
-  skillDir: string,
-  errors: string[],
-  skillsDir: string = SKILLS,
-  repoRoot: string = REPO_ROOT
-): void {
+export function validateRelativeMarkdownLinks({
+  skillDir,
+  errors,
+  skillsDir = SKILLS,
+  repoRoot = REPO_ROOT,
+}: {
+  skillDir: string;
+  errors: string[];
+  skillsDir?: string;
+  repoRoot?: string;
+}): void {
   const pkg = join(skillsDir, skillDir);
   for (const source of markdownFiles(pkg)) {
     if (underEvals(relative(pkg, source).split(sep))) continue;
     const text = readText(source);
     for (const match of text.matchAll(MARKDOWN_LINK_RE)) {
-      const rawTarget = match[1]!;
+      const rawTarget = match[1] ?? '';
       if (
         ['#', 'http://', 'https://', 'mailto:', 'data:', '/'].some((p) => rawTarget.startsWith(p))
       ) {
         continue;
       }
-      const targetPath = rawTarget.split('#', 1)[0]!;
+      const targetPath = rawTarget.split('#', 1)[0] ?? '';
       const target = resolveExisting(join(dirname(source), targetPath));
       const sourceRel = posixRelative(repoRoot, source);
       if (target !== repoRoot && !target.startsWith(repoRoot + sep)) {
@@ -748,8 +802,8 @@ export function referenceHubErrors(skillPath: string, body: string): string[] {
     }
     const text = withoutFencedCode(readText(ref)).replace(INLINE_CODE_RE, '');
     for (const match of text.matchAll(MARKDOWN_LINK_RE)) {
-      const raw = match[1]!;
-      const filePart = raw.split('#')[0]!;
+      const raw = match[1] ?? '';
+      const filePart = raw.split('#')[0] ?? '';
       if (/^[a-z][a-z0-9+.-]*:/.test(raw) || !filePart.endsWith('.md')) continue;
       if (resolveExisting(join(dirname(ref), filePart)) !== skillMd) {
         errors.push(
@@ -841,11 +895,15 @@ export function structureErrors(skillBody: string, procText: string): string[] {
   return errors;
 }
 
-export function crossSkillFileErrors(
-  skillDir: string,
-  body: string,
-  referenceTexts: Record<string, string>
-): string[] {
+export function crossSkillFileErrors({
+  skillDir,
+  body,
+  referenceTexts,
+}: {
+  skillDir: string;
+  body: string;
+  referenceTexts: Record<string, string>;
+}): string[] {
   const errors: string[] = [];
   for (const [rel, text] of Object.entries({ 'SKILL.md': body, ...referenceTexts })) {
     for (const match of text.matchAll(CROSS_SKILL_FILE)) {
@@ -860,12 +918,17 @@ export function crossSkillFileErrors(
   return errors;
 }
 
-export function writeGateFindings(
-  prefix: string,
-  body: string,
-  targets: readonly string[] | null | undefined,
-  referenceTexts: Record<string, string> = {}
-): [string[], string[]] {
+export function writeGateFindings({
+  prefix,
+  body,
+  targets,
+  referenceTexts = {},
+}: {
+  prefix: string;
+  body: string;
+  targets: readonly string[] | null | undefined;
+  referenceTexts?: Record<string, string>;
+}): [string[], string[]] {
   const errors: string[] = [];
   const warnings: string[] = [];
   const section = h2Section(body, WRITE_GATE_HEADING_RE);
@@ -946,15 +1009,23 @@ export function discoverSkillsWithProcess(
   return hasProcess;
 }
 
-function validateDescription(
-  prefix: string,
-  desc: unknown,
-  descMax: number,
-  requireTriggers: boolean,
-  errors: string[],
+function validateDescription({
+  prefix,
+  desc,
+  descMax,
+  requireTriggers,
+  errors,
   descMin = 0,
-  descTargetMax: number | null = null
-): string[] {
+  descTargetMax = null,
+}: {
+  prefix: string;
+  desc: unknown;
+  descMax: number;
+  requireTriggers: boolean;
+  errors: string[];
+  descMin?: number;
+  descTargetMax?: number | null;
+}): string[] {
   if (typeof desc !== 'string' || !pyStrip(desc)) {
     errors.push(`${prefix} description must be a non-empty string`);
     return [];
@@ -1005,14 +1076,21 @@ function validateDescription(
   return phrases;
 }
 
-function validateChangelog(
-  prefix: string,
-  pkg: string,
-  procText: string,
-  skillVersion: string | null,
-  updated: string | null,
-  errors: string[]
-): void {
+function validateChangelog({
+  prefix,
+  pkg,
+  procText,
+  skillVersion,
+  updated,
+  errors,
+}: {
+  prefix: string;
+  pkg: string;
+  procText: string;
+  skillVersion: string | null;
+  updated: string | null;
+  errors: string[];
+}): void {
   const headingFiles: string[] = [];
   for (const path of markdownFiles(pkg)) {
     const parts = relative(pkg, path).split(sep);
@@ -1042,9 +1120,10 @@ function validateChangelog(
     errors.push(`${prefix} process-reference.md Changelog has no row for version ${skillVersion}`);
     return;
   }
-  if (rows[0]!.version !== skillVersion) {
+  const newest = rows[0];
+  if (newest !== undefined && newest.version !== skillVersion) {
     errors.push(
-      `${prefix} Changelog top row is ${rows[0]!.version}; the newest row must be ` +
+      `${prefix} Changelog top row is ${newest.version}; the newest row must be ` +
         `the current version ${skillVersion}`
     );
   }
@@ -1066,17 +1145,15 @@ function metadataErrors(prefix: string, fm: Record<string, unknown>): string[] {
     }
   }
   const hasMetadata = Object.hasOwn(fm, 'metadata');
-  let metadata = own(fm, 'metadata');
+  const metadata = own(fm, 'metadata');
   if (!hasMetadata) {
     errors.push(
       `${prefix} Frontmatter missing required key: metadata (a mapping with author and tags)`
     );
-    metadata = {};
-  } else if (!isMapping(metadata)) {
+  } else if (!isRecord(metadata)) {
     errors.push(`${prefix} Frontmatter metadata must be a mapping`);
-    metadata = {};
   }
-  const meta = metadata as Record<string, unknown>;
+  const meta = isRecord(metadata) ? metadata : {};
   const author = own(meta, 'author');
   if (hasMetadata && !Object.hasOwn(meta, 'author')) {
     errors.push(
@@ -1106,7 +1183,8 @@ function metadataErrors(prefix: string, fm: Record<string, unknown>): string[] {
     errors.push(`${prefix} Frontmatter metadata.tags must include at least one keyword`);
   } else if (
     Object.hasOwn(meta, 'tags') &&
-    !(tags as unknown[]).every((tag) => typeof tag === 'string' && pyStrip(tag))
+    Array.isArray(tags) &&
+    !tags.every((tag) => typeof tag === 'string' && pyStrip(tag))
   ) {
     errors.push(`${prefix} Frontmatter metadata.tags must be non-empty strings`);
   }
@@ -1164,10 +1242,10 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     const text = readText(join(pkg, 'SKILL.md'));
     const prefix = `[${skillDir}]`;
     const exempt = dualFormatExempt(skillDir, skillsDir);
-    validateRelativeMarkdownLinks(skillDir, errors, skillsDir, repoRoot);
-    errors.push(...evalsCaseErrors(skillDir, skillsDir, repoRoot));
-    errors.push(...hygieneErrors(skillDir, pkg, allowedBundles));
-    errors.push(...coverageErrors(skillDir, pkg));
+    validateRelativeMarkdownLinks({ skillDir, errors, skillsDir, repoRoot });
+    errors.push(...evalsCaseErrors({ skillDir, skillsDir, repoRoot }));
+    errors.push(...hygieneErrors({ skillDir, skillPath: pkg, allowedBundles }));
+    errors.push(...coverageErrors({ skillDir, skillPath: pkg }));
     errors.push(...smokeSuiteErrors(skillDir, pkg));
 
     const [fmText, body] = splitFrontmatterRaw(text);
@@ -1179,7 +1257,7 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     try {
       fm = frontmatterFromParse(...loadYaml(fmText));
     } catch (err) {
-      errors.push(`${prefix} ${(err as Error).message}`);
+      errors.push(`${prefix} ${errorMessage(err)}`);
       continue;
     }
 
@@ -1197,21 +1275,21 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     if (!Object.hasOwn(fm, 'description')) {
       errors.push(`${prefix} Frontmatter missing required key: description`);
     } else {
-      for (const phrase of validateDescription(
+      for (const phrase of validateDescription({
         prefix,
-        fm['description'],
+        desc: fm['description'],
         descMax,
-        !exempt,
+        requireTriggers: !exempt,
         errors,
         descMin,
-        descTargetMax
-      )) {
+        descTargetMax,
+      })) {
         const key = phrase.toLowerCase();
         triggerToSkills.set(key, [...(triggerToSkills.get(key) ?? []), skillDir]);
       }
     }
 
-    const metadataFm = isMapping(own(fm, 'metadata'))
+    const metadataFm = isRecord(own(fm, 'metadata'))
       ? (own(fm, 'metadata') as Record<string, unknown>)
       : {};
     for (const key of ['version', 'updated']) {
@@ -1287,12 +1365,12 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     if (exempt) continue;
 
     const writeGates = cfg.write_gates;
-    const [gateErrors, gateWarnings] = writeGateFindings(
+    const [gateErrors, gateWarnings] = writeGateFindings({
       prefix,
       body,
-      Object.hasOwn(writeGates, skillDir) ? writeGates[skillDir] : undefined,
-      skillReferenceTexts(pkg)
-    );
+      targets: Object.hasOwn(writeGates, skillDir) ? writeGates[skillDir] : undefined,
+      referenceTexts: skillReferenceTexts(pkg),
+    });
     errors.push(...gateErrors);
     warnings.push(...gateWarnings);
 
@@ -1326,12 +1404,12 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     errors.push(...structureErrors(body, procText).map((err) => `${prefix} ${err}`));
     errors.push(...bodyGuidanceErrors(body).map((err) => `${prefix} ${err}`));
     errors.push(
-      ...crossSkillFileErrors(skillDir, body, skillReferenceTexts(pkg)).map(
+      ...crossSkillFileErrors({ skillDir, body, referenceTexts: skillReferenceTexts(pkg) }).map(
         (err) => `${prefix} ${err}`
       )
     );
 
-    validateChangelog(prefix, pkg, procText, skillVersion, updated, errors);
+    validateChangelog({ prefix, pkg, procText, skillVersion, updated, errors });
   }
 
   for (const [phrase, owners] of [...triggerToSkills].sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -1360,7 +1438,15 @@ interface GitResult {
   stderr: string;
 }
 
-function git(repoRoot: string, args: string[], env?: Record<string, string>): GitResult {
+function git({
+  repoRoot,
+  args,
+  env,
+}: {
+  repoRoot: string;
+  args: string[];
+  env?: Record<string, string>;
+}): GitResult {
   const result = spawnSync('git', args, {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -1380,23 +1466,30 @@ function gitFailure(result: GitResult): string {
   return pyStrip(result.stderr || result.stdout || '') || 'no output';
 }
 
-export function readmeErrorsForNewSkills(
-  baseSha: string,
-  headSha: string,
-  repoRoot: string = REPO_ROOT
-): string[] {
+export function readmeErrorsForNewSkills({
+  baseSha,
+  headSha,
+  repoRoot = REPO_ROOT,
+}: {
+  baseSha: string;
+  headSha: string;
+  repoRoot?: string;
+}): string[] {
   const readme = join(repoRoot, 'README.md');
   if (!isFile(readme)) return ['README.md is missing — cannot verify new skills are listed.'];
 
-  const proc = git(repoRoot, [
-    '-c',
-    'core.quotePath=false',
-    'diff',
-    '--name-only',
-    '--diff-filter=A',
-    baseSha,
-    headSha,
-  ]);
+  const proc = git({
+    repoRoot,
+    args: [
+      '-c',
+      'core.quotePath=false',
+      'diff',
+      '--name-only',
+      '--diff-filter=A',
+      baseSha,
+      headSha,
+    ],
+  });
   if (proc.status !== 0) {
     return [
       'README new-skill check: `git diff` failed ' +
@@ -1422,8 +1515,12 @@ export function readmeErrorsForNewSkills(
 
 /** UTC calendar days of the commits in `revRange`, the calendar `bump:skill` writes `updated` in. */
 function commitDatesUtc(revRange: string, repoRoot: string): Set<string> {
-  const log = git(repoRoot, ['log', '--date=format-local:%Y-%m-%d', '--format=%cd', revRange], {
-    TZ: 'UTC',
+  const log = git({
+    repoRoot,
+    args: ['log', '--date=format-local:%Y-%m-%d', '--format=%cd', revRange],
+    env: {
+      TZ: 'UTC',
+    },
   });
   return new Set(log.stdout.split(/\s+/).filter(Boolean));
 }
@@ -1432,8 +1529,8 @@ export function shippedSkillChanges(paths: readonly string[]): Set<string> {
   const skills = new Set<string>();
   for (const path of paths) {
     const parts = pyStrip(path).split('/');
-    if (parts.length < 3 || parts[0] !== 'skills') continue;
-    const inner = parts.slice(2);
+    const [root, skill, ...inner] = parts;
+    if (root !== 'skills' || skill === undefined || inner.length === 0) continue;
     if (
       inner[0] === 'tests' ||
       (inner.length === 1 && inner[0] === 'package.json') ||
@@ -1442,38 +1539,38 @@ export function shippedSkillChanges(paths: readonly string[]): Set<string> {
     ) {
       continue;
     }
-    skills.add(parts[1]!);
+    skills.add(skill);
   }
   return skills;
 }
 
 export function releaseField(fm: Record<string, unknown>, key: string): unknown {
   const metadata = own(fm, 'metadata');
-  if (isMapping(metadata) && Object.hasOwn(metadata, key)) return metadata[key];
+  if (isRecord(metadata) && Object.hasOwn(metadata, key)) return metadata[key];
   return own(fm, key);
 }
 
 export function versionSkipTrailers(messages: string): Set<string> {
-  return new Set([...messages.matchAll(VERSION_SKIP_TRAILER_RE)].map((m) => m[1]!.toLowerCase()));
+  return new Set(
+    [...messages.matchAll(VERSION_SKIP_TRAILER_RE)].map((m) => (m[1] ?? '').toLowerCase())
+  );
 }
 
-export function versionBumpErrors(
-  baseSha: string,
-  headSha: string,
-  repoRoot: string = REPO_ROOT
-): string[] {
-  const mergeBase = git(repoRoot, ['merge-base', baseSha, headSha]);
+export function versionBumpErrors({
+  baseSha,
+  headSha,
+  repoRoot = REPO_ROOT,
+}: {
+  baseSha: string;
+  headSha: string;
+  repoRoot?: string;
+}): string[] {
+  const mergeBase = git({ repoRoot, args: ['merge-base', baseSha, headSha] });
   const base = mergeBase.status === 0 ? pyStrip(mergeBase.stdout) : baseSha;
-  const diff = git(repoRoot, [
-    '-c',
-    'core.quotePath=false',
-    'diff',
-    '--name-only',
-    base,
-    headSha,
-    '--',
-    'skills/',
-  ]);
+  const diff = git({
+    repoRoot,
+    args: ['-c', 'core.quotePath=false', 'diff', '--name-only', base, headSha, '--', 'skills/'],
+  });
   if (diff.status !== 0) {
     return [
       'Version-bump check: `git diff` failed ' +
@@ -1482,7 +1579,7 @@ export function versionBumpErrors(
   }
   const changed = shippedSkillChanges(splitlines(diff.stdout));
   const skips = versionSkipTrailers(
-    git(repoRoot, ['log', '--format=%B', `${base}..${headSha}`]).stdout
+    git({ repoRoot, args: ['log', '--format=%B', `${base}..${headSha}`] }).stdout
   );
   const prDates = commitDatesUtc(`${base}..${headSha}`, repoRoot);
 
@@ -1490,14 +1587,14 @@ export function versionBumpErrors(
   for (const skill of [...changed].sort()) {
     if (skips.has(skill)) continue;
     const marker = `${headSha}:skills/${skill}/.no-process-reference`;
-    if (git(repoRoot, ['cat-file', '-e', marker]).status === 0) continue;
-    const old = git(repoRoot, ['show', `${base}:skills/${skill}/SKILL.md`]);
-    const now = git(repoRoot, ['show', `${headSha}:skills/${skill}/SKILL.md`]);
+    if (git({ repoRoot, args: ['cat-file', '-e', marker] }).status === 0) continue;
+    const old = git({ repoRoot, args: ['show', `${base}:skills/${skill}/SKILL.md`] });
+    const now = git({ repoRoot, args: ['show', `${headSha}:skills/${skill}/SKILL.md`] });
     if (old.status !== 0 || now.status !== 0) continue;
     const [oldValue] = loadYaml(splitFrontmatterRaw(old.stdout)[0] || '');
     const [newValue] = loadYaml(splitFrontmatterRaw(now.stdout)[0] || '');
-    const oldFm = isMapping(oldValue) ? oldValue : {};
-    const newFm = isMapping(newValue) ? newValue : {};
+    const oldFm = isRecord(oldValue) ? oldValue : {};
+    const newFm = isRecord(newValue) ? newValue : {};
     const oldVersion = pyStr(releaseField(oldFm, 'version') || '');
     const newVersion = pyStr(releaseField(newFm, 'version') || '');
     const hint =
@@ -1530,20 +1627,24 @@ export function versionBumpErrors(
   return errors;
 }
 
-export function packageVersionErrors(
-  baseSha: string,
-  headSha: string,
-  repoRoot: string = REPO_ROOT
-): string[] {
-  const mergeBase = git(repoRoot, ['merge-base', baseSha, headSha]);
+export function packageVersionErrors({
+  baseSha,
+  headSha,
+  repoRoot = REPO_ROOT,
+}: {
+  baseSha: string;
+  headSha: string;
+  repoRoot?: string;
+}): string[] {
+  const mergeBase = git({ repoRoot, args: ['merge-base', baseSha, headSha] });
   const base = mergeBase.status === 0 ? pyStrip(mergeBase.stdout) : baseSha;
   const versions: unknown[] = [];
   for (const rev of [base, headSha]) {
-    const shown = git(repoRoot, ['show', `${rev}:package.json`]);
+    const shown = git({ repoRoot, args: ['show', `${rev}:package.json`] });
     if (shown.status !== 0) return [];
     try {
       const parsed: unknown = JSON.parse(shown.stdout);
-      versions.push(isMapping(parsed) ? (parsed['version'] ?? null) : null);
+      versions.push(isRecord(parsed) ? (parsed['version'] ?? null) : null);
     } catch {
       return [];
     }
@@ -1609,7 +1710,7 @@ export interface MainOptions extends Omit<CollectOptions, 'strictDuplicateTrigge
 export function main({
   argv = process.argv.slice(2),
   env = process.env,
-  stdout = console.log,
+  stdout = (line: string) => process.stdout.write(`${line}\n`),
   stderr = console.error,
   ...roots
 }: MainOptions = {}): number {
@@ -1632,9 +1733,9 @@ export function main({
   const head = pyStrip(env['PR_HEAD_SHA'] ?? '');
   if (base && head) {
     const repoRoot = roots.repoRoot ?? REPO_ROOT;
-    errors.push(...readmeErrorsForNewSkills(base, head, repoRoot));
-    errors.push(...versionBumpErrors(base, head, repoRoot));
-    errors.push(...packageVersionErrors(base, head, repoRoot));
+    errors.push(...readmeErrorsForNewSkills({ baseSha: base, headSha: head, repoRoot }));
+    errors.push(...versionBumpErrors({ baseSha: base, headSha: head, repoRoot }));
+    errors.push(...packageVersionErrors({ baseSha: base, headSha: head, repoRoot }));
   }
 
   for (const warning of warnings) stderr(`WARNING: ${warning}`);

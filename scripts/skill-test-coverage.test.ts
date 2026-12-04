@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
+import { defined } from './assert-defined.ts';
 import {
   coverageErrors,
   definesTests,
@@ -38,7 +39,11 @@ function write(rel: string, text: string): string {
 }
 
 function errors(): string[] {
-  return coverageErrors('tpm-sample', skill, tsTemplate);
+  return coverageErrors({
+    skillDir: 'tpm-sample',
+    skillPath: skill,
+    tsHarnessTemplate: tsTemplate,
+  });
 }
 
 function setUp(): void {
@@ -60,21 +65,21 @@ describe('no tests', () => {
   test('a skill with no test directory fails with the fix', () => {
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.match(found[0]!, /\[tpm-sample\] ships no tests/);
-    assert.ok(found[0]!.includes('skills/tpm-sample/tests/skill.test.ts'));
-    assert.ok(found[0]!.includes('templates/skill/tests/'));
+    assert.match(defined(found[0]), /\[tpm-sample\] ships no tests/);
+    assert.ok(defined(found[0]).includes('skills/tpm-sample/tests/skill.test.ts'));
+    assert.ok(defined(found[0]).includes('templates/skill/tests/'));
   });
 
   test('a test directory with only fixtures or helpers still fails', () => {
     write('tests/fixtures/data.json', '{}');
     write('tests/helpers.js', JS_TEST);
     write('tests/notes.md', 'tests go here');
-    assert.ok(errors()[0]!.includes('ships no tests'));
+    assert.ok(defined(errors()[0]).includes('ships no tests'));
   });
 
   test('a python test file no longer counts', () => {
     write('tests/test_skill.py', PY_TEST);
-    assert.ok(errors()[0]!.includes('ships no tests'));
+    assert.ok(defined(errors()[0]).includes('ships no tests'));
   });
 
   test('only .test.ts files count: .test.js, .test.mjs, .test.mts and .test.cts do not', () => {
@@ -82,14 +87,14 @@ describe('no tests', () => {
     assert.deepEqual(errors(), []);
     for (const name of ['thing.test.js', 'thing.test.mjs', 'thing.test.mts', 'thing.test.cts']) {
       renameSync(join(skill, 'tests', 'thing.test.ts'), join(skill, 'tests', name));
-      assert.ok(errors()[0]!.includes('ships no tests'), name);
+      assert.ok((errors()[0] ?? '').includes('ships no tests'), name);
       renameSync(join(skill, 'tests', name), join(skill, 'tests', 'thing.test.ts'));
     }
   });
 
   test('a .ts file that is not named *.test.ts is not a test file', () => {
     write('tests/helpers.ts', JS_TEST);
-    assert.ok(errors()[0]!.includes('ships no tests'));
+    assert.ok(defined(errors()[0]).includes('ships no tests'));
   });
 });
 
@@ -101,12 +106,12 @@ describe('empty test file', () => {
     write('tests/a.test.ts', "import test from 'node:test';\n");
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('tests/a.test.ts defines no tests'));
+    assert.ok(defined(found[0]).includes('tests/a.test.ts defines no tests'));
   });
 
   test('a typescript file with only imports fails', () => {
     write('tests/a.test.ts', "import test from 'node:test';\n");
-    assert.ok(errors()[0]!.includes('tests/a.test.ts defines no tests'));
+    assert.ok(defined(errors()[0]).includes('tests/a.test.ts defines no tests'));
   });
 
   test('a registerPackageSmoke call counts because the harness supplies the tests', () => {
@@ -121,7 +126,7 @@ describe('empty test file', () => {
 
   test('a commented out test does not count', () => {
     write('tests/skill.test.ts', "// test('works', () => {});\n");
-    assert.ok(errors()[0]!.includes('defines no tests'));
+    assert.ok(defined(errors()[0]).includes('defines no tests'));
   });
 });
 
@@ -134,7 +139,7 @@ describe('script coverage', () => {
     write('tests/other.test.ts', JS_TEST);
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('[tpm-sample] scripts/build.js has no test'));
+    assert.ok(defined(found[0]).includes('[tpm-sample] scripts/build.js has no test'));
   });
 
   test('an import, a spawn or a path join in a test covers a script', () => {
@@ -166,8 +171,8 @@ describe('script coverage', () => {
     write('tests/prior-review.test.ts', JS_TEST);
     const found = errors();
     assert.equal(found.length, 2, found.join('\n'));
-    assert.ok(found[0]!.includes('scripts/extract_jira.js has no test'));
-    assert.ok(found[1]!.includes('scripts/prior_review.ts has no test'));
+    assert.ok((found[0] ?? '').includes('scripts/extract_jira.js has no test'));
+    assert.ok((found[1] ?? '').includes('scripts/prior_review.ts has no test'));
   });
 
   test('a comment or an assertion naming the script does not count', () => {
@@ -182,7 +187,7 @@ describe('script coverage', () => {
       write('tests/api.test.ts', JS_TEST + body);
       const found = errors();
       assert.equal(found.length, 1, `${body}${found.join('\n')}`);
-      assert.ok(found[0]!.includes('scripts/slides_api.js has no test'));
+      assert.ok((found[0] ?? '').includes('scripts/slides_api.js has no test'));
     }
   });
 
@@ -249,7 +254,7 @@ describe('script coverage', () => {
   test('the error says what counts', () => {
     write('scripts/build.js', '');
     write('tests/other.test.ts', JS_TEST);
-    assert.ok(errors()[0]!.includes('import it, or run it by name'));
+    assert.ok((errors()[0] ?? '').includes('import it, or run it by name'));
   });
 
   test('nested scripts are covered too', () => {
@@ -257,8 +262,10 @@ describe('script coverage', () => {
     write('tests/skill.test.ts', JS_TEST);
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.startsWith('[tpm-sample] scripts/lib/parse.js has no test: import it'));
-    assert.ok(found[0]!.includes('(for example tests/parse.test.ts)'));
+    assert.ok(
+      (found[0] ?? '').startsWith('[tpm-sample] scripts/lib/parse.js has no test: import it')
+    );
+    assert.ok((found[0] ?? '').includes('(for example tests/parse.test.ts)'));
   });
 
   test('non code files under scripts are ignored, python included', () => {
@@ -275,10 +282,14 @@ describe('script coverage', () => {
     write('tests/other.test.ts', JS_TEST);
     const found = errors();
     assert.equal(found.length, 2, found.join('\n'));
-    assert.ok(found[0]!.startsWith('[tpm-sample] scripts/build_deck.ts has no test: import it'));
-    assert.ok(found[0]!.includes('(for example tests/build_deck.test.ts)'));
-    assert.ok(found[1]!.startsWith('[tpm-sample] scripts/lib/parse.mts has no test: import it'));
-    assert.ok(found[1]!.includes('(for example tests/parse.test.ts)'));
+    assert.ok(
+      (found[0] ?? '').startsWith('[tpm-sample] scripts/build_deck.ts has no test: import it')
+    );
+    assert.ok((found[0] ?? '').includes('(for example tests/build_deck.test.ts)'));
+    assert.ok(
+      (found[1] ?? '').startsWith('[tpm-sample] scripts/lib/parse.mts has no test: import it')
+    );
+    assert.ok((found[1] ?? '').includes('(for example tests/parse.test.ts)'));
   });
 
   test('a .test.ts file covers typescript scripts by importing them', () => {
@@ -344,8 +355,8 @@ describe('smoke suite', () => {
     write('tests/build.test.ts', `${JS_TEST}import '../scripts/build.ts';\n`);
     const found = smokeErrors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('[tpm-sample] tests/skill.test.ts must call'));
-    assert.ok(found[0]!.includes('templates/skill/tests/skill.test.ts'));
+    assert.ok(defined(found[0]).includes('[tpm-sample] tests/skill.test.ts must call'));
+    assert.ok(defined(found[0]).includes('templates/skill/tests/skill.test.ts'));
   });
 
   test('a skill.test.ts without the registerPackageSmoke call fails', () => {
@@ -378,7 +389,9 @@ describe('repo skills', () => {
 
   test('every skill ships tests', () => {
     assert.ok(skillPaths.length >= 15, `${skillPaths.length} skills`);
-    const problems = skillPaths.flatMap((path) => coverageErrors(basename(path), path));
+    const problems = skillPaths.flatMap((path) =>
+      coverageErrors({ skillDir: basename(path), skillPath: path })
+    );
     assert.deepEqual(problems, []);
   });
 

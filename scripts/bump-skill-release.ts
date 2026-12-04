@@ -234,7 +234,15 @@ function frontmatterField(text: string, key: FrontmatterKey): string {
   return (block.lines[block.index] ?? '').replace(/\r$/, '').match(FIELD_VALUE_RE)?.[1] ?? '';
 }
 
-function replaceFrontmatterField(text: string, key: FrontmatterKey, value: string): string {
+function replaceFrontmatterField({
+  text,
+  key,
+  value,
+}: {
+  text: string;
+  key: FrontmatterKey;
+  value: string;
+}): string {
   const { whole, body } = frontmatterBlock(text);
   const block = metadataBlock(body, key);
   if (block.index === -1) {
@@ -243,11 +251,10 @@ function replaceFrontmatterField(text: string, key: FrontmatterKey, value: strin
   const lines = [...block.lines];
   const line = lines[block.index] ?? '';
   lines[block.index] =
-    line.replace(
-      FIELD_LINE_RE,
-      (_whole, indent: string, name: string, space: string, quote: string) =>
-        `${indent}${name}:${space}${quote}${value}${quote}`
-    ) + (line.endsWith('\r') ? '\r' : '');
+    line.replace(FIELD_LINE_RE, (...groups: string[]) => {
+      const [, indent, name, space, quote] = groups;
+      return `${indent}${name}:${space}${quote}${value}${quote}`;
+    }) + (line.endsWith('\r') ? '\r' : '');
   const nextBlock =
     body.slice(0, block.start) + lines.join('\n') + body.slice(block.start + block.text.length);
   return text.replace(whole, () => whole.replace(body, () => nextBlock));
@@ -264,11 +271,15 @@ function splitTableRow(line: string): string[] | null {
     .map((cell) => cell.trim());
 }
 
-export function bumpSkillRelease(
-  skillRoot: string,
-  summary: string,
-  options: BumpOptions = {}
-): SkillRelease | null {
+export function bumpSkillRelease({
+  skillRoot,
+  summary,
+  options = {},
+}: {
+  skillRoot: string;
+  summary: string;
+  options?: BumpOptions;
+}): SkillRelease | null {
   const skillName = basename(skillRoot);
   const today = options.today ?? new Date().toISOString().slice(0, 10);
   const skillPath = `${skillRoot}/SKILL.md`;
@@ -296,7 +307,7 @@ export function bumpSkillRelease(
   }
   const currentRow = splitTableRow(lines[headerIndex + 2] ?? '');
   if (currentRow && currentRow.length === 4 && currentRow[3] === summary) {
-    console.log(`${skillName} already records "${summary}"; not bumping`);
+    process.stdout.write(`${skillName} already records "${summary}"; not bumping\n`);
     return null;
   }
 
@@ -308,10 +319,10 @@ export function bumpSkillRelease(
   }
   nextProcess = nextProcess.replace(/^\*\*Version:\*\*\s*\S+/m, `**Version:** ${nextVersion}`);
 
-  let nextSkill = replaceFrontmatterField(skillText, 'version', nextVersion);
-  nextSkill = replaceFrontmatterField(nextSkill, 'updated', today);
+  let nextSkill = replaceFrontmatterField({ text: skillText, key: 'version', value: nextVersion });
+  nextSkill = replaceFrontmatterField({ text: nextSkill, key: 'updated', value: today });
   writeFileSync(skillPath, nextSkill);
   writeFileSync(processPath, nextProcess);
-  console.log(`Bumped ${skillName} to ${nextVersion} (${summary})`);
+  process.stdout.write(`Bumped ${skillName} to ${nextVersion} (${summary})\n`);
   return { version: nextVersion, files: [skillPath, processPath] };
 }

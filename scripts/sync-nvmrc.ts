@@ -1,15 +1,13 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-interface PackageJson {
-  devEngines?: { runtime?: { version?: string } };
-}
+import { readJsonFile, stringAt } from './json-file.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageJson;
-const runtimeVersion = pkg.devEngines?.runtime?.version ?? '';
+const pkg = readJsonFile(join(root, 'package.json'));
+const runtimeVersion = stringAt(pkg, 'devEngines', 'runtime', 'version') ?? '';
 const match = runtimeVersion.match(/\^?(\d+)/);
 if (!match) {
   throw new Error(`Cannot parse Node major from devEngines.runtime.version: ${runtimeVersion}`);

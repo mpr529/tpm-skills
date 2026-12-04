@@ -10,6 +10,8 @@ import { basename, dirname, join, posix, relative, resolve, sep } from 'node:pat
 
 import { parseDocument } from 'yaml';
 
+import { isRecord } from './json-file.ts';
+
 export const REPO_ROOT = join(import.meta.dirname, '..');
 export const MANIFEST_PATH = join(REPO_ROOT, 'marketplace.yaml');
 export const SKILLS = join(REPO_ROOT, 'skills');
@@ -20,6 +22,10 @@ const TOP_LEVEL_KEYS: readonly string[] = ['version', 'plugins'];
 const PLUGIN_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const PLUGIN_STRING_FIELDS = ['name', 'description', 'logo'] as const;
 const PLUGIN_KEYS: readonly string[] = [...PLUGIN_STRING_FIELDS, 'skills'];
+
+function isPluginStringField(key: string): key is (typeof PLUGIN_STRING_FIELDS)[number] {
+  return PLUGIN_STRING_FIELDS.some((field) => field === key);
+}
 
 const MARKDOWN_LINK_RE = /\[[^\]]*\]\(\s*<?([^()<>\s]+)>?(?:\s+"[^"]*")?\s*\)/g;
 const BACKTICKED_PATH_RE = /`(\.{1,2}\/[^`\s]*(?:\.[A-Za-z0-9]+|\/))`/g;
@@ -39,10 +45,6 @@ export interface Plugin {
 export interface Manifest {
   version: number | null;
   plugins: Record<string, Plugin>;
-}
-
-function isMapping(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 const NAMED_ESCAPES: Readonly<Record<string, string>> = {
@@ -75,7 +77,7 @@ export function pyRepr(value: unknown): string {
     return quote + body.join('') + quote;
   }
   if (Array.isArray(value)) return `[${value.map(pyRepr).join(', ')}]`;
-  if (isMapping(value)) {
+  if (isRecord(value)) {
     const items = Object.entries(value).map(([key, item]) => `${pyRepr(key)}: ${pyRepr(item)}`);
     return `{${items.join(', ')}}`;
   }
@@ -92,8 +94,9 @@ export function parseManifest(text: string): [Manifest, string[]] {
     const yamlError = doc.errors.map((err) => err.message).join('; ');
     return [{ version: null, plugins: {} }, [`marketplace.yaml is not valid YAML: ${yamlError}`]];
   }
-  const value = (doc.toJS() as unknown) ?? null;
-  if (!isMapping(value)) {
+  const plain: unknown = doc.toJS();
+  const value = plain ?? null;
+  if (!isRecord(value)) {
     return [{ version: null, plugins: {} }, ['marketplace.yaml must be a YAML mapping']];
   }
 
@@ -109,7 +112,7 @@ export function parseManifest(text: string): [Manifest, string[]] {
   }
 
   let rawPlugins = value['plugins'] ?? null;
-  if (rawPlugins !== null && !isMapping(rawPlugins)) {
+  if (rawPlugins !== null && !isRecord(rawPlugins)) {
     errors.push('plugins must be a mapping of plugin id to plugin');
     rawPlugins = null;
   }
@@ -118,7 +121,7 @@ export function parseManifest(text: string): [Manifest, string[]] {
     if (!PLUGIN_ID_RE.test(pluginId)) {
       errors.push(`plugin id ${pyRepr(pluginId)} must be lowercase kebab-case`);
     }
-    if (!isMapping(rawPlugin)) {
+    if (!isRecord(rawPlugin)) {
       errors.push(`[${pluginId}] plugin must be a mapping`);
       continue;
     }
@@ -130,12 +133,12 @@ export function parseManifest(text: string): [Manifest, string[]] {
         if (!Array.isArray(field) || !field.every((item) => typeof item === 'string')) {
           errors.push(`[${pluginId}] skills must be a list of skill paths`);
         } else {
-          plugin.skills = field as string[];
+          plugin.skills = field.filter((item) => typeof item === 'string');
         }
       } else if (field !== null && field !== undefined && typeof field !== 'string') {
         errors.push(`[${pluginId}] ${key} must be a string`);
-      } else {
-        plugin[key as (typeof PLUGIN_STRING_FIELDS)[number]] = (field ?? '').trim();
+      } else if (isPluginStringField(key)) {
+        plugin[key] = (field ?? '').trim();
       }
     }
     plugins[pluginId] = plugin;
@@ -204,11 +207,15 @@ function normpath(path: string): string {
   return normalized.length > 1 ? normalized.replace(/\/+$/, '') : normalized;
 }
 
-export function publishedLinkErrors(
-  root: string,
-  pluginSkills: Record<string, string[]>,
-  dangling: readonly string[] = []
-): string[] {
+export function publishedLinkErrors({
+  root,
+  pluginSkills,
+  dangling = [],
+}: {
+  root: string;
+  pluginSkills: Record<string, string[]>;
+  dangling?: readonly string[];
+}): string[] {
   const errors: string[] = [];
   const matched = new Set<string>();
   for (const [pluginId, skills] of Object.entries(pluginSkills)) {
@@ -279,7 +286,15 @@ function resolveExisting(path: string): string {
   return join(realpathSync(existing), ...rest);
 }
 
-function logoErrors(prefix: string, root: string, logo: string): string[] {
+function logoErrors({
+  prefix,
+  root,
+  logo,
+}: {
+  prefix: string;
+  root: string;
+  logo: string;
+}): string[] {
   try {
     if (logo.includes('\0')) throw new Error('embedded null byte');
     const resolved = resolveExisting(resolve(root, logo));
@@ -293,12 +308,17 @@ function logoErrors(prefix: string, root: string, logo: string): string[] {
   }
 }
 
-export function collectErrors(
-  manifestPath: string = MANIFEST_PATH,
-  repoRoot: string = REPO_ROOT,
-  skillsRoot: string = SKILLS,
-  dangling: readonly string[] = []
-): string[] {
+export function collectErrors({
+  manifestPath = MANIFEST_PATH,
+  repoRoot = REPO_ROOT,
+  skillsRoot = SKILLS,
+  dangling = [],
+}: {
+  manifestPath?: string;
+  repoRoot?: string;
+  skillsRoot?: string;
+  dangling?: readonly string[];
+} = {}): string[] {
   if (!isFile(manifestPath)) return [`Missing marketplace manifest: ${manifestPath}`];
 
   const [parsed, errors] = parseManifest(readFileSync(manifestPath, 'utf8'));
@@ -320,7 +340,7 @@ export function collectErrors(
     const prefix = `[${pluginId}]`;
     if (!plugin.name) errors.push(`${prefix} Plugin must declare a non-empty name`);
     if (!plugin.description) errors.push(`${prefix} Plugin must declare a non-empty description`);
-    if (plugin.logo) errors.push(...logoErrors(prefix, repoRoot, plugin.logo));
+    if (plugin.logo) errors.push(...logoErrors({ prefix, root: repoRoot, logo: plugin.logo }));
     if (!plugin.skills.length) errors.push(`${prefix} Plugin must list at least one skill`);
 
     for (const entry of plugin.skills) {
@@ -352,7 +372,7 @@ export function collectErrors(
     }
   }
 
-  errors.push(...publishedLinkErrors(repoRoot, pluginSkills, dangling));
+  errors.push(...publishedLinkErrors({ root: repoRoot, pluginSkills, dangling }));
   return errors;
 }
 
@@ -370,10 +390,10 @@ export function main({
   repoRoot,
   skillsRoot,
   dangling = DANGLING_LINKS,
-  stdout = console.log,
+  stdout = (line: string) => process.stdout.write(`${line}\n`),
   stderr = console.error,
 }: MainOptions = {}): number {
-  const errors = collectErrors(manifestPath, repoRoot, skillsRoot, dangling);
+  const errors = collectErrors({ manifestPath, repoRoot, skillsRoot, dangling });
   for (const error of errors) stderr(`ERROR: ${error}`);
   if (errors.length) {
     stderr(`\nvalidate_marketplace: ${errors.length} error(s)`);

@@ -47,11 +47,15 @@ export class FakeFetch {
     return this;
   }
 
-  on(
-    method: string,
-    path: PathMatcher,
-    reply: Reply | ((request: RecordedRequest) => Reply)
-  ): this {
+  on({
+    method,
+    path,
+    reply,
+  }: {
+    method: string;
+    path: PathMatcher;
+    reply: Reply | ((request: RecordedRequest) => Reply);
+  }): this {
     return this.use((request) => {
       if (request.method !== method) return undefined;
       const hit = typeof path === 'string' ? request.path === path : path.test(request.path);

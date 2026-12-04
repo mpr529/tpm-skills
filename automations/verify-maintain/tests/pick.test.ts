@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { hasFields, isArrayOf, isNumber, isString, parseJson } from '../../../scripts/test-json.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..', '..');
@@ -54,7 +55,17 @@ function picked(cwd: string, args: string[] = []): Picked {
   const done = pick(cwd, args);
   assert.equal(done.status, 0, done.stderr);
   assert.equal(done.stdout.trim().split('\n').length, 1);
-  return JSON.parse(done.stdout) as Picked;
+  return parseJson(
+    done.stdout,
+    hasFields<Picked>({
+      skill: isString,
+      index: isNumber,
+      count: isNumber,
+      reason: isString,
+      skipped: isArrayOf(isString),
+    }),
+    'pick output'
+  );
 }
 
 function branchesFile(root: string, lines: string): string[] {

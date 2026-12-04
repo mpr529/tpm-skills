@@ -131,7 +131,7 @@ export function scriptLintErrors(
       compilerOptions: { target: ts.ScriptTarget.ESNext },
     }).diagnostics;
     if (syntax && syntax.length > 0) {
-      const message = ts.flattenDiagnosticMessageText(syntax[0]!.messageText, ' ');
+      const message = ts.flattenDiagnosticMessageText(syntax[0]?.messageText ?? '', ' ');
       errors.push(`${rel} does not parse (${message}); fix the syntax`);
       continue;
     }

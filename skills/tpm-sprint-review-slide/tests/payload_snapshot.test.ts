@@ -43,6 +43,6 @@ const asText = { serializers: [(text: string) => text] };
 test('the payload for assets/example_slide.json matches the approved snapshot', (t) => {
   const outDir = join(tmpDir(t, 'sprint-snapshot-'), 'out');
   const data: unknown = JSON.parse(readFileSync(EXAMPLE, 'utf8'));
-  generate.buildPlan(data, outDir, {}, {});
+  generate.buildPlan({ rawData: data, outDir, args: {}, env: {} });
   t.assert.snapshot(outDirText(outDir), asText);
 });

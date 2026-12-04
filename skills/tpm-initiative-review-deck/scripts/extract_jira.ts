@@ -209,14 +209,14 @@ function contains(container: unknown, value: unknown): boolean {
 
 /** Python `fields.get(fid)`, where `fid` came from --fields and may not be a string. */
 function fieldGet(fields: unknown, fid: unknown): unknown {
-  if (typeof fid === 'string') return get(fields, fid);
-  get(fields, '');
+  if (typeof fid === 'string') return get({ obj: fields, key: fid });
+  get({ obj: fields, key: '' });
   hashable(fid);
   return null;
 }
 
 export function jiraBaseUrl(issue: unknown): string | null {
-  const self = get(truthy(issue) ? issue : {}, 'self');
+  const self = get({ obj: truthy(issue) ? issue : {}, key: 'self' });
   const m = asText(truthy(self) ? self : '', 'match').match(/^(https?:\/\/[^/\s]+)\//);
   return m ? (m[1] ?? null) : null;
 }
@@ -257,7 +257,7 @@ function dayMonthYear(textValue: string, fullYear: boolean): string | null {
   let y = Number(year[0]);
   if (!fullYear) y += y <= STRPTIME_YEAR_PIVOT ? CENTURY_2000 : CENTURY_1900;
   const month = ABBR_MONTHS.indexOf((head[2] ?? '').toLowerCase()) + 1;
-  return ymd(y, month, Number(head[1]));
+  return ymd({ year: y, month, day: Number(head[1]) });
 }
 
 /** Jira renders date field values in the changelog as 31/Dec/26; blank means cleared. */
@@ -275,7 +275,7 @@ export function statusUpdateDate(textValue: string): string | null {
   const [, month, day, rawYear] = m;
   let year = Number(rawYear);
   if (year < TWO_DIGIT_YEAR_LIMIT) year += CENTURY_2000;
-  return ymd(year, Number(month), Number(day));
+  return ymd({ year, month: Number(month), day: Number(day) });
 }
 
 export function cleanSection(textValue: string): string {
@@ -352,7 +352,7 @@ function joinNames(values: unknown[]): string {
   return values.map((v) => asText(v, 'join')).join(' / ');
 }
 
-export function buildRoles(f: unknown, ids: Dict, desc: unknown): Role[] {
+export function buildRoles({ f, ids, desc }: { f: unknown; ids: Dict; desc: unknown }): Role[] {
   const pmField = display(fieldGet(f, ids['pm']));
   const pm = truthy(pmField) ? pmField : (personNames(desc, 'Product Manager')[0] ?? null);
   const uxFields = ['ux_designer', 'ux_researcher']
@@ -364,7 +364,7 @@ export function buildRoles(f: unknown, ids: Dict, desc: unknown): Role[] {
   const ux: unknown[] = [];
   for (const name of uxAll) if (!ux.includes(hashable(name))) ux.push(name);
   const eng = personNames(desc, 'Engineering Lead');
-  const assignee = display(get(f, 'assignee'));
+  const assignee = display(get({ obj: f, key: 'assignee' }));
   const tpm = truthy(assignee) ? assignee : (personNames(desc, 'TPM Lead')[0] ?? null);
   const found: Dict = {
     PM: pm,
@@ -389,12 +389,17 @@ const RETIRED_HEADINGS: Record<'L1' | 'L2', [string, string, string][]> = {
   ],
 };
 
-function retiredHeadingWarnings(
-  key: unknown,
-  desc: unknown,
-  level: 'L1' | 'L2',
-  filled: Set<string>
-): string[] {
+function retiredHeadingWarnings({
+  key,
+  desc,
+  level,
+  filled,
+}: {
+  key: unknown;
+  desc: unknown;
+  level: 'L1' | 'L2';
+  filled: Set<string>;
+}): string[] {
   const warnings: string[] = [];
   for (const [old, current, role] of RETIRED_HEADINGS[level]) {
     if (!filled.has(role) && personNames(desc, old).length) {
@@ -408,14 +413,14 @@ function retiredHeadingWarnings(
 }
 
 function display(value: unknown): unknown {
-  return isDict(value) ? get(value, 'displayName') : value;
+  return isDict(value) ? get({ obj: value, key: 'displayName' }) : value;
 }
 
 function fieldValue(fields: unknown, fid: unknown): unknown {
   const value = fieldGet(fields, fid);
   if (isDict(value)) {
-    const v = get(value, 'value');
-    return truthy(v) ? v : get(value, 'displayName');
+    const v = get({ obj: value, key: 'value' });
+    return truthy(v) ? v : get({ obj: value, key: 'displayName' });
   }
   return value;
 }
@@ -429,46 +434,69 @@ function loadIssues(paths: string[]): Map<unknown, unknown> {
     } catch (err) {
       throw new Failure(2, `cannot read ${path}: ${errorText(err)}`);
     }
-    for (const result of list(get(payload, 'results', []))) {
-      const data = isDict(result) ? get(result, 'data') : null;
-      if (truthy(data) && truthy(get(data, 'key'))) issues.set(hashable(item(data, 'key')), data);
+    for (const result of list(get({ obj: payload, key: 'results', fallback: [] }))) {
+      const data = isDict(result) ? get({ obj: result, key: 'data' }) : null;
+      if (truthy(data) && truthy(get({ obj: data, key: 'key' })))
+        issues.set(hashable(item(data, 'key')), data);
     }
   }
   return issues;
 }
 
+function hasKey(value: unknown, key: string): boolean {
+  return isDict(value) && Object.hasOwn(value, key);
+}
+
 function l2Keys(initiative: unknown): unknown[] {
   const keys: unknown[] = [];
-  for (const link of list(get(item(initiative, 'fields'), 'issuelinks', []))) {
+  for (const link of list(
+    get({ obj: item(initiative, 'fields'), key: 'issuelinks', fallback: [] })
+  )) {
     if (
-      get(get(link, 'type', {}), 'name') !== 'Contents' ||
-      !Object.hasOwn(link as Dict, 'inwardIssue')
+      get({ obj: get({ obj: link, key: 'type', fallback: {} }), key: 'name' }) !== 'Contents' ||
+      !hasKey(link, 'inwardIssue')
     ) {
       continue;
     }
     const issue = item(link, 'inwardIssue');
-    if (get(get(get(issue, 'fields', {}), 'issuetype', {}), 'name') === 'Epic') {
+    if (
+      get({
+        obj: get({
+          obj: get({ obj: issue, key: 'fields', fallback: {} }),
+          key: 'issuetype',
+          fallback: {},
+        }),
+        key: 'name',
+      }) === 'Epic'
+    ) {
       keys.push(item(issue, 'key'));
     }
   }
   return keys;
 }
 
-export function movesSince(
-  issue: unknown,
-  baseline: string,
-  namesIn: Dict | null = null,
-  seen: Seen | null = null
-): Move[] {
+export function movesSince({
+  issue,
+  baseline,
+  namesIn = null,
+  seen = null,
+}: {
+  issue: unknown;
+  baseline: string;
+  namesIn?: Dict | null;
+  seen?: Seen | null;
+}): Move[] {
   const names = namesIn !== null && truthy(namesIn) ? namesIn : DEFAULT_CHANGELOG_NAMES;
   const dateNames = [names['eap_name'], names['ga_name']];
   const out: Move[] = [];
-  const changelog = get(issue, 'changelog');
-  for (const history of list(get(truthy(changelog) ? changelog : {}, 'histories', []))) {
+  const changelog = get({ obj: issue, key: 'changelog' });
+  for (const history of list(
+    get({ obj: truthy(changelog) ? changelog : {}, key: 'histories', fallback: [] })
+  )) {
     const when = pySlice(asText(item(history, 'created'), '__getitem__'), 0, ISO_DATE_LEN);
     if (compareText(when, baseline) < 0) continue;
     for (const change of list(item(history, 'items'))) {
-      const name = get(change, 'field');
+      const name = get({ obj: change, key: 'field' });
       if (seen !== null) {
         seen.items += 1;
         if (
@@ -485,15 +513,15 @@ export function movesSince(
         out.push({
           date: when,
           field: name,
-          from: parseChangelogDate(get(change, 'fromString')),
-          to: parseChangelogDate(get(change, 'toString')),
+          from: parseChangelogDate(get({ obj: change, key: 'fromString' })),
+          to: parseChangelogDate(get({ obj: change, key: 'toString' })),
         });
       } else if (contains(names['rag_names'], name) || name === names['status_name']) {
         out.push({
           date: when,
           field: name !== names['status_name'] ? 'RAG' : 'Status',
-          from: get(change, 'fromString'),
-          to: get(change, 'toString'),
+          from: get({ obj: change, key: 'fromString' }),
+          to: get({ obj: change, key: 'toString' }),
         });
       }
     }
@@ -516,7 +544,7 @@ export function customerZero(description: unknown): string | null {
   if (mdy) {
     const [, moText, dyText, yrText] = mdy;
     const [mo, dy, yr] = [Number(moText), Number(dyText), Number(yrText)];
-    return ymd(yr < TWO_DIGIT_YEAR_LIMIT ? yr + CENTURY_2000 : yr, mo, dy);
+    return ymd({ year: yr < TWO_DIGIT_YEAR_LIMIT ? yr + CENTURY_2000 : yr, month: mo, day: dy });
   }
   let q = raw.match(/^(\d{4})\s*-?\s*Q([1-4])\b/i);
   if (q) return `${q[1]}-Q${q[2]}`;
@@ -569,18 +597,18 @@ export function dateFromText(raw: string): string | null {
   const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/);
   if (iso) {
     const [, isoYear, isoMonth, isoDay] = iso;
-    return ymd(Number(isoYear), Number(isoMonth), Number(isoDay));
+    return ymd({ year: Number(isoYear), month: Number(isoMonth), day: Number(isoDay) });
   }
   const mdy = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?!\d)/);
   if (mdy) {
     const [, usMonth, usDay, usYear] = mdy;
-    return ymd(Number(usYear), Number(usMonth), Number(usDay));
+    return ymd({ year: Number(usYear), month: Number(usMonth), day: Number(usDay) });
   }
   const named = raw.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)/);
   const month = named ? MONTHS.get((named[1] ?? '').toLowerCase()) : undefined;
   if (named && month) {
     const [, , namedDay, namedYear] = named;
-    return ymd(Number(namedYear), month, Number(namedDay));
+    return ymd({ year: Number(namedYear), month, day: Number(namedDay) });
   }
   return null;
 }
@@ -613,7 +641,17 @@ function groupsSection(description: unknown): string | null {
   return m ? (m[1] ?? '') : null;
 }
 
-function capped(textValue: string, limit: number, what: string, warnings: string[]): string {
+function capped({
+  textValue,
+  limit,
+  what,
+  warnings,
+}: {
+  textValue: string;
+  limit: number;
+  what: string;
+  warnings: string[];
+}): string {
   const length = pyLen(textValue);
   if (length <= limit) return textValue;
   warnings.push(
@@ -659,7 +697,12 @@ export function reviewGroups(
       warnings.push(`\`${GROUPS_HEADING}\` lists the label ${label} twice; the first is used`);
       continue;
     }
-    heading = capped(heading, MAX_GROUP_HEADING, `heading for ${label}`, warnings);
+    heading = capped({
+      textValue: heading,
+      limit: MAX_GROUP_HEADING,
+      what: `heading for ${label}`,
+      warnings,
+    });
     if (heading.toLowerCase() === RESERVED_GROUP.toLowerCase()) {
       warnings.push(
         `\`${GROUPS_HEADING}\` heading ${repr(heading)} for ${label} is reserved for L2s with no ` +
@@ -684,12 +727,12 @@ export function reviewGroups(
     groups.push({
       jira_label: label,
       label: heading,
-      description: capped(
-        pieces[2] ?? '',
-        MAX_GROUP_DESCRIPTION,
-        `description for ${label}`,
-        warnings
-      ),
+      description: capped({
+        textValue: pieces[2] ?? '',
+        limit: MAX_GROUP_DESCRIPTION,
+        what: `description for ${label}`,
+        warnings,
+      }),
       keys: [],
     });
   }
@@ -725,18 +768,24 @@ export function reviewGroups(
   return [groups, warnings];
 }
 
-export function buildCapability(
-  issue: unknown,
-  ids: Dict,
-  baseline: string,
-  names: Dict | null = null,
-  seen: Seen | null = null
-): Capability {
+export function buildCapability({
+  issue,
+  ids,
+  baseline,
+  names = null,
+  seen = null,
+}: {
+  issue: unknown;
+  ids: Dict;
+  baseline: string;
+  names?: Dict | null;
+  seen?: Seen | null;
+}): Capability {
   const f = item(issue, 'fields');
   const update = fieldValue(f, ids['status_update']);
   const updateText = asText(truthy(update) ? update : '').trim();
-  const desc = get(f, 'description');
-  const labels = get(f, 'labels');
+  const desc = get({ obj: f, key: 'description' });
+  const labels = get({ obj: f, key: 'labels' });
   const eap = dateField(f, ids['eap']);
   const ga = dateField(f, ids['ga']);
   return {
@@ -749,8 +798,8 @@ export function buildCapability(
       : null,
     em: display(fieldGet(f, ids['em'])),
     pm: display(fieldGet(f, ids['pm'])),
-    roles: buildRoles(f, ids, desc),
-    assignee: display(get(f, 'assignee')),
+    roles: buildRoles({ f, ids, desc }),
+    assignee: display(get({ obj: f, key: 'assignee' })),
     co: customerZero(desc),
     eap: eap ?? milestoneFromDescription(desc, 'EAP Date'),
     ga: ga ?? milestoneFromDescription(desc, 'GA Date'),
@@ -758,14 +807,14 @@ export function buildCapability(
     status_update: updateText,
     blockers: section(desc, 'Blockers'),
     risks: section(desc, 'Elevated Risks'),
-    shared: list(get(f, 'issuelinks', []))
+    shared: list(get({ obj: f, key: 'issuelinks', fallback: [] }))
       .filter(
         (link) =>
-          get(get(link, 'type', {}), 'name') === 'Contents' &&
-          Object.hasOwn(link as Dict, 'outwardIssue')
+          get({ obj: get({ obj: link, key: 'type', fallback: {} }), key: 'name' }) === 'Contents' &&
+          hasKey(link, 'outwardIssue')
       )
       .map((link) => item(item(link, 'outwardIssue'), 'key')),
-    moves: movesSince(issue, baseline, names, seen),
+    moves: movesSince({ issue, baseline, namesIn: names, seen }),
   };
 }
 
@@ -913,7 +962,10 @@ export function main(argv: string[]): number {
         `${initiativeKey} is not in the inputs; fetch it with jira_batch_get_issues`
       );
     }
-    const kind = get(get(item(initiative, 'fields'), 'issuetype', {}), 'name');
+    const kind = get({
+      obj: get({ obj: item(initiative, 'fields'), key: 'issuetype', fallback: {} }),
+      key: 'name',
+    });
     if (kind !== 'Initiative') {
       throw new Failure(2, `${initiativeKey} is a ${pyStr(kind)}, not an Initiative`);
     }
@@ -929,14 +981,16 @@ export function main(argv: string[]): number {
     }
 
     const f = item(initiative, 'fields');
-    const desc = get(f, 'description');
+    const desc = get({ obj: f, key: 'description' });
     const names: Dict = { ...DEFAULT_CHANGELOG_NAMES };
     for (const [k, v] of Object.entries(ids))
       if (Object.hasOwn(DEFAULT_CHANGELOG_NAMES, k)) names[k] = v;
     if (typeof names['rag_names'] === 'string') names['rag_names'] = [names['rag_names']];
     const seen: Seen = { items: 0, matched: 0, suspect: 0 };
-    const caps = keys.map((k) => buildCapability(issues.get(k), ids, baseline, names, seen));
-    const assignee = display(get(f, 'assignee'));
+    const caps = keys.map((k) =>
+      buildCapability({ issue: issues.get(k), ids, baseline, names, seen })
+    );
+    const assignee = display(get({ obj: f, key: 'assignee' }));
     const leads: Dict = {
       pmo: truthy(assignee) ? assignee : humanizeMentions(personSection(desc, 'TPM Lead')),
       product: humanizeMentions(personSection(desc, 'Product Lead')),
@@ -944,15 +998,20 @@ export function main(argv: string[]): number {
       ux: humanizeMentions(personSection(desc, 'UXD Lead')),
     };
     const filled = new Set(Object.keys(leads).filter((k) => truthy(leads[k])));
-    let retired = retiredHeadingWarnings(item(initiative, 'key'), desc, 'L1', filled);
+    let retired = retiredHeadingWarnings({
+      key: item(initiative, 'key'),
+      desc,
+      level: 'L1',
+      filled,
+    });
     for (const cap of caps) {
       retired = retired.concat(
-        retiredHeadingWarnings(
-          cap.key,
-          get(item(issues.get(cap.key), 'fields'), 'description'),
-          'L2',
-          new Set(cap.roles.map((r) => r.role))
-        )
+        retiredHeadingWarnings({
+          key: cap.key,
+          desc: get({ obj: item(issues.get(cap.key), 'fields'), key: 'description' }),
+          level: 'L2',
+          filled: new Set(cap.roles.map((r) => r.role)),
+        })
       );
     }
     const [groups, groupWarnings] = reviewGroups(desc, caps);
@@ -990,7 +1049,7 @@ export function main(argv: string[]): number {
       signals: computeSignals(caps, generated),
     };
     const outPath = argText(args, '--out') ?? 'extract.json';
-    writeJsonFile(outPath, out);
+    writeJsonFile({ path: outPath, value: out });
     process.stdout.write(`${outPath}\n`);
     return 0;
   });

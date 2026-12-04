@@ -51,12 +51,17 @@ const SHELLS = ['bash', 'dash', 'sh'].filter(
   (name) => spawnSync(name, ['-c', 'true'], { stdio: 'ignore' }).status === 0
 );
 
-function runInShell(
-  shell: string,
-  script: string,
-  args: string[] = [],
-  env?: NodeJS.ProcessEnv
-): SpawnSyncReturns<string> {
+function runInShell({
+  shell,
+  script,
+  args = [],
+  env,
+}: {
+  shell: string;
+  script: string;
+  args?: string[];
+  env?: NodeJS.ProcessEnv;
+}): SpawnSyncReturns<string> {
   return spawnSync(shell, ['-c', script, shell, ...args], { encoding: 'utf8', env });
 }
 
@@ -338,7 +343,7 @@ test('the final fence check prints every changed file that is not Markdown under
   assert.ok(line, 'fence check not found');
   const filter = line.slice(line.indexOf('| ') + 2);
   const run = (shell: string, paths: string[]) =>
-    runInShell(shell, `printf '%s\\n' "$@" | ${filter}`, paths);
+    runInShell({ shell, script: `printf '%s\\n' "$@" | ${filter}`, args: paths });
   const allowed = [
     'skills/tpm-example/SKILL.md',
     'skills/tpm-example/references/process-reference.md',
@@ -425,7 +430,7 @@ test(
     const line = PROMPT.split('\n').find((candidate) => candidate.startsWith('WEEK_START=$(date'));
     assert.ok(line, 'WEEK_START line not found');
     for (const shell of SHELLS) {
-      const done = runInShell(shell, `${line}\necho "$WEEK_START"`);
+      const done = runInShell({ shell, script: `${line}\necho "$WEEK_START"` });
       assert.equal(done.status, 0, `${shell}: ${done.stderr}`);
       const out = done.stdout.trim();
       assert.match(out, /^\d{4}-\d{2}-\d{2}T00:00:00Z$/, shell);
@@ -501,10 +506,10 @@ test('Step 1 healthy path exits 0 and still prints the skip markers', () => {
     assert.ok(line.endsWith(' || true'), line);
   }
   const run = (shell: string, open: string, week: string) =>
-    runInShell(shell, lines.join('\n'), [], {
-      PATH: process.env['PATH'] ?? '',
-      OPEN_COUNT: open,
-      WEEK_COUNT: week,
+    runInShell({
+      shell,
+      script: lines.join('\n'),
+      env: { PATH: process.env['PATH'] ?? '', OPEN_COUNT: open, WEEK_COUNT: week },
     });
   for (const shell of SHELLS) {
     const healthy = run(shell, '0', '0');
@@ -560,10 +565,10 @@ test('a same-day retry gets a time-suffixed branch and never merges the old one'
     const dir = mkdtempSync(join(tmpdir(), 'skill-review-branch-'));
     try {
       writeFileSync(join(dir, 'skill-review-remote-branch.txt'), remote);
-      const out = runInShell(
+      const out = runInShell({
         shell,
-        `${choose.replaceAll('/tmp/', `${dir}/`)}\ncat ${dir}/skill-review-branch.txt`
-      );
+        script: `${choose.replaceAll('/tmp/', `${dir}/`)}\ncat ${dir}/skill-review-branch.txt`,
+      });
       assert.equal(out.status, 0, `${shell}: ${out.stderr}`);
       return out.stdout.trim();
     } finally {

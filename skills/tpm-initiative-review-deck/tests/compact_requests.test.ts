@@ -13,26 +13,41 @@ import * as sr from '../scripts/slides_requests.ts';
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 const read = (rel: string): unknown => JSON.parse(readFileSync(join(FIXTURES, rel), 'utf8'));
 
+const assertReview = (data: Record<string, unknown>): sr.ReviewData => {
+  sr.assertReviewData(data, (errors) => assert.fail(errors.join('\n')));
+  return data;
+};
+
+const review = (args: Parameters<typeof sr.mergeInputs>[0]): sr.ReviewData =>
+  assertReview(sr.mergeInputs(args));
+
 const DECKS: [string, () => sr.ReviewData][] = [
-  ['basic', () => sr.mergeInputs(read('golden/extract_jira/default.json'), read('authored.json'))],
+  [
+    'basic',
+    () =>
+      review({
+        extract: read('golden/extract_jira/default.json'),
+        authored: read('authored.json'),
+      }),
+  ],
   [
     'heads-up',
     () =>
-      sr.mergeInputs(
-        read('golden/extract_jira/default.json'),
-        read('authored_heads_up.json'),
-        read('golden/heads_up/default.json')
-      ),
+      review({
+        extract: read('golden/extract_jira/default.json'),
+        authored: read('authored_heads_up.json'),
+        headsUp: read('golden/heads_up/default.json'),
+      }),
   ],
   [
     'asks',
     () => {
-      const d = sr.mergeInputs(
-        read('golden/extract_jira/default.json'),
-        read('authored_asks.json')
-      );
-      d.asks = read('golden/extract_asks/full.json') as sr.Asks;
-      return d;
+      const d = sr.mergeInputs({
+        extract: read('golden/extract_jira/default.json'),
+        authored: read('authored_asks.json'),
+      });
+      d['asks'] = read('golden/extract_asks/full.json');
+      return assertReview(d);
     },
   ],
 ];
@@ -139,14 +154,14 @@ describe('compactRequests on the example decks', () => {
 });
 
 describe('compactRequests rules', () => {
-  const fill = (row: number, col: number, hex: string, rows = 1, cols = 1): SlidesRequest =>
+  const fill = (row: number, col: number, hex: string): SlidesRequest =>
     ({
       updateTableCellProperties: {
         objectId: 't',
         tableRange: {
           location: { rowIndex: row, columnIndex: col },
-          rowSpan: rows,
-          columnSpan: cols,
+          rowSpan: 1,
+          columnSpan: 1,
         },
         tableCellProperties: {
           tableCellBackgroundFill: { solidFill: { color: { rgbColor: { red: Number(hex) } } } },

@@ -187,13 +187,19 @@ export function epicSortOrder(status: Text): number {
   return 2;
 }
 
-export function fitFontSize(
-  text: Text,
-  boxW: number,
-  availH: number,
-  minPt: number,
-  maxPt: number
-): number {
+export function fitFontSize({
+  text,
+  boxW,
+  availH,
+  minPt,
+  maxPt,
+}: {
+  text: Text;
+  boxW: number;
+  availH: number;
+  minPt: number;
+  maxPt: number;
+}): number {
   let lo = minPt,
     hi = maxPt,
     best = minPt;
@@ -241,10 +247,19 @@ export function readJson(file: string, label: string): unknown {
     throw new Error(`cannot read ${label} ${file}: ${errorMessage(err)}`, { cause: err });
   }
   try {
-    return JSON.parse(text) as unknown;
+    const parsed: unknown = JSON.parse(text);
+    return parsed;
   } catch (err) {
     throw new Error(`${label} ${file} is not valid JSON: ${errorMessage(err)}`, { cause: err });
   }
+}
+
+function isUnchecked(v: unknown): v is Unchecked {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function uncheckedOrEmpty(v: unknown): Unchecked {
+  return isUnchecked(v) ? v : {};
 }
 
 function isText(v: unknown): v is string {
@@ -260,11 +275,11 @@ function epicsKeyOf(init: CuratedInitiative): string {
 
 export function validateCurated(curated: unknown): string[] {
   const errors: string[] = [];
-  const groups = (curated as Unchecked | null | undefined)?.['groups'];
+  const groups = isUnchecked(curated) ? curated['groups'] : undefined;
   if (!Array.isArray(groups) || !groups.length) return ['"groups" must be a non-empty array'];
   const seen = new Set<unknown>();
   groups.forEach((item: unknown, gi) => {
-    const g = item as Unchecked;
+    const g = uncheckedOrEmpty(item);
     ['name', 'subtitle', 'accentColor'].forEach((f) => {
       if (!isText(g[f])) errors.push(`groups[${gi}].${f} must be a non-empty string`);
     });
@@ -274,7 +289,7 @@ export function validateCurated(curated: unknown): string[] {
       return;
     }
     initiatives.forEach((entry: unknown, ii) => {
-      const init = entry as Unchecked;
+      const init = uncheckedOrEmpty(entry);
       const key = init['key'];
       const at = `groups[${gi}].initiatives[${ii}]${isText(key) ? ` (${key})` : ''}`;
       ['key', 'name', 'owner', 'tableSummary', 'overview'].forEach((f) => {
@@ -288,10 +303,8 @@ export function validateCurated(curated: unknown): string[] {
 }
 
 export function validateLiveData(live: unknown, curated: Curated): string[] {
-  const issues = (live as Unchecked | null | undefined)?.['issues'];
-  if (!issues || typeof issues !== 'object' || Array.isArray(issues))
-    return ['"issues" must be an object keyed by Jira issue key'];
-  const byKey = issues as Record<string, Unchecked | undefined>;
+  const byKey = isUnchecked(live) ? live['issues'] : undefined;
+  if (!isUnchecked(byKey)) return ['"issues" must be an object keyed by Jira issue key'];
   const errors: string[] = [];
   curated.groups.forEach((g) =>
     g.initiatives.forEach((init) => {
@@ -299,21 +312,23 @@ export function validateLiveData(live: unknown, curated: Curated): string[] {
       const d = byKey[dk];
       if (!d) errors.push(`issues["${dk}"] is missing (${init.name})`);
       else {
-        if (!isText(d['status'])) errors.push(`issues["${dk}"].status must be a non-empty string`);
-        const statusUpdate = d['statusUpdate'];
+        const detail = uncheckedOrEmpty(d);
+        if (!isText(detail['status']))
+          errors.push(`issues["${dk}"].status must be a non-empty string`);
+        const statusUpdate = detail['statusUpdate'];
         if (statusUpdate !== null && typeof statusUpdate !== 'string')
           errors.push(`issues["${dk}"].statusUpdate must be a string or null`);
       }
       const ek = epicsKeyOf(init);
       const e = byKey[ek];
-      const epics = e?.['epics'];
+      const epics = uncheckedOrEmpty(e)['epics'];
       if (!e) {
         if (ek !== dk) errors.push(`issues["${ek}"] is missing (${init.name} epics)`);
       } else if (!Array.isArray(epics)) {
         errors.push(`issues["${ek}"].epics must be an array`);
       } else {
         epics.forEach((item: unknown, i) => {
-          const epic = item as Unchecked | null | undefined;
+          const epic = isUnchecked(item) ? item : null;
           if (!epic || !isText(epic['name']) || !isText(epic['status']))
             errors.push(`issues["${ek}"].epics[${i}] needs non-empty "name" and "status"`);
         });
@@ -370,7 +385,13 @@ export function computeSectionEpicFont(group: {
   group.initiatives.forEach((init) => {
     const { rowH } = epicTableLayout(init.epics.length);
     const sampleName = longestEpicName(init.epics);
-    const eFont = fitFontSize(sampleName, EPIC_NAME_W - CELL_PAD, rowH - 2 * CELL_PAD_Y, 7, 15);
+    const eFont = fitFontSize({
+      text: sampleName,
+      boxW: EPIC_NAME_W - CELL_PAD,
+      availH: rowH - 2 * CELL_PAD_Y,
+      minPt: 7,
+      maxPt: 15,
+    });
     if (eFont < minFont) minFont = eFont;
   });
   return minFont;
@@ -398,30 +419,52 @@ const BORDER = { color: C.warmLight, pt: 3 };
 const assetUrl = (assets: Assets | null | undefined, file: string): string | null =>
   (assets && assets[file]) || null;
 
-function addAsset(
-  slide: Slide,
-  assets: Assets,
-  file: string,
-  box: Box,
-  bleed: boolean = false
-): void {
+function addAsset({
+  slide,
+  assets,
+  file,
+  box,
+  bleed = false,
+}: {
+  slide: Slide;
+  assets: Assets;
+  file: string;
+  box: Box;
+  bleed?: boolean;
+}): void {
   const url = assetUrl(assets, file);
   if (url) slide.image({ url, ...box, alt: file.replace(/\.png$/, ''), bleed });
 }
 
 function addChrome(slide: Slide, assets: Assets): void {
   slide.shape({ type: 'rect', x: 0, y: 0, w: SW, h: 0.18, fill: C.blue });
-  addAsset(slide, assets, 'workiva-logo-steel.png', LOGO_STD);
+  addAsset({ slide, assets, file: 'workiva-logo-steel.png', box: LOGO_STD });
 }
 
 function buildCover(deck: Deck, assets: Assets): void {
   const slide = deck.addSlide({ label: 'Cover', background: C.warmLight });
-  addAsset(slide, assets, 'cover_light_1.png', { x: -0.01, y: -0.01, w: 13.35, h: 7.52 }, true);
-  addAsset(slide, assets, 'triangle-steel.png', { x: 0.4, y: 0.25, w: 0.29, h: 0.24 });
+  addAsset({
+    slide,
+    assets,
+    file: 'cover_light_1.png',
+    box: { x: -0.01, y: -0.01, w: 13.35, h: 7.52 },
+    bleed: true,
+  });
+  addAsset({
+    slide,
+    assets,
+    file: 'triangle-steel.png',
+    box: { x: 0.4, y: 0.25, w: 0.29, h: 0.24 },
+  });
   const CX = 0.82;
   const CLH = 1.0;
   const CLW = +(CLH * (1697 / 743)).toFixed(3);
-  addAsset(slide, assets, 'workiva-logo-steel.png', { x: CX, y: 0.72, w: CLW, h: CLH });
+  addAsset({
+    slide,
+    assets,
+    file: 'workiva-logo-steel.png',
+    box: { x: CX, y: 0.72, w: CLW, h: CLH },
+  });
   slide.text('TPMO Initiative Report', {
     x: CX,
     y: 2.1,
@@ -443,18 +486,31 @@ function buildCover(deck: Deck, assets: Assets): void {
   slide.text(coverMonthYear(), { x: CX, y: 4.0, w: 5.0, h: 0.35, fontSize: 12, color: C.steel });
 }
 
-function buildSection(
-  deck: Deck,
-  assets: Assets,
-  { title, subtitle, accentColor }: { title: string; subtitle: string; accentColor: string }
-): void {
+function buildSection({
+  deck,
+  assets,
+  title,
+  subtitle,
+  accentColor,
+}: {
+  deck: Deck;
+  assets: Assets;
+  title: string;
+  subtitle: string;
+  accentColor: string;
+}): void {
   const slide = deck.addSlide({ label: `Section: ${title}`, background: accentColor });
   const isDark = ['0074E8', '8C4CBD', '333333', '232323'].includes(accentColor);
-  addAsset(slide, assets, isDark ? 'triangle-white.png' : 'triangle-steel.png', {
-    x: 0.4,
-    y: 0.25,
-    w: 0.29,
-    h: 0.24,
+  addAsset({
+    slide,
+    assets,
+    file: isDark ? 'triangle-white.png' : 'triangle-steel.png',
+    box: {
+      x: 0.4,
+      y: 0.25,
+      w: 0.29,
+      h: 0.24,
+    },
   });
   const sectionFiles: Record<string, string> = {
     '0074E8': 'section_blue.png',
@@ -462,13 +518,13 @@ function buildSection(
     '8C4CBD': 'section_purple.png',
     '66CC66': 'section_green.png',
   };
-  addAsset(
+  addAsset({
     slide,
     assets,
-    sectionFiles[accentColor] || 'section_blue.png',
-    { x: -0.01, y: -0.01, w: 13.35, h: 7.52 },
-    true
-  );
+    file: sectionFiles[accentColor] || 'section_blue.png',
+    box: { x: -0.01, y: -0.01, w: 13.35, h: 7.52 },
+    bleed: true,
+  });
   const txt = textOn(accentColor);
   slide.text(title, {
     x: MX,
@@ -482,19 +538,29 @@ function buildSection(
   });
   if (subtitle)
     slide.text(subtitle, { x: MX, y: 4.1, w: SW - MX * 2, h: 0.5, fontSize: 18, color: txt });
-  addAsset(slide, assets, isDark ? 'workiva-logo-white.png' : 'workiva-logo-steel.png', LOGO_STD);
+  addAsset({
+    slide,
+    assets,
+    file: isDark ? 'workiva-logo-white.png' : 'workiva-logo-steel.png',
+    box: LOGO_STD,
+  });
 }
 
-function buildGroupSummaryTable(
-  deck: Deck,
-  assets: Assets,
-  warnings: string[],
-  {
-    title,
-    initiatives,
-    accentColor,
-  }: { title: string; initiatives: Initiative[]; accentColor: string }
-): void {
+function buildGroupSummaryTable({
+  deck,
+  assets,
+  warnings,
+  title,
+  initiatives,
+  accentColor,
+}: {
+  deck: Deck;
+  assets: Assets;
+  warnings: string[];
+  title: string;
+  initiatives: Initiative[];
+  accentColor: string;
+}): void {
   const slide = deck.addSlide({ label: `Summary: ${title}`, background: C.warmLight });
   addChrome(slide, assets);
   slide.shape({
@@ -572,22 +638,20 @@ function buildGroupSummaryTable(
 
 type DetailInput = Initiative & { accentColor?: string; epicFontSize?: number };
 
-function buildInitiativeDetail(
-  deck: Deck,
-  assets: Assets,
-  warnings: string[],
-  {
-    name,
-    key,
-    status,
-    owner,
-    overview,
-    statusUpdate,
-    epics,
-    accentColor,
-    epicFontSize,
-  }: DetailInput
-): void {
+function buildInitiativeDetail({
+  deck,
+  assets,
+  warnings,
+  name,
+  key,
+  status,
+  owner,
+  overview,
+  statusUpdate,
+  epics,
+  accentColor,
+  epicFontSize,
+}: DetailInput & { deck: Deck; assets: Assets; warnings: string[] }): void {
   const slide = deck.addSlide({ label: `Detail: ${name}`, background: C.warmLight });
   addChrome(slide, assets);
   const ac = accentColor || C.blue;
@@ -649,14 +713,21 @@ function buildInitiativeDetail(
     sCardH *= scale;
   }
 
-  const card = (
-    y: number,
-    h: number,
-    label: string,
-    labelColor: string,
-    text: string,
-    font: number
-  ) => {
+  const card = ({
+    y,
+    h,
+    label,
+    labelColor,
+    text,
+    font,
+  }: {
+    y: number;
+    h: number;
+    label: string;
+    labelColor: string;
+    text: string;
+    font: number;
+  }) => {
     slide.shape({ type: 'round', x: MX, y, w: LEFT_W, h, fill: C.paper, radius: 0.1 });
     slide.text(label, {
       x: MX + 0.18,
@@ -677,8 +748,22 @@ function buildInitiativeDetail(
       valign: 'top',
     });
   };
-  card(BODY_Y, oCardH, 'OVERVIEW', ac, overviewText, GLOBAL_OVERVIEW_FONT);
-  card(BODY_Y + oCardH + gap, sCardH, 'STATUS UPDATE', C.blue, statusText, GLOBAL_STATUS_FONT);
+  card({
+    y: BODY_Y,
+    h: oCardH,
+    label: 'OVERVIEW',
+    labelColor: ac,
+    text: overviewText,
+    font: GLOBAL_OVERVIEW_FONT,
+  });
+  card({
+    y: BODY_Y + oCardH + gap,
+    h: sCardH,
+    label: 'STATUS UPDATE',
+    labelColor: C.blue,
+    text: statusText,
+    font: GLOBAL_STATUS_FONT,
+  });
 
   const sortedEpics = [...epics].sort((a, b) => epicSortOrder(a.status) - epicSortOrder(b.status));
   const epicCount = epics.length;
@@ -758,7 +843,10 @@ export function buildDeck(
   const warnings: string[] = [];
   buildCover(deck, assets);
   groups.forEach((g) =>
-    buildGroupSummaryTable(deck, assets, warnings, {
+    buildGroupSummaryTable({
+      deck,
+      assets,
+      warnings,
       title: `${g.name} — ${g.subtitle}`,
       initiatives: g.initiatives,
       accentColor: g.accentColor,
@@ -766,13 +854,12 @@ export function buildDeck(
   );
   groups.forEach((g) => {
     const epicFontSize = computeSectionEpicFont(g);
-    buildSection(deck, assets, {
-      title: g.name,
-      subtitle: g.subtitle,
-      accentColor: g.accentColor,
-    });
+    buildSection({ deck, assets, title: g.name, subtitle: g.subtitle, accentColor: g.accentColor });
     g.initiatives.forEach((init) =>
-      buildInitiativeDetail(deck, assets, warnings, {
+      buildInitiativeDetail({
+        deck,
+        assets,
+        warnings,
         ...init,
         accentColor: g.accentColor,
         epicFontSize,
@@ -782,11 +869,15 @@ export function buildDeck(
   return { deck, warnings };
 }
 
-export function writeBatches(
-  groups: Group[],
-  outDir: string,
-  assets: Assets = {}
-): Plan & { warnings: string[] } {
+export function writeBatches({
+  groups,
+  outDir,
+  assets = {},
+}: {
+  groups: Group[];
+  outDir: string;
+  assets?: Assets;
+}): Plan & { warnings: string[] } {
   const { deck, warnings: layoutWarnings } = buildDeck(groups, assets);
   const lint = deck.lint();
   if (lint.errors.length) {
@@ -819,27 +910,43 @@ export function parseArgs(argv: string[]): ParsedArgs {
   return { dataPath, outDir, assetsPath };
 }
 
+function assertCurated(curated: unknown): asserts curated is Curated {
+  const errors = validateCurated(curated);
+  if (errors.length)
+    throw new Error(`assets/initiatives.json is invalid:\n  ${errors.join('\n  ')}`);
+}
+
+function assertLiveData(
+  live: unknown,
+  curated: Curated,
+  dataPath: string
+): asserts live is LiveData {
+  const errors = validateLiveData(live, curated);
+  if (errors.length)
+    throw new Error(
+      `live data ${dataPath} is invalid (see references/live_data_format.md):\n  ${errors.join('\n  ')}`
+    );
+}
+
+function assertAssets(assets: unknown, assetsPath: string): asserts assets is Assets {
+  const errors = validateAssets(assets);
+  if (errors.length)
+    throw new Error(`assets file ${assetsPath} is invalid:\n  ${errors.join('\n  ')}`);
+}
+
 function loadGroups(dataPath: string): Group[] {
   const curated = readJson(CURATED_PATH, 'curated data');
-  const curatedErrors = validateCurated(curated);
-  if (curatedErrors.length)
-    throw new Error(`assets/initiatives.json is invalid:\n  ${curatedErrors.join('\n  ')}`);
+  assertCurated(curated);
   const live = readJson(dataPath, 'live data');
-  const liveErrors = validateLiveData(live, curated as Curated);
-  if (liveErrors.length)
-    throw new Error(
-      `live data ${dataPath} is invalid (see references/live_data_format.md):\n  ${liveErrors.join('\n  ')}`
-    );
-  return buildGroups(curated as Curated, live as LiveData);
+  assertLiveData(live, curated, dataPath);
+  return buildGroups(curated, live);
 }
 
 function loadAssets(assetsPath: string | null): Assets {
   if (!assetsPath) return {};
   const assets = readJson(assetsPath, 'assets file');
-  const errors = validateAssets(assets);
-  if (errors.length)
-    throw new Error(`assets file ${assetsPath} is invalid:\n  ${errors.join('\n  ')}`);
-  return assets as Assets;
+  assertAssets(assets, assetsPath);
+  return assets;
 }
 
 function main(): void {
@@ -859,9 +966,9 @@ function main(): void {
     if (!args.assetsPath) {
       console.warn('slides_requests: warning — no --assets file, so the deck has no logos or art');
     }
-    result = writeBatches(groups, args.outDir, assets);
+    result = writeBatches({ groups, outDir: args.outDir, assets });
   } catch (err) {
-    const extra = (err as Partial<BuildError> | null)?.errors;
+    const extra = isUnchecked(err) ? err['errors'] : undefined;
     console.error(
       `slides_requests: ${[errorMessage(err), ...(Array.isArray(extra) ? extra : [])].join('\n  ')}`
     );
@@ -869,9 +976,11 @@ function main(): void {
     return;
   }
   result.warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
-  console.log(`wrote ${result.slideCount} batch files and plan.json`);
+  process.stdout.write(`wrote ${result.slideCount} batch files and plan.json\n`);
   result.slides.forEach((s) =>
-    console.log(`  ${s.n}. ${s.label}  (${s.batch}, ${s.requests} requests, ${s.bytes} bytes)`)
+    process.stdout.write(
+      `  ${s.n}. ${s.label}  (${s.batch}, ${s.requests} requests, ${s.bytes} bytes)\n`
+    )
   );
 }
 

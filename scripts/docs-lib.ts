@@ -6,9 +6,10 @@
  * tables, and Oxfmt keeps those shapes predictable.
  */
 
-import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { isRecord, readJsonFile, valueAt } from './json-file.ts';
 
 export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -134,8 +135,6 @@ export function pnpmRunRefs(markdown: string): string[] {
 export function packageScripts(
   packageJsonPath: string = join(repoRoot, 'package.json')
 ): Set<string> {
-  const manifest = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as {
-    scripts?: Record<string, string>;
-  };
-  return new Set(Object.keys(manifest.scripts ?? {}));
+  const scripts = valueAt(readJsonFile(packageJsonPath), 'scripts');
+  return new Set(isRecord(scripts) ? Object.keys(scripts) : []);
 }

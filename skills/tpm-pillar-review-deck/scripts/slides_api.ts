@@ -315,7 +315,17 @@ const emuTransform = (x: number, y: number): ElementProperties['transform'] => (
 
 // Slides cannot set a corner radius; it offers one 16.7% rounded rectangle. Pills use it too:
 // the Google Slides MCP rejects FLOWCHART_TERMINATOR (the full capsule) as an invalid argument.
-export function shapeTypeFor(type: string, w: number, h: number, radius: number): string {
+export function shapeTypeFor({
+  type,
+  w,
+  h,
+  radius,
+}: {
+  type: string;
+  w: number;
+  h: number;
+  radius: number;
+}): string {
   if (type === 'triangle') return 'TRIANGLE';
   if (type === 'pill') return 'ROUND_RECTANGLE';
   if (type === 'round') return radius / Math.min(w, h) < 0.06 ? 'RECTANGLE' : 'ROUND_RECTANGLE';
@@ -370,7 +380,15 @@ export function resolveOutDir(outDir: unknown): string {
   return resolve(outDir);
 }
 
-export function writeOutputFile(root: string, name: string, body: string): void {
+export function writeOutputFile({
+  root,
+  name,
+  body,
+}: {
+  root: string;
+  name: string;
+  body: string;
+}): void {
   if (name.indexOf('/') !== -1 || name.indexOf('\\') !== -1 || name.indexOf('..') !== -1) {
     throw new Error(`refusing to write unexpected file name: ${name}`);
   }
@@ -443,7 +461,17 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
     const elements: SlideElement[] = [];
     let n = 0;
     const nextId = () => `${id}-${String(++n).padStart(2, '0')}`;
-    const place = (x: number, y: number, w: number, h: number): ElementProperties => ({
+    const place = ({
+      x,
+      y,
+      w,
+      h,
+    }: {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+    }): ElementProperties => ({
       pageObjectId: id,
       size: emuSize(w, h),
       transform: emuTransform(x, y),
@@ -462,8 +490,8 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
         requests.push({
           createShape: {
             objectId: oid,
-            shapeType: shapeTypeFor(type, w, h, radius),
-            elementProperties: place(box.x, box.y, box.w, box.h),
+            shapeType: shapeTypeFor({ type, w, h, radius }),
+            elementProperties: place({ x: box.x, y: box.y, w: box.w, h: box.h }),
           },
         });
         const props: ShapeProperties = {};
@@ -516,7 +544,7 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
           createShape: {
             objectId: oid,
             shapeType: 'TEXT_BOX',
-            elementProperties: place(box.x, box.y, box.w, box.h),
+            elementProperties: place({ x: box.x, y: box.y, w: box.w, h: box.h }),
           },
         });
         const valign = VALIGN[o.valign || 'top'];
@@ -532,7 +560,7 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
         const { text, spans } = flattenRuns(content);
         if (text) {
           requests.push({ insertText: { objectId: oid, text } });
-          emitTextStyles(requests, oid, text, spans, o, ptK);
+          emitTextStyles({ requests, oid, text, spans, o, ptKey: ptK });
         }
         elements.push({ id: oid, kind: 'text', ...area, box });
         return oid;
@@ -542,7 +570,11 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
         const oid = nextId();
         const box = { x: emu(x), y: emu(y), w: emu(w), h: emu(h) };
         requests.push({
-          createImage: { objectId: oid, url, elementProperties: place(box.x, box.y, box.w, box.h) },
+          createImage: {
+            objectId: oid,
+            url,
+            elementProperties: place({ x: box.x, y: box.y, w: box.w, h: box.h }),
+          },
         });
         if (alt) {
           requests.push({ updatePageElementAltText: { objectId: oid, description: alt } });
@@ -567,7 +599,7 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
             objectId: oid,
             rows: rows.length,
             columns: colW.length,
-            elementProperties: place(box.x, box.y, box.w, box.h),
+            elementProperties: place({ x: box.x, y: box.y, w: box.w, h: box.h }),
           },
         });
         widthEmu.forEach((w, c) => {
@@ -667,14 +699,21 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
     return slide;
   }
 
-  function emitTextStyles(
-    requests: SlidesRequest[],
-    oid: string,
-    text: string,
-    spans: Span[],
-    o: TextOptions,
-    ptKey: number
-  ): void {
+  function emitTextStyles({
+    requests,
+    oid,
+    text,
+    spans,
+    o,
+    ptKey,
+  }: {
+    requests: SlidesRequest[];
+    oid: string;
+    text: string;
+    spans: Span[];
+    o: TextOptions;
+    ptKey: number;
+  }): void {
     const base = {
       fontSize: o.fontSize,
       bold: Boolean(o.bold),
@@ -771,21 +810,25 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
   function lint(): { errors: string[]; warnings: string[] } {
     const errors: string[] = [];
     const warnings: string[] = [];
-    const seen = new Set<string | undefined>();
+    const seen = new Set<unknown>();
     slides.forEach((slide) => {
       slide.requests.forEach((req) => {
         const entries: [string, unknown][] = Object.entries(req);
         if (entries.length !== 1) errors.push(`${slide.id}: a request has more than one key`);
         const [name = '', value] = entries[0] ?? [];
-        const body = (value ?? {}) as { objectId?: string; fields?: string };
-        const oid = body.objectId;
+        const body: Record<string, unknown> =
+          typeof value === 'object' && value !== null
+            ? Object.fromEntries(Object.entries(value))
+            : {};
+        const oid = body['objectId'];
         if (name.startsWith('create')) {
           if (!OBJECT_ID.test(String(oid))) errors.push(`${slide.id}: invalid objectId ${oid}`);
           if (seen.has(oid)) errors.push(`${slide.id}: duplicate objectId ${oid}`);
           seen.add(oid);
         }
-        if (/fields$/i.test(Object.keys(body).join(',')) && /[()]/.test(body.fields || '')) {
-          errors.push(`${slide.id}: fields must not contain parentheses (${body.fields})`);
+        const fields = body['fields'];
+        if (/fields$/i.test(Object.keys(body).join(',')) && /[()]/.test(String(fields || ''))) {
+          errors.push(`${slide.id}: fields must not contain parentheses (${String(fields)})`);
         }
       });
       slide.elements.forEach((el) => {
@@ -824,7 +867,7 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
     slides.forEach((slide, i) => {
       const file = `batch-${String(i + 1).padStart(2, '0')}.json`;
       const body = JSON.stringify(slide.requests);
-      writeOutputFile(root, file, body);
+      writeOutputFile({ root, name: file, body });
       plan.slides.push({
         n: i + 1,
         objectId: slide.id,
@@ -835,7 +878,7 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
         ...(slide.notes ? { notes: slide.notes } : {}),
       });
     });
-    writeOutputFile(root, 'plan.json', `${JSON.stringify(plan, null, 2)}\n`);
+    writeOutputFile({ root, name: 'plan.json', body: `${JSON.stringify(plan, null, 2)}\n` });
     return plan;
   }
 

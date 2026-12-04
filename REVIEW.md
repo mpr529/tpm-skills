@@ -94,7 +94,7 @@ In order:
   `tests/skill.test.ts`); a prompt-only skill's `skill.test.ts` adds contract tests for the tables,
   formulas, templates, and rules the skill defines. Check that a changed doc rule or table still
   has a test that fails when it breaks, and that a test is not weakened to make a changed doc
-  pass. Each `tests/skill-smoke.ts` is an identical copy of `templates/skill/tests/skill-smoke.ts`.
+  pass. Each `tests/skill-smoke.ts` is an identical copy of `templates/skill/tests/skill-smoke.ts`, and each `tests/test-json.ts` and `tests/assert-defined.ts` is an identical copy of the file in `scripts/` (`scripts/test-json.test.ts`); tests read JSON through `parseJson`/`readJson`, not `JSON.parse(...) as T`.
   `pnpm run test:skills` runs every `skills/*/tests/*.test.{js,ts}`.
 - `automations/verify-maintain/` holds the weekday `verify-maintain` automation (`0 12 * * 1-5`, the same cron and `cursor/verify-maintain-<skill>-<YYYYMMDD>` branches as tpm-utility-apps; it skips while an earlier `cursor/verify-maintain-*` PR is open, or a `cursor/test-upkeep-*` one from before the rename). A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule

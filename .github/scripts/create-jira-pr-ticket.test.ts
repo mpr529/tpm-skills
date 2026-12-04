@@ -204,35 +204,49 @@ describe('resolveJiraBaseUrl', () => {
 
 describe('buildIssueSummary', () => {
   test('includes repo and number', () => {
-    const summary = buildIssueSummary('Add skill validator', '107', REPOSITORY);
+    const summary = buildIssueSummary({
+      prTitle: 'Add skill validator',
+      prNumber: '107',
+      repository: REPOSITORY,
+    });
     assert.ok(summary.includes('Workiva/tpm-skills#107:'));
     assert.ok(summary.includes('Add skill validator'));
   });
 
   test('truncates long titles', () => {
-    const summary = buildIssueSummary('x'.repeat(300), '1', REPOSITORY);
+    const summary = buildIssueSummary({
+      prTitle: 'x'.repeat(300),
+      prNumber: '1',
+      repository: REPOSITORY,
+    });
     assert.ok(Array.from(summary).length <= 255);
   });
 });
 
 describe('jiraAssigneeSearchQueries', () => {
   test('prefers display name before login', () => {
-    assert.deepEqual(jiraAssigneeSearchQueries('patquinn-wk', 'Pat Quinn'), [
-      'Pat Quinn',
-      'patquinn-wk',
-    ]);
+    assert.deepEqual(
+      jiraAssigneeSearchQueries({ githubLogin: 'patquinn-wk', githubDisplayName: 'Pat Quinn' }),
+      ['Pat Quinn', 'patquinn-wk']
+    );
   });
 
   test('login only when no display name', () => {
-    assert.deepEqual(jiraAssigneeSearchQueries('patquinn-wk', null), ['patquinn-wk']);
+    assert.deepEqual(
+      jiraAssigneeSearchQueries({ githubLogin: 'patquinn-wk', githubDisplayName: null }),
+      ['patquinn-wk']
+    );
   });
 
   test('commit emails and usernames come first', () => {
-    assert.deepEqual(jiraAssigneeSearchQueries('jamieellis-wf', null, [`jamie.ellis@${WORK}`]), [
-      `jamie.ellis@${WORK}`,
-      'jamie.ellis',
-      'jamieellis-wf',
-    ]);
+    assert.deepEqual(
+      jiraAssigneeSearchQueries({
+        githubLogin: 'jamieellis-wf',
+        githubDisplayName: null,
+        workEmails: [`jamie.ellis@${WORK}`],
+      }),
+      [`jamie.ellis@${WORK}`, 'jamie.ellis', 'jamieellis-wf']
+    );
   });
 });
 
@@ -357,11 +371,21 @@ describe('pickInProgressTransitionId', () => {
 
 describe('transitionJiraIssueToInProgress', () => {
   test('skips when already in progress', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-939', {
-      body: { fields: { status: { name: 'In Progress' } } },
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-939',
+      reply: {
+        body: { fields: { status: { name: 'In Progress' } } },
+      },
     });
     const { stdout } = await capture(() =>
-      using(fake, () => transitionJiraIssueToInProgress(BASE, 'token', 'TPMO-939'))
+      using(fake, () =>
+        transitionJiraIssueToInProgress({
+          jiraBaseUrl: BASE,
+          jiraToken: 'token',
+          issueKey: 'TPMO-939',
+        })
+      )
     );
     assert.ok(stdout.includes('Jira issue TPMO-939 is already In Progress'));
     assert.equal(fake.requests.length, 1);
@@ -371,15 +395,29 @@ describe('transitionJiraIssueToInProgress', () => {
 
   test('posts matching transition id', async () => {
     const fake = new FakeFetch()
-      .on('GET', '/rest/api/2/issue/TPMO-939', {
-        body: { fields: { status: { name: 'Not Yet Started' } } },
+      .on({
+        method: 'GET',
+        path: '/rest/api/2/issue/TPMO-939',
+        reply: {
+          body: { fields: { status: { name: 'Not Yet Started' } } },
+        },
       })
-      .on('GET', '/rest/api/2/issue/TPMO-939/transitions', {
-        body: { transitions: [{ id: '21', name: 'In Progress', to: { name: 'In Progress' } }] },
+      .on({
+        method: 'GET',
+        path: '/rest/api/2/issue/TPMO-939/transitions',
+        reply: {
+          body: { transitions: [{ id: '21', name: 'In Progress', to: { name: 'In Progress' } }] },
+        },
       })
-      .on('POST', '/rest/api/2/issue/TPMO-939/transitions', {});
+      .on({ method: 'POST', path: '/rest/api/2/issue/TPMO-939/transitions', reply: {} });
     const { stdout } = await capture(() =>
-      using(fake, () => transitionJiraIssueToInProgress(BASE, 'token', 'TPMO-939'))
+      using(fake, () =>
+        transitionJiraIssueToInProgress({
+          jiraBaseUrl: BASE,
+          jiraToken: 'token',
+          issueKey: 'TPMO-939',
+        })
+      )
     );
     assert.ok(stdout.includes('Transitioned Jira issue TPMO-939 to In Progress.'));
     assert.equal(fake.requests.length, 3);
@@ -391,14 +429,28 @@ describe('transitionJiraIssueToInProgress', () => {
 
   test('skips post when no in progress transition', async () => {
     const fake = new FakeFetch()
-      .on('GET', '/rest/api/2/issue/TPMO-939', {
-        body: { fields: { status: { name: 'Not Yet Started' } } },
+      .on({
+        method: 'GET',
+        path: '/rest/api/2/issue/TPMO-939',
+        reply: {
+          body: { fields: { status: { name: 'Not Yet Started' } } },
+        },
       })
-      .on('GET', '/rest/api/2/issue/TPMO-939/transitions', {
-        body: { transitions: [{ id: '31', name: 'Done', to: { name: 'Done' } }] },
+      .on({
+        method: 'GET',
+        path: '/rest/api/2/issue/TPMO-939/transitions',
+        reply: {
+          body: { transitions: [{ id: '31', name: 'Done', to: { name: 'Done' } }] },
+        },
       });
     const { stderr } = await capture(() =>
-      using(fake, () => transitionJiraIssueToInProgress(BASE, 'token', 'TPMO-939'))
+      using(fake, () =>
+        transitionJiraIssueToInProgress({
+          jiraBaseUrl: BASE,
+          jiraToken: 'token',
+          issueKey: 'TPMO-939',
+        })
+      )
     );
     assert.equal(fake.requests.length, 2);
     assert.equal(fake.requests[1]?.method, 'GET');
@@ -421,13 +473,15 @@ describe('titled ticket assignee', () => {
       [null, false],
     ];
     for (const [issue, expected] of cases) {
-      const fake = new FakeFetch().on(
-        'GET',
-        '/rest/api/2/issue/TPMO-1',
-        issue === null ? {} : { body: issue }
-      );
+      const fake = new FakeFetch().on({
+        method: 'GET',
+        path: '/rest/api/2/issue/TPMO-1',
+        reply: issue === null ? {} : { body: issue },
+      });
       assert.equal(
-        await using(fake, () => issueHasAssignee('https://jira', 'j', 'TPMO-1')),
+        await using(fake, () =>
+          issueHasAssignee({ jiraBaseUrl: 'https://jira', jiraToken: 'j', issueKey: 'TPMO-1' })
+        ),
         expected
       );
       assert.equal(fake.requests.length, 1);
@@ -439,15 +493,24 @@ describe('titled ticket assignee', () => {
   });
 
   test('assigned ticket is left alone without an author lookup', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', {
-      body: { fields: { assignee: { name: 'someone' } } },
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: {
+        body: { fields: { assignee: { name: 'someone' } } },
+      },
     });
     let resolved = 0;
     await capture(() =>
       using(fake, () =>
-        assignTitledTicketIfUnassigned('https://jira', 'j', 'TPMO-1', () => {
-          resolved += 1;
-          return 'pat.quinn';
+        assignTitledTicketIfUnassigned({
+          jiraBaseUrl: 'https://jira',
+          jiraToken: 'j',
+          issueKey: 'TPMO-1',
+          resolveAssignee: () => {
+            resolved += 1;
+            return 'pat.quinn';
+          },
         })
       )
     );
@@ -457,11 +520,20 @@ describe('titled ticket assignee', () => {
 
   test('unassigned ticket gets the author', async () => {
     const fake = new FakeFetch()
-      .on('GET', '/rest/api/2/issue/TPMO-1', { body: { fields: { assignee: null } } })
-      .on('PUT', '/rest/api/2/issue/TPMO-1/assignee', {});
+      .on({
+        method: 'GET',
+        path: '/rest/api/2/issue/TPMO-1',
+        reply: { body: { fields: { assignee: null } } },
+      })
+      .on({ method: 'PUT', path: '/rest/api/2/issue/TPMO-1/assignee', reply: {} });
     await capture(() =>
       using(fake, () =>
-        assignTitledTicketIfUnassigned('https://jira', 'j', 'TPMO-1', () => 'pat.quinn')
+        assignTitledTicketIfUnassigned({
+          jiraBaseUrl: 'https://jira',
+          jiraToken: 'j',
+          issueKey: 'TPMO-1',
+          resolveAssignee: () => 'pat.quinn',
+        })
       )
     );
     const last = fake.requests.at(-1);
@@ -471,13 +543,27 @@ describe('titled ticket assignee', () => {
   });
 
   test('unresolved author or no key assigns nobody', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', {
-      body: { fields: { assignee: null } },
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: {
+        body: { fields: { assignee: null } },
+      },
     });
     await capture(() =>
       using(fake, async () => {
-        await assignTitledTicketIfUnassigned('https://jira', 'j', 'TPMO-1', () => null);
-        await assignTitledTicketIfUnassigned('https://jira', 'j', null, () => 'x');
+        await assignTitledTicketIfUnassigned({
+          jiraBaseUrl: 'https://jira',
+          jiraToken: 'j',
+          issueKey: 'TPMO-1',
+          resolveAssignee: () => null,
+        });
+        await assignTitledTicketIfUnassigned({
+          jiraBaseUrl: 'https://jira',
+          jiraToken: 'j',
+          issueKey: null,
+          resolveAssignee: () => 'x',
+        });
       })
     );
     assert.deepEqual(
@@ -487,13 +573,22 @@ describe('titled ticket assignee', () => {
   });
 
   test('jira failure warns without the request url', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', {
-      status: 403,
-      statusText: 'Forbidden',
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: {
+        status: 403,
+        statusText: 'Forbidden',
+      },
     });
     const { stderr } = await capture(() =>
       using(fake, () =>
-        assignTitledTicketIfUnassigned('https://jira.example.net', 'j', 'TPMO-1', () => 'x')
+        assignTitledTicketIfUnassigned({
+          jiraBaseUrl: 'https://jira.example.net',
+          jiraToken: 'j',
+          issueKey: 'TPMO-1',
+          resolveAssignee: () => 'x',
+        })
       )
     );
     assert.ok(stderr.includes('::warning::Could not assign Jira issue TPMO-1: HTTP 403 Forbidden'));
@@ -534,7 +629,9 @@ describe('reportTransitionFailure', () => {
 
 describe('reportUnresolvedAssignee', () => {
   test('emits github actions warning with search count', async () => {
-    const { stdout } = await capture(() => reportUnresolvedAssignee('samlee-wf', ['samlee-wf']));
+    const { stdout } = await capture(() =>
+      reportUnresolvedAssignee({ authorLogin: 'samlee-wf', queries: ['samlee-wf'] })
+    );
     assert.ok(stdout.includes('::warning title=Jira assignee::'));
     assert.ok(stdout.includes("'samlee-wf'"));
     assert.ok(stdout.includes('tried 1 Jira user search)'));
@@ -543,7 +640,11 @@ describe('reportUnresolvedAssignee', () => {
 
   test('names the outcome it is given', async () => {
     const { stdout } = await capture(() =>
-      reportUnresolvedAssignee('samlee-wf', [], 'leaving TPMO-7 unassigned')
+      reportUnresolvedAssignee({
+        authorLogin: 'samlee-wf',
+        queries: [],
+        outcome: 'leaving TPMO-7 unassigned',
+      })
     );
     assert.ok(stdout.includes('leaving TPMO-7 unassigned'));
     assert.ok(!stdout.includes('creating'));
@@ -551,7 +652,9 @@ describe('reportUnresolvedAssignee', () => {
 
   test('never puts commit emails in the public annotation', async () => {
     const queries = [`sam.lee@${WORK}`, 'sam.lee', 'Sam Lee', 'samlee-wf'];
-    const { stdout } = await capture(() => reportUnresolvedAssignee('samlee-wf', queries));
+    const { stdout } = await capture(() =>
+      reportUnresolvedAssignee({ authorLogin: 'samlee-wf', queries })
+    );
     assert.ok(!stdout.includes(`sam.lee@${WORK}`));
     assert.ok(!stdout.includes('sam.lee'));
     assert.ok(!stdout.includes('Sam Lee'));
@@ -617,30 +720,48 @@ describe('pyRepr', () => {
 
 describe('request layer', () => {
   test('a network failure becomes a ConnectionError that keeps the url out', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', { fail: 'connection' });
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: { fail: 'connection' },
+    });
     await assert.rejects(
-      using(fake, () => issueHasAssignee(BASE, 'j', 'TPMO-1')),
+      using(fake, () =>
+        issueHasAssignee({ jiraBaseUrl: BASE, jiraToken: 'j', issueKey: 'TPMO-1' })
+      ),
       (error: unknown) =>
         error instanceof ConnectionError && !error.message.includes('jira.atl.workiva.net')
     );
   });
 
   test('a timeout becomes a RequestTimeout', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', { fail: 'timeout' });
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: { fail: 'timeout' },
+    });
     await assert.rejects(
-      using(fake, () => issueHasAssignee(BASE, 'j', 'TPMO-1')),
+      using(fake, () =>
+        issueHasAssignee({ jiraBaseUrl: BASE, jiraToken: 'j', issueKey: 'TPMO-1' })
+      ),
       RequestTimeout
     );
   });
 
   test('an http error carries the status, reason and body for describeRequestError', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', {
-      status: 403,
-      statusText: 'Forbidden',
-      text: 'nope',
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: {
+        status: 403,
+        statusText: 'Forbidden',
+        text: 'nope',
+      },
     });
     await assert.rejects(
-      using(fake, () => issueHasAssignee(BASE, 'j', 'TPMO-1')),
+      using(fake, () =>
+        issueHasAssignee({ jiraBaseUrl: BASE, jiraToken: 'j', issueKey: 'TPMO-1' })
+      ),
       (error: unknown) => {
         assert.ok(error instanceof HttpError);
         assert.deepEqual(error.response, { status: 403, reason: 'Forbidden', text: 'nope' });
@@ -651,27 +772,45 @@ describe('request layer', () => {
   });
 
   test('a server error says so', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', {
-      status: 503,
-      statusText: 'Unavailable',
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: {
+        status: 503,
+        statusText: 'Unavailable',
+      },
     });
     await assert.rejects(
-      using(fake, () => issueHasAssignee(BASE, 'j', 'TPMO-1')),
+      using(fake, () =>
+        issueHasAssignee({ jiraBaseUrl: BASE, jiraToken: 'j', issueKey: 'TPMO-1' })
+      ),
       /^HTTPError: 503 Server Error:/
     );
   });
 
   test('a body that is not JSON is a request error', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', { text: '<html>' });
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: { text: '<html>' },
+    });
     await assert.rejects(
-      using(fake, () => issueHasAssignee(BASE, 'j', 'TPMO-1')),
+      using(fake, () =>
+        issueHasAssignee({ jiraBaseUrl: BASE, jiraToken: 'j', issueKey: 'TPMO-1' })
+      ),
       RequestError
     );
   });
 
   test('jira requests send bearer auth and json headers', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', { body: { fields: {} } });
-    await using(fake, () => issueHasAssignee(`${BASE}/`, 'j', 'TPMO-1'));
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: { body: { fields: {} } },
+    });
+    await using(fake, () =>
+      issueHasAssignee({ jiraBaseUrl: `${BASE}/`, jiraToken: 'j', issueKey: 'TPMO-1' })
+    );
     assert.equal(fake.requests[0]?.headers['Authorization'], 'Bearer j');
     assert.equal(fake.requests[0]?.headers['Accept'], 'application/json');
   });
@@ -807,7 +946,11 @@ describe('main transition', () => {
   });
 
   test('a pull request that cannot be loaded exits 1 without the request url', async () => {
-    const fake = new FakeFetch().on('GET', PR_PATH, { status: 404, statusText: 'Not Found' });
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: PR_PATH,
+      reply: { status: 404, statusText: 'Not Found' },
+    });
     const { result, stderr } = await runMain(fake);
     assert.equal(result, 1);
     assert.equal(stderr, 'Failed to load pull request #112: HTTP 404 Not Found');
@@ -962,18 +1105,25 @@ describe('active sprint', () => {
 
   test('add posts the issue to the chosen sprint', async () => {
     const fake = new FakeFetch()
-      .on('GET', '/rest/agile/1.0/board/25565/sprint', (request) =>
-        request.query['startAt'] === '0'
-          ? { body: { isLast: false, values: [{ id: 1, name: 'old', startDate: '2026-09-01' }] } }
-          : {
-              body: {
-                isLast: true,
-                values: [{ id: 2, name: 'current', startDate: '2026-10-01' }],
+      .on({
+        method: 'GET',
+        path: '/rest/agile/1.0/board/25565/sprint',
+        reply: (request) =>
+          request.query['startAt'] === '0'
+            ? { body: { isLast: false, values: [{ id: 1, name: 'old', startDate: '2026-09-01' }] } }
+            : {
+                body: {
+                  isLast: true,
+                  values: [{ id: 2, name: 'current', startDate: '2026-10-01' }],
+                },
               },
-            }
+      })
+      .on({ method: 'POST', path: /\/sprint\/\d+\/issue$/, reply: {} });
+    await capture(() =>
+      using(fake, () =>
+        addIssueToActiveSprint({ jiraBaseUrl: BASE, jiraToken: 'token', issueKey: 'TPMO-1' })
       )
-      .on('POST', /\/sprint\/\d+\/issue$/, {});
-    await capture(() => using(fake, () => addIssueToActiveSprint(BASE, 'token', 'TPMO-1')));
+    );
     const post = fake.requests.at(-1);
     assert.equal(post?.method, 'POST');
     assert.ok(post?.path.includes('/sprint/2/issue'));
@@ -989,37 +1139,61 @@ describe('active sprint', () => {
 
   test('add uses the board from JIRA_BOARD_ID', async () => {
     const fake = new FakeFetch()
-      .on('GET', '/rest/agile/1.0/board/99/sprint', {
-        body: { isLast: true, values: [{ id: 5, startDate: '2026-10-01' }] },
+      .on({
+        method: 'GET',
+        path: '/rest/agile/1.0/board/99/sprint',
+        reply: {
+          body: { isLast: true, values: [{ id: 5, startDate: '2026-10-01' }] },
+        },
       })
-      .on('POST', '/rest/agile/1.0/sprint/5/issue', {});
+      .on({ method: 'POST', path: '/rest/agile/1.0/sprint/5/issue', reply: {} });
     await withEnv({ JIRA_BOARD_ID: '99' }, () =>
-      capture(() => using(fake, () => addIssueToActiveSprint(BASE, 'token', 'TPMO-1')))
+      capture(() =>
+        using(fake, () =>
+          addIssueToActiveSprint({ jiraBaseUrl: BASE, jiraToken: 'token', issueKey: 'TPMO-1' })
+        )
+      )
     );
     assert.equal(fake.matching('POST').length, 1);
   });
 
   test('add treats already in sprint as success', async () => {
     const fake = new FakeFetch()
-      .on('GET', '/rest/agile/1.0/board/25565/sprint', {
-        body: { isLast: true, values: [{ id: 2, startDate: '2026-10-01' }] },
+      .on({
+        method: 'GET',
+        path: '/rest/agile/1.0/board/25565/sprint',
+        reply: {
+          body: { isLast: true, values: [{ id: 2, startDate: '2026-10-01' }] },
+        },
       })
-      .on('POST', '/rest/agile/1.0/sprint/2/issue', {
-        status: 400,
-        text: 'TPMO-1 is already in the sprint',
+      .on({
+        method: 'POST',
+        path: '/rest/agile/1.0/sprint/2/issue',
+        reply: {
+          status: 400,
+          text: 'TPMO-1 is already in the sprint',
+        },
       });
     const { stdout } = await capture(() =>
-      using(fake, () => addIssueToActiveSprint(BASE, 'token', 'TPMO-1'))
+      using(fake, () =>
+        addIssueToActiveSprint({ jiraBaseUrl: BASE, jiraToken: 'token', issueKey: 'TPMO-1' })
+      )
     );
     assert.ok(stdout.includes('Jira issue TPMO-1 is already in sprint 2.'));
   });
 
   test('try add warns when no sprint is active', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/agile/1.0/board/25565/sprint', {
-      body: { isLast: true, values: [] },
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/agile/1.0/board/25565/sprint',
+      reply: {
+        body: { isLast: true, values: [] },
+      },
     });
     const { stderr } = await capture(() =>
-      using(fake, () => tryAddIssueToActiveSprint(BASE, 'token', 'TPMO-1'))
+      using(fake, () =>
+        tryAddIssueToActiveSprint({ jiraBaseUrl: BASE, jiraToken: 'token', issueKey: 'TPMO-1' })
+      )
     );
     assert.ok(stderr.includes('::warning::'));
     assert.ok(stderr.includes('no active sprint'));
@@ -1035,10 +1209,19 @@ describe('active sprint', () => {
   });
 
   test('current sprint counts without reading history', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/search', {
-      body: { issues: [{ key: 'TPMO-1' }] },
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/search',
+      reply: {
+        body: { issues: [{ key: 'TPMO-1' }] },
+      },
     });
-    assert.equal(await using(fake, () => issueHasBeenInASprint(BASE, 'token', 'TPMO-1')), true);
+    assert.equal(
+      await using(fake, () =>
+        issueHasBeenInASprint({ jiraBaseUrl: BASE, jiraToken: 'token', issueKey: 'TPMO-1' })
+      ),
+      true
+    );
     assert.equal(fake.requests.length, 1);
     assert.ok(jqlOf(fake.requests[0] as RecordedRequest).includes('sprint is not EMPTY'));
   });
@@ -1055,20 +1238,34 @@ describe('active sprint', () => {
       },
     };
     const fake = new FakeFetch()
-      .on('GET', '/rest/api/2/search', { body: { issues: [] } })
-      .on('GET', '/rest/api/2/issue/TPMO-1', { body: issue });
-    assert.equal(await using(fake, () => issueHasBeenInASprint(BASE, 'token', 'tpmo-1')), true);
+      .on({ method: 'GET', path: '/rest/api/2/search', reply: { body: { issues: [] } } })
+      .on({ method: 'GET', path: '/rest/api/2/issue/TPMO-1', reply: { body: issue } });
+    assert.equal(
+      await using(fake, () =>
+        issueHasBeenInASprint({ jiraBaseUrl: BASE, jiraToken: 'token', issueKey: 'tpmo-1' })
+      ),
+      true
+    );
     assert.deepEqual(fake.unmatched, []);
     assert.equal(fake.matching('GET', '/rest/api/2/issue/TPMO-1')[0]?.query['expand'], 'changelog');
   });
 
   test('never sprinted ticket is not planned', async () => {
     const fake = new FakeFetch()
-      .on('GET', '/rest/api/2/search', { body: { issues: [] } })
-      .on('GET', '/rest/api/2/issue/TPMO-1', {
-        body: { changelog: { total: 1, histories: [{ items: [{ field: 'status' }] }] } },
+      .on({ method: 'GET', path: '/rest/api/2/search', reply: { body: { issues: [] } } })
+      .on({
+        method: 'GET',
+        path: '/rest/api/2/issue/TPMO-1',
+        reply: {
+          body: { changelog: { total: 1, histories: [{ items: [{ field: 'status' }] }] } },
+        },
       });
-    assert.equal(await using(fake, () => issueHasBeenInASprint(BASE, 'token', 'TPMO-1')), false);
+    assert.equal(
+      await using(fake, () =>
+        issueHasBeenInASprint({ jiraBaseUrl: BASE, jiraToken: 'token', issueKey: 'TPMO-1' })
+      ),
+      false
+    );
   });
 
   test('partial or missing history is left alone', async () => {
@@ -1080,9 +1277,19 @@ describe('active sprint', () => {
       { changelog: { total: 'n/a', histories: statusOnly } },
       { key: 'TPMO-1' },
     ]) {
-      const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', { body: issue });
+      const fake = new FakeFetch().on({
+        method: 'GET',
+        path: '/rest/api/2/issue/TPMO-1',
+        reply: { body: issue },
+      });
       assert.equal(
-        await using(fake, () => issueChangelogMentionsSprint(BASE, 'token', 'TPMO-1')),
+        await using(fake, () =>
+          issueChangelogMentionsSprint({
+            jiraBaseUrl: BASE,
+            jiraToken: 'token',
+            issueKey: 'TPMO-1',
+          })
+        ),
         true,
         JSON.stringify(issue)
       );
@@ -1090,16 +1297,22 @@ describe('active sprint', () => {
   });
 
   test('partial history with sprint is planned', async () => {
-    const fake = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', {
-      body: {
-        changelog: {
-          total: 50,
-          histories: [{ items: [{ field: 'Sprint', toString: 'Sprint 1' }] }],
+    const fake = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: {
+        body: {
+          changelog: {
+            total: 50,
+            histories: [{ items: [{ field: 'Sprint', toString: 'Sprint 1' }] }],
+          },
         },
       },
     });
     assert.equal(
-      await using(fake, () => issueChangelogMentionsSprint(BASE, 'token', 'TPMO-1')),
+      await using(fake, () =>
+        issueChangelogMentionsSprint({ jiraBaseUrl: BASE, jiraToken: 'token', issueKey: 'TPMO-1' })
+      ),
       true
     );
   });
@@ -1107,7 +1320,13 @@ describe('active sprint', () => {
   test('bad issue key never reaches jql', async () => {
     const fake = new FakeFetch();
     await assert.rejects(
-      using(fake, () => issueHasBeenInASprint(BASE, 'token', 'TPMO-1 OR project = X')),
+      using(fake, () =>
+        issueHasBeenInASprint({
+          jiraBaseUrl: BASE,
+          jiraToken: 'token',
+          issueKey: 'TPMO-1 OR project = X',
+        })
+      ),
       ValueError
     );
     assert.equal(fake.requests.length, 0);
@@ -1115,20 +1334,35 @@ describe('active sprint', () => {
 
   function sprintFake(planned: Reply): FakeFetch {
     return new FakeFetch()
-      .on('GET', '/rest/api/2/search', planned)
-      .on('GET', '/rest/api/2/issue/TPMO-1', {
-        body: { changelog: { total: 1, histories: [{ items: [{ field: 'status' }] }] } },
+      .on({ method: 'GET', path: '/rest/api/2/search', reply: planned })
+      .on({
+        method: 'GET',
+        path: '/rest/api/2/issue/TPMO-1',
+        reply: {
+          body: { changelog: { total: 1, histories: [{ items: [{ field: 'status' }] }] } },
+        },
       })
-      .on('GET', '/rest/agile/1.0/board/25565/sprint', {
-        body: { isLast: true, values: [{ id: 2, startDate: '2026-10-01' }] },
+      .on({
+        method: 'GET',
+        path: '/rest/agile/1.0/board/25565/sprint',
+        reply: {
+          body: { isLast: true, values: [{ id: 2, startDate: '2026-10-01' }] },
+        },
       })
-      .on('POST', '/rest/agile/1.0/sprint/2/issue', {});
+      .on({ method: 'POST', path: '/rest/agile/1.0/sprint/2/issue', reply: {} });
   }
 
   test('new ticket is placed without a history lookup', async () => {
     const fake = sprintFake({ body: { issues: [] } });
     await capture(() =>
-      using(fake, () => placeIssueOnActiveSprint(BASE, 'token', 'TPMO-1', { created: true }))
+      using(fake, () =>
+        placeIssueOnActiveSprint({
+          jiraBaseUrl: BASE,
+          jiraToken: 'token',
+          issueKey: 'TPMO-1',
+          options: { created: true },
+        })
+      )
     );
     assert.equal(fake.matching('GET', '/rest/api/2/search').length, 0);
     assert.equal(fake.matching('GET', '/rest/api/2/issue/TPMO-1').length, 0);
@@ -1138,7 +1372,14 @@ describe('active sprint', () => {
   test('reused planned ticket is not moved', async () => {
     const fake = sprintFake({ body: { issues: [{ key: 'TPMO-1' }] } });
     const { stdout } = await capture(() =>
-      using(fake, () => placeIssueOnActiveSprint(BASE, 'token', 'TPMO-1', { created: false }))
+      using(fake, () =>
+        placeIssueOnActiveSprint({
+          jiraBaseUrl: BASE,
+          jiraToken: 'token',
+          issueKey: 'TPMO-1',
+          options: { created: false },
+        })
+      )
     );
     assert.equal(fake.matching('POST').length, 0);
     assert.ok(
@@ -1149,7 +1390,14 @@ describe('active sprint', () => {
   test('reused unsprinted ticket is placed', async () => {
     const fake = sprintFake({ body: { issues: [] } });
     await capture(() =>
-      using(fake, () => placeIssueOnActiveSprint(BASE, 'token', 'TPMO-1', { created: false }))
+      using(fake, () =>
+        placeIssueOnActiveSprint({
+          jiraBaseUrl: BASE,
+          jiraToken: 'token',
+          issueKey: 'TPMO-1',
+          options: { created: false },
+        })
+      )
     );
     assert.equal(fake.matching('POST', '/rest/agile/1.0/sprint/2/issue').length, 1);
   });
@@ -1157,7 +1405,14 @@ describe('active sprint', () => {
   test('sprint lookup failure does not move a reused ticket', async () => {
     const fake = sprintFake({ status: 403, statusText: 'Forbidden' });
     const { stderr } = await capture(() =>
-      using(fake, () => placeIssueOnActiveSprint(BASE, 'token', 'TPMO-1', { created: false }))
+      using(fake, () =>
+        placeIssueOnActiveSprint({
+          jiraBaseUrl: BASE,
+          jiraToken: 'token',
+          issueKey: 'TPMO-1',
+          options: { created: false },
+        })
+      )
     );
     assert.equal(fake.matching('POST').length, 0);
     assert.ok(stderr.includes('::warning::'));
@@ -1183,13 +1438,21 @@ describe('component selection', () => {
   });
 
   test('create omits components', async () => {
-    const fake = new FakeFetch().on('POST', '/rest/api/2/issue', { body: { key: 'TPMO-1' } });
+    const fake = new FakeFetch().on({
+      method: 'POST',
+      path: '/rest/api/2/issue',
+      reply: { body: { key: 'TPMO-1' } },
+    });
     await using(fake, () =>
-      createTpmoTask(BASE, 'token', {
-        summary: 'summary',
-        description: 'description',
-        label: 'gh-pr-Workiva-tpm-skills-1',
-        repository: REPOSITORY,
+      createTpmoTask({
+        jiraBaseUrl: BASE,
+        jiraToken: 'token',
+        options: {
+          summary: 'summary',
+          description: 'description',
+          label: 'gh-pr-Workiva-tpm-skills-1',
+          repository: REPOSITORY,
+        },
       })
     );
     const fields = bodyOf<{ fields: Record<string, unknown> }>(fake.requests[0]).fields;
@@ -1198,22 +1461,42 @@ describe('component selection', () => {
   });
 
   test('reuse sets components only when empty', async () => {
-    const withComponents = new FakeFetch().on('GET', '/rest/api/2/issue/TPMO-1', {
-      body: { fields: { components: [{ name: 'tpm-skills' }] } },
+    const withComponents = new FakeFetch().on({
+      method: 'GET',
+      path: '/rest/api/2/issue/TPMO-1',
+      reply: {
+        body: { fields: { components: [{ name: 'tpm-skills' }] } },
+      },
     });
     await capture(() =>
       using(withComponents, () =>
-        setIssueComponentsIfEmpty(BASE, 'token', 'TPMO-1', ['tpm-skills'])
+        setIssueComponentsIfEmpty({
+          jiraBaseUrl: BASE,
+          jiraToken: 'token',
+          issueKey: 'TPMO-1',
+          componentNames: ['tpm-skills'],
+        })
       )
     );
     assert.equal(withComponents.requests.length, 1);
     assert.equal(withComponents.requests[0]?.method, 'GET');
 
     const empty = new FakeFetch()
-      .on('GET', '/rest/api/2/issue/TPMO-1', { body: { fields: { components: [] } } })
-      .on('PUT', '/rest/api/2/issue/TPMO-1', {});
+      .on({
+        method: 'GET',
+        path: '/rest/api/2/issue/TPMO-1',
+        reply: { body: { fields: { components: [] } } },
+      })
+      .on({ method: 'PUT', path: '/rest/api/2/issue/TPMO-1', reply: {} });
     await capture(() =>
-      using(empty, () => setIssueComponentsIfEmpty(BASE, 'token', 'TPMO-1', ['tpm-skills']))
+      using(empty, () =>
+        setIssueComponentsIfEmpty({
+          jiraBaseUrl: BASE,
+          jiraToken: 'token',
+          issueKey: 'TPMO-1',
+          componentNames: ['tpm-skills'],
+        })
+      )
     );
     const last = empty.requests.at(-1);
     assert.equal(last?.method, 'PUT');
@@ -1253,62 +1536,98 @@ function scenario(options: ScenarioOptions = {}): FakeFetch {
   let titleCalls = 0;
   let ticketCalls = 0;
   return new FakeFetch()
-    .on('GET', PR_PATH, () => {
-      const title = titles[Math.min(titleCalls, titles.length - 1)];
-      titleCalls += 1;
-      return {
-        body: { title, html_url: PR_URL, user: { login: 'patquinn-wk' }, assignees: [] },
-      };
+    .on({
+      method: 'GET',
+      path: PR_PATH,
+      reply: () => {
+        const title = titles[Math.min(titleCalls, titles.length - 1)];
+        titleCalls += 1;
+        return {
+          body: { title, html_url: PR_URL, user: { login: 'patquinn-wk' }, assignees: [] },
+        };
+      },
     })
-    .on('PATCH', PR_PATH, { body: {} })
-    .on('GET', '/users/patquinn-wk', { body: { name: 'Pat Quinn' } })
-    .on('GET', `${PR_PATH}/commits`, { body: [] })
-    .on('POST', '/repos/Workiva/tpm-skills/issues/112/assignees', { body: {} })
-    .on(
-      'GET',
-      '/rest/api/2/project/TPMO/components',
-      options.components ?? { body: [{ name: 'tpm-skills' }, { name: 'tpm-utility-apps' }] }
-    )
-    .on('GET', '/rest/api/2/user/assignable/search', {
-      body: options.users ?? [{ name: 'pat.quinn', displayName: 'Pat Quinn' }],
+    .on({ method: 'PATCH', path: PR_PATH, reply: { body: {} } })
+    .on({ method: 'GET', path: '/users/patquinn-wk', reply: { body: { name: 'Pat Quinn' } } })
+    .on({ method: 'GET', path: `${PR_PATH}/commits`, reply: { body: [] } })
+    .on({
+      method: 'POST',
+      path: '/repos/Workiva/tpm-skills/issues/112/assignees',
+      reply: { body: {} },
     })
-    .on('GET', '/rest/api/2/search', (request) => {
-      if (jqlOf(request).includes('sprint is not EMPTY')) {
-        return { body: options.sprintAnswer ?? { issues: [] } };
-      }
-      const next = tickets[Math.min(ticketCalls, tickets.length - 1)];
-      ticketCalls += 1;
-      if (next !== null && typeof next === 'object') return next;
-      return { body: { issues: next ? [{ key: next }] : [] } };
+    .on({
+      method: 'GET',
+      path: '/rest/api/2/project/TPMO/components',
+      reply: options.components ?? { body: [{ name: 'tpm-skills' }, { name: 'tpm-utility-apps' }] },
     })
-    .on('POST', '/rest/api/2/issue', { body: { key: 'TPMO-947' } })
-    .on('GET', /^\/rest\/api\/2\/issue\/TPMO-\d+\/transitions$/, {
-      body: { transitions: [{ id: '21', name: 'In Progress', to: { name: 'In Progress' } }] },
+    .on({
+      method: 'GET',
+      path: '/rest/api/2/user/assignable/search',
+      reply: {
+        body: options.users ?? [{ name: 'pat.quinn', displayName: 'Pat Quinn' }],
+      },
     })
-    .on('POST', /^\/rest\/api\/2\/issue\/TPMO-\d+\/transitions$/, options.transition ?? {})
-    .on('PUT', /^\/rest\/api\/2\/issue\/TPMO-\d+\/assignee$/, {})
-    .on('PUT', /^\/rest\/api\/2\/issue\/TPMO-\d+$/, options.componentPut ?? {})
-    .on('GET', /^\/rest\/api\/2\/issue\/TPMO-\d+$/, (request) => {
-      if (request.query['expand'] === 'changelog') {
-        return { body: options.changelog ? { changelog: options.changelog } : { key: 'x' } };
-      }
-      switch (request.query['fields']) {
-        case 'status':
-          return { body: { fields: { status: { name: 'To Do' } } } };
-        case 'assignee':
-          return {
-            body: { fields: { assignee: options.assigned ? { name: 'someone' } : null } },
-          };
-        case 'components':
-          return { body: { fields: { components: [] } } };
-        default:
-          return { body: { fields: {} } };
-      }
+    .on({
+      method: 'GET',
+      path: '/rest/api/2/search',
+      reply: (request) => {
+        if (jqlOf(request).includes('sprint is not EMPTY')) {
+          return { body: options.sprintAnswer ?? { issues: [] } };
+        }
+        const next = tickets[Math.min(ticketCalls, tickets.length - 1)];
+        ticketCalls += 1;
+        if (next !== null && typeof next === 'object') return next;
+        return { body: { issues: next ? [{ key: next }] : [] } };
+      },
     })
-    .on('GET', '/rest/agile/1.0/board/25565/sprint', {
-      body: { isLast: true, values: [{ id: 7, name: 'Sprint 7', startDate: '2026-10-01' }] },
+    .on({ method: 'POST', path: '/rest/api/2/issue', reply: { body: { key: 'TPMO-947' } } })
+    .on({
+      method: 'GET',
+      path: /^\/rest\/api\/2\/issue\/TPMO-\d+\/transitions$/,
+      reply: {
+        body: { transitions: [{ id: '21', name: 'In Progress', to: { name: 'In Progress' } }] },
+      },
     })
-    .on('POST', '/rest/agile/1.0/sprint/7/issue', {});
+    .on({
+      method: 'POST',
+      path: /^\/rest\/api\/2\/issue\/TPMO-\d+\/transitions$/,
+      reply: options.transition ?? {},
+    })
+    .on({ method: 'PUT', path: /^\/rest\/api\/2\/issue\/TPMO-\d+\/assignee$/, reply: {} })
+    .on({
+      method: 'PUT',
+      path: /^\/rest\/api\/2\/issue\/TPMO-\d+$/,
+      reply: options.componentPut ?? {},
+    })
+    .on({
+      method: 'GET',
+      path: /^\/rest\/api\/2\/issue\/TPMO-\d+$/,
+      reply: (request) => {
+        if (request.query['expand'] === 'changelog') {
+          return { body: options.changelog ? { changelog: options.changelog } : { key: 'x' } };
+        }
+        switch (request.query['fields']) {
+          case 'status':
+            return { body: { fields: { status: { name: 'To Do' } } } };
+          case 'assignee':
+            return {
+              body: { fields: { assignee: options.assigned ? { name: 'someone' } : null } },
+            };
+          case 'components':
+            return { body: { fields: { components: [] } } };
+          default:
+            return { body: { fields: {} } };
+        }
+      },
+    })
+    .on({
+      method: 'GET',
+      path: '/rest/agile/1.0/board/25565/sprint',
+      reply: {
+        body: { isLast: true, values: [{ id: 7, name: 'Sprint 7', startDate: '2026-10-01' }] },
+      },
+    })
+    .on({ method: 'POST', path: '/rest/agile/1.0/sprint/7/issue', reply: {} });
 }
 
 function envWith(extra: Record<string, string> = {}): NodeJS.ProcessEnv {

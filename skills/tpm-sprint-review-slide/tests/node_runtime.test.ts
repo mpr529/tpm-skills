@@ -37,7 +37,15 @@ function runScripts(skillDir: string, cwd: string) {
 }
 
 /** A host project at a temp dir with `hostPackage` as its package.json and a copy of the skill. */
-function hostProject(t: TestContext, hostPackage: object, shipModuleMarker = true): string {
+function hostProject({
+  t,
+  hostPackage,
+  shipModuleMarker = true,
+}: {
+  t: TestContext;
+  hostPackage: object;
+  shipModuleMarker?: boolean;
+}): string {
   const host = mkdtempSync(join(tmpdir(), 'sprint-host-'));
   t.after(() => rmSync(host, { recursive: true, force: true }));
   writeFileSync(join(host, 'package.json'), JSON.stringify(hostPackage));
@@ -58,7 +66,7 @@ test('the scripts print nothing on stderr on the normal path, Node warnings incl
 });
 
 test('the scripts run cleanly under a host package.json that has no "type"', (t) => {
-  const host = hostProject(t, { name: 'host' });
+  const host = hostProject({ t, hostPackage: { name: 'host' } });
   for (const proc of runScripts(join(host, 'skills/tpm-sprint-review-slide'), host)) {
     assert.equal(proc.status, 0, proc.stderr);
     assert.equal(proc.stderr, '');
@@ -66,7 +74,7 @@ test('the scripts run cleanly under a host package.json that has no "type"', (t)
 });
 
 test('the scripts run under a host package.json with "type": "commonjs"', (t) => {
-  const host = hostProject(t, { name: 'host', type: 'commonjs' });
+  const host = hostProject({ t, hostPackage: { name: 'host', type: 'commonjs' } });
   for (const proc of runScripts(join(host, 'skills/tpm-sprint-review-slide'), host)) {
     assert.equal(proc.status, 0, proc.stderr);
     assert.equal(proc.stderr, '');
@@ -74,11 +82,15 @@ test('the scripts run under a host package.json with "type": "commonjs"', (t) =>
 });
 
 test('the shipped scripts/package.json is what keeps those hosts working', (t) => {
-  const typeless = hostProject(t, { name: 'host' }, false);
+  const typeless = hostProject({ t, hostPackage: { name: 'host' }, shipModuleMarker: false });
   const [warned] = runScripts(join(typeless, 'skills/tpm-sprint-review-slide'), typeless);
   assert.match(warned?.stderr ?? '', /MODULE_TYPELESS_PACKAGE_JSON/);
 
-  const commonjs = hostProject(t, { name: 'host', type: 'commonjs' }, false);
+  const commonjs = hostProject({
+    t,
+    hostPackage: { name: 'host', type: 'commonjs' },
+    shipModuleMarker: false,
+  });
   const [crashed] = runScripts(join(commonjs, 'skills/tpm-sprint-review-slide'), commonjs);
   assert.notEqual(crashed?.status, 0);
 });

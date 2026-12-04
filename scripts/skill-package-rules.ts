@@ -59,7 +59,9 @@ function suffixOf(name: string): string {
 
 function compareParts(a: readonly string[], b: readonly string[]): number {
   for (let index = 0; index < Math.min(a.length, b.length); index++) {
-    if (a[index]! !== b[index]!) return a[index]! < b[index]! ? -1 : 1;
+    const left = a[index] ?? '';
+    const right = b[index] ?? '';
+    if (left !== right) return left < right ? -1 : 1;
   }
   return a.length - b.length;
 }
@@ -82,7 +84,7 @@ function shippedTextFiles(skillPath: string): string[][] {
   return filesUnder(skillPath).filter((rel) => {
     if (rel[0] === 'tests') return false;
     if (inFontsFolder(rel)) return false;
-    const name = rel[rel.length - 1]!;
+    const name = rel.at(-1) ?? '';
     return (
       SCAN_SUFFIXES.has(suffixOf(name)) && statSync(join(skillPath, ...rel)).size <= MAX_SCAN_BYTES
     );
@@ -97,7 +99,7 @@ function linesOf(skillPath: string, rel: readonly string[]): string[] {
 }
 
 function hex(char: string): string {
-  return char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0');
+  return (char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0');
 }
 
 export function variationSelectorErrors(skillDir: string, skillPath: string): string[] {
@@ -142,7 +144,7 @@ export function fontLocationErrors(skillDir: string, skillPath: string): string[
   for (const rel of filesUnder(skillPath)) {
     if (rel[0] === 'tests') continue;
     if (inFontsFolder(rel)) continue;
-    const name = rel[rel.length - 1]!;
+    const name = rel.at(-1) ?? '';
     if (FONT_SUFFIXES.has(suffixOf(name)) || name.toUpperCase().startsWith('OFL')) {
       errors.push(
         `[${skillDir}] ${rel.join('/')} is a font or font licence file outside ` +
@@ -156,7 +158,7 @@ export function fontLocationErrors(skillDir: string, skillPath: string): string[
 export function pythonFileErrors(skillDir: string, skillPath: string): string[] {
   return filesUnder(skillPath)
     .filter((rel) => {
-      const suffix = suffixOf(rel[rel.length - 1]!);
+      const suffix = suffixOf(rel.at(-1) ?? '');
       return suffix === '.py' || suffix === '.pyc' || rel.includes('__pycache__');
     })
     .map(
@@ -175,7 +177,7 @@ export function runScriptErrors(skillDir: string, skillPath: string, skillText: 
   }
   if (skillText.includes('run_script')) return [];
   const hasShell = filesUnder(scripts).some((rel) =>
-    SCRIPT_SUFFIXES.has(suffixOf(rel[rel.length - 1]!))
+    SCRIPT_SUFFIXES.has(suffixOf(rel.at(-1) ?? ''))
   );
   if (!hasShell) return [];
   return [

@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import {
   clean,
+  defined,
   numberedItems,
   registerPackageSmoke,
   section,
@@ -16,7 +17,11 @@ const LEVELS = ['Low', 'Medium', 'High'];
 
 /** `probability|impact` -> P1/P2/P3 from the Risk Priority Matrix table, in table order. */
 function priorityMatrix(): Map<string, string> {
-  const rows = tableWith(section(REFERENCE, 'Risk Priority Matrix'), 'Low impact', 'High impact');
+  const rows = tableWith(
+    section({ text: REFERENCE, title: 'Risk Priority Matrix' }),
+    'Low impact',
+    'High impact'
+  );
   const matrix = new Map<string, string>();
   for (const row of rows) {
     const probability = clean(row[''] ?? '').split(/\s+/)[0] ?? '';
@@ -27,14 +32,26 @@ function priorityMatrix(): Map<string, string> {
   return matrix;
 }
 
-function priority(matrix: Map<string, string>, probability: string, impact: string): string {
+function priority({
+  matrix,
+  probability,
+  impact,
+}: {
+  matrix: Map<string, string>;
+  probability: string;
+  impact: string;
+}): string {
   const value = matrix.get(`${probability}|${impact}`);
   assert.ok(value, `no priority for ${probability} probability, ${impact} impact`);
   return value;
 }
 
 function entryFields(heading: string): Map<string, Record<string, string>> {
-  const rows = tableWith(section(REFERENCE, heading, 3), 'Field', 'Required');
+  const rows = tableWith(
+    section({ text: REFERENCE, title: heading, level: 3 }),
+    'Field',
+    'Required'
+  );
   return new Map(rows.map((row) => [clean(row['Field'] ?? ''), row]));
 }
 
@@ -51,7 +68,7 @@ function listBefore(text: string, pattern: RegExp): string[] {
 }
 
 function task1Categories(): string[] {
-  const task1 = section(SKILL.read(), 'Task 1: Generate Initial RAID Log');
+  const task1 = section({ text: SKILL.read(), title: 'Task 1: Generate Initial RAID Log' });
   return listBefore(task1, /spanning (.+?) categories/);
 }
 
@@ -74,9 +91,9 @@ describe('priority matrix', () => {
     const matrix = priorityMatrix();
     const rank: Record<string, number> = { P1: 1, P2: 2, P3: 3 };
     const rankOf = (probability: string, impact: string): number =>
-      rank[priority(matrix, probability, impact)] ?? Number.NaN;
+      rank[priority({ matrix, probability, impact })] ?? Number.NaN;
     for (const [i, level] of LEVELS.slice(0, -1).entries()) {
-      const higher = LEVELS[i + 1]!;
+      const higher = defined(LEVELS[i + 1]);
       for (const other of LEVELS) {
         assert.ok(rankOf(higher, other) <= rankOf(level, other));
         assert.ok(rankOf(other, higher) <= rankOf(other, level));
@@ -85,7 +102,7 @@ describe('priority matrix', () => {
   });
 
   test('priority levels are defined with an action', () => {
-    const body = section(REFERENCE, 'Risk Priority Matrix');
+    const body = section({ text: REFERENCE, title: 'Risk Priority Matrix' });
     for (const level of ['P1', 'P2', 'P3']) {
       assert.ok(body.includes(`**${level}** —`), level);
     }
@@ -128,12 +145,12 @@ describe('entry schema', () => {
       ['Assumption entry', 'A-001'],
       ['Decision entry', 'D-001'],
     ] as const) {
-      assert.ok(section(REFERENCE, heading, 3).includes(prefix), heading);
+      assert.ok(section({ text: REFERENCE, title: heading, level: 3 }).includes(prefix), heading);
     }
   });
 
   test('issue entry differs from risk in the documented ways', () => {
-    const body = section(REFERENCE, 'Issue entry', 3);
+    const body = section({ text: REFERENCE, title: 'Issue entry', level: 3 });
     for (const phrase of ['No `Probability` field', 'Resolution plan', 'Date materialized']) {
       assert.ok(body.includes(phrase), phrase);
     }
@@ -171,9 +188,9 @@ describe('entry schema', () => {
       .map((value) => value.trim());
     assert.deepEqual(statuses, ['Unvalidated', 'Confirmed', 'Invalidated']);
     const [unvalidated, , invalidated] = statuses;
-    const triage = section(SKILL.read(), 'Task 2: Triage Existing RAID Log');
+    const triage = section({ text: SKILL.read(), title: 'Task 2: Triage Existing RAID Log' });
     assert.ok(triage.includes(`remain ${unvalidated}`), `triage checks ${unvalidated} assumptions`);
-    const rules = section(SKILL.read(), 'Quality rules');
+    const rules = section({ text: SKILL.read(), title: 'Quality rules' });
     assert.ok(
       rules.includes(`${invalidated} assumptions are **immediately converted**`),
       `quality rule 5 converts ${invalidated} assumptions`
@@ -183,16 +200,16 @@ describe('entry schema', () => {
 
 describe('quality rules', () => {
   test('quality rules are numbered one to eight', () => {
-    const numbers = numberedItems(section(SKILL.read(), 'Quality rules'));
+    const numbers = numberedItems(section({ text: SKILL.read(), title: 'Quality rules' }));
     assert.deepEqual(numbers, [1, 2, 3, 4, 5, 6, 7, 8]);
   });
 });
 
 describe('process reference', () => {
   test('generate prompt asks for the risk and assumption counts task 1 uses', () => {
-    const task1 = section(SKILL.read(), 'Task 1: Generate Initial RAID Log');
+    const task1 = section({ text: SKILL.read(), title: 'Task 1: Generate Initial RAID Log' });
     const processRef = SKILL.read('references/process-reference.md');
-    const prompt = section(processRef, '1. Generate initial RAID log', 3);
+    const prompt = section({ text: processRef, title: '1. Generate initial RAID log', level: 3 });
     const risks = /Generate (\d+–\d+) Risks/.exec(task1)?.[1];
     const assumptions = /Generate (\d+–\d+) Assumptions/.exec(task1)?.[1];
     assert.ok(risks && assumptions, 'task 1 states its risk and assumption counts');
@@ -208,7 +225,7 @@ describe('process reference', () => {
 
   test('generate prompt asks for the risk categories task 1 uses', () => {
     const processRef = SKILL.read('references/process-reference.md');
-    const prompt = section(processRef, '1. Generate initial RAID log', 3);
+    const prompt = section({ text: processRef, title: '1. Generate initial RAID log', level: 3 });
     const lower = (names: string[]) => names.map((name) => name.toLowerCase());
     assert.deepEqual(
       lower(listBefore(prompt, /likely risks across (.+?) categories/)),
@@ -219,7 +236,10 @@ describe('process reference', () => {
 
 describe('escalation', () => {
   test('escalation list has five criteria', () => {
-    assert.deepEqual(numberedItems(section(REFERENCE, 'Escalation Criteria')), [1, 2, 3, 4, 5]);
+    assert.deepEqual(
+      numberedItems(section({ text: REFERENCE, title: 'Escalation Criteria' })),
+      [1, 2, 3, 4, 5]
+    );
   });
 
   test('p1 without a mitigation plan escalates in skill and reference', () => {
@@ -234,13 +254,13 @@ describe('escalation', () => {
 
 describe('write gate', () => {
   test('write gate names google drive and waits for confirmation', () => {
-    const gate = section(SKILL.read(), 'Write gate');
+    const gate = section({ text: SKILL.read(), title: 'Write gate' });
     assert.ok(gate.includes('Google Drive'));
     assert.match(gate, /after the user confirms|when the user accepts/);
   });
 
   test('confluence and markdown are never written by the skill', () => {
-    const gate = section(SKILL.read(), 'Write gate');
+    const gate = section({ text: SKILL.read(), title: 'Write gate' });
     assert.ok(gate.includes('Confluence and Markdown output are never written by the skill'));
   });
 });

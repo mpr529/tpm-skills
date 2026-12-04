@@ -12,6 +12,7 @@ import {
   asText,
   errorText,
   argFlag,
+  assertHasGet,
   get,
   hashable,
   isDict,
@@ -126,14 +127,15 @@ function load(path: string): Dict {
   } catch (err) {
     throw new Failure(2, `cannot read ${path}: ${errorText(err)}`);
   }
-  const deck = isDict(data) ? get(data, 'content', data) : {};
-  if (!Array.isArray(get(deck, 'slides'))) {
+  const deck = isDict(data) ? get({ obj: data, key: 'content', fallback: data }) : {};
+  assertHasGet(deck);
+  if (!Array.isArray(get({ obj: deck, key: 'slides' }))) {
     throw new Failure(
       2,
       'the file has no slides; save the result of read_presentation for the deck'
     );
   }
-  return deck as Dict;
+  return deck;
 }
 
 /** Python `abs(a - b)` for a color channel read from JSON. */
@@ -144,15 +146,31 @@ function channel(value: unknown): number {
 }
 
 export function isTodoFill(fill: unknown): boolean {
-  const color = get(get(orDict(get(orDict(fill), 'solidFill')), 'color', {}), 'rgbColor');
+  const color = get({
+    obj: get({
+      obj: orDict(get({ obj: orDict(fill), key: 'solidFill' })),
+      key: 'color',
+      fallback: {},
+    }),
+    key: 'rgbColor',
+  });
   if (color === null) return false;
-  const rgb = [get(color, 'red', 0), get(color, 'green', 0), get(color, 'blue', 0)];
+  const rgb = [
+    get({ obj: color, key: 'red', fallback: 0 }),
+    get({ obj: color, key: 'green', fallback: 0 }),
+    get({ obj: color, key: 'blue', fallback: 0 }),
+  ];
   return rgb.every((v, i) => Math.abs(channel(v) - (TODO_RGB[i] ?? 0)) <= TOLERANCE);
 }
 
 function textOf(textBlock: unknown): string {
-  return list(get(orDict(textBlock), 'textElements', []))
-    .map((r) => asText(get(get(r, 'textRun', {}), 'content', ''), 'join'))
+  return list(get({ obj: orDict(textBlock), key: 'textElements', fallback: [] }))
+    .map((r) =>
+      asText(
+        get({ obj: get({ obj: r, key: 'textRun', fallback: {} }), key: 'content', fallback: '' }),
+        'join'
+      )
+    )
     .join('')
     .trim();
 }
@@ -162,7 +180,17 @@ export function snippet(value: string, n = SNIPPET_MAX): string {
   return pyLen(one) <= n ? one : `${pySlice(one, 0, n - 1)}…`;
 }
 
-function newItem(slide: number, kind: string, value: string, where: unknown): Item {
+function newItem({
+  slide,
+  kind,
+  value,
+  where,
+}: {
+  slide: number;
+  kind: string;
+  value: string;
+  where: unknown;
+}): Item {
   return { slide, kind, where, text: snippet(value) };
 }
 
@@ -172,47 +200,62 @@ export function scan(deck: Dict): [Item[], unknown[], string[]] {
   const texts: string[] = [];
   list(item(deck, 'slides')).forEach((slide, index) => {
     const number = index + 1;
-    for (const el of list(get(slide, 'pageElements', []))) {
-      const shape = get(el, 'shape');
-      const table = get(el, 'table');
+    for (const el of list(get({ obj: slide, key: 'pageElements', fallback: [] }))) {
+      const shape = get({ obj: el, key: 'shape' });
+      const table = get({ obj: el, key: 'table' });
       if (truthy(shape)) {
-        const t = textOf(get(shape, 'text'));
+        const t = textOf(get({ obj: shape, key: 'text' }));
         texts.push(t);
-        const props = orDict(get(shape, 'shapeProperties'));
+        const props = orDict(get({ obj: shape, key: 'shapeProperties' }));
         const body = t.startsWith(TODO_TAG) ? t.slice(TODO_TAG.length).trim() : t;
         if (body.startsWith(INTRO_NOTE_START)) {
-          items.push(newItem(number, 'note', t, item(el, 'objectId')));
+          items.push(
+            newItem({ slide: number, kind: 'note', value: t, where: item(el, 'objectId') })
+          );
           deletions.push(item(el, 'objectId'));
           continue;
         }
-        const fill = isTodoFill(get(props, 'shapeBackgroundFill'));
+        const fill = isTodoFill(get({ obj: props, key: 'shapeBackgroundFill' }));
         const kind = body.startsWith('[') ? 'bracket' : fill ? 'draft' : null;
         if (kind === null) continue;
         const rest = body.startsWith('confirm or delete')
           ? body.slice('confirm or delete'.length)
           : body;
         const shown = rest.trim().replace(/^•+/, '').trim();
-        const found = newItem(number, kind, shown || body, item(el, 'objectId'));
+        const found = newItem({
+          slide: number,
+          kind,
+          value: shown || body,
+          where: item(el, 'objectId'),
+        });
         if (fill) {
-          const dashed = get(orDict(get(props, 'outline')), 'dashStyle');
+          const dashed = get({
+            obj: orDict(get({ obj: props, key: 'outline' })),
+            key: 'dashStyle',
+          });
           found.shape = { id: item(el, 'objectId'), dashed: dashed !== null && dashed !== 'SOLID' };
         }
         found.tagged = t.includes(DRAFT_TAG.trim());
         items.push(found);
       } else if (truthy(table)) {
-        list(get(table, 'tableRows', [])).forEach((row, r) => {
-          list(get(row, 'tableCells', [])).forEach((cell, c) => {
-            const t = textOf(get(cell, 'text'));
+        list(get({ obj: table, key: 'tableRows', fallback: [] })).forEach((row, r) => {
+          list(get({ obj: row, key: 'tableCells', fallback: [] })).forEach((cell, c) => {
+            const t = textOf(get({ obj: cell, key: 'text' }));
             texts.push(t);
             const where = `${pyStr(item(el, 'objectId'))} r${r + 1}c${c + 1}`;
-            const props = orDict(get(cell, 'tableCellProperties'));
-            const fill = isTodoFill(get(props, 'tableCellBackgroundFill'));
+            const props = orDict(get({ obj: cell, key: 'tableCellProperties' }));
+            const fill = isTodoFill(get({ obj: props, key: 'tableCellBackgroundFill' }));
             const gap = t.includes(GAP_MARK);
             let kind: string;
             if (t.startsWith('[') || gap) kind = 'bracket';
             else if (fill) kind = 'draft';
             else return;
-            const found = newItem(number, kind, gap ? t.slice(t.indexOf(GAP_MARK)) : t, where);
+            const found = newItem({
+              slide: number,
+              kind,
+              value: gap ? t.slice(t.indexOf(GAP_MARK)) : t,
+              where,
+            });
             if (fill) found.cell = { id: item(el, 'objectId'), row: r, col: c };
             found.tagged = false;
             items.push(found);
@@ -269,7 +312,7 @@ function clearRequests(items: Item[]): Dict[] {
 }
 
 export function checkReviewDeck(deck: Dict, texts: string[]): string | null {
-  const title = get(deck, 'title');
+  const title = get({ obj: deck, key: 'title' });
   if (typeof title === 'string' && !TITLE_MARK.test(title.trim())) {
     return `the deck title "${title}" is not "<KEY> Initiative Review <YYYY-MM-DD>"`;
   }
@@ -288,7 +331,15 @@ function replaceAll(old: string, replacement: string): Dict {
   };
 }
 
-export function requestsFor(deletions: unknown[], texts: string[], items: Item[]): Dict[] {
+export function requestsFor({
+  deletions,
+  texts,
+  items,
+}: {
+  deletions: unknown[];
+  texts: string[];
+  items: Item[];
+}): Dict[] {
   const blob = texts.join('\n');
   const reqs: Dict[] = deletions.map((oid) => ({ deleteObject: { objectId: oid } }));
   reqs.push(...clearRequests(items));
@@ -316,7 +367,7 @@ export function main(argv: string[]): number {
         `this does not look like an initiative review deck: ${problem}. Nothing was changed.`
       );
     }
-    const reqs = requestsFor(deletions, texts, items);
+    const reqs = requestsFor({ deletions, texts, items });
 
     const drafts = items.filter((i) => i.kind === 'draft');
     const unsigned = drafts.filter((i) => i.tagged || i.cell);
@@ -338,12 +389,15 @@ export function main(argv: string[]): number {
     process.stdout.write(`${lines.join('\n')}\n`);
     const outPath = argText(args, '--out');
     if (outPath) {
-      writeJsonFile(outPath, reqs);
+      writeJsonFile({ path: outPath, value: reqs });
       process.stdout.write(`${outPath}\n`);
     }
     const reportPath = argText(args, '--report');
     if (reportPath) {
-      writeJsonFile(reportPath, { items, unsigned, brackets, requests: reqs.length });
+      writeJsonFile({
+        path: reportPath,
+        value: { items, unsigned, brackets, requests: reqs.length },
+      });
     }
     return argFlag(args, '--strict') && brackets.length ? EXIT_BRACKETS_REMAIN : 0;
   });

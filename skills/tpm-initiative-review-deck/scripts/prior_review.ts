@@ -49,24 +49,33 @@ export interface FocusRow {
 }
 
 function runsText(textBlock: unknown): string {
-  const joined = list(orList(get(orDict(textBlock), 'textElements')))
-    .map((e) => asText(get(orDict(get(e, 'textRun')), 'content', ''), 'join'))
+  const joined = list(orList(get({ obj: orDict(textBlock), key: 'textElements' })))
+    .map((e) =>
+      asText(
+        get({ obj: orDict(get({ obj: e, key: 'textRun' })), key: 'content', fallback: '' }),
+        'join'
+      )
+    )
     .join('');
   return joined.split(/\s+/).filter(Boolean).join(' ');
 }
 
 function slideText(slide: unknown): string {
-  return list(orList(get(slide, 'pageElements')))
-    .map((element) => runsText(get(orDict(get(element, 'shape')), 'text')))
+  return list(orList(get({ obj: slide, key: 'pageElements' })))
+    .map((element) =>
+      runsText(get({ obj: orDict(get({ obj: element, key: 'shape' })), key: 'text' }))
+    )
     .join(' ');
 }
 
 function tableRows(slide: unknown): string[][] {
-  for (const element of list(orList(get(slide, 'pageElements')))) {
-    const table = get(element, 'table');
+  for (const element of list(orList(get({ obj: slide, key: 'pageElements' })))) {
+    const table = get({ obj: element, key: 'table' });
     if (!truthy(table)) continue;
-    const rows = list(orList(get(table, 'tableRows'))).map((row) =>
-      list(orList(get(row, 'tableCells'))).map((cell) => runsText(get(cell, 'text')))
+    const rows = list(orList(get({ obj: table, key: 'tableRows' }))).map((row) =>
+      list(orList(get({ obj: row, key: 'tableCells' }))).map((cell) =>
+        runsText(get({ obj: cell, key: 'text' }))
+      )
     );
     const [first] = rows;
     if (first && first[0] === 'Type' && first[1] === 'When' && first.length >= 2) return rows;
@@ -75,8 +84,10 @@ function tableRows(slide: unknown): string[][] {
 }
 
 export function focusRows(presentation: unknown): FocusRow[] {
-  const root = isDict(presentation) ? get(presentation, 'content', presentation) : null;
-  if (!isDict(root) || !Array.isArray(get(root, 'slides'))) {
+  const root = isDict(presentation)
+    ? get({ obj: presentation, key: 'content', fallback: presentation })
+    : null;
+  if (!isDict(root) || !Array.isArray(get({ obj: root, key: 'slides' }))) {
     throw new Failure(2, 'input is not a read_presentation result with a slides list');
   }
   for (const slide of list(item(root, 'slides'))) {

@@ -24,6 +24,8 @@ import { constants as osConstants, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { isRecord } from './json-file.ts';
+
 const STAGE_EXCLUDED_DIRS = new Set(['scripts', 'tests', 'node_modules']);
 export const POLICY_PATH = join(import.meta.dirname, 'skill_evaluator_policy.yaml');
 const MIN_SCORE = 80;
@@ -45,6 +47,10 @@ const BASE_ARGS = [
 const SEVERITIES = ['critical', 'high', 'medium', 'low'] as const;
 
 type Severity = (typeof SEVERITIES)[number];
+
+function isSeverity(value: string): value is Severity {
+  return SEVERITIES.some((severity) => severity === value);
+}
 type Counts = Record<Severity, number>;
 
 /** The report fields the gate reads; anything else in SkillEvaluator's JSON is ignored. */
@@ -66,17 +72,14 @@ export interface Outcome {
   passes: PassResult[];
 }
 
-type RunPass = (
-  name: string,
-  extra: readonly string[],
-  target: string,
-  outDir: string,
-  policy: string,
-  minScore: number
-) => Promise<PassResult>;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+type RunPass = (args: {
+  name: string;
+  extra: readonly string[];
+  target: string;
+  outDir: string;
+  policy: string;
+  minScore: number;
+}) => Promise<PassResult>;
 
 const records = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value) ? value.filter(isRecord) : [];
@@ -135,7 +138,7 @@ export function countFindings(report: Report): Counts {
   for (const result of records(report.results)) {
     for (const finding of records(result['findings'])) {
       const severity = String(finding['severity'] ?? '').toLowerCase();
-      if ((SEVERITIES as readonly string[]).includes(severity)) counts[severity as Severity] += 1;
+      if (isSeverity(severity)) counts[severity] += 1;
     }
   }
   return counts;
@@ -193,7 +196,7 @@ function run(command: string, args: string[]): Promise<Completed> {
   });
 }
 
-const runPass: RunPass = async (name, extra, target, outDir, policy, minScore) => {
+const runPass: RunPass = async ({ name, extra, target, outDir, policy, minScore }) => {
   mkdirSync(outDir, { recursive: true });
   const completed = await run('skillevaluator', [
     ...BASE_ARGS,
@@ -219,19 +222,28 @@ const runPass: RunPass = async (name, extra, target, outDir, policy, minScore) =
   };
 };
 
-export async function checkSkill(
-  skill: string,
-  outRoot: string,
-  stageRoot: string,
-  policy: string = POLICY_PATH,
-  minScore: number = MIN_SCORE,
-  runOne: RunPass = runPass
-): Promise<Outcome> {
+export async function checkSkill({
+  skill,
+  outRoot,
+  stageRoot,
+  policy = POLICY_PATH,
+  minScore = MIN_SCORE,
+  runOne = runPass,
+}: {
+  skill: string;
+  outRoot: string;
+  stageRoot: string;
+  policy?: string;
+  minScore?: number;
+  runOne?: RunPass;
+}): Promise<Outcome> {
   const skillOut = join(outRoot, basename(skill));
   const results: PassResult[] = [];
   for (const [name, extra] of PASSES) {
     const target = name === 'security' ? stageSkill(skill, stageRoot) : skill;
-    results.push(await runOne(name, extra, target, join(skillOut, name), policy, minScore));
+    results.push(
+      await runOne({ name, extra, target, outDir: join(skillOut, name), policy, minScore })
+    );
   }
   return { skill: basename(skill), passes: results };
 }
@@ -352,17 +364,20 @@ function onPath(command: string): boolean {
 }
 
 /** Runs `fn` over `items` with at most `limit` in flight, keeping the input order. */
-async function mapBounded<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
+async function mapBounded<T, R>({
+  items,
+  limit,
+  fn,
+}: {
+  items: readonly T[];
+  limit: number;
+  fn: (item: T) => Promise<R>;
+}): Promise<R[]> {
   const results: R[] = [];
-  let next = 0;
+  const queue = items.entries();
   const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await fn(items[index] as T);
+    for (const [index, item] of queue) {
+      results[index] = await fn(item);
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
@@ -411,7 +426,7 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
       allowPositionals: false,
     });
     if (values.help) {
-      console.log(HELP);
+      process.stdout.write(HELP + '\n');
       return 0;
     }
     args = {
@@ -422,7 +437,9 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
       minScore: toInt('--min-score', values['min-score']),
     };
   } catch (error) {
-    console.error(`${USAGE}\nskill-evaluator-gate.ts: error: ${(error as Error).message}`);
+    console.error(
+      `${USAGE}\nskill-evaluator-gate.ts: error: ${error instanceof Error ? error.message : String(error)}`
+    );
     return 2;
   }
 
@@ -440,16 +457,25 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
   const stageDir = mkdtempSync(join(tmpdir(), 'skill-evaluator-stage-'));
   let outcomes: Outcome[];
   try {
-    outcomes = await mapBounded(skills, Math.max(1, args.workers), (skill) =>
-      checkSkill(skill, args.out, stageDir, args.policy, args.minScore)
-    );
+    outcomes = await mapBounded({
+      items: skills,
+      limit: Math.max(1, args.workers),
+      fn: (skill) =>
+        checkSkill({
+          skill,
+          outRoot: args.out,
+          stageRoot: stageDir,
+          policy: args.policy,
+          minScore: args.minScore,
+        }),
+    });
   } finally {
     rmSync(stageDir, { recursive: true, force: true });
   }
 
   const summary = renderSummary(outcomes);
   writeFileSync(join(args.out, 'summary.md'), summary, 'utf8');
-  console.log(summary);
+  process.stdout.write(summary + '\n');
   const stepSummary = process.env['GITHUB_STEP_SUMMARY'];
   if (stepSummary) appendFileSync(stepSummary, `${summary}\n`, 'utf8');
 
@@ -458,10 +484,12 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
     for (const result of outcome.passes) {
       if (result.ok) continue;
       failed = true;
-      console.log(`::error title=skill-evaluator::${outcome.skill} ${result.pass} pass failed`);
+      process.stdout.write(
+        `::error title=skill-evaluator::${outcome.skill} ${result.pass} pass failed\n`
+      );
       const tail = splitLines(readFileSync(result.log, 'utf8')).slice(-60);
-      console.log(`--- ${outcome.skill} / ${result.pass} (exit ${result.exit}) ---`);
-      console.log(tail.join('\n'));
+      process.stdout.write(`--- ${outcome.skill} / ${result.pass} (exit ${result.exit}) ---\n`);
+      process.stdout.write(tail.join('\n') + '\n');
     }
   }
   return failed ? 1 : 0;

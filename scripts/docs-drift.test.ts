@@ -20,6 +20,7 @@ import {
   pnpmRunRefs,
   repoRoot as root,
 } from './docs-lib.ts';
+import { hasFields, isArrayOf, isString, isUnknown, parseJson } from './test-json.ts';
 
 const read = (file: string): string => readFileSync(join(root, file), 'utf8');
 
@@ -37,9 +38,18 @@ const PADDED_CELL = /[^\s|] {2,}\|/;
 const PADDED_RULE = /^\|\s*:?-{4,}/;
 
 test('oxfmt prints skill tables compact', () => {
-  const config = JSON.parse(read('.oxfmtrc.jsonc')) as {
-    overrides: Array<{ files: string[]; options: unknown }>;
-  };
+  const config = parseJson(
+    read('.oxfmtrc.jsonc'),
+    hasFields<{ overrides: { files: string[]; options: unknown }[] }>({
+      overrides: isArrayOf(
+        hasFields<{ files: string[]; options: unknown }>({
+          files: isArrayOf(isString),
+          options: isUnknown,
+        })
+      ),
+    }),
+    '.oxfmtrc.jsonc'
+  );
   const override = config.overrides.find((entry) => entry.files.includes('skills/**/*.md'));
   assert.ok(override, '.oxfmtrc.jsonc has a skills/**/*.md override');
   assert.deepEqual(override.options, { proseWrap: 'never', printWidth: 1 });
@@ -170,7 +180,13 @@ function currentSkillText(markdown: string): string {
 }
 
 test('every skill with TypeScript scripts states the engines.node floor', () => {
-  const pkg = JSON.parse(read('package.json')) as { engines: { node: string } };
+  const pkg = parseJson(
+    read('package.json'),
+    hasFields<{ engines: { node: string } }>({
+      engines: hasFields<{ node: string }>({ node: isString }),
+    }),
+    'package.json'
+  );
   const major = pkg.engines.node.match(/^\^(\d+)\.0\.0$/)?.[1];
   assert.ok(major, `engines.node ${pkg.engines.node} is not ^N.0.0`);
   const floor = `Node ${major} or newer`;

@@ -9,6 +9,7 @@ import type { TestContext } from 'node:test';
 import * as generate from '../scripts/slides_requests.ts';
 import type { Curated, LiveData } from '../scripts/slides_requests.ts';
 import type { Slide } from '../scripts/slides_api.ts';
+import { hasFields, isArrayOf, isNumber, isString, isUnknown, readJson } from './test-json.ts';
 
 const SKILL = join(import.meta.dirname, '..');
 const SCRIPT = join(SKILL, 'scripts/slides_requests.ts');
@@ -214,11 +215,11 @@ function tmpDir(t: TestContext): string {
 
 test('writeBatches writes plan.json and a batch per slide with the deck title', (t) => {
   const dir = tmpDir(t);
-  const plan = generate.writeBatches(groups, join(dir, 'slides'));
+  const plan = generate.writeBatches({ groups, outDir: join(dir, 'slides') });
   assert.equal(plan.title, generate.deckTitle());
   assert.match(plan.title ?? '', /^TPMO Initiative Report \(/);
   for (const s of plan.slides) {
-    const requests = JSON.parse(readFileSync(join(dir, 'slides', s.batch), 'utf8')) as unknown[];
+    const requests = readJson(join(dir, 'slides', s.batch), isArrayOf(isUnknown), s.batch);
     assert.equal(requests.length, s.requests);
   }
 });
@@ -380,7 +381,19 @@ const PIN_CLOCK =
 // Recorded from the JavaScript builder before the TypeScript port (only the usage line now names
 // the .ts script); the port must match it byte for byte, including what it prints.
 test('CLI output matches the golden files recorded before the TypeScript port', (t) => {
-  const runs = JSON.parse(readFileSync(join(GOLDEN, 'cli.json'), 'utf8')) as GoldenRun[];
+  const runs = readJson(
+    join(GOLDEN, 'cli.json'),
+    isArrayOf(
+      hasFields<GoldenRun>({
+        name: isString,
+        args: isArrayOf(isString),
+        status: isNumber,
+        stdout: isString,
+        stderr: isString,
+      })
+    ),
+    'cli.json'
+  );
   assert.ok(runs.length >= 9);
   for (const run of runs) {
     const dir = tmpDir(t);

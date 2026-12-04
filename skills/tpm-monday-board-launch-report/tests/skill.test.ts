@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  defined,
   headings,
   numberedItems,
   registerPackageSmoke,
@@ -26,7 +27,7 @@ function inOrder(text: string, words: string[]): boolean {
     assert.ok(at >= 0, `${JSON.stringify(w)} not found`);
     return at;
   });
-  return positions.every((at, i) => i === 0 || positions[i - 1]! <= at);
+  return positions.every((at, i) => i === 0 || defined(positions[i - 1]) <= at);
 }
 
 function numberedItem(body: string, number: number): string {
@@ -37,10 +38,17 @@ function numberedItem(body: string, number: number): string {
   return assert.fail(`no numbered item ${number}`);
 }
 
-/** The text after the first line of `text` that matches `pattern`, which captures the rest. */
-function lineMatching(text: string, pattern: RegExp, message: string): string {
-  const captured = text.match(pattern)?.[1];
-  return captured ?? assert.fail(message);
+/** The first capture group of `pattern` in `text`; fails with `message` when nothing matches. */
+function lineMatching({
+  text,
+  pattern,
+  message,
+}: {
+  text: string;
+  pattern: RegExp;
+  message: string;
+}): string {
+  return text.match(pattern)?.[1] ?? assert.fail(message);
 }
 
 function straightQuotes(text: string): string {
@@ -51,7 +59,7 @@ registerPackageSmoke(SKILL);
 
 describe('read only', () => {
   test('only the three read tools are used', () => {
-    const tools = new Set([...BODY.matchAll(/`(search|get_[a-z_]+)`/g)].map((m) => m[1]!));
+    const tools = new Set([...BODY.matchAll(/`(search|get_[a-z_]+)`/g)].map((m) => defined(m[1])));
     assert.deepEqual(tools, new Set(['search', 'get_board_info', 'get_board_items_page']));
   });
 
@@ -63,26 +71,26 @@ describe('read only', () => {
   });
 
   test('a missing server stops the run instead of guessing', () => {
-    const troubleshooting = section(BODY, 'Troubleshooting');
+    const troubleshooting = section({ text: BODY, title: 'Troubleshooting' });
     assert.ok(troubleshooting.includes('The Monday MCP server is not connected:** stop'));
     assert.ok(troubleshooting.includes('Do not build a report from pasted guesses or memory'));
   });
 
   test('tool schemas are read before calling', () => {
-    assert.ok(section(BODY, 'Prerequisites').includes("read each tool's schema"));
+    assert.ok(section({ text: BODY, title: 'Prerequisites' }).includes("read each tool's schema"));
   });
 
   test('there is no write gate because the skill writes nothing', () => {
-    assert.equal(section(BODY, 'Write gate'), '');
+    assert.equal(section({ text: BODY, title: 'Write gate' }), '');
   });
 });
 
 describe('section definitions', () => {
   test('the three sections appear in the same order everywhere', () => {
     for (const [name, text] of [
-      ['SKILL.md definitions', section(BODY, 'Section definitions')],
-      ['SKILL.md output', section(BODY, 'Output format')],
-      ['reference schema', section(REFERENCE, 'Report output schema')],
+      ['SKILL.md definitions', section({ text: BODY, title: 'Section definitions' })],
+      ['SKILL.md output', section({ text: BODY, title: 'Output format' })],
+      ['reference schema', section({ text: REFERENCE, title: 'Report output schema' })],
     ] as const) {
       const marked = name === 'reference schema';
       const words = SECTIONS.map((s) => (marked ? `**${s}**` : s));
@@ -91,11 +99,11 @@ describe('section definitions', () => {
   });
 
   test('section definition subheadings are exactly the three sections', () => {
-    assert.deepEqual(headings(section(BODY, 'Section definitions'), 3), SECTIONS);
+    assert.deepEqual(headings(section({ text: BODY, title: 'Section definitions' }), 3), SECTIONS);
   });
 
   test('past due is strictly before today and upcoming is the current calendar week', () => {
-    const definitions = section(BODY, 'Section definitions');
+    const definitions = section({ text: BODY, title: 'Section definitions' });
     assert.ok(definitions.includes('**`end` date < today** (strictly before today)'));
     assert.ok(definitions.includes('Monday through Sunday'));
     assert.ok(definitions.includes('including today'));
@@ -103,25 +111,39 @@ describe('section definitions', () => {
   });
 
   test('overdue in progress items are listed once under in progress', () => {
-    const pastDue = section(section(BODY, 'Section definitions'), 'Past due', 3);
+    const pastDue = section({
+      text: section({ text: BODY, title: 'Section definitions' }),
+      title: 'Past due',
+      level: 3,
+    });
     assert.ok(pastDue.includes('list it **once**, under **In progress**'));
-    assert.ok(section(BODY, 'Quality rules').includes('no item appears under both'));
+    assert.ok(
+      section({ text: BODY, title: 'Quality rules' }).includes('no item appears under both')
+    );
   });
 
   test('subitem past due uses the timeline end, then the date column', () => {
-    const pastDue = section(section(BODY, 'Section definitions'), 'Past due', 3);
-    const subitems = lineMatching(
-      pastDue,
-      /^\*\*Subitems:\*\* (.*)$/m,
-      'no Subitems past-due rule'
-    );
+    const pastDue = section({
+      text: section({ text: BODY, title: 'Section definitions' }),
+      title: 'Past due',
+      level: 3,
+    });
+    const subitems = lineMatching({
+      text: pastDue,
+      pattern: /^\*\*Subitems:\*\* (.*)$/m,
+      message: 'no Subitems past-due rule',
+    });
     assert.ok(subitems.includes('use **timeline end** if present'));
     assert.ok(subitems.includes('otherwise use **`Date`**'));
     assert.ok(subitems.includes('**< today**'));
   });
 
   test('upcoming excludes active rows and needs a start in this week', () => {
-    const upcoming = section(section(BODY, 'Section definitions'), 'Upcoming', 3);
+    const upcoming = section({
+      text: section({ text: BODY, title: 'Section definitions' }),
+      title: 'Upcoming',
+      level: 3,
+    });
     assert.deepEqual(numberedItems(upcoming), [1, 2, 3]);
     assert.ok(numberedItem(upcoming, 1).includes('**Not** In progress'));
     assert.ok(numberedItem(upcoming, 2).includes('≥ today'));
@@ -130,18 +152,22 @@ describe('section definitions', () => {
   });
 
   test('the date-only upcoming fallback keeps the week window and skips in progress', () => {
-    const upcoming = section(section(BODY, 'Section definitions'), 'Upcoming', 3);
-    const fallback = lineMatching(
-      upcoming,
-      /^If \*\*no parent timeline\*\* exists(.*)$/m,
-      'no date-only Upcoming fallback'
-    );
+    const upcoming = section({
+      text: section({ text: BODY, title: 'Section definitions' }),
+      title: 'Upcoming',
+      level: 3,
+    });
+    const fallback = lineMatching({
+      text: upcoming,
+      pattern: /^If \*\*no parent timeline\*\* exists(.*)$/m,
+      message: 'no date-only Upcoming fallback',
+    });
     assert.ok(fallback.includes('same **week window**'));
     assert.ok(fallback.includes('excluding rows already counted as In progress'));
   });
 
   test('hierarchy rules say what to do with each parent kind', () => {
-    const rules = section(BODY, 'Hierarchy rules');
+    const rules = section({ text: BODY, title: 'Hierarchy rules' });
     assert.deepEqual(numberedItems(rules), [1, 2, 3]);
     const [done, container, leaf] = [1, 2, 3].map((n) => numberedItem(rules, n));
     assert.ok(done?.includes('**Terminal parent**'));
@@ -157,16 +183,18 @@ describe('section definitions', () => {
     assert.ok(container?.includes('evaluate **only subitems**'));
     assert.ok(leaf?.includes('zero subitems'));
     assert.ok(leaf?.includes('evaluate the **parent row** normally'));
-    const hierarchy = numberedItem(section(BODY, 'Quality rules'), 3);
+    const hierarchy = numberedItem(section({ text: BODY, title: 'Quality rules' }), 3);
     assert.ok(hierarchy.includes('no subitem of a terminal parent (Done, Abandoned, Duplicate'));
   });
 
   test('the reference defines container, leaf and terminal terms', () => {
+    const rows = tableWith(
+      section({ text: REFERENCE, title: 'Definitions' }),
+      'Term',
+      'Definition'
+    );
     const terms = new Map(
-      tableWith(section(REFERENCE, 'Definitions'), 'Term', 'Definition').map((row) => [
-        (row['Term'] ?? '').replace(/^\*+|\*+$/g, ''),
-        row['Definition'] ?? '',
-      ])
+      rows.map((row) => [(row['Term'] ?? '').replace(/^\*+|\*+$/g, ''), row['Definition'] ?? ''])
     );
     for (const name of ['Container parent', 'Leaf parent', 'Terminal status']) {
       assert.ok(terms.has(name), name);
@@ -182,11 +210,21 @@ describe('section definitions', () => {
   });
 
   test('terminal statuses are excluded by default', () => {
-    const definitions = section(BODY, 'Section definitions');
+    const definitions = section({ text: BODY, title: 'Section definitions' });
     assert.ok(BODY.includes('Terminal / excluded-from-actionable'));
-    const parent = lineMatching(definitions, /^- Parent: (.*)$/m, 'no Parent terminal list');
-    const subitem = lineMatching(definitions, /^- Subitem: (.*)$/m, 'no Subitem terminal list');
-    const exclusion = straightQuotes(numberedItem(section(BODY, 'Quality rules'), 5));
+    const parent = lineMatching({
+      text: definitions,
+      pattern: /^- Parent: (.*)$/m,
+      message: 'no Parent terminal list',
+    });
+    const subitem = lineMatching({
+      text: definitions,
+      pattern: /^- Subitem: (.*)$/m,
+      message: 'no Subitem terminal list',
+    });
+    const exclusion = straightQuotes(
+      numberedItem(section({ text: BODY, title: 'Quality rules' }), 5)
+    );
     for (const label of ['Done', 'Abandoned', 'Duplicate']) {
       assert.ok(parent.includes(`**${label}**`), label);
     }
@@ -210,7 +248,7 @@ describe('intro', () => {
   });
 
   test('quality rules require the intro and omit empty assignees', () => {
-    const rules = section(BODY, 'Quality rules');
+    const rules = section({ text: BODY, title: 'Quality rules' });
     assert.deepEqual(numberedItems(rules), [1, 2, 3, 4, 5, 6, 7, 8]);
     assert.ok(rules.includes('word for word'));
     assert.ok(rules.includes('no block for a person with zero rows'));
@@ -218,7 +256,7 @@ describe('intro', () => {
 
   test('each item is a markdown link to a pulse url', () => {
     assert.ok(
-      numberedItem(section(BODY, 'Quality rules'), 2).includes(
+      numberedItem(section({ text: BODY, title: 'Quality rules' }), 2).includes(
         'every bullet links a Monday pulse URL'
       )
     );
@@ -227,7 +265,7 @@ describe('intro', () => {
   });
 
   test('output groups by assignee and omits empty blocks', () => {
-    const output = section(BODY, 'Output format');
+    const output = section({ text: BODY, title: 'Output format' });
     assert.ok(output.includes('Group by **assignee**'));
     assert.ok(
       output.includes(
@@ -238,7 +276,7 @@ describe('intro', () => {
   });
 
   test('task detection routes a past due only request to that slice', () => {
-    const routes = tableWith(section(BODY, 'Task detection'), 'Do this');
+    const routes = tableWith(section({ text: BODY, title: 'Task detection' }), 'Do this');
     const pastDueOnly = routes.filter((row) =>
       (row['If the user wants…'] ?? '').toLowerCase().includes('only what is past due')
     );
@@ -250,12 +288,20 @@ describe('intro', () => {
 
 describe('report schema', () => {
   test('header and assignee blocks are documented', () => {
-    const header = tableWith(section(REFERENCE, 'Global header', 3), 'Field', 'Required');
+    const header = tableWith(
+      section({ text: REFERENCE, title: 'Global header', level: 3 }),
+      'Field',
+      'Required'
+    );
     assert.deepEqual(
       header.slice(0, 3).map((r) => r['Field']),
       ['Board title', 'Board URL', 'Reporting date (**today**)']
     );
-    const block = tableWith(section(REFERENCE, 'Per-assignee block', 3), 'Section', 'Required');
+    const block = tableWith(
+      section({ text: REFERENCE, title: 'Per-assignee block', level: 3 }),
+      'Section',
+      'Required'
+    );
     assert.deepEqual(
       block.map((r) => r['Required']),
       Array<string>(5).fill('Yes')
@@ -263,6 +309,6 @@ describe('report schema', () => {
   });
 
   test('report states today and the week window once', () => {
-    assert.ok(section(BODY, 'Quality rules').includes('once, as ISO dates'));
+    assert.ok(section({ text: BODY, title: 'Quality rules' }).includes('once, as ISO dates'));
   });
 });

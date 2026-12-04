@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  defined,
   headings,
   numberedItems,
   registerPackageSmoke,
@@ -19,7 +20,13 @@ const DEFAULT_R = 3;
 const MAX_N = 5;
 
 function personas(): Record<string, string>[] {
-  return tableWith(section(REFERENCE, 'Personas'), 'Order', 'agent_id', 'Label', 'Directive');
+  return tableWith(
+    section({ text: REFERENCE, title: 'Personas' }),
+    'Order',
+    'agent_id',
+    'Label',
+    'Directive'
+  );
 }
 
 /** N persona calls per round for R rounds, plus one synthesis call. */
@@ -60,7 +67,7 @@ describe('personas', () => {
       .map((r) => r['Label'])
       .slice(0, DEFAULT_N);
     assert.deepEqual(labels, ['Systems thinker', 'Pragmatist', 'Edge-case finder']);
-    const intro = section(REFERENCE, 'Personas');
+    const intro = section({ text: REFERENCE, title: 'Personas' });
     assert.ok(intro.includes('default N=3: Systems thinker, Pragmatist, Edge-case finder'));
   });
 
@@ -91,7 +98,7 @@ describe('cost', () => {
 
   test('default run needs no confirmation and larger runs do', () => {
     assert.equal(callCount(DEFAULT_N, DEFAULT_R), 10);
-    assert.ok(section(BODY, 'Quality rules').includes('If N or R is above 3'));
+    assert.ok(section({ text: BODY, title: 'Quality rules' }).includes('If N or R is above 3'));
     assert.ok(BODY.includes('**default 3**'));
   });
 
@@ -102,18 +109,21 @@ describe('cost', () => {
 
 describe('transcript', () => {
   test('transcript rules are numbered', () => {
-    assert.deepEqual(numberedItems(section(REFERENCE, 'Transcript rules')), [1, 2, 3, 4]);
+    assert.deepEqual(
+      numberedItems(section({ text: REFERENCE, title: 'Transcript rules' })),
+      [1, 2, 3, 4]
+    );
   });
 
   test('same round output is hidden until the round ends', () => {
-    const rules = section(REFERENCE, 'Transcript rules');
+    const rules = section({ text: REFERENCE, title: 'Transcript rules' });
     assert.ok(rules.includes("never another persona's round-_k_ output"));
     assert.ok(rules.includes('in persona table order'));
     assert.ok(rules.includes('same for parallel and sequential runs'));
   });
 
   test('sequential fallback uses the same n and r', () => {
-    const fallback = section(REFERENCE, 'Sequential fallback pattern');
+    const fallback = section({ text: REFERENCE, title: 'Sequential fallback pattern' });
     assert.ok(fallback.includes('same N and R as a parallel run (defaults N=3, R=3)'));
     assert.ok(BODY.includes('**Sequential fallback:** use the same N and R'));
   });
@@ -126,10 +136,10 @@ describe('transcript', () => {
 
 describe('synthesizer', () => {
   test('six required sections in order', () => {
-    const body = section(REFERENCE, 'Synthesizer output');
-    const titles = [...body.matchAll(/`# ([^`]+)`/g)].map((m) => m[1]!);
+    const body = section({ text: REFERENCE, title: 'Synthesizer output' });
+    const titles = [...body.matchAll(/`# ([^`]+)`/g)].map((m) => defined(m[1]));
     assert.deepEqual(
-      titles.map((t) => t.split(' (')[0]!.split(' /')[0]),
+      titles.map((t) => defined(t.split(' (')[0]).split(' /')[0]),
       [
         'Executive summary',
         'Agreements',
@@ -142,7 +152,7 @@ describe('synthesizer', () => {
   });
 
   test('agreement means strict majority of n', () => {
-    const body = section(REFERENCE, 'Synthesizer output');
+    const body = section({ text: REFERENCE, title: 'Synthesizer output' });
     for (const m of body.matchAll(/(\d) of (\d)/g)) {
       assert.ok(strictMajority(Number(m[1]), Number(m[2])), m[0]);
     }
@@ -154,7 +164,7 @@ describe('synthesizer', () => {
   });
 
   test('quality rules make positions attributable', () => {
-    const rules = section(BODY, 'Quality rules');
+    const rules = section({ text: BODY, title: 'Quality rules' });
     assert.deepEqual(numberedItems(rules), oneTo(9));
     assert.ok(rules.includes('Name the persona behind every position'));
     assert.ok(rules.includes('never overwrite a prior synthesis'));
@@ -177,7 +187,7 @@ describe('synthesizer', () => {
 
 describe('chooser', () => {
   test('which skill table routes rebuttal rounds here', () => {
-    const rows = tableWith(section(BODY, 'Which skill?'), 'Skill', 'Use it to');
+    const rows = tableWith(section({ text: BODY, title: 'Which skill?' }), 'Skill', 'Use it to');
     const debate = rows.find((r) => r['Skill'] === '`tpm-debate`');
     assert.ok(debate, 'no `tpm-debate` row');
     assert.ok((debate['Use it to'] ?? '').includes('rebuttal rounds'));

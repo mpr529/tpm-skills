@@ -5,6 +5,8 @@ import { dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
+import { hasFields, isArrayOf, isBoolean, isString, optional, parseJson } from './test-json.ts';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 interface Tsconfig {
@@ -14,13 +16,22 @@ interface Tsconfig {
   references?: { path: string }[];
 }
 
+const isTsconfig = hasFields<Tsconfig>({
+  extends: optional(
+    (value): value is string | string[] => isString(value) || isArrayOf(isString)(value)
+  ),
+  compilerOptions: optional(hasFields<{ strict?: boolean }>({ strict: optional(isBoolean) })),
+  include: optional(isArrayOf(isString)),
+  references: optional(isArrayOf(hasFields<{ path: string }>({ path: isString }))),
+});
+
 /** tsconfig files are JSON with comments; strip line comments outside strings. */
 function readTsconfig(rel: string): Tsconfig {
   const text = readFileSync(join(root, rel), 'utf8');
   const withoutComments = text.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*/g, (_match, str?: string) =>
     str === undefined ? '' : str
   );
-  return JSON.parse(withoutComments) as Tsconfig;
+  return parseJson(withoutComments, isTsconfig, rel);
 }
 
 function projectFile(fromConfig: string, path: string): string {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -13,6 +13,7 @@ import {
   readAsks,
   summarize,
 } from '../scripts/extract_asks.ts';
+import { isRecord, isString, readJson } from './test-json.ts';
 import { scan } from '../scripts/finalize_deck.ts';
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'extract_asks.ts');
@@ -140,17 +141,17 @@ function run(
   return withDir((d) => {
     const parsed = readAsks(dump(tab(...rows), join(d, 'asks.json')));
     const found = jiraIssues([dump({ issues }, join(d, 'jira.json'))]);
-    return summarize(
-      EXTRACT,
-      parsed,
-      found,
+    return summarize({
+      extract: EXTRACT,
+      rows: parsed,
+      issues: found,
       pillar,
       teams,
       label,
-      TODAY,
-      45,
-      null
-    ) as unknown as Summary;
+      today: TODAY,
+      soon: 45,
+      sheetUrl: null,
+    }) as unknown as Summary;
   });
 }
 
@@ -409,7 +410,12 @@ describe('Cli', () => {
       const out = join(d, 'out.json');
       const r = cli(['--extract', ex, '--asks', asks, '--out', out]);
       assert.equal(r.status, 0, r.stderr);
-      const data = JSON.parse(readFileSync(out, 'utf8')) as Summary & { pillar: string };
+      const data = readJson(
+        out,
+        (value): value is Summary & { pillar: string } =>
+          isRecord(value) && isString(value['pillar']) && isRecord(value['counts']),
+        'asks summary'
+      );
       assert.deepEqual([data.pillar, data.counts['outbound']], ['Data Foundation', 1]);
     });
   });
@@ -476,17 +482,17 @@ describe('Need-by dates', () => {
             join(d, 'a.json')
           )
         );
-        const out = summarize(
-          EXTRACT,
-          parsed,
-          new Map(),
-          'Data Foundation',
-          [],
-          null,
+        const out = summarize({
+          extract: EXTRACT,
+          rows: parsed,
+          issues: new Map(),
+          pillar: 'Data Foundation',
+          teams: [],
+          label: null,
           today,
-          45,
-          null
-        );
+          soon: 45,
+          sheetUrl: null,
+        });
         return (out as unknown as Summary).outbound[0]?.flags;
       });
     assert.deepEqual(soon('2028-04-14', '2028-02-29'), ['NOT COMMITTED YET']);

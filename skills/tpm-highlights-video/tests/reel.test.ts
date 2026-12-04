@@ -122,6 +122,7 @@ function fakeGsap(): { timeline(opts: unknown): Timeline } {
       calls.push({ op: 'to', target, vars, at });
       return tl;
     },
+    // oxlint-disable-next-line eslint/max-params -- mirrors GSAP's own fromTo(target, from, vars, at) signature
     fromTo(target, from, vars, at) {
       calls.push({ op: 'fromTo', target, from, vars, at });
       return tl;

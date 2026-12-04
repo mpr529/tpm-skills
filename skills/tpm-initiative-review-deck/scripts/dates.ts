@@ -12,17 +12,33 @@ export function daysInMonth(year: number, month: number): number {
   return [4, 6, 9, 11].includes(month) ? 30 : 31;
 }
 
-export function isoText(year: number, month: number, day: number): string {
+export function isoText({
+  year,
+  month,
+  day,
+}: {
+  year: number;
+  month: number;
+  day: number;
+}): string {
   const pad = (n: number, width: number) => String(n).padStart(width, '0');
   return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
 }
 
 /** Python `date(year, month, day).isoformat()`, or null where Python raised ValueError. */
-export function ymd(year: number, month: number, day: number): string | null {
+export function ymd({
+  year,
+  month,
+  day,
+}: {
+  year: number;
+  month: number;
+  day: number;
+}): string | null {
   if (!Number.isInteger(year) || year < 1 || year > 9999) return null;
   if (!Number.isInteger(month) || month < 1 || month > 12) return null;
   if (!Number.isInteger(day) || day < 1 || day > daysInMonth(year, month)) return null;
-  return isoText(year, month, day);
+  return isoText({ year, month, day });
 }
 
 export function parts(iso: string): [number, number, number] {
@@ -51,10 +67,10 @@ export function fromOrdinal(ordinal: number): string {
   const n1 = Math.floor(n / 365);
   n %= 365;
   const year = n400 * 400 + n100 * 100 + n4 * 4 + n1 + 1;
-  if (n1 === 4 || n100 === 4) return isoText(year - 1, 12, 31);
+  if (n1 === 4 || n100 === 4) return isoText({ year: year - 1, month: 12, day: 31 });
   let month = 1;
   while (n >= daysInMonth(year, month)) n -= daysInMonth(year, month++);
-  return isoText(year, month, n + 1);
+  return isoText({ year, month, day: n + 1 });
 }
 
 /** `date + timedelta(days=n)`. */
@@ -74,7 +90,7 @@ export function daysBetween(a: string, b: string): number {
 export function strptimeYmd(text: string): string | null {
   const m = text.match(/^(\d{4})-(1[0-2]|0[1-9]|[1-9])-(3[01]|[12]\d|0[1-9]|[1-9]| [1-9])/);
   if (!m || m[0].length !== text.length) return null;
-  return ymd(Number(m[1]), Number(m[2]), Number(m[3]));
+  return ymd({ year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) });
 }
 
 // The ISO parsers below follow CPython 3.12's C implementation, which reads the UTF-8 bytes.
@@ -101,11 +117,11 @@ function digits(bytes: Uint8Array, pos: number, count: number): [number, number]
 function isoWeekday(year: number, week: number, day: number): [number, number, number] | null {
   if (year < 1 || year > 9999) return null;
   if (week <= 0 || week >= 53) {
-    const first = (toOrdinal(isoText(year, 1, 1)) + 6) % 7;
+    const first = (toOrdinal(isoText({ year, month: 1, day: 1 })) + 6) % 7;
     if (!(week === 53 && (first === 3 || (first === 2 && isLeap(year))))) return null;
   }
   if (day <= 0 || day >= 8) return null;
-  const jan4 = toOrdinal(isoText(year, 1, 4));
+  const jan4 = toOrdinal(isoText({ year, month: 1, day: 4 }));
   const week1Monday = jan4 - ((jan4 + 6) % 7);
   const ordinal = week1Monday + (week - 1) * 7 + day - 1;
   if (ordinal < 1 || ordinal > MAX_ORDINAL) return null;
@@ -147,7 +163,7 @@ export function fromIsoDate(text: string): string | null {
   const bytes = Buffer.from(text, 'utf8');
   if (![7, 8, 10].includes(bytes.length) || /[\ud800-\udfff]/.test(text)) return null;
   const found = isoDateParts(bytes, bytes.length);
-  return found ? ymd(...found) : null;
+  return found ? ymd({ year: found[0], month: found[1], day: found[2] }) : null;
 }
 
 function separatorAt(bytes: Uint8Array): number {
@@ -259,7 +275,7 @@ export function fromIsoDateTime(text: string): IsoDateTime | null {
       offsetSeconds = sign * (h * 3600 + m * 60 + s);
     }
   }
-  const date = ymd(...found);
+  const date = ymd({ year: found[0], month: found[1], day: found[2] });
   if (!date || hour > 23 || minute > 59 || second > 59) return null;
   return { date, hour, minute, second, offsetSeconds };
 }
@@ -267,11 +283,15 @@ export function fromIsoDateTime(text: string): IsoDateTime | null {
 /** Python `date.today()`: the local calendar date. */
 export function localToday(): string {
   const now = new Date();
-  return isoText(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  return isoText({ year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() });
 }
 
 /** Today's date in UTC shifted by `hours`, as Python's `(datetime.now(timezone.utc) + timedelta(hours=...)).date()`. */
 export function utcToday(hours = 0): string {
   const now = new Date(Date.now() + hours * 3600e3);
-  return isoText(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate());
+  return isoText({
+    year: now.getUTCFullYear(),
+    month: now.getUTCMonth() + 1,
+    day: now.getUTCDate(),
+  });
 }

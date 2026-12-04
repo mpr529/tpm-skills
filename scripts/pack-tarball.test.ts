@@ -19,6 +19,15 @@ import { delimiter, join } from 'node:path';
 import { describe, test, type TestContext } from 'node:test';
 
 import { parseManifest } from './validate-marketplace.ts';
+import {
+  hasFields,
+  isArrayOf,
+  isRecordOf,
+  isString,
+  optional,
+  parseJson,
+  readJson,
+} from './test-json.ts';
 
 const REPO_ROOT = join(import.meta.dirname, '..');
 const SKILLS = join(REPO_ROOT, 'skills');
@@ -31,8 +40,15 @@ interface PackageJson {
   scripts?: Record<string, string>;
 }
 
+const isPackageJson = hasFields<PackageJson>({
+  name: isString,
+  version: isString,
+  files: isArrayOf(isString),
+  scripts: optional(isRecordOf(isString)),
+});
+
 function readPackageJson(): PackageJson {
-  return JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as PackageJson;
+  return readJson(join(REPO_ROOT, 'package.json'), isPackageJson, 'package.json');
 }
 
 function isFile(path: string): boolean {
@@ -299,7 +315,7 @@ describe('pack tarball', () => {
       encoding: 'utf8',
     });
     assert.equal(packedManifest.status, 0, packedManifest.stderr);
-    const packedPackage = JSON.parse(packedManifest.stdout) as PackageJson;
+    const packedPackage = parseJson(packedManifest.stdout, isPackageJson, 'packed package.json');
     assert.equal(packedPackage.name, '@workiva/tpm-skills');
     assert.equal(packedPackage.version, version);
     assert.ok(

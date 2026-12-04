@@ -56,6 +56,12 @@ const REQUIRED_SECTIONS = [
   'Limitations',
 ];
 
+/** A value a test has already established is there; fails the test, rather than a later line, if not. */
+export function defined<T>(value: T | null | undefined): T {
+  assert.ok(value !== null && value !== undefined, 'expected a defined value');
+  return value;
+}
+
 /** A file's text with CRLF and CR line endings read as LF. */
 function readText(path: string): string {
   return readFileSync(path, 'utf8').replace(/\r\n?/g, '\n');
@@ -73,9 +79,9 @@ function isFile(path: string): boolean {
 function byParts(a: string, b: string): number {
   const left = a.split(sep);
   const right = b.split(sep);
-  for (let index = 0; index < Math.min(left.length, right.length); index++) {
-    const x = left[index]!;
-    const y = right[index]!;
+  for (const [index, x] of left.entries()) {
+    const y = right[index];
+    if (y === undefined) break;
     if (x !== y) return x < y ? -1 : 1;
   }
   return left.length - right.length;
@@ -143,14 +149,14 @@ export class Skill {
     if (!match) return {};
     const fields: Record<string, string> = {};
     let key: string | undefined;
-    for (const line of match[1]!.split('\n')) {
+    for (const line of (match[1] ?? '').split('\n')) {
       const top = line.match(/^([A-Za-z_-]+):[ \t]*(.*)$/);
       const nested = line.match(/^[ \t]+([A-Za-z_-]+):[ \t]*(.*)$/);
       if (top) {
-        key = top[1]!;
-        fields[key] = top[2]!.trim();
+        key = top[1] ?? '';
+        fields[key] = (top[2] ?? '').trim();
       } else if (nested && key === 'metadata') {
-        fields[`metadata.${nested[1]!}`] = nested[2]!.trim();
+        fields[`metadata.${nested[1] ?? ''}`] = (nested[2] ?? '').trim();
       } else if (key) {
         fields[key] = `${fields[key] ?? ''} ${line.trim()}`.trim();
       }
@@ -162,7 +168,7 @@ export class Skill {
 
   triggerPhrases(): string[] {
     const match = (this.frontmatter()['description'] ?? '').match(TRIGGERS);
-    return match ? [...match[1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!) : [];
+    return match ? [...(match[1] ?? '').matchAll(/"([^"]+)"/g)].map((m) => m[1] ?? '') : [];
   }
 }
 
@@ -183,7 +189,8 @@ export function headings(text: string, level?: number): string[] {
   const found: string[] = [];
   for (const line of withoutFences(text).split('\n')) {
     const match = line.match(HEADING);
-    if (match && (level === undefined || match[1]!.length === level)) found.push(match[2]!);
+    if (match && (level === undefined || (match[1] ?? '').length === level))
+      found.push(match[2] ?? '');
   }
   return found;
 }
@@ -192,7 +199,15 @@ export function headings(text: string, level?: number): string[] {
  * Body of the first heading at `level` whose text starts with `title`, up to the next heading of
  * the same or a higher level. Empty string when there is none.
  */
-export function section(text: string, title: string, level = 2): string {
+export function section({
+  text,
+  title,
+  level = 2,
+}: {
+  text: string;
+  title: string;
+  level?: number;
+}): string {
   const lines = text.split('\n');
   let insideFence = false;
   let start: number | undefined;
@@ -203,11 +218,12 @@ export function section(text: string, title: string, level = 2): string {
     }
     const match = insideFence ? null : line.match(HEADING);
     if (!match) continue;
+    const [, hashes = '', headingText = ''] = match;
     if (start === undefined) {
-      if (match[1]!.length === level && match[2]!.toLowerCase().startsWith(title.toLowerCase())) {
+      if (hashes.length === level && headingText.toLowerCase().startsWith(title.toLowerCase())) {
         start = index + 1;
       }
-    } else if (match[1]!.length <= level) {
+    } else if (hashes.length <= level) {
       return lines.slice(start, index).join('\n');
     }
   }
@@ -250,15 +266,20 @@ export function parseTables(text: string): Table[] {
   const found: Table[] = [];
   let index = 0;
   while (index < lines.length - 1) {
-    const divider = lines[index + 1]!;
-    if (lines[index]!.trimStart().startsWith('|') && /^\s*\|?\s*:?-+:?\s*(\||$)/.test(divider)) {
-      const header = splitRow(lines[index]!).map(clean);
+    const divider = lines[index + 1] ?? '';
+    if (
+      (lines[index] ?? '').trimStart().startsWith('|') &&
+      /^\s*\|?\s*:?-+:?\s*(\||$)/.test(divider)
+    ) {
+      const header = splitRow(lines[index] ?? '').map(clean);
       const rows: Record<string, string>[] = [];
       index += 2;
-      while (index < lines.length && lines[index]!.trimStart().startsWith('|')) {
-        const cells = splitRow(lines[index]!);
+      while (index < lines.length && (lines[index] ?? '').trimStart().startsWith('|')) {
+        const cells = splitRow(lines[index] ?? '');
         const count = Math.min(header.length, cells.length);
-        rows.push(Object.fromEntries(header.slice(0, count).map((name, i) => [name, cells[i]!])));
+        rows.push(
+          Object.fromEntries(header.slice(0, count).map((name, i) => [name, cells[i] ?? '']))
+        );
         index += 1;
       }
       found.push({ header, rows });
@@ -292,7 +313,7 @@ export function numberedItems(body: string): number[] {
 }
 
 export function links(text: string): string[] {
-  return [...withoutFences(text).matchAll(LINK)].map((m) => m[1]!);
+  return [...withoutFences(text).matchAll(LINK)].map((m) => m[1] ?? '');
 }
 
 /** Whether `text` has a line `**Version:** <version>` (the version then a space or line end). */
@@ -364,7 +385,7 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       const first = description.match(/"[^"]+"/);
       assert.ok(first, 'description needs a quoted trigger phrase');
       assert.ok(
-        first.index! + first[0].length <= FIRST_TRIGGER_WINDOW,
+        (first.index ?? 0) + first[0].length <= FIRST_TRIGGER_WINDOW,
         'the first trigger phrase must end within the first 60 characters of the description'
       );
     });
@@ -427,7 +448,7 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       const version = unquote(fm['metadata.version'] ?? '');
       const process = skill.read('references/process-reference.md');
       assert.ok(statesVersion(process, version), `no **Version:** ${version} line`);
-      const changelog = tables(section(process, 'Changelog'))[0] ?? [];
+      const changelog = tables(section({ text: process, title: 'Changelog' }))[0] ?? [];
       assert.equal(clean(changelog[0]?.['Version'] ?? ''), version);
       assert.equal(changelog[0]?.['Date'], unquote(fm['metadata.updated'] ?? ''));
     });
@@ -468,8 +489,8 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       for (const ref of skill.referenceFiles()) {
         const text = withoutFences(readText(ref)).replace(/`[^`\n]*`/g, '');
         for (const match of text.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
-          const target = match[1]!;
-          const filePart = target.split('#')[0]!;
+          const target = match[1] ?? '';
+          const filePart = target.split('#')[0] ?? '';
           if (/^[a-z][a-z0-9+.-]*:/.test(target) || !filePart.endsWith('.md')) continue;
           assert.equal(
             resolve(dirname(ref), filePart),
@@ -483,19 +504,19 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
 
     test('task detection names tasks that exist', (t) => {
       const body = skill.read();
-      const defined = new Set([...body.matchAll(/^##+ Task (\d+)\b/gm)].map((m) => Number(m[1])));
-      if (!defined.size) {
+      const declared = new Set([...body.matchAll(/^##+ Task (\d+)\b/gm)].map((m) => Number(m[1])));
+      if (!declared.size) {
         t.skip('this skill has no numbered Task headings');
         return;
       }
-      const detection = section(body, 'Task detection');
+      const detection = section({ text: body, title: 'Task detection' });
       const named = new Set([...detection.matchAll(/\bTask (\d+)\b/g)].map((m) => Number(m[1])));
       assert.ok(named.size, 'Task detection does not route to any task');
       assert.ok(
-        [...named].every((n) => defined.has(n)),
+        [...named].every((n) => declared.has(n)),
         'Task detection names a task with no heading'
       );
-      const numbers = [...defined].sort((a, b) => a - b);
+      const numbers = [...declared].sort((a, b) => a - b);
       assert.deepEqual(
         numbers,
         Array.from({ length: Math.max(...numbers) }, (_, i) => i + 1),
@@ -508,13 +529,13 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       const present = headings(body, 2).map((heading) => heading.trim());
       for (const name of REQUIRED_SECTIONS) {
         assert.ok(present.includes(name), `SKILL.md needs a \`## ${name}\` section`);
-        assert.ok(section(body, name).trim(), `\`## ${name}\` is empty`);
+        assert.ok(section({ text: body, title: name }).trim(), `\`## ${name}\` is empty`);
       }
     });
 
     test('instructions are a list', () => {
       assert.match(
-        section(skill.read(), 'Instructions'),
+        section({ text: skill.read(), title: 'Instructions' }),
         /^[ \t]*(?:[-*+]|\d+\.)[ \t]+\S/m,
         'Instructions needs a numbered or bulleted list before the next `##` heading'
       );
@@ -522,7 +543,7 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
 
     test('instructions use action verbs', () => {
       assert.match(
-        section(skill.read(), 'Instructions'),
+        section({ text: skill.read(), title: 'Instructions' }),
         ACTION_VERBS,
         'write the Instructions as imperative steps'
       );
@@ -530,7 +551,7 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
 
     test('troubleshooting covers errors and validation', () => {
       assert.match(
-        section(skill.read(), 'Troubleshooting'),
+        section({ text: skill.read(), title: 'Troubleshooting' }),
         ERROR_WORDS,
         'Troubleshooting says what to do when a tool call errors or the data fails validation'
       );
@@ -539,7 +560,7 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
     test('shipped text has no variation selectors', () => {
       for (const rel of filesUnder(skill.root)) {
         if (rel[0] === 'tests' || (rel[0] === 'references' && rel[1] === 'vendor')) continue;
-        if (!SCANNED_SUFFIXES.has(extname(rel[rel.length - 1]!))) continue;
+        if (!SCANNED_SUFFIXES.has(extname(rel.at(-1) ?? ''))) continue;
         const text = readFileSync(join(skill.root, ...rel), 'utf8');
         assert.ok(
           !VARIATION_SELECTORS.test(text),
@@ -563,8 +584,8 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
           (rel) =>
             rel[0] !== 'tests' &&
             !(rel[0] === 'references' && rel[1] === 'brand' && rel[2] === 'fonts') &&
-            (FONT_SUFFIXES.has(extname(rel[rel.length - 1]!)) ||
-              rel[rel.length - 1]!.toUpperCase().startsWith('OFL'))
+            (FONT_SUFFIXES.has(extname(rel.at(-1) ?? '')) ||
+              (rel.at(-1) ?? '').toUpperCase().startsWith('OFL'))
         )
         .map((rel) => rel.join('/'));
       assert.deepEqual(
@@ -577,7 +598,7 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
     test('shell scripts are run through run_script', () => {
       const scripts = skill.path('scripts');
       if (!existsSync(scripts)) return;
-      const shipped = filesUnder(scripts).some((rel) => extname(rel[rel.length - 1]!) === '.sh');
+      const shipped = filesUnder(scripts).some((rel) => extname(rel.at(-1) ?? '') === '.sh');
       if (shipped) {
         assert.ok(
           skill.read().includes('run_script'),
@@ -590,14 +611,14 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       const python = filesUnder(skill.root)
         .filter(
           (rel) =>
-            ['.py', '.pyc'].includes(extname(rel[rel.length - 1]!)) || rel.includes('__pycache__')
+            ['.py', '.pyc'].includes(extname(rel.at(-1) ?? '')) || rel.includes('__pycache__')
         )
         .map((rel) => rel.join('/'));
       assert.deepEqual(python, [], 'the repo holds no Python; write it in TypeScript');
     });
 
     test('quality rules are a checklist', () => {
-      const rules = section(skill.read(), 'Quality rules');
+      const rules = section({ text: skill.read(), title: 'Quality rules' });
       const items = rules.match(/^(?:\d+\.|-)[ \t]+\S/gm) ?? [];
       assert.ok(items.length >= 3, 'Quality rules needs at least three checkable rules');
     });

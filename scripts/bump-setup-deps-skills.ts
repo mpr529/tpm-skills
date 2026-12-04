@@ -57,7 +57,10 @@ for (const skill of readdirSync(skillsDir).sort()) {
     integrity[name] = npmIntegrity(name, pin);
   }
   writeFileSync(setupPath, withSetupIntegrity(text, integrity));
-  const release = bumpSkillRelease(join(skillsDir, skill), setupDepsSummary(changed));
+  const release = bumpSkillRelease({
+    skillRoot: join(skillsDir, skill),
+    summary: setupDepsSummary(changed),
+  });
   if (release) files.push(...release.files, setupPath);
 }
 formatRepoFiles(repoRoot, files);

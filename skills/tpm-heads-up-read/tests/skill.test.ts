@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { clean, registerPackageSmoke, section, Skill, tableWith } from './skill-smoke.ts';
+import { clean, defined, registerPackageSmoke, section, Skill, tableWith } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const RULES = SKILL.read('references/computed_rules.md');
@@ -16,7 +16,7 @@ const RANK: Record<string, number> = { High: 3, Medium: 2, Low: 1 };
 
 /** `severity|likelihood` -> priority from the Priority table. */
 function priorityMatrix(): Map<string, string> {
-  const rows = tableWith(section(RULES, 'Priority'), 'Unlikely', 'Almost certain');
+  const rows = tableWith(section({ text: RULES, title: 'Priority' }), 'Unlikely', 'Almost certain');
   const matrix = new Map<string, string>();
   for (const row of rows) {
     const severity = clean(Object.values(row)[0] ?? '');
@@ -75,7 +75,7 @@ function chatEmoji(cell: string): string {
 }
 
 function storedValue(column: string): string {
-  const rows = tableWith(section(MODEL, 'Stored values'), 'Column');
+  const rows = tableWith(section({ text: MODEL, title: 'Stored values' }), 'Column');
   const row = rows.find((r) => clean(r['Column'] ?? '') === column);
   assert.ok(row, `no stored values row for ${column}`);
   return row['Values and notes'] ?? '';
@@ -153,7 +153,11 @@ describe('priority', () => {
   });
 
   test('severity table has every severity for every impact', () => {
-    const rows = tableWith(section(DEFINITIONS, 'Severity'), 'Severity', ...IMPACTS);
+    const rows = tableWith(
+      section({ text: DEFINITIONS, title: 'Severity' }),
+      'Severity',
+      ...IMPACTS
+    );
     assert.deepEqual(
       rows.map((r) => r['Severity']),
       SEVERITY
@@ -170,8 +174,8 @@ describe('stale', () => {
   test('thresholds follow priority urgency', () => {
     const t = thresholds();
     assert.deepEqual(t, { High: 7, Medium: 14, Low: 30, Unrated: 7 });
-    assert.ok(t['High']! < t['Medium']!);
-    assert.ok(t['Medium']! < t['Low']!);
+    assert.ok(defined(t['High']) < defined(t['Medium']));
+    assert.ok(defined(t['Medium']) < defined(t['Low']));
   });
 
   test('exactly the threshold is not due', () => {
@@ -191,7 +195,8 @@ describe('stale', () => {
   });
 
   test('each open stale and next step rule excludes closed', () => {
-    const bullets = section(RULES, 'Open, stale, no next step').match(/^- .*$/gm) ?? [];
+    const bullets =
+      section({ text: RULES, title: 'Open, stale, no next step' }).match(/^- .*$/gm) ?? [];
     assert.equal(bullets.length, 3, 'one bullet each for open, update due, no next step');
     for (const bullet of bullets) {
       assert.ok(bullet.includes('not Closed'), bullet);
@@ -199,7 +204,7 @@ describe('stale', () => {
   });
 
   test('urgency order is documented most urgent first', () => {
-    const order = section(RULES, 'Order');
+    const order = section({ text: RULES, title: 'Order' });
     const positions = ['Materialized', 'Raised to L1', 'Priority', 'oldest first'].map((w) =>
       order.indexOf(w)
     );
@@ -213,7 +218,8 @@ describe('stale', () => {
 
 describe('vocabulary', () => {
   test('stored values in the data model match the matrix axes', () => {
-    const values = (name: string): string[] => storedList(name).map((v) => v.split(' (')[0]!);
+    const values = (name: string): string[] =>
+      storedList(name).map((v) => defined(v.split(' (')[0]));
     assert.deepEqual(values('severity').slice(0, 4), SEVERITY);
     assert.deepEqual(values('likelihood').slice(0, 4), LIKELIHOOD);
   });
@@ -234,7 +240,7 @@ describe('vocabulary', () => {
   });
 
   test('statuses table matches the stored status values', () => {
-    const rows = tableWith(section(MODEL, 'Statuses'), 'Status', 'Meaning');
+    const rows = tableWith(section({ text: MODEL, title: 'Statuses' }), 'Status', 'Meaning');
     assert.deepEqual(
       rows.map((r) => clean(r['Status'] ?? '')),
       storedList('status')
@@ -242,7 +248,11 @@ describe('vocabulary', () => {
   });
 
   test('impact labels match stored values and definitions', () => {
-    const rows = tableWith(section(CHAT, 'Labels'), 'Impact (stored)', 'In chat (default)');
+    const rows = tableWith(
+      section({ text: CHAT, title: 'Labels' }),
+      'Impact (stored)',
+      'In chat (default)'
+    );
     const stored = rows.map((r) => clean(r['Impact (stored)'] ?? ''));
     const declared = storedValue('impact').match(/stored ([^.]*)\./)?.[1];
     assert.ok(declared !== undefined, "the impact cell no longer lists 'stored ...' values");
@@ -251,14 +261,14 @@ describe('vocabulary', () => {
       [...declared.matchAll(/`(\w+)`/g)].map((m) => m[1])
     );
     const shortByFull = new Map<string, string>();
-    for (const row of tableWith(section(DEFINITIONS, 'Impact'), 'Impact', 'Ask')) {
+    for (const row of tableWith(section({ text: DEFINITIONS, title: 'Impact' }), 'Impact', 'Ask')) {
       const match = clean(row['Impact'] ?? '').match(/^(.*?) \((\w+)\)$/);
       assert.ok(match, `no '(Short)' name in ${JSON.stringify(row['Impact'])}`);
-      shortByFull.set(match[1]!, match[2]!);
+      shortByFull.set(defined(match[1]), defined(match[2]));
     }
     assert.deepEqual([...shortByFull.keys()].sort(), [...IMPACTS].sort());
     for (const [index, row] of rows.entries()) {
-      const value = stored[index]!;
+      const value = defined(stored[index]);
       const full = chatName(row['In chat (default)'] ?? '');
       const short = row['Short on dense lists'] ?? '';
       assert.ok(shortByFull.has(full), `${value} is shown as ${JSON.stringify(full)}`);
@@ -273,7 +283,7 @@ describe('vocabulary', () => {
   });
 
   test('source labels match stored values', () => {
-    const rows = tableWith(section(CHAT, 'Labels'), 'Source (stored)', 'In chat');
+    const rows = tableWith(section({ text: CHAT, title: 'Labels' }), 'Source (stored)', 'In chat');
     assert.deepEqual(
       rows.map((r) => clean(r['Source (stored)'] ?? '')),
       storedList('source')
@@ -288,7 +298,7 @@ describe('vocabulary', () => {
   });
 
   test('priority labels match the matrix and the urgency order', () => {
-    const rows = tableWith(section(CHAT, 'Labels'), 'Priority', 'In chat');
+    const rows = tableWith(section({ text: CHAT, title: 'Labels' }), 'Priority', 'In chat');
     const priorities = rows.map((r) => clean(r['Priority'] ?? ''));
     assert.deepEqual(priorities, ['High', 'Medium', 'Low', 'Unrated']);
     for (const row of rows) {
@@ -303,7 +313,7 @@ describe('vocabulary', () => {
       new Set(priorities.filter((p) => p !== 'Unrated')),
       new Set(priorityMatrix().values())
     );
-    const order = section(RULES, 'Order').match(/Priority \(([^)]*)\)/)?.[1];
+    const order = section({ text: RULES, title: 'Order' }).match(/Priority \(([^)]*)\)/)?.[1];
     assert.ok(order !== undefined, "the Order rule no longer lists 'Priority (...)'");
     assert.deepEqual(order.split(', '), priorities);
   });
@@ -336,15 +346,19 @@ describe('read only', () => {
   test('rules forbid changes credentials and emails', () => {
     const body = SKILL.read();
     assert.ok(
-      section(body, 'Limitations').includes('Never call a tool that changes the spreadsheet')
+      section({ text: body, title: 'Limitations' }).includes(
+        'Never call a tool that changes the spreadsheet'
+      )
     );
-    const rules = section(body, 'Rules');
+    const rules = section({ text: body, title: 'Rules' });
     assert.ok(rules.includes('Do not read tokens or credentials'));
     assert.ok(rules.includes('never an email address'));
   });
 
   test('change requests are handed to the write skill', () => {
-    assert.ok(section(SKILL.read(), 'Limitations').includes('`tpm-heads-up-write`'));
+    assert.ok(
+      section({ text: SKILL.read(), title: 'Limitations' }).includes('`tpm-heads-up-write`')
+    );
   });
 
   test('skill declares itself read only in its frontmatter tags', () => {

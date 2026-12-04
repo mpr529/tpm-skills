@@ -17,7 +17,15 @@ function framingFor(index: number): number {
   return ((index - 1) % 5) + 1;
 }
 
-function lineWhere(text: string, predicate: (line: string) => boolean, what: string): string {
+function lineWhere({
+  text,
+  predicate,
+  what,
+}: {
+  text: string;
+  predicate: (line: string) => boolean;
+  what: string;
+}): string {
   const line = text.split('\n').find(predicate);
   assert.ok(line !== undefined, `no line ${what}`);
   return line;
@@ -33,7 +41,11 @@ function slashPairs(text: string): [number, number][] {
 }
 
 function framingRows(): Record<string, string>[] {
-  return tableWith(section(REFERENCE, 'Framing variants'), 'Agent index', 'Framing line');
+  return tableWith(
+    section({ text: REFERENCE, title: 'Framing variants' }),
+    'Agent index',
+    'Framing line'
+  );
 }
 
 registerPackageSmoke(SKILL);
@@ -57,11 +69,11 @@ describe('majority', () => {
   });
 
   test('consensus examples in the skill are all strict majorities', () => {
-    const definition = lineWhere(
-      BODY,
-      (line) => line.startsWith('- **Consensus (mode)**'),
-      'starting "- **Consensus (mode)**"'
-    );
+    const definition = lineWhere({
+      text: BODY,
+      predicate: (line) => line.startsWith('- **Consensus (mode)**'),
+      what: 'starting "- **Consensus (mode)**"',
+    });
     const pairs = ofPairs(definition);
     assert.deepEqual(pairs, [
       [2, 2],
@@ -76,7 +88,7 @@ describe('majority', () => {
 
   test('consensus examples in the reference are all strict majorities', () => {
     const table = tableWith(
-      section(REFERENCE, 'Aggregation definitions'),
+      section({ text: REFERENCE, title: 'Aggregation definitions' }),
       'Concept',
       'Operational rule'
     );
@@ -86,22 +98,22 @@ describe('majority', () => {
     for (const [agree, polled] of slashPairs(rule)) {
       assert.ok(strictMajority(agree, polled), rule);
     }
-    const checklist = lineWhere(
-      REFERENCE,
-      (line) => line.includes('strict majority only'),
-      'with "strict majority only"'
-    );
+    const checklist = lineWhere({
+      text: REFERENCE,
+      predicate: (line) => line.includes('strict majority only'),
+      what: 'with "strict majority only"',
+    });
     for (const [agree, polled] of slashPairs(checklist)) {
       assert.ok(strictMajority(agree, polled), checklist);
     }
   });
 
   test('split examples are never a strict majority', () => {
-    const split = lineWhere(
-      BODY,
-      (line) => line.startsWith('- **Split**'),
-      'starting "- **Split**"'
-    );
+    const split = lineWhere({
+      text: BODY,
+      predicate: (line) => line.startsWith('- **Split**'),
+      what: 'starting "- **Split**"',
+    });
     for (const [agree, polled] of ofPairs(split)) {
       assert.ok(!strictMajority(agree, polled), split);
     }
@@ -142,14 +154,14 @@ describe('framing', () => {
   test('default and cap agree across files', () => {
     assert.ok(BODY.includes('**default N=3**'));
     assert.ok(BODY.includes('**maximum N=5**'));
-    assert.ok(section(BODY, 'Quality rules').includes('Never exceed N=5'));
+    assert.ok(section({ text: BODY, title: 'Quality rules' }).includes('Never exceed N=5'));
     assert.match(REFERENCE, /Default \*\*3\*\*/);
   });
 });
 
 describe('output schema', () => {
   test('every agent returns the same three sections in order', () => {
-    const schema = section(REFERENCE, 'Required structured output');
+    const schema = section({ text: REFERENCE, title: 'Required structured output' });
     const positions = SCHEMA_SECTIONS.map((s) => schema.indexOf(s));
     assert.ok(
       positions.every((p) => p >= 0),
@@ -173,11 +185,11 @@ describe('output schema', () => {
       'Metrics line',
       'Recommended next steps',
     ];
-    const step = lineWhere(
-      BODY,
-      (line) => line.includes('Write the merged report'),
-      'with "Write the merged report"'
-    );
+    const step = lineWhere({
+      text: BODY,
+      predicate: (line) => line.includes('Write the merged report'),
+      what: 'with "Write the merged report"',
+    });
     const positions = order.map((name) => step.indexOf(`**${name}**`));
     assert.ok(
       positions.every((p) => p >= 0),
@@ -187,7 +199,7 @@ describe('output schema', () => {
       positions,
       [...positions].sort((a, b) => a - b)
     );
-    const checklist = section(REFERENCE, 'Final report checklist');
+    const checklist = section({ text: REFERENCE, title: 'Final report checklist' });
     for (const name of [
       'Consensus',
       'Splits',
@@ -212,7 +224,9 @@ describe('output schema', () => {
 
   test('failed runs are counted out of completed runs', () => {
     assert.ok(
-      section(BODY, 'Quality rules').includes('Count agreement against **completed** runs')
+      section({ text: BODY, title: 'Quality rules' }).includes(
+        'Count agreement against **completed** runs'
+      )
     );
     assert.ok(BODY.includes('N: 5 requested, 4 completed'));
   });
@@ -220,7 +234,7 @@ describe('output schema', () => {
 
 describe('chooser', () => {
   test('which skill table names all three judgment skills', () => {
-    const rows = tableWith(section(BODY, 'Which skill?'), 'Skill', 'Use it to');
+    const rows = tableWith(section({ text: BODY, title: 'Which skill?' }), 'Skill', 'Use it to');
     assert.deepEqual(
       rows.map((r) => (r['Skill'] ?? '').replace(/^`+|`+$/g, '')),
       ['tpm-critique', 'tpm-consensus', 'tpm-debate']

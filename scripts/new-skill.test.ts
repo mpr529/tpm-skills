@@ -94,11 +94,11 @@ describe('new-skill scaffold', () => {
     const result = collectErrorsAndWarnings({ repoRoot: root, strictDuplicateTriggers: true });
     assert.deepEqual(result.errors, []);
     assert.deepEqual(result.warnings, []);
-    const manifestErrors = collectErrors(
-      join(root, 'marketplace.yaml'),
-      root,
-      join(root, 'skills')
-    );
+    const manifestErrors = collectErrors({
+      manifestPath: join(root, 'marketplace.yaml'),
+      repoRoot: root,
+      skillsRoot: join(root, 'skills'),
+    });
     assert.deepEqual(
       manifestErrors.filter((error) => !error.includes('does not resolve')),
       [],

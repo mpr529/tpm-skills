@@ -6,6 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { cardLevel, encodeWav, renderScore, type Cues } from '../scripts/synth.ts';
+import { hasFields, isArrayOf, isNumber, isString, readJson } from './test-json.ts';
 
 const SYNTH = path.join(import.meta.dirname, '..', 'scripts', 'synth.ts');
 const GOLDEN = path.join(import.meta.dirname, 'fixtures', 'golden');
@@ -18,12 +19,35 @@ interface SampleGolden {
 }
 
 // Recorded from synth.mjs before it became synth.ts: every `every`-th 16-bit frame.
-const SAMPLES = JSON.parse(readFileSync(path.join(GOLDEN, 'synth-samples.json'), 'utf8')) as {
-  sampleRate: number;
-  every: number;
-  themes: Record<'light' | 'dark', SampleGolden>;
-  goldenCues: SampleGolden & { sampleRate: number; every: number };
-};
+const isSampleGolden = hasFields<SampleGolden>({
+  frames: isNumber,
+  left: isArrayOf(isNumber),
+  right: isArrayOf(isNumber),
+});
+const SAMPLES = readJson(
+  path.join(GOLDEN, 'synth-samples.json'),
+  hasFields<{
+    sampleRate: number;
+    every: number;
+    themes: Record<'light' | 'dark', SampleGolden>;
+    goldenCues: SampleGolden & { sampleRate: number; every: number };
+  }>({
+    sampleRate: isNumber,
+    every: isNumber,
+    themes: hasFields<Record<'light' | 'dark', SampleGolden>>({
+      light: isSampleGolden,
+      dark: isSampleGolden,
+    }),
+    goldenCues: hasFields<SampleGolden & { sampleRate: number; every: number }>({
+      frames: isNumber,
+      left: isArrayOf(isNumber),
+      right: isArrayOf(isNumber),
+      sampleRate: isNumber,
+      every: isNumber,
+    }),
+  }),
+  'synth-samples.json'
+);
 
 function cues(theme = 'light'): Cues {
   return {
@@ -167,9 +191,11 @@ test('the score matches what synth.mjs rendered, sample for sample', () => {
 });
 
 test('the golden cue sheet renders the score synth.mjs rendered at 48 kHz', () => {
-  const golden = JSON.parse(
-    readFileSync(path.join(GOLDEN, 'composition', 'cues.json'), 'utf8')
-  ) as Cues;
+  const golden = readJson(
+    path.join(GOLDEN, 'composition', 'cues.json'),
+    hasFields<Cues>({ total: isNumber, theme: isString }),
+    'composition/cues.json'
+  );
   const wav = encodeWav(renderScore(golden));
   assert.deepEqual(sampled(wav, SAMPLES.goldenCues.every), {
     frames: SAMPLES.goldenCues.frames,

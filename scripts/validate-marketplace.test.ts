@@ -14,6 +14,7 @@ import {
   parseManifest,
   pyRepr,
 } from './validate-marketplace.ts';
+import { defined } from './assert-defined.ts';
 
 const VALID_MANIFEST = `# comment line
 version: 1
@@ -32,24 +33,36 @@ interface Repo {
   skillsRoot: string;
 }
 
-function writeSkill(skillsRoot: string, name: string, ciOnly: boolean): void {
+function writeSkill({
+  skillsRoot,
+  name,
+  ciOnly,
+}: {
+  skillsRoot: string;
+  name: string;
+  ciOnly: boolean;
+}): void {
   const skillDir = join(skillsRoot, name);
   mkdirSync(skillDir, { recursive: true });
   writeFileSync(join(skillDir, 'SKILL.md'), '---\nname: x\n---\n');
   if (ciOnly) writeFileSync(join(skillDir, '.no-process-reference'), '');
 }
 
-function withRepo<T>(
-  manifestText: string,
-  skills: Record<string, boolean>,
-  body: (repo: Repo) => T
-): T {
+function withRepo<T>({
+  manifestText,
+  skills,
+  body,
+}: {
+  manifestText: string;
+  skills: Record<string, boolean>;
+  body: (repo: Repo) => T;
+}): T {
   const tmp = mkdtempSync(join(tmpdir(), 'validate-marketplace-'));
   try {
     const root = join(tmp, 'repo');
     const skillsRoot = join(root, 'skills');
     mkdirSync(skillsRoot, { recursive: true });
-    for (const [name, ciOnly] of Object.entries(skills)) writeSkill(skillsRoot, name, ciOnly);
+    for (const [name, ciOnly] of Object.entries(skills)) writeSkill({ skillsRoot, name, ciOnly });
     const manifest = join(root, 'marketplace.yaml');
     writeFileSync(manifest, manifestText);
     return body({ manifest, root, skillsRoot });
@@ -83,8 +96,8 @@ describe('parse manifest', () => {
   test('reports unexpected content', () => {
     const [, errors] = parseManifest('version: 1\nrogue: value\n');
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('unexpected top-level key'));
-    assert.ok(errors[0]!.includes('rogue'));
+    assert.ok(defined(errors[0]).includes('unexpected top-level key'));
+    assert.ok(defined(errors[0]).includes('rogue'));
   });
 
   test('reports duplicate plugin id', () => {
@@ -159,9 +172,13 @@ describe('parse manifest', () => {
 
 describe('installable skills', () => {
   test('skips ci only and non skill folders', () => {
-    withRepo(VALID_MANIFEST, { 'tpm-a': false, 'ci-only-example': true }, ({ skillsRoot }) => {
-      mkdirSync(join(skillsRoot, 'not-a-skill'));
-      assert.deepEqual(installableSkills(skillsRoot), ['tpm-a']);
+    withRepo({
+      manifestText: VALID_MANIFEST,
+      skills: { 'tpm-a': false, 'ci-only-example': true },
+      body: ({ skillsRoot }) => {
+        mkdirSync(join(skillsRoot, 'not-a-skill'));
+        assert.deepEqual(installableSkills(skillsRoot), ['tpm-a']);
+      },
     });
   });
 
@@ -177,57 +194,93 @@ describe('installable skills', () => {
 
 describe('collect errors', () => {
   test('valid manifest has no errors', () => {
-    withRepo(
-      VALID_MANIFEST,
-      { 'tpm-status-report': false, 'ci-only-example': true },
-      ({ manifest, root, skillsRoot }) => {
-        assert.deepEqual(collectErrors(manifest, root, skillsRoot), []);
-      }
-    );
+    withRepo({
+      manifestText: VALID_MANIFEST,
+      skills: { 'tpm-status-report': false, 'ci-only-example': true },
+      body: ({ manifest, root, skillsRoot }) => {
+        assert.deepEqual(collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }), []);
+      },
+    });
   });
 
   test('missing manifest', () => {
-    withRepo(VALID_MANIFEST, {}, ({ manifest, root, skillsRoot }) => {
-      unlinkSync(manifest);
-      const errors = collectErrors(manifest, root, skillsRoot);
-      assert.equal(errors.length, 1);
-      assert.ok(errors[0]!.includes('Missing marketplace manifest'));
+    withRepo({
+      manifestText: VALID_MANIFEST,
+      skills: {},
+      body: ({ manifest, root, skillsRoot }) => {
+        unlinkSync(manifest);
+        const errors = collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot });
+        assert.equal(errors.length, 1);
+        assert.ok(defined(errors[0]).includes('Missing marketplace manifest'));
+      },
     });
   });
 
   test('unsupported version', () => {
     const text = VALID_MANIFEST.replace('version: 1', 'version: 2');
-    withRepo(text, { 'tpm-status-report': false }, ({ manifest, root, skillsRoot }) => {
-      anyIncludes(collectErrors(manifest, root, skillsRoot), 'Unsupported manifest version 2');
+    withRepo({
+      manifestText: text,
+      skills: { 'tpm-status-report': false },
+      body: ({ manifest, root, skillsRoot }) => {
+        anyIncludes(
+          collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }),
+          'Unsupported manifest version 2'
+        );
+      },
     });
   });
 
   test('missing version', () => {
     const text = VALID_MANIFEST.replace('version: 1\n', '');
-    withRepo(text, { 'tpm-status-report': false }, ({ manifest, root, skillsRoot }) => {
-      anyIncludes(collectErrors(manifest, root, skillsRoot), 'must declare `version: 1`');
+    withRepo({
+      manifestText: text,
+      skills: { 'tpm-status-report': false },
+      body: ({ manifest, root, skillsRoot }) => {
+        anyIncludes(
+          collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }),
+          'must declare `version: 1`'
+        );
+      },
     });
   });
 
   test('no plugins', () => {
-    withRepo('version: 1\nplugins:\n', {}, ({ manifest, root, skillsRoot }) => {
-      anyIncludes(collectErrors(manifest, root, skillsRoot), 'at least one plugin');
+    withRepo({
+      manifestText: 'version: 1\nplugins:\n',
+      skills: {},
+      body: ({ manifest, root, skillsRoot }) => {
+        anyIncludes(
+          collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }),
+          'at least one plugin'
+        );
+      },
     });
   });
 
   test('plugin missing metadata', () => {
     const text = 'version: 1\nplugins:\n  tpm-skills:\n    name:\n    description:\n    skills:\n';
-    withRepo(text, {}, ({ manifest, root, skillsRoot }) => {
-      const errors = collectErrors(manifest, root, skillsRoot);
-      anyIncludes(errors, 'non-empty name');
-      anyIncludes(errors, 'non-empty description');
-      anyIncludes(errors, 'at least one skill');
+    withRepo({
+      manifestText: text,
+      skills: {},
+      body: ({ manifest, root, skillsRoot }) => {
+        const errors = collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot });
+        anyIncludes(errors, 'non-empty name');
+        anyIncludes(errors, 'non-empty description');
+        anyIncludes(errors, 'at least one skill');
+      },
     });
   });
 
   test('skill path must resolve', () => {
-    withRepo(VALID_MANIFEST, {}, ({ manifest, root, skillsRoot }) => {
-      anyIncludes(collectErrors(manifest, root, skillsRoot), 'does not resolve to a skill package');
+    withRepo({
+      manifestText: VALID_MANIFEST,
+      skills: {},
+      body: ({ manifest, root, skillsRoot }) => {
+        anyIncludes(
+          collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }),
+          'does not resolve to a skill package'
+        );
+      },
     });
   });
 
@@ -236,8 +289,15 @@ describe('collect errors', () => {
       '      - skills/tpm-status-report',
       '      - shared/assets'
     );
-    withRepo(text, {}, ({ manifest, root, skillsRoot }) => {
-      anyIncludes(collectErrors(manifest, root, skillsRoot), 'must start with `skills/`');
+    withRepo({
+      manifestText: text,
+      skills: {},
+      body: ({ manifest, root, skillsRoot }) => {
+        anyIncludes(
+          collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }),
+          'must start with `skills/`'
+        );
+      },
     });
   });
 
@@ -249,8 +309,15 @@ describe('collect errors', () => {
       '    description: More skills.\n' +
       '    skills:\n' +
       '      - skills/tpm-status-report\n';
-    withRepo(text, { 'tpm-status-report': false }, ({ manifest, root, skillsRoot }) => {
-      anyIncludes(collectErrors(manifest, root, skillsRoot), 'already listed by plugin');
+    withRepo({
+      manifestText: text,
+      skills: { 'tpm-status-report': false },
+      body: ({ manifest, root, skillsRoot }) => {
+        anyIncludes(
+          collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }),
+          'already listed by plugin'
+        );
+      },
     });
   });
 
@@ -259,11 +326,15 @@ describe('collect errors', () => {
       '    description: Skills for TPMs.',
       '    description: Skills for TPMs.\n    logo: assets/logo.png'
     );
-    withRepo(text, { 'tpm-status-report': false }, ({ manifest, root, skillsRoot }) => {
-      const logo = join(root, 'assets', 'logo.png');
-      mkdirSync(dirname(logo));
-      writeFileSync(logo, 'png');
-      assert.deepEqual(collectErrors(manifest, root, skillsRoot), []);
+    withRepo({
+      manifestText: text,
+      skills: { 'tpm-status-report': false },
+      body: ({ manifest, root, skillsRoot }) => {
+        const logo = join(root, 'assets', 'logo.png');
+        mkdirSync(dirname(logo));
+        writeFileSync(logo, 'png');
+        assert.deepEqual(collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }), []);
+      },
     });
   });
 
@@ -272,12 +343,16 @@ describe('collect errors', () => {
       '    description: Skills for TPMs.',
       '    description: Skills for TPMs.\n    logo: ../outside.png'
     );
-    withRepo(text, { 'tpm-status-report': false }, ({ manifest, root, skillsRoot }) => {
-      writeFileSync(join(dirname(root), 'outside.png'), 'png');
-      anyIncludes(
-        collectErrors(manifest, root, skillsRoot),
-        'logo must be a relative path under the repo root'
-      );
+    withRepo({
+      manifestText: text,
+      skills: { 'tpm-status-report': false },
+      body: ({ manifest, root, skillsRoot }) => {
+        writeFileSync(join(dirname(root), 'outside.png'), 'png');
+        anyIncludes(
+          collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }),
+          'logo must be a relative path under the repo root'
+        );
+      },
     });
   });
 
@@ -286,79 +361,96 @@ describe('collect errors', () => {
       '    description: Skills for TPMs.',
       '    description: Skills for TPMs.\n    logo: assets/missing.png'
     );
-    withRepo(text, { 'tpm-status-report': false }, ({ manifest, root, skillsRoot }) => {
-      anyIncludes(
-        collectErrors(manifest, root, skillsRoot),
-        'logo file not found: assets/missing.png'
-      );
+    withRepo({
+      manifestText: text,
+      skills: { 'tpm-status-report': false },
+      body: ({ manifest, root, skillsRoot }) => {
+        anyIncludes(
+          collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }),
+          'logo file not found: assets/missing.png'
+        );
+      },
     });
   });
 
   test('installable skill must be listed', () => {
-    withRepo(
-      VALID_MANIFEST,
-      { 'tpm-status-report': false, 'tpm-raid-log': false },
-      ({ manifest, root, skillsRoot }) => {
+    withRepo({
+      manifestText: VALID_MANIFEST,
+      skills: { 'tpm-status-report': false, 'tpm-raid-log': false },
+      body: ({ manifest, root, skillsRoot }) => {
         anyIncludes(
-          collectErrors(manifest, root, skillsRoot),
+          collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot }),
           'omits installable skill `skills/tpm-raid-log`'
         );
-      }
-    );
+      },
+    });
   });
 });
 
 describe('published links', () => {
   const REF = 'skills/tpm-status-report/references/guide.md';
 
-  function linkErrors(
-    text: string,
-    files: Record<string, string> = {},
-    dangling: readonly string[] = []
-  ): string[] {
-    return withRepo(
-      VALID_MANIFEST,
-      { 'tpm-status-report': false },
-      ({ manifest, root, skillsRoot }) => {
+  function linkErrors({
+    text,
+    files = {},
+    dangling = [],
+  }: {
+    text: string;
+    files?: Record<string, string>;
+    dangling?: readonly string[];
+  }): string[] {
+    return withRepo({
+      manifestText: VALID_MANIFEST,
+      skills: { 'tpm-status-report': false },
+      body: ({ manifest, root, skillsRoot }) => {
         for (const [rel, body] of Object.entries({ [REF]: text, ...files })) {
           const path = join(root, rel);
           mkdirSync(dirname(path), { recursive: true });
           writeFileSync(path, body);
         }
-        return collectErrors(manifest, root, skillsRoot, dangling);
-      }
-    );
+        return collectErrors({ manifestPath: manifest, repoRoot: root, skillsRoot, dangling });
+      },
+    });
   }
 
   test('link into test folder is reported', () => {
-    const errors = linkErrors('[sample](../tests/fixtures/sample.json)', {
-      'skills/tpm-status-report/tests/fixtures/sample.json': '{}',
+    const errors = linkErrors({
+      text: '[sample](../tests/fixtures/sample.json)',
+      files: {
+        'skills/tpm-status-report/tests/fixtures/sample.json': '{}',
+      },
     });
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('skills/tpm-status-report/tests/fixtures/sample.json'));
-    assert.ok(errors[0]!.includes('does not ship'));
+    assert.ok(defined(errors[0]).includes('skills/tpm-status-report/tests/fixtures/sample.json'));
+    assert.ok(defined(errors[0]).includes('does not ship'));
   });
 
   test('backticked relative path into test folder is reported', () => {
-    assert.equal(linkErrors('See `../tests/fixtures/sample.json`.').length, 1);
+    assert.equal(linkErrors({ text: 'See `../tests/fixtures/sample.json`.' }).length, 1);
   });
 
   test('link into evals folder is reported', () => {
-    const errors = linkErrors('[case](../evals/case.md)', {
-      'skills/tpm-status-report/evals/case.md': 'x',
+    const errors = linkErrors({
+      text: '[case](../evals/case.md)',
+      files: {
+        'skills/tpm-status-report/evals/case.md': 'x',
+      },
     });
     assert.equal(errors.length, 1);
   });
 
   test('link outside the plugin is reported', () => {
-    const errors = linkErrors('[readme](../../../../README.md)');
+    const errors = linkErrors({ text: '[readme](../../../../README.md)' });
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('points outside the plugin'));
+    assert.ok(defined(errors[0]).includes('points outside the plugin'));
   });
 
   test('link to a skill the plugin does not list is reported', () => {
-    const errors = linkErrors('[other](../../other-skill/SKILL.md)', {
-      'skills/other-skill/README.md': 'x',
+    const errors = linkErrors({
+      text: '[other](../../other-skill/SKILL.md)',
+      files: {
+        'skills/other-skill/README.md': 'x',
+      },
     });
     assert.equal(errors.length, 1);
   });
@@ -367,19 +459,26 @@ describe('published links', () => {
     const text =
       '[skill](../SKILL.md), `../references/`, [web](https://example.com/a/../b), ' +
       '[anchor](#top), and the `tests/fixtures/` folder are fine.';
-    assert.deepEqual(linkErrors(text), []);
+    assert.deepEqual(linkErrors({ text }), []);
   });
 
   test('allowlisted dangling link passes', () => {
     const target = 'skills/tpm-status-report/tests/fixtures/sample.json';
-    assert.deepEqual(linkErrors('[s](../tests/fixtures/sample.json)', {}, [target]), []);
+    assert.deepEqual(
+      linkErrors({ text: '[s](../tests/fixtures/sample.json)', files: {}, dangling: [target] }),
+      []
+    );
   });
 
   test('stale allowlist entry is reported', () => {
-    const errors = linkErrors('No links.', {}, ['skills/tpm-status-report/tests/x.json']);
+    const errors = linkErrors({
+      text: 'No links.',
+      files: {},
+      dangling: ['skills/tpm-status-report/tests/x.json'],
+    });
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('matches no dangling link'));
-    assert.ok(errors[0]!.includes('scripts/validate-marketplace.ts'));
+    assert.ok(defined(errors[0]).includes('matches no dangling link'));
+    assert.ok(defined(errors[0]).includes('scripts/validate-marketplace.ts'));
   });
 
   test('linked paths strips anchors and skips urls', () => {
@@ -406,48 +505,65 @@ describe('main', () => {
   }
 
   test('main reports ok', () => {
-    withRepo(VALID_MANIFEST, { 'tpm-status-report': false }, ({ manifest, root, skillsRoot }) => {
-      const out = capture();
-      const code = main({
-        manifestPath: manifest,
-        repoRoot: root,
-        skillsRoot,
-        dangling: [],
-        stdout: out.write,
-      });
-      assert.equal(code, 0);
-      assert.ok(out.lines.join('\n').includes('validate_marketplace: OK'));
+    withRepo({
+      manifestText: VALID_MANIFEST,
+      skills: { 'tpm-status-report': false },
+      body: ({ manifest, root, skillsRoot }) => {
+        const out = capture();
+        const code = main({
+          manifestPath: manifest,
+          repoRoot: root,
+          skillsRoot,
+          dangling: [],
+          stdout: out.write,
+        });
+        assert.equal(code, 0);
+        assert.ok(out.lines.join('\n').includes('validate_marketplace: OK'));
+      },
     });
   });
 
   test('main applies dangling links', () => {
     const target = 'skills/tpm-status-report/tests/fixtures/sample.json';
-    withRepo(VALID_MANIFEST, { 'tpm-status-report': false }, ({ manifest, root, skillsRoot }) => {
-      const ref = join(skillsRoot, 'tpm-status-report', 'references', 'guide.md');
-      mkdirSync(dirname(ref));
-      writeFileSync(ref, '[s](../tests/fixtures/sample.json)');
-      const out = capture();
-      const err = capture();
-      const code = main({
-        manifestPath: manifest,
-        repoRoot: root,
-        skillsRoot,
-        dangling: [target],
-        stdout: out.write,
-        stderr: err.write,
-      });
-      assert.equal(code, 0, err.lines.join('\n'));
-      assert.ok(out.lines.join('\n').includes('validate_marketplace: OK'));
+    withRepo({
+      manifestText: VALID_MANIFEST,
+      skills: { 'tpm-status-report': false },
+      body: ({ manifest, root, skillsRoot }) => {
+        const ref = join(skillsRoot, 'tpm-status-report', 'references', 'guide.md');
+        mkdirSync(dirname(ref));
+        writeFileSync(ref, '[s](../tests/fixtures/sample.json)');
+        const out = capture();
+        const err = capture();
+        const code = main({
+          manifestPath: manifest,
+          repoRoot: root,
+          skillsRoot,
+          dangling: [target],
+          stdout: out.write,
+          stderr: err.write,
+        });
+        assert.equal(code, 0, err.lines.join('\n'));
+        assert.ok(out.lines.join('\n').includes('validate_marketplace: OK'));
+      },
     });
   });
 
   test('main reports errors', () => {
-    withRepo(VALID_MANIFEST, {}, ({ manifest, root, skillsRoot }) => {
-      const err = capture();
-      const code = main({ manifestPath: manifest, repoRoot: root, skillsRoot, stderr: err.write });
-      assert.equal(code, 1);
-      assert.ok(err.lines.join('\n').includes('ERROR:'));
-      assert.ok(err.lines.at(-1)!.startsWith('\nvalidate_marketplace: '));
+    withRepo({
+      manifestText: VALID_MANIFEST,
+      skills: {},
+      body: ({ manifest, root, skillsRoot }) => {
+        const err = capture();
+        const code = main({
+          manifestPath: manifest,
+          repoRoot: root,
+          skillsRoot,
+          stderr: err.write,
+        });
+        assert.equal(code, 1);
+        assert.ok(err.lines.join('\n').includes('ERROR:'));
+        assert.ok(defined(err.lines.at(-1)).startsWith('\nvalidate_marketplace: '));
+      },
     });
   });
 

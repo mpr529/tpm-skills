@@ -256,13 +256,19 @@ export function withFetch<T>(fetchImpl: Fetch, fn: () => T): T {
   return injectedFetch.run(fetchImpl, fn);
 }
 
-async function request(
-  method: string,
-  url: string,
-  headers: Record<string, string>,
-  params: Record<string, string> | undefined,
-  payload: unknown
-): Promise<unknown> {
+async function request({
+  method,
+  url,
+  headers,
+  params,
+  payload,
+}: {
+  method: string;
+  url: string;
+  headers: Record<string, string>;
+  params: Record<string, string> | undefined;
+  payload: unknown;
+}): Promise<unknown> {
   const target = new URL(url);
   for (const [key, value] of Object.entries(params ?? {})) target.searchParams.append(key, value);
   const init: RequestInit = {
@@ -302,36 +308,55 @@ async function request(
   const body = await response.text();
   if (!body) return null;
   try {
-    return JSON.parse(body) as unknown;
+    const parsed: unknown = JSON.parse(body);
+    return parsed;
   } catch {
     throw new RequestError('Response was not valid JSON');
   }
 }
 
-export async function githubRequest(
-  method: string,
-  path: string,
-  token: string,
-  payload?: unknown,
-  params?: Record<string, string>
-): Promise<unknown> {
-  return request(method, `${GITHUB_API_BASE_URL}${path}`, githubHeaders(token), params, payload);
+export async function githubRequest({
+  method,
+  path,
+  token,
+  payload,
+  params,
+}: {
+  method: string;
+  path: string;
+  token: string;
+  payload?: unknown;
+  params?: Record<string, string>;
+}): Promise<unknown> {
+  return request({
+    method,
+    url: `${GITHUB_API_BASE_URL}${path}`,
+    headers: githubHeaders(token),
+    params,
+    payload,
+  });
 }
 
-export async function jiraRequest(
-  method: string,
-  path: string,
-  token: string,
-  jiraBaseUrl: string,
-  options: { params?: Record<string, string>; payload?: unknown } = {}
-): Promise<unknown> {
-  return request(
+export async function jiraRequest({
+  method,
+  path,
+  token,
+  jiraBaseUrl,
+  options = {},
+}: {
+  method: string;
+  path: string;
+  token: string;
+  jiraBaseUrl: string;
+  options?: { params?: Record<string, string>; payload?: unknown };
+}): Promise<unknown> {
+  return request({
     method,
-    `${jiraBaseUrl.replace(/\/+$/, '')}${path}`,
-    jiraHeaders(token),
-    options.params,
-    options.payload
-  );
+    url: `${jiraBaseUrl.replace(/\/+$/, '')}${path}`,
+    headers: jiraHeaders(token),
+    params: options.params,
+    payload: options.payload,
+  });
 }
 
 /**
@@ -352,7 +377,7 @@ export function describeRequestError(error: unknown): string {
 
 /** Load a GitHub user profile for display-name based Jira lookup. */
 export async function fetchGithubUserProfile(token: string, login: string): Promise<unknown> {
-  return githubRequest('GET', `/users/${login}`, token);
+  return githubRequest({ method: 'GET', path: `/users/${login}`, token });
 }
 
 /** Best-effort GitHub display name for Jira assignee lookup. */
@@ -401,20 +426,26 @@ export function workEmailsFromCommits(commits: unknown, authorLogin: string): st
 }
 
 /** Best-effort work emails for the PR author from the PR's commits. */
-export async function fetchAuthorWorkEmails(
-  token: string,
-  owner: string,
-  repo: string,
-  prNumber: string,
-  authorLogin: string
-): Promise<string[]> {
+export async function fetchAuthorWorkEmails({
+  token,
+  owner,
+  repo,
+  prNumber,
+  authorLogin,
+}: {
+  token: string;
+  owner: string;
+  repo: string;
+  prNumber: string;
+  authorLogin: string;
+}): Promise<string[]> {
   let commits: unknown;
   try {
-    commits = await githubRequest(
-      'GET',
-      `/repos/${owner}/${repo}/pulls/${prNumber}/commits?per_page=100`,
-      token
-    );
+    commits = await githubRequest({
+      method: 'GET',
+      path: `/repos/${owner}/${repo}/pulls/${prNumber}/commits?per_page=100`,
+      token,
+    });
   } catch (error) {
     if (!(error instanceof HttpError)) throw error;
     err(
@@ -431,11 +462,15 @@ export async function fetchAuthorWorkEmails(
  * The annotation is public to everyone with repo access, so it says how many
  * searches ran, not what they were: the queries include commit work emails.
  */
-export function reportUnresolvedAssignee(
-  authorLogin: string,
-  queries: string[],
-  outcome = 'creating the TPMO ticket unassigned'
-): void {
+export function reportUnresolvedAssignee({
+  authorLogin,
+  queries,
+  outcome = 'creating the TPMO ticket unassigned',
+}: {
+  authorLogin: string;
+  queries: string[];
+  outcome?: string;
+}): void {
   const emails = queries.filter((query) => query.includes('@')).length;
   let tried = `${queries.length} Jira user search${queries.length === 1 ? '' : 'es'}`;
   if (emails) tried += `, ${emails} from commit email${emails === 1 ? '' : 's'}`;
@@ -488,11 +523,15 @@ export function pickJiraUsername(
  * Commit work emails come first (and their `first.last` local part, which
  * is the Jira username), then the GitHub display name, then the login.
  */
-export function jiraAssigneeSearchQueries(
-  githubLogin: string,
-  githubDisplayName: string | null,
-  workEmails: readonly string[] = []
-): string[] {
+export function jiraAssigneeSearchQueries({
+  githubLogin,
+  githubDisplayName,
+  workEmails = [],
+}: {
+  githubLogin: string;
+  githubDisplayName: string | null;
+  workEmails?: readonly string[];
+}): string[] {
   const candidates: string[] = [];
   for (const email of workEmails) {
     candidates.push(email);
@@ -509,31 +548,35 @@ export function jiraAssigneeSearchQueries(
 }
 
 /** Resolve a TPMO-assignable Jira username for the GitHub PR author. */
-export async function findJiraAssignee(
-  jiraBaseUrl: string,
-  jiraToken: string,
+export async function findJiraAssignee({
+  jiraBaseUrl,
+  jiraToken,
+  options,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
   options: {
     githubLogin: string;
     githubDisplayName: string | null;
     workEmails?: readonly string[];
-  }
-): Promise<string | null> {
-  for (const query of jiraAssigneeSearchQueries(
-    options.githubLogin,
-    options.githubDisplayName,
-    options.workEmails ?? []
-  )) {
+  };
+}): Promise<string | null> {
+  for (const query of jiraAssigneeSearchQueries({
+    githubLogin: options.githubLogin,
+    githubDisplayName: options.githubDisplayName,
+    workEmails: options.workEmails ?? [],
+  })) {
     let users: unknown;
     try {
-      users = await jiraRequest(
-        'GET',
-        '/rest/api/2/user/assignable/search',
-        jiraToken,
+      users = await jiraRequest({
+        method: 'GET',
+        path: '/rest/api/2/user/assignable/search',
+        token: jiraToken,
         jiraBaseUrl,
-        {
+        options: {
           params: { project: TPMO_PROJECT_KEY, username: query, maxResults: '10' },
-        }
-      );
+        },
+      });
     } catch (error) {
       if (error instanceof HttpError) continue;
       throw error;
@@ -565,13 +608,23 @@ export function pickInProgressTransitionId(transitions: JsonObject[]): string | 
 }
 
 /** Move a TPMO issue to In Progress when it is not already there. */
-export async function transitionJiraIssueToInProgress(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string
-): Promise<void> {
-  const issue = await jiraRequest('GET', `/rest/api/2/issue/${issueKey}`, jiraToken, jiraBaseUrl, {
-    params: { fields: 'status' },
+export async function transitionJiraIssueToInProgress({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+}): Promise<void> {
+  const issue = await jiraRequest({
+    method: 'GET',
+    path: `/rest/api/2/issue/${issueKey}`,
+    token: jiraToken,
+    jiraBaseUrl,
+    options: {
+      params: { fields: 'status' },
+    },
   });
   const statusName = text(obj(obj(obj(issue)['fields'])['status'])['name']).trim();
   if (statusName.toLowerCase() === IN_PROGRESS_STATUS.toLowerCase()) {
@@ -579,12 +632,12 @@ export async function transitionJiraIssueToInProgress(
     return;
   }
 
-  const payload = await jiraRequest(
-    'GET',
-    `/rest/api/2/issue/${issueKey}/transitions`,
-    jiraToken,
-    jiraBaseUrl
-  );
+  const payload = await jiraRequest({
+    method: 'GET',
+    path: `/rest/api/2/issue/${issueKey}/transitions`,
+    token: jiraToken,
+    jiraBaseUrl,
+  });
   const transitions = list(obj(payload)['transitions']).filter(isObject);
   const transitionId = pickInProgressTransitionId(transitions);
   if (!transitionId) {
@@ -592,8 +645,14 @@ export async function transitionJiraIssueToInProgress(
     return;
   }
 
-  await jiraRequest('POST', `/rest/api/2/issue/${issueKey}/transitions`, jiraToken, jiraBaseUrl, {
-    payload: { transition: { id: transitionId } },
+  await jiraRequest({
+    method: 'POST',
+    path: `/rest/api/2/issue/${issueKey}/transitions`,
+    token: jiraToken,
+    jiraBaseUrl,
+    options: {
+      payload: { transition: { id: transitionId } },
+    },
   });
   out(`Transitioned Jira issue ${issueKey} to ${IN_PROGRESS_STATUS}.`);
 }
@@ -606,13 +665,17 @@ export function reportTransitionFailure(issueKey: string, error: unknown): void 
 }
 
 /** Best-effort In Progress transition; Jira HTTP/network errors are non-fatal. */
-export async function tryTransitionJiraIssueToInProgress(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string
-): Promise<void> {
+export async function tryTransitionJiraIssueToInProgress({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+}): Promise<void> {
   try {
-    await transitionJiraIssueToInProgress(jiraBaseUrl, jiraToken, issueKey);
+    await transitionJiraIssueToInProgress({ jiraBaseUrl, jiraToken, issueKey });
   } catch (error) {
     if (!(error instanceof RequestError)) throw error;
     reportTransitionFailure(issueKey, error);
@@ -620,13 +683,23 @@ export async function tryTransitionJiraIssueToInProgress(
 }
 
 /** True when the Jira issue already has an assignee. */
-export async function issueHasAssignee(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string
-): Promise<boolean> {
-  const issue = await jiraRequest('GET', `/rest/api/2/issue/${issueKey}`, jiraToken, jiraBaseUrl, {
-    params: { fields: 'assignee' },
+export async function issueHasAssignee({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+}): Promise<boolean> {
+  const issue = await jiraRequest({
+    method: 'GET',
+    path: `/rest/api/2/issue/${issueKey}`,
+    token: jiraToken,
+    jiraBaseUrl,
+    options: {
+      params: { fields: 'assignee' },
+    },
   });
   return truthy(obj(obj(issue)['fields'])['assignee']);
 }
@@ -641,18 +714,29 @@ export function tpmoKeyInTitle(title: string): string | null {
 }
 
 /** Assign a Jira issue when it has no assignee yet. */
-export async function assignJiraIssue(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string,
-  jiraUsername: string
-): Promise<void> {
-  if (await issueHasAssignee(jiraBaseUrl, jiraToken, issueKey)) {
+export async function assignJiraIssue({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+  jiraUsername,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+  jiraUsername: string;
+}): Promise<void> {
+  if (await issueHasAssignee({ jiraBaseUrl, jiraToken, issueKey })) {
     out(`Jira issue ${issueKey} already has an assignee; leaving unchanged.`);
     return;
   }
-  await jiraRequest('PUT', `/rest/api/2/issue/${issueKey}/assignee`, jiraToken, jiraBaseUrl, {
-    payload: { name: jiraUsername },
+  await jiraRequest({
+    method: 'PUT',
+    path: `/rest/api/2/issue/${issueKey}/assignee`,
+    token: jiraToken,
+    jiraBaseUrl,
+    options: {
+      payload: { name: jiraUsername },
+    },
   });
   out(`Assigned Jira issue ${issueKey} to ${jiraUsername}.`);
 }
@@ -692,17 +776,27 @@ export function pickActiveSprint(sprints: JsonObject[]): JsonObject | null {
 }
 
 /** Every sprint in state=active on the board. */
-export async function listActiveSprints(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  boardId: number
-): Promise<JsonObject[]> {
+export async function listActiveSprints({
+  jiraBaseUrl,
+  jiraToken,
+  boardId,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  boardId: number;
+}): Promise<JsonObject[]> {
   let startAt = 0;
   const sprints: JsonObject[] = [];
   for (;;) {
     const payload = obj(
-      await jiraRequest('GET', `/rest/agile/1.0/board/${boardId}/sprint`, jiraToken, jiraBaseUrl, {
-        params: { state: 'active', startAt: String(startAt), maxResults: '50' },
+      await jiraRequest({
+        method: 'GET',
+        path: `/rest/agile/1.0/board/${boardId}/sprint`,
+        token: jiraToken,
+        jiraBaseUrl,
+        options: {
+          params: { state: 'active', startAt: String(startAt), maxResults: '50' },
+        },
       })
     );
     const values = payload['values'];
@@ -729,20 +823,30 @@ export function reportSprintWarning(issueKey: string, detail: unknown): void {
 }
 
 /** Move an issue onto the board's active sprint. */
-export async function addIssueToActiveSprint(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string
-): Promise<void> {
+export async function addIssueToActiveSprint({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+}): Promise<void> {
   const boardId = resolveBoardId();
-  const chosen = pickActiveSprint(await listActiveSprints(jiraBaseUrl, jiraToken, boardId));
+  const chosen = pickActiveSprint(await listActiveSprints({ jiraBaseUrl, jiraToken, boardId }));
   if (!chosen || chosen['id'] === undefined || chosen['id'] === null || chosen['id'] === '') {
     throw new RuntimeError(`no active sprint on board ${boardId}`);
   }
   const sprintId = text(chosen['id']);
   try {
-    await jiraRequest('POST', `/rest/agile/1.0/sprint/${sprintId}/issue`, jiraToken, jiraBaseUrl, {
-      payload: { issues: [issueKey] },
+    await jiraRequest({
+      method: 'POST',
+      path: `/rest/agile/1.0/sprint/${sprintId}/issue`,
+      token: jiraToken,
+      jiraBaseUrl,
+      options: {
+        payload: { issues: [issueKey] },
+      },
     });
   } catch (error) {
     if (error instanceof HttpError && issueAlreadyInSprint(error)) {
@@ -756,13 +860,17 @@ export async function addIssueToActiveSprint(
 }
 
 /** Best-effort sprint placement; HTTP and lookup errors are non-fatal. */
-export async function tryAddIssueToActiveSprint(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string
-): Promise<void> {
+export async function tryAddIssueToActiveSprint({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+}): Promise<void> {
   try {
-    await addIssueToActiveSprint(jiraBaseUrl, jiraToken, issueKey);
+    await addIssueToActiveSprint({ jiraBaseUrl, jiraToken, issueKey });
   } catch (error) {
     if (
       !(
@@ -801,14 +909,24 @@ export function changelogMentionsSprint(histories: unknown): boolean {
 }
 
 /** True when the issue's sprint field is set, including a closed sprint. */
-export async function issueIsInASprint(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string
-): Promise<boolean> {
+export async function issueIsInASprint({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+}): Promise<boolean> {
   const key = issueKeyOf(issueKey);
-  const result = await jiraRequest('GET', '/rest/api/2/search', jiraToken, jiraBaseUrl, {
-    params: { jql: `key = ${key} AND sprint is not EMPTY`, maxResults: '1', fields: 'key' },
+  const result = await jiraRequest({
+    method: 'GET',
+    path: '/rest/api/2/search',
+    token: jiraToken,
+    jiraBaseUrl,
+    options: {
+      params: { jql: `key = ${key} AND sprint is not EMPTY`, maxResults: '1', fields: 'key' },
+    },
   });
   return truthy(obj(result)['issues']);
 }
@@ -823,15 +941,25 @@ export async function issueIsInASprint(
  * full counts as planned, so a later push does not move a ticket whose
  * sprint change sits past what we read.
  */
-export async function issueChangelogMentionsSprint(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string
-): Promise<boolean> {
+export async function issueChangelogMentionsSprint({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+}): Promise<boolean> {
   const key = issueKeyOf(issueKey);
   const issue = obj(
-    await jiraRequest('GET', `/rest/api/2/issue/${key}`, jiraToken, jiraBaseUrl, {
-      params: { expand: 'changelog', fields: 'summary' },
+    await jiraRequest({
+      method: 'GET',
+      path: `/rest/api/2/issue/${key}`,
+      token: jiraToken,
+      jiraBaseUrl,
+      options: {
+        params: { expand: 'changelog', fields: 'summary' },
+      },
     })
   );
   const changelog = issue['changelog'];
@@ -850,13 +978,17 @@ export async function issueChangelogMentionsSprint(
 }
 
 /** True when the issue is on a sprint or was removed from one. */
-export async function issueHasBeenInASprint(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string
-): Promise<boolean> {
-  if (await issueIsInASprint(jiraBaseUrl, jiraToken, issueKey)) return true;
-  return issueChangelogMentionsSprint(jiraBaseUrl, jiraToken, issueKey);
+export async function issueHasBeenInASprint({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+}): Promise<boolean> {
+  if (await issueIsInASprint({ jiraBaseUrl, jiraToken, issueKey })) return true;
+  return issueChangelogMentionsSprint({ jiraBaseUrl, jiraToken, issueKey });
 }
 
 /**
@@ -866,16 +998,21 @@ export async function issueHasBeenInASprint(
  * when it has never been on a sprint, so a later push cannot put it back
  * on the latest active sprint after someone moved it.
  */
-export async function placeIssueOnActiveSprint(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string,
-  options: { created: boolean }
-): Promise<void> {
+export async function placeIssueOnActiveSprint({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+  options,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+  options: { created: boolean };
+}): Promise<void> {
   if (!options.created) {
     let planned: boolean;
     try {
-      planned = await issueHasBeenInASprint(jiraBaseUrl, jiraToken, issueKey);
+      planned = await issueHasBeenInASprint({ jiraBaseUrl, jiraToken, issueKey });
     } catch (error) {
       if (!(error instanceof RequestError || error instanceof ValueError)) throw error;
       reportSprintWarning(issueKey, error);
@@ -889,7 +1026,7 @@ export async function placeIssueOnActiveSprint(
       return;
     }
   }
-  await tryAddIssueToActiveSprint(jiraBaseUrl, jiraToken, issueKey);
+  await tryAddIssueToActiveSprint({ jiraBaseUrl, jiraToken, issueKey });
 }
 
 /** Log a component-tagging problem without failing the ticket job. */
@@ -900,22 +1037,27 @@ export function reportComponentWarning(detail: string): void {
 }
 
 /** Filenames changed by the pull request, across GitHub pages. */
-export async function listPullRequestFilePaths(
-  token: string,
-  owner: string,
-  repo: string,
-  prNumber: string
-): Promise<string[]> {
+export async function listPullRequestFilePaths({
+  token,
+  owner,
+  repo,
+  prNumber,
+}: {
+  token: string;
+  owner: string;
+  repo: string;
+  prNumber: string;
+}): Promise<string[]> {
   const paths: string[] = [];
   let page = 1;
   for (;;) {
-    const batch = await githubRequest(
-      'GET',
-      `/repos/${owner}/${repo}/pulls/${prNumber}/files`,
+    const batch = await githubRequest({
+      method: 'GET',
+      path: `/repos/${owner}/${repo}/pulls/${prNumber}/files`,
       token,
-      undefined,
-      { per_page: '100', page: String(page) }
-    );
+      payload: undefined,
+      params: { per_page: '100', page: String(page) },
+    });
     if (!Array.isArray(batch) || batch.length === 0) break;
     for (const item of batch) {
       const filename = text(obj(item)['filename']);
@@ -932,12 +1074,12 @@ export async function listProjectComponentNames(
   jiraBaseUrl: string,
   jiraToken: string
 ): Promise<Set<string>> {
-  const payload = await jiraRequest(
-    'GET',
-    `/rest/api/2/project/${TPMO_PROJECT_KEY}/components`,
-    jiraToken,
-    jiraBaseUrl
-  );
+  const payload = await jiraRequest({
+    method: 'GET',
+    path: `/rest/api/2/project/${TPMO_PROJECT_KEY}/components`,
+    token: jiraToken,
+    jiraBaseUrl,
+  });
   if (!Array.isArray(payload)) return new Set();
   return new Set(
     payload
@@ -1002,12 +1144,12 @@ export async function resolveIssueComponents(options: {
   let paths: string[] = [];
   if (Object.keys(APP_COMPONENTS).length) {
     try {
-      paths = await listPullRequestFilePaths(
-        options.githubToken,
-        options.owner,
-        options.repo,
-        options.prNumber
-      );
+      paths = await listPullRequestFilePaths({
+        token: options.githubToken,
+        owner: options.owner,
+        repo: options.repo,
+        prNumber: options.prNumber,
+      });
     } catch (error) {
       if (!(error instanceof RequestError)) throw error;
       reportComponentWarning(
@@ -1034,38 +1176,60 @@ export function componentField(names: readonly string[]): { name: string }[] {
 }
 
 /** Set components when the issue has none. */
-export async function setIssueComponentsIfEmpty(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string,
-  componentNames: readonly string[]
-): Promise<void> {
+export async function setIssueComponentsIfEmpty({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+  componentNames,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+  componentNames: readonly string[];
+}): Promise<void> {
   if (!componentNames.length) {
     out(`No Jira components to set on ${issueKey}.`);
     return;
   }
-  const issue = await jiraRequest('GET', `/rest/api/2/issue/${issueKey}`, jiraToken, jiraBaseUrl, {
-    params: { fields: 'components' },
+  const issue = await jiraRequest({
+    method: 'GET',
+    path: `/rest/api/2/issue/${issueKey}`,
+    token: jiraToken,
+    jiraBaseUrl,
+    options: {
+      params: { fields: 'components' },
+    },
   });
   if (truthy(obj(obj(issue)['fields'])['components'])) {
     out(`Jira issue ${issueKey} already has components; leaving unchanged.`);
     return;
   }
-  await jiraRequest('PUT', `/rest/api/2/issue/${issueKey}`, jiraToken, jiraBaseUrl, {
-    payload: { fields: { components: componentField(componentNames) } },
+  await jiraRequest({
+    method: 'PUT',
+    path: `/rest/api/2/issue/${issueKey}`,
+    token: jiraToken,
+    jiraBaseUrl,
+    options: {
+      payload: { fields: { components: componentField(componentNames) } },
+    },
   });
   out(`Set Jira components on ${issueKey}: ${componentNames.join(', ')}.`);
 }
 
 /** Best-effort component update; HTTP errors are non-fatal. */
-export async function trySetIssueComponentsIfEmpty(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string,
-  componentNames: readonly string[]
-): Promise<void> {
+export async function trySetIssueComponentsIfEmpty({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+  componentNames,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string;
+  componentNames: readonly string[];
+}): Promise<void> {
   try {
-    await setIssueComponentsIfEmpty(jiraBaseUrl, jiraToken, issueKey, componentNames);
+    await setIssueComponentsIfEmpty({ jiraBaseUrl, jiraToken, issueKey, componentNames });
   } catch (error) {
     if (!(error instanceof RequestError)) throw error;
     reportComponentWarning(
@@ -1101,7 +1265,11 @@ interface TicketSetupOptions {
 export async function retryTicketSetup(options: TicketSetupOptions): Promise<void> {
   let ticket: string | null;
   try {
-    ticket = await findExistingTicket(options.jiraBaseUrl, options.jiraToken, options.label);
+    ticket = await findExistingTicket({
+      jiraBaseUrl: options.jiraBaseUrl,
+      jiraToken: options.jiraToken,
+      label: options.label,
+    });
   } catch (error) {
     if (!(error instanceof RequestError)) throw error;
     const message = `Failed to look up the Jira issue tagged ${options.label}: ${describeRequestError(error)}`;
@@ -1111,45 +1279,72 @@ export async function retryTicketSetup(options: TicketSetupOptions): Promise<voi
   }
   if (!ticket) return;
   const componentNames = await resolveIssueComponents(options);
-  await trySetIssueComponentsIfEmpty(
-    options.jiraBaseUrl,
-    options.jiraToken,
-    ticket,
-    componentNames
-  );
-  await placeIssueOnActiveSprint(options.jiraBaseUrl, options.jiraToken, ticket, {
-    created: false,
+  await trySetIssueComponentsIfEmpty({
+    jiraBaseUrl: options.jiraBaseUrl,
+    jiraToken: options.jiraToken,
+    issueKey: ticket,
+    componentNames,
+  });
+  await placeIssueOnActiveSprint({
+    jiraBaseUrl: options.jiraBaseUrl,
+    jiraToken: options.jiraToken,
+    issueKey: ticket,
+    options: {
+      created: false,
+    },
   });
 }
 
 /** Assign the pull request to its author when not already assigned. */
-export async function assignGithubPullRequest(
-  token: string,
-  owner: string,
-  repo: string,
-  prNumber: string,
-  authorLogin: string,
-  existingAssignees: readonly string[]
-): Promise<void> {
+export async function assignGithubPullRequest({
+  token,
+  owner,
+  repo,
+  prNumber,
+  authorLogin,
+  existingAssignees,
+}: {
+  token: string;
+  owner: string;
+  repo: string;
+  prNumber: string;
+  authorLogin: string;
+  existingAssignees: readonly string[];
+}): Promise<void> {
   if (existingAssignees.includes(authorLogin)) {
     out(`PR #${prNumber} already assigned to ${authorLogin}.`);
     return;
   }
-  await githubRequest('POST', `/repos/${owner}/${repo}/issues/${prNumber}/assignees`, token, {
-    assignees: [authorLogin],
+  await githubRequest({
+    method: 'POST',
+    path: `/repos/${owner}/${repo}/issues/${prNumber}/assignees`,
+    token,
+    payload: {
+      assignees: [authorLogin],
+    },
   });
   out(`Assigned PR #${prNumber} to ${authorLogin}.`);
 }
 
 /** Return an existing TPMO issue key tagged for this PR, if any. */
-export async function findExistingTicket(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  label: string
-): Promise<string | null> {
+export async function findExistingTicket({
+  jiraBaseUrl,
+  jiraToken,
+  label,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  label: string;
+}): Promise<string | null> {
   const jql = `project = ${TPMO_PROJECT_KEY} AND labels = "${label}" ORDER BY created DESC`;
-  const result = await jiraRequest('GET', '/rest/api/2/search', jiraToken, jiraBaseUrl, {
-    params: { jql, maxResults: '1', fields: 'key' },
+  const result = await jiraRequest({
+    method: 'GET',
+    path: '/rest/api/2/search',
+    token: jiraToken,
+    jiraBaseUrl,
+    options: {
+      params: { jql, maxResults: '1', fields: 'key' },
+    },
   });
   const issues = list(obj(result)['issues']);
   if (!issues.length) return null;
@@ -1162,17 +1357,21 @@ export async function findExistingTicket(
  * Components are applied afterward so a rejected component field does not
  * fail issue creation or the pull-request title update.
  */
-export async function createTpmoTask(
-  jiraBaseUrl: string,
-  jiraToken: string,
+export async function createTpmoTask({
+  jiraBaseUrl,
+  jiraToken,
+  options,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
   options: {
     summary: string;
     description: string;
     label: string;
     repository: string;
     assigneeName?: string | null;
-  }
-): Promise<string> {
+  };
+}): Promise<string> {
   const fields: JsonObject = {
     project: { key: TPMO_PROJECT_KEY },
     issuetype: { name: TPMO_ISSUE_TYPE },
@@ -1181,8 +1380,14 @@ export async function createTpmoTask(
     labels: [options.label, 'github-pr', repoSlug(options.repository)],
   };
   if (options.assigneeName) fields['assignee'] = { name: options.assigneeName };
-  const result = await jiraRequest('POST', '/rest/api/2/issue', jiraToken, jiraBaseUrl, {
-    payload: { fields },
+  const result = await jiraRequest({
+    method: 'POST',
+    path: '/rest/api/2/issue',
+    token: jiraToken,
+    jiraBaseUrl,
+    options: {
+      payload: { fields },
+    },
   });
   const key = text(obj(result)['key']).toUpperCase();
   if (!key) throw new RuntimeError('Jira create response did not include an issue key.');
@@ -1190,7 +1395,15 @@ export async function createTpmoTask(
 }
 
 /** Jira summary from PR metadata. */
-export function buildIssueSummary(prTitle: string, prNumber: string, repository: string): string {
+export function buildIssueSummary({
+  prTitle,
+  prNumber,
+  repository,
+}: {
+  prTitle: string;
+  prNumber: string;
+  repository: string;
+}): string {
   let title = prTitle.trim() || `Pull request #${prNumber}`;
   const prefix = `${repository}#${prNumber}: `;
   const maxLen = 255 - codePoints(prefix);
@@ -1223,22 +1436,33 @@ export function buildIssueDescription(options: {
  * The author is looked up only when the ticket is unassigned, so a later push
  * costs one Jira read. Failures are logged and never fail the job.
  */
-export async function assignTitledTicketIfUnassigned(
-  jiraBaseUrl: string,
-  jiraToken: string,
-  issueKey: string | null,
-  resolveAssignee: () => string | null | Promise<string | null>
-): Promise<void> {
+export async function assignTitledTicketIfUnassigned({
+  jiraBaseUrl,
+  jiraToken,
+  issueKey,
+  resolveAssignee,
+}: {
+  jiraBaseUrl: string;
+  jiraToken: string;
+  issueKey: string | null;
+  resolveAssignee: () => string | null | Promise<string | null>;
+}): Promise<void> {
   if (!issueKey) return;
   try {
-    if (await issueHasAssignee(jiraBaseUrl, jiraToken, issueKey)) {
+    if (await issueHasAssignee({ jiraBaseUrl, jiraToken, issueKey })) {
       out(`Jira issue ${issueKey} already has an assignee; leaving unchanged.`);
       return;
     }
     const jiraAssignee = await resolveAssignee();
     if (!jiraAssignee) return;
-    await jiraRequest('PUT', `/rest/api/2/issue/${issueKey}/assignee`, jiraToken, jiraBaseUrl, {
-      payload: { name: jiraAssignee },
+    await jiraRequest({
+      method: 'PUT',
+      path: `/rest/api/2/issue/${issueKey}/assignee`,
+      token: jiraToken,
+      jiraBaseUrl,
+      options: {
+        payload: { name: jiraAssignee },
+      },
     });
     out(`Assigned Jira issue ${issueKey} to ${jiraAssignee}.`);
   } catch (error) {
@@ -1253,13 +1477,22 @@ export function envFlag(name: string, env: NodeJS.ProcessEnv = process.env): boo
 }
 
 /** Load the current pull request title from GitHub. */
-export async function fetchPullRequestTitle(
-  token: string,
-  owner: string,
-  repo: string,
-  prNumber: string
-): Promise<string> {
-  const pr = await githubRequest('GET', `/repos/${owner}/${repo}/pulls/${prNumber}`, token);
+export async function fetchPullRequestTitle({
+  token,
+  owner,
+  repo,
+  prNumber,
+}: {
+  token: string;
+  owner: string;
+  repo: string;
+  prNumber: string;
+}): Promise<string> {
+  const pr = await githubRequest({
+    method: 'GET',
+    path: `/repos/${owner}/${repo}/pulls/${prNumber}`,
+    token,
+  });
   return text(obj(pr)['title']);
 }
 
@@ -1300,7 +1533,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   const prPath = `/repos/${owner}/${repo}/pulls/${prNumber}`;
   let pr: JsonObject;
   try {
-    pr = obj(await githubRequest('GET', prPath, githubToken));
+    pr = obj(await githubRequest({ method: 'GET', path: prPath, token: githubToken }));
   } catch (error) {
     if (!(error instanceof HttpError)) throw error;
     err(`Failed to load pull request #${prNumber}: ${describeRequestError(error)}`);
@@ -1317,7 +1550,14 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     .map((assignee) => text(obj(assignee)['login']));
 
   try {
-    await assignGithubPullRequest(githubToken, owner, repo, prNumber, author, existingAssignees);
+    await assignGithubPullRequest({
+      token: githubToken,
+      owner,
+      repo,
+      prNumber,
+      authorLogin: author,
+      existingAssignees,
+    });
   } catch (error) {
     if (!(error instanceof HttpError)) throw error;
     err(`Failed to assign PR #${prNumber} to ${author}: ${describeRequestError(error)}`);
@@ -1331,20 +1571,34 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   const resolveAssignee = async (
     unresolvedOutcome = 'creating the TPMO ticket unassigned'
   ): Promise<string | null> => {
-    const workEmails = await fetchAuthorWorkEmails(githubToken, owner, repo, prNumber, author);
-    const found = await findJiraAssignee(jiraBaseUrl, jiraToken, {
-      githubLogin: author,
-      githubDisplayName: authorDisplayName,
-      workEmails,
+    const workEmails = await fetchAuthorWorkEmails({
+      token: githubToken,
+      owner,
+      repo,
+      prNumber,
+      authorLogin: author,
+    });
+    const found = await findJiraAssignee({
+      jiraBaseUrl,
+      jiraToken,
+      options: {
+        githubLogin: author,
+        githubDisplayName: authorDisplayName,
+        workEmails,
+      },
     });
     if (found) {
       out(`Resolved Jira assignee ${pyRepr(found)} for GitHub user ${pyRepr(author)}.`);
     } else {
-      reportUnresolvedAssignee(
-        author,
-        jiraAssigneeSearchQueries(author, authorDisplayName, workEmails),
-        unresolvedOutcome
-      );
+      reportUnresolvedAssignee({
+        authorLogin: author,
+        queries: jiraAssigneeSearchQueries({
+          githubLogin: author,
+          githubDisplayName: authorDisplayName,
+          workEmails,
+        }),
+        outcome: unresolvedOutcome,
+      });
     }
     return found;
   };
@@ -1362,9 +1616,12 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   if (titleHasJiraKey(title)) {
     out('PR title already includes a Jira key; leaving title unchanged.');
     const titledKey = tpmoKeyInTitle(title);
-    await assignTitledTicketIfUnassigned(jiraBaseUrl, jiraToken, titledKey, () =>
-      resolveAssignee(`leaving ${titledKey} unassigned`)
-    );
+    await assignTitledTicketIfUnassigned({
+      jiraBaseUrl,
+      jiraToken,
+      issueKey: titledKey,
+      resolveAssignee: () => resolveAssignee(`leaving ${titledKey} unassigned`),
+    });
     await retryTicketSetup(setup);
     return 0;
   }
@@ -1373,23 +1630,33 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
 
   const componentNames = await resolveIssueComponents(setup);
 
-  let ticket = await findExistingTicket(jiraBaseUrl, jiraToken, label);
+  let ticket = await findExistingTicket({ jiraBaseUrl, jiraToken, label });
   const created = ticket === null;
   if (ticket) {
     out(`Reusing existing Jira issue ${ticket} for label ${pyRepr(label)}.`);
     if (jiraAssignee) {
       try {
-        await assignJiraIssue(jiraBaseUrl, jiraToken, ticket, jiraAssignee);
+        await assignJiraIssue({
+          jiraBaseUrl,
+          jiraToken,
+          issueKey: ticket,
+          jiraUsername: jiraAssignee,
+        });
       } catch (error) {
         if (!(error instanceof HttpError)) throw error;
         err(`Failed to assign Jira issue ${ticket}: ${describeRequestError(error)}`);
       }
     }
-    await tryTransitionJiraIssueToInProgress(jiraBaseUrl, jiraToken, ticket);
-    await trySetIssueComponentsIfEmpty(jiraBaseUrl, jiraToken, ticket, componentNames);
+    await tryTransitionJiraIssueToInProgress({ jiraBaseUrl, jiraToken, issueKey: ticket });
+    await trySetIssueComponentsIfEmpty({
+      jiraBaseUrl,
+      jiraToken,
+      issueKey: ticket,
+      componentNames,
+    });
   } else {
     try {
-      title = await fetchPullRequestTitle(githubToken, owner, repo, prNumber);
+      title = await fetchPullRequestTitle({ token: githubToken, owner, repo, prNumber });
     } catch (error) {
       if (!(error instanceof HttpError)) throw error;
       err(
@@ -1406,18 +1673,22 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       return 0;
     }
     try {
-      ticket = await createTpmoTask(jiraBaseUrl, jiraToken, {
-        summary: buildIssueSummary(title, prNumber, repository),
-        description: buildIssueDescription({
+      ticket = await createTpmoTask({
+        jiraBaseUrl,
+        jiraToken,
+        options: {
+          summary: buildIssueSummary({ prTitle: title, prNumber, repository }),
+          description: buildIssueDescription({
+            repository,
+            prNumber,
+            prTitle: title,
+            prUrl,
+            author,
+          }),
+          label,
           repository,
-          prNumber,
-          prTitle: title,
-          prUrl,
-          author,
-        }),
-        label,
-        repository,
-        assigneeName: jiraAssignee,
+          assigneeName: jiraAssignee,
+        },
       });
     } catch (error) {
       if (error instanceof HttpError) {
@@ -1432,15 +1703,25 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     }
     const assigneeNote = jiraAssignee ? ` (assignee: ${jiraAssignee})` : ' (unassigned)';
     out(`Created Jira issue ${ticket}${assigneeNote}.`);
-    await tryTransitionJiraIssueToInProgress(jiraBaseUrl, jiraToken, ticket);
-    await trySetIssueComponentsIfEmpty(jiraBaseUrl, jiraToken, ticket, componentNames);
+    await tryTransitionJiraIssueToInProgress({ jiraBaseUrl, jiraToken, issueKey: ticket });
+    await trySetIssueComponentsIfEmpty({
+      jiraBaseUrl,
+      jiraToken,
+      issueKey: ticket,
+      componentNames,
+    });
   }
 
-  await placeIssueOnActiveSprint(jiraBaseUrl, jiraToken, ticket, { created });
+  await placeIssueOnActiveSprint({
+    jiraBaseUrl,
+    jiraToken,
+    issueKey: ticket,
+    options: { created },
+  });
 
   let currentTitle: string;
   try {
-    currentTitle = await fetchPullRequestTitle(githubToken, owner, repo, prNumber);
+    currentTitle = await fetchPullRequestTitle({ token: githubToken, owner, repo, prNumber });
   } catch (error) {
     if (!(error instanceof HttpError)) throw error;
     err(
@@ -1456,7 +1737,12 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   }
 
   try {
-    await githubRequest('PATCH', prPath, githubToken, { title: newTitle });
+    await githubRequest({
+      method: 'PATCH',
+      path: prPath,
+      token: githubToken,
+      payload: { title: newTitle },
+    });
   } catch (error) {
     if (!(error instanceof HttpError)) throw error;
     err(`Created ${ticket} but failed to update PR title: ${describeRequestError(error)}`);

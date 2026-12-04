@@ -19,6 +19,8 @@ import test from 'node:test';
 
 import { parse } from 'yaml';
 
+import { hasFields, isRecordOf, isString, parseJson } from './test-json.ts';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const workflowsDir = join(root, '.github/workflows');
 const read = (path: string): string => readFileSync(join(root, path), 'utf8');
@@ -119,7 +121,11 @@ function* allSteps(): Generator<{ where: string; step: WorkflowStep }> {
 }
 
 function packageJsonScripts(): Record<string, string> {
-  return (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
+  return parseJson(
+    read('package.json'),
+    hasFields<{ scripts: Record<string, string> }>({ scripts: isRecordOf(isString) }),
+    'package.json'
+  ).scripts;
 }
 
 /** The condition every ci.yml job but bump-gate, validate and ci-extras uses to skip on a version bump. */
@@ -394,7 +400,17 @@ test('skill-evaluator job requires Semgrep and pins uv', () => {
  * Runs the installer's inline Node planner on PyPI release JSON written to a scratch folder.
  * Without a SkillSpector release, the planner gets a path that does not exist, as when curl fails.
  */
-function runPypiPlan(arch: string, glibc: string, semgrep: object, skillspector?: object) {
+function runPypiPlan({
+  arch,
+  glibc,
+  semgrep,
+  skillspector,
+}: {
+  arch: string;
+  glibc: string;
+  semgrep: object;
+  skillspector?: object;
+}) {
   const text = read('scripts/install-skill-evaluator.sh');
   const script = text.match(/<<'JS'\n([\s\S]*?)\nJS\n/)?.[1];
   assert.ok(script, 'no inline Node planner');
@@ -430,33 +446,47 @@ const SEMGREP = pypiRelease('semgrep', '1.0.0', [
 ]);
 
 test('installer resolves PyPI as of the newest pinned upload, rounded up to the second', () => {
-  const plan = runPypiPlan('x86_64', '2.39', SEMGREP, SPECTOR);
+  const plan = runPypiPlan({
+    arch: 'x86_64',
+    glibc: '2.39',
+    semgrep: SEMGREP,
+    skillspector: SPECTOR,
+  });
   assert.equal(plan.status, 0, plan.stderr);
   assert.equal(plan.stdout, '2026-01-05T10:00:01Z\t\n');
-  assert.equal(runPypiPlan('', '', SEMGREP).stdout, '2026-01-05T10:00:01Z\t\n');
+  assert.equal(
+    runPypiPlan({ arch: '', glibc: '', semgrep: SEMGREP }).stdout,
+    '2026-01-05T10:00:01Z\t\n'
+  );
 });
 
 test('installer skips Semgrep on a glibc older than its oldest manylinux wheel', () => {
-  assert.equal(runPypiPlan('x86_64', '2.34', SEMGREP, SPECTOR).stdout, '2026-01-05T10:00:01Z\t\n');
   assert.equal(
-    runPypiPlan('x86_64', '2.31', SEMGREP, SPECTOR).stdout,
+    runPypiPlan({ arch: 'x86_64', glibc: '2.34', semgrep: SEMGREP, skillspector: SPECTOR }).stdout,
+    '2026-01-05T10:00:01Z\t\n'
+  );
+  assert.equal(
+    runPypiPlan({ arch: 'x86_64', glibc: '2.31', semgrep: SEMGREP, skillspector: SPECTOR }).stdout,
     '2026-01-05T10:00:01Z\tSemgrep 1.0.0 needs glibc 2.34 or newer, and this machine has 2.31\n'
   );
   assert.equal(
-    runPypiPlan('aarch64', '2.39', SEMGREP, SPECTOR).stdout,
+    runPypiPlan({ arch: 'aarch64', glibc: '2.39', semgrep: SEMGREP, skillspector: SPECTOR }).stdout,
     '2026-01-05T10:00:01Z\tSemgrep 1.0.0 has no manylinux aarch64 wheel\n'
   );
-  assert.equal(runPypiPlan('aarch64', '', SEMGREP, SPECTOR).stdout, '2026-01-05T10:00:01Z\t\n');
+  assert.equal(
+    runPypiPlan({ arch: 'aarch64', glibc: '', semgrep: SEMGREP, skillspector: SPECTOR }).stdout,
+    '2026-01-05T10:00:01Z\t\n'
+  );
 });
 
 test('installer refuses a pinned PyPI release inside the 7 day hold', () => {
   const fresh = new Date(Date.now() - 6 * 86_400_000).toISOString();
-  const plan = runPypiPlan(
-    '',
-    '',
-    pypiRelease('semgrep', '9.9.9', [['semgrep-9.9.9.tar.gz', fresh]]),
-    SPECTOR
-  );
+  const plan = runPypiPlan({
+    arch: '',
+    glibc: '',
+    semgrep: pypiRelease('semgrep', '9.9.9', [['semgrep-9.9.9.tar.gz', fresh]]),
+    skillspector: SPECTOR,
+  });
   assert.equal(plan.status, 1);
   assert.equal(plan.stdout, '');
   assert.match(
@@ -466,21 +496,29 @@ test('installer refuses a pinned PyPI release inside the 7 day hold', () => {
 });
 
 test('installer takes the cutoff from SkillSpector on PyPI only when it is there, and never holds it', () => {
-  const missing = runPypiPlan('x86_64', '2.39', SEMGREP);
+  const missing = runPypiPlan({ arch: 'x86_64', glibc: '2.39', semgrep: SEMGREP });
   assert.equal(missing.status, 0, missing.stderr);
   assert.equal(missing.stdout, '2026-01-05T10:00:01Z\t\n');
   const late = pypiRelease('skillspector', '2.0.0', [
     ['skillspector-2.0.0-py3-none-any.whl', '2026-02-01T00:00:00Z'],
   ]);
-  assert.equal(runPypiPlan('', '', SEMGREP, late).stdout, '2026-02-01T00:00:01Z\t\n');
+  assert.equal(
+    runPypiPlan({ arch: '', glibc: '', semgrep: SEMGREP, skillspector: late }).stdout,
+    '2026-02-01T00:00:01Z\t\n'
+  );
   const fresh = new Date(Date.now() - 86_400_000);
   const recent = pypiRelease('skillspector', '2.0.1', [
     ['skillspector-2.0.1-py3-none-any.whl', fresh.toISOString()],
   ]);
-  const plan = runPypiPlan('', '', SEMGREP, recent);
+  const plan = runPypiPlan({ arch: '', glibc: '', semgrep: SEMGREP, skillspector: recent });
   assert.equal(plan.status, 0, plan.stderr);
   assert.equal(plan.stdout.slice(0, 10), fresh.toISOString().slice(0, 10));
-  const noFiles = runPypiPlan('', '', SEMGREP, pypiRelease('skillspector', '2.0.0', []));
+  const noFiles = runPypiPlan({
+    arch: '',
+    glibc: '',
+    semgrep: SEMGREP,
+    skillspector: pypiRelease('skillspector', '2.0.0', []),
+  });
   assert.equal(noFiles.stdout, '2026-01-05T10:00:01Z\t\n');
 });
 
@@ -811,7 +849,11 @@ test('cloud-agent job runs the real install script on every PR', () => {
   assert.equal(ci.on.pull_request.paths, undefined);
   assert.deepEqual(agent.permissions, { contents: 'read' });
   assert.equal(agent.env?.['CLOUD_AGENT_CI'], '1', 'the CI shim skips only the hostname check');
-  const environment = JSON.parse(read('.cursor/environment.json')) as { install: string };
+  const environment = parseJson(
+    read('.cursor/environment.json'),
+    hasFields<{ install: string }>({ install: isString }),
+    '.cursor/environment.json'
+  );
   assert.equal(environment.install, 'bash .cursor/setup.sh');
   const steps = jobSteps(ci, 'cloud-agent');
   const install = steps.find((step) => step.run?.split('\n').includes(environment.install));

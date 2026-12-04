@@ -43,9 +43,9 @@ function posixRelative(from: string, to: string): string {
 function byParts(a: string, b: string): number {
   const left = a.split(sep);
   const right = b.split(sep);
-  for (let index = 0; index < Math.min(left.length, right.length); index++) {
-    const x = left[index]!;
-    const y = right[index]!;
+  for (const [index, x] of left.entries()) {
+    const y = right[index];
+    if (y === undefined) break;
     if (x !== y) return x < y ? -1 : 1;
   }
   return left.length - right.length;
@@ -151,11 +151,15 @@ function sameBytes(a: string, b: string): boolean {
   return readFileSync(a).equals(readFileSync(b));
 }
 
-export function coverageErrors(
-  skillDir: string,
-  skillPath: string,
-  tsHarnessTemplate: string = TS_HARNESS_TEMPLATE
-): string[] {
+export function coverageErrors({
+  skillDir,
+  skillPath,
+  tsHarnessTemplate = TS_HARNESS_TEMPLATE,
+}: {
+  skillDir: string;
+  skillPath: string;
+  tsHarnessTemplate?: string;
+}): string[] {
   const prefix = `[${skillDir}]`;
   const files = findTestFiles(skillPath);
   if (!files.length) {

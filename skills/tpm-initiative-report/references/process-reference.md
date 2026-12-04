@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.5.0
+**Version:** 2.5.4
 
 ---
 
@@ -95,6 +95,10 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](..
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.5.4 | 2026-12-02 | TPM Skills Repository | Write CLI output with process.stdout.write instead of console.log; output is byte-identical |
+| 2.5.3 | 2026-11-27 | TPM Skills Repository | Replace validate-then-cast spots in scripts with type guards and assertion functions; same accepted inputs and error messages |
+| 2.5.2 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
+| 2.5.1 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions; no change to the output. |
 | 2.5.0 | 2026-12-02 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts and slides_api.ts replace slides_requests.js and slides_api.js, and scripts/package.json keeps them ES modules under any host package.json. The only runtime requirement is Node 26 or newer; the Step 5 command and the test command change to .ts, and the output is unchanged. The shared Slides flow in references/slides_flow.md now says "the request builder" instead of naming slides_requests.js. SKILL.md describes the epic name size as it is built: one size per section, the largest from 7 to 15pt that fits the section's longest name, instead of a fixed 7pt. |
 | 2.4.9 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 2.4.8 | 2026-12-02 | TPM Skills Repository | Fixed the process-reference link to a What it produces section that no longer exists; it now points at Purpose, which lists the slides |

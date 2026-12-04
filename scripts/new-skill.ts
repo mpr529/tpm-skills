@@ -14,13 +14,19 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function insertSorted(
-  lines: string[],
-  itemRe: RegExp,
-  name: string,
-  line: string,
-  fallbackIndex: number
-): string[] | null {
+function insertSorted({
+  lines,
+  itemRe,
+  name,
+  line,
+  fallbackIndex,
+}: {
+  lines: string[];
+  itemRe: RegExp;
+  name: string;
+  line: string;
+  fallbackIndex: number;
+}): string[] | null {
   const items = lines.flatMap((text, index): [string, number][] => {
     const item = text.match(itemRe)?.[1];
     return item ? [[item, index]] : [];
@@ -50,21 +56,21 @@ const readmePath = join(repoRoot, 'README.md');
 const marketplace = readFileSync(marketplacePath, 'utf8').split('\n');
 const readme = readFileSync(readmePath, 'utf8').split('\n');
 
-const updatedMarketplace = insertSorted(
-  marketplace,
-  MARKETPLACE_ITEM_RE,
+const updatedMarketplace = insertSorted({
+  lines: marketplace,
+  itemRe: MARKETPLACE_ITEM_RE,
   name,
-  `      - skills/${name}`,
-  marketplace.indexOf('    skills:')
-);
+  line: `      - skills/${name}`,
+  fallbackIndex: marketplace.indexOf('    skills:'),
+});
 if (!updatedMarketplace) fail('could not find a plugin `skills:` list in marketplace.yaml');
-const updatedReadme = insertSorted(
-  readme,
-  README_ROW_RE,
+const updatedReadme = insertSorted({
+  lines: readme,
+  itemRe: README_ROW_RE,
   name,
-  `| [${name}](skills/${name}/SKILL.md) | TODO: what it does | _"TODO: an example request."_ |`,
-  -1
-);
+  line: `| [${name}](skills/${name}/SKILL.md) | TODO: what it does | _"TODO: an example request."_ |`,
+  fallbackIndex: -1,
+});
 if (!updatedReadme) fail('could not find the Skills table in README.md');
 
 const now = new Date();
@@ -87,5 +93,7 @@ for (const entry of readdirSync(templateDir, { recursive: true, withFileTypes: t
 writeFileSync(marketplacePath, updatedMarketplace.join('\n'), 'utf8');
 writeFileSync(readmePath, updatedReadme.join('\n'), 'utf8');
 
-console.log(`Created skills/${name}/ and listed it in marketplace.yaml and README.md.`);
-console.log('Next: replace every TODO, then run `pnpm run format` and `pnpm validate:skills`.');
+process.stdout.write(`Created skills/${name}/ and listed it in marketplace.yaml and README.md.\n`);
+process.stdout.write(
+  'Next: replace every TODO, then run `pnpm run format` and `pnpm validate:skills`.\n'
+);

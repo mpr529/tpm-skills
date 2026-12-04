@@ -1,8 +1,6 @@
 import { parseDocument } from 'yaml';
 
-export function isMapping(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+import { isRecord } from './json-file.ts';
 
 export function splitFrontmatterRaw(text: string): [string | null, string] {
   if (!text.startsWith('---')) return [null, text];
@@ -19,7 +17,9 @@ export function loadYaml(text: string): [unknown, string | null] {
   const doc = parseDocument(text, { prettyErrors: false, uniqueKeys: true });
   if (doc.errors.length) return [null, doc.errors.map((err) => err.message).join('; ')];
   // The JSON round trip matches what the validator always saw: `.inf` and `.nan` become null.
-  return [JSON.parse(JSON.stringify((doc.toJS() as unknown) ?? null)) as unknown, null];
+  const plain: unknown = doc.toJS();
+  const roundTripped: unknown = JSON.parse(JSON.stringify(plain ?? null));
+  return [roundTripped, null];
 }
 
 export function frontmatterFromParse(
@@ -27,7 +27,7 @@ export function frontmatterFromParse(
   error: string | null
 ): Record<string, unknown> {
   if (error) throw new Error(`Frontmatter is not valid YAML: ${error}`);
-  if (!isMapping(value)) throw new Error('Frontmatter must be a YAML mapping of keys to values');
+  if (!isRecord(value)) throw new Error('Frontmatter must be a YAML mapping of keys to values');
   return value;
 }
 

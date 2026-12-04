@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
-  version: "1.7.0"
-  updated: "2026-12-03"
+  version: "1.7.1"
+  updated: "2026-12-04"
 ---
 
 # tpm-initiative-review-deck

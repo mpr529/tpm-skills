@@ -6,6 +6,15 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 import { hyperframesPin, setupDepsIntegrity, setupDepsPins } from './bump-skill-release.ts';
+import {
+  hasFields,
+  isArrayOf,
+  isRecord,
+  isRecordOf,
+  isString,
+  optional,
+  readJson,
+} from './test-json.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -59,8 +68,15 @@ interface PackageJson {
   scripts: Record<string, string>;
 }
 
+const isPackageJson = hasFields<PackageJson>({
+  packageManager: optional(isString),
+  engines: optional(isRecord),
+  devEngines: optional(isRecord),
+  scripts: isRecordOf(isString),
+});
+
 function readPackageJson(): PackageJson {
-  return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageJson;
+  return readJson(join(root, 'package.json'), isPackageJson, 'package.json');
 }
 
 const DEV_ENGINES_PACKAGE_MANAGER_JSONATA =
@@ -91,6 +107,14 @@ function majorFromNodeRange(range: string): string | undefined {
   return match[1];
 }
 
+const isRenovateConfig = hasFields<RenovateConfig>({
+  customManagers: optional(isArrayOf(isRecord)),
+  lockFileMaintenance: optional(isRecord),
+  minimumReleaseAge: optional(isString),
+  packageRules: isArrayOf(isRecord),
+  timezone: optional(isString),
+});
+
 /** Renovate compiles every regex-manager matchString with the `g` flag alone (no `m`), so `^` and `$` anchor to the whole file. */
 function renovateMatchAll(pattern: RegExp, text: string): RegExpExecArray[] {
   assert.equal(pattern.flags, 'g', pattern.source);
@@ -98,7 +122,7 @@ function renovateMatchAll(pattern: RegExp, text: string): RegExpExecArray[] {
 }
 
 function readRenovateConfig(): RenovateConfig {
-  return JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8')) as RenovateConfig;
+  return readJson(join(root, 'renovate.json'), isRenovateConfig, 'renovate.json');
 }
 
 const STATIC_ALLOWED_COMMANDS = [

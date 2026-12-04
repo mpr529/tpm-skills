@@ -44,8 +44,6 @@ import {
   validateManifest,
   type ClipAssets,
   type ClipInfo,
-  type Command,
-  type ExecuteOptions,
   type JsonObject,
   type Runner,
   type RunResult,
@@ -53,11 +51,25 @@ import {
   type Toolchain,
   type Which,
 } from '../scripts/assemble.ts';
-import { DEPS } from '../scripts/setup.ts';
+import {
+  hasFields,
+  isArrayOf,
+  isBoolean,
+  isNumber,
+  isRecord,
+  isRecordOf,
+  isString,
+  parseJson,
+  readJson,
+} from './test-json.ts';
 
-const PINS = Object.entries(DEPS)
-  .map(([name, pin]) => `${name}@${pin}`)
-  .join(', ');
+/** The pinned packages in `build deps:`, by name and order; the versions are Renovate's to move. */
+const PINS_PATTERN = /gsap@\d+\.\d+\.\d+, @fontsource\/source-sans-3@\d+\.\d+\.\d+/g;
+const MASKED_PINS = 'gsap@<version>, @fontsource/source-sans-3@<version>';
+
+function maskPins(text: string): string {
+  return text.replaceAll(PINS_PATTERN, MASKED_PINS);
+}
 
 const SKILL = path.resolve(import.meta.dirname, '..');
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
@@ -79,7 +91,7 @@ function pinned(text: string): string {
   return text.replaceAll(RECORDED_HYPERFRAMES, HYPERFRAMES_VERSION);
 }
 
-const PROBES = JSON.parse(fixture('probes.json')) as Record<string, unknown>;
+const PROBES = parseJson(fixture('probes.json'), isRecord, 'probes.json');
 const DOCTOR = pinned(fixture('doctor.json'));
 
 /** The intended differences between the Python output and the TypeScript port. */
@@ -123,7 +135,7 @@ function ported(text: string): string {
 
 const BUILD_DEPS_CHECK_LINES =
   '  npm:           <root>/bin/npm\n' +
-  `  build deps:    ${PINS} (installed into build/deps/ at render)\n`;
+  `  build deps:    ${MASKED_PINS} (installed into build/deps/ at render)\n`;
 
 /** The `[build deps]` line the dry run now lists first, derived from the recorded npx calls. */
 function buildDepsCommandLine(text: string): string {
@@ -143,7 +155,19 @@ function normalizeReel(html: string): string {
 }
 
 function doctorWithoutChrome(): string {
-  const data = JSON.parse(DOCTOR) as { checks: { name: string; ok: boolean; detail: string }[] };
+  const data = parseJson(
+    DOCTOR,
+    hasFields<{ checks: { name: string; ok: boolean; detail: string }[] }>({
+      checks: isArrayOf(
+        hasFields<{ name: string; ok: boolean; detail: string }>({
+          name: isString,
+          ok: isBoolean,
+          detail: isString,
+        })
+      ),
+    }),
+    'doctor.json'
+  );
   for (const check of data.checks) {
     if (check.name === 'Chrome') Object.assign(check, { ok: false, detail: 'not found' });
   }
@@ -185,7 +209,7 @@ function stub(file: string): void {
 }
 
 function project(root: string, overrides: JsonObject = {}): void {
-  const raw = { ...(JSON.parse(fixture('manifest.json')) as JsonObject), ...overrides };
+  const raw = { ...parseJson(fixture('manifest.json'), isRecord, 'manifest.json'), ...overrides };
   for (const clip of raw['clips'] as unknown[]) {
     if (typeof clip !== 'object' || clip === null) continue;
     const file = String((clip as JsonObject)['file']);
@@ -277,7 +301,21 @@ interface CliCase {
   stderr: string;
 }
 
-const CASES = JSON.parse(golden('cli.json')) as CliCase[];
+const CASES = parseJson(
+  golden('cli.json'),
+  isArrayOf(
+    hasFields<CliCase>({
+      name: isString,
+      argv: isArrayOf(isString),
+      env: isRecordOf(isString),
+      platform: (value): value is NodeJS.Platform => isString(value),
+      status: isNumber,
+      stdout: isString,
+      stderr: isString,
+    })
+  ),
+  'cli.json'
+);
 
 describe('command line goldens recorded from the python assembler', () => {
   test('every recorded case is replayed', () => {
@@ -304,8 +342,8 @@ describe('command line goldens recorded from the python assembler', () => {
         const scrub = scrubber(root);
         const text = (lines: string[]): string => scrub(lines.map((line) => `${line}\n`).join(''));
         assert.equal(status, recorded.status);
-        assert.equal(text(out), ported(recorded.stdout));
-        assert.equal(text(err), ported(recorded.stderr));
+        assert.equal(maskPins(text(out)), ported(recorded.stdout));
+        assert.equal(maskPins(text(err)), ported(recorded.stderr));
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
@@ -335,7 +373,7 @@ const INFOS: Record<string, ClipInfo> = Object.fromEntries(
 function composition(root: string, overrides: JsonObject = {}) {
   project(root);
   const raw = {
-    ...(JSON.parse(readFileSync(path.join(root, 'manifest.json'), 'utf8')) as JsonObject),
+    ...readJson(path.join(root, 'manifest.json'), isRecord, 'manifest.json'),
     ...overrides,
   };
   const { manifest, errors } = validateManifest(raw, {
@@ -363,7 +401,7 @@ describe('composition goldens recorded from the python assembler', () => {
   test('the segment plan, cues, reel, and chapters match', () => {
     withRoot((root) => {
       const { manifest, plan } = composition(root);
-      const expected = JSON.parse(golden('plan.json')) as JsonObject;
+      const expected = parseJson(golden('plan.json'), isRecord, 'plan.json');
       const scrub = scrubber(root);
       assert.deepEqual(
         plan.map((s) => ({
@@ -378,7 +416,7 @@ describe('composition goldens recorded from the python assembler', () => {
       assert.equal(totalDuration(plan), expected['total']);
       assert.equal(chapterSummary(manifest, plan), expected['chapters']);
       assert.deepEqual(
-        JSON.parse(JSON.stringify(reelPlan(manifest, plan, loadTokens()))),
+        JSON.parse(JSON.stringify(reelPlan({ manifest, plan, tokens: loadTokens() }))),
         expected['reel']
       );
       assert.deepEqual(JSON.parse(JSON.stringify(cueSheet(manifest, plan))), expected['cues']);
@@ -423,7 +461,7 @@ describe('composition goldens recorded from the python assembler', () => {
           if (name === 'b.mov') throw new FrameTimingUnknown('ffprobe exited 1');
           return null;
         },
-        measureLoudness: (_tools, segment) =>
+        measureLoudness: ({ segment }) =>
           path.basename(segment.clip.file) === 'a.mp4'
             ? {
                 input_i: '-21.79',
@@ -433,8 +471,13 @@ describe('composition goldens recorded from the python assembler', () => {
                 target_offset: '-0.02',
               }
             : null,
-        execute: (command: Command, _log: BuildLog, options: ExecuteOptions) => {
-          executed.push({ label: command.label, argv: command.argv.map(scrub), ...options });
+        execute: ({ command, verbose, what }) => {
+          executed.push({
+            label: command.label,
+            argv: command.argv.map(scrub),
+            verbose,
+            ...(what === undefined ? {} : { what }),
+          });
         },
         measureIntegrated: () => -12.5,
         linkOrCopy,
@@ -443,13 +486,9 @@ describe('composition goldens recorded from the python assembler', () => {
       };
       const comp = path.join(root, 'out', 'build', 'composition');
       const log = new BuildLog(path.join(root, 'out', 'build-log.txt'));
-      prepareComposition(tc, manifest, plan, comp, log, {
-        verbose: false,
-        steps,
-        modules,
-      });
+      prepareComposition({ tc, manifest, plan, comp, log, verbose: false, steps, modules });
 
-      const expected = JSON.parse(ported(golden('prepare.json'))) as JsonObject;
+      const expected = parseJson(ported(golden('prepare.json')), isRecord, 'prepare.json');
       const files = readdirSync(comp, { recursive: true, encoding: 'utf8' })
         .map((file) => file.split(path.sep).join('/'))
         .sort();
@@ -478,7 +517,10 @@ describe('composition goldens recorded from the python assembler', () => {
           still: `assets/stills/clip${n}.jpg`,
         };
       });
-      const html = compositionHtml(manifest, plan, assets, {
+      const html = compositionHtml({
+        manifest,
+        plan,
+        assets,
         tokens: loadTokens(),
         faces: fontFaces(),
         score: null,

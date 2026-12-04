@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { clean, registerPackageSmoke, section, Skill, tableWith } from './skill-smoke.ts';
+import { clean, defined, registerPackageSmoke, section, Skill, tableWith } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const PATHS = SKILL.read('references/onboarding_paths.md');
@@ -29,11 +29,15 @@ interface CacheRow {
 }
 
 /** Resolve a key's state in the documented order; the first match wins. */
-function stateFor(
-  ledger: LedgerRow | null,
-  cache: CacheRow | null,
-  enrolledL1s: Set<string>
-): string {
+function stateFor({
+  ledger,
+  cache,
+  enrolledL1s,
+}: {
+  ledger: LedgerRow | null;
+  cache: CacheRow | null;
+  enrolledL1s: Set<string>;
+}): string {
   if (ledger) {
     if (ledger.link_state === 'Archived') return 'Archived';
     if (ledger.jira_status === 'Done') return 'Enrolled, Done in Jira';
@@ -51,15 +55,26 @@ registerPackageSmoke(SKILL);
 
 describe('state table', () => {
   test('states are listed in the order they are checked', () => {
-    const rows = tableWith(section(PATHS, 'Reading the state'), 'State', 'How you see it');
+    const rows = tableWith(
+      section({ text: PATHS, title: 'Reading the state' }),
+      'State',
+      'How you see it'
+    );
     const listed = rows.map((r) => {
       const bold = (r['How you see it'] ?? '').match(/\*\*(.+?)\*\*/)?.[1];
       assert.ok(bold !== undefined, `no bold state in ${r['How you see it']}`);
       return bold;
     });
-    assert.deepEqual(listed.map((s) => s.split(':')[0]!.trim()).slice(0, 3), STATES.slice(0, 3));
+    assert.deepEqual(
+      listed.map((s) => defined(s.split(':')[0]).trim()).slice(0, 3),
+      STATES.slice(0, 3)
+    );
     assert.equal(listed.at(-1)?.split('.')[0], 'Not found');
-    assert.ok(section(PATHS, 'Reading the state').includes('first that matches is the state'));
+    assert.ok(
+      section({ text: PATHS, title: 'Reading the state' }).includes(
+        'first that matches is the state'
+      )
+    );
   });
 
   test('each state resolves as documented', () => {
@@ -83,12 +98,12 @@ describe('state table', () => {
       [null, null, 'Not found'],
     ];
     for (const [ledger, cache, expected] of cases) {
-      assert.equal(stateFor(ledger, cache, enrolled), expected);
+      assert.equal(stateFor({ ledger, cache, enrolledL1s: enrolled }), expected);
     }
   });
 
   test('columns read are the ones the state logic uses', () => {
-    const rows = tableWith(section(PATHS, 'Reading the state'), 'Tab', 'Columns');
+    const rows = tableWith(section({ text: PATHS, title: 'Reading the state' }), 'Tab', 'Columns');
     const byTab = new Map(rows.map((r) => [clean(r['Tab'] ?? ''), r['Columns'] ?? '']));
     const ledgers = byTab.get('Ledgers');
     const cache = byTab.get('Jira cache');
@@ -109,7 +124,7 @@ describe('state table', () => {
 
 describe('paths', () => {
   test('task detection lists paths a to g', () => {
-    const rows = tableWith(section(SKILL.read(), 'Task detection'), 'Path');
+    const rows = tableWith(section({ text: SKILL.read(), title: 'Task detection' }), 'Path');
     const letters = rows.flatMap((r) => {
       const letter = (r['Path'] ?? '').match(/^([A-Z])\b/)?.[1];
       return letter === undefined ? [] : [letter];
@@ -125,7 +140,11 @@ describe('paths', () => {
     ] as const) {
       assert.doesNotMatch(text, /\bno confirmation\b|\bwithout confirmation\b/i, name);
     }
-    assert.ok(section(PATHS, 'Path F', 2).includes('only when only a partial name was given'));
+    assert.ok(
+      section({ text: PATHS, title: 'Path F', level: 2 }).includes(
+        'only when only a partial name was given'
+      )
+    );
   });
 
   test('every path has a section or a dedicated reference', () => {
@@ -143,7 +162,7 @@ describe('paths', () => {
   test('enrolling is a person in the app not the agent', () => {
     const body = SKILL.read();
     assert.ok(
-      section(body, 'Limitations').includes(
+      section({ text: body, title: 'Limitations' }).includes(
         'it never enrolls, refreshes, accepts or changes anything'
       )
     );
@@ -155,11 +174,11 @@ describe('paths', () => {
   });
 
   test('nobody without an assignee can enroll', () => {
-    assert.ok(section(PATHS, 'Path B', 2).includes('no assignee'));
+    assert.ok(section({ text: PATHS, title: 'Path B', level: 2 }).includes('no assignee'));
   });
 
   test('who can do what names every action', () => {
-    const body = section(PATHS, 'Path E', 2);
+    const body = section({ text: PATHS, title: 'Path E', level: 2 });
     for (const action of ['Accept or reject a draft', 'Delete', 'Enroll an initiative']) {
       assert.ok(body.includes(action), action);
     }
@@ -168,11 +187,13 @@ describe('paths', () => {
 
 describe('handoff', () => {
   test('raid log drafting is handed to the write skill after the ledger is confirmed', () => {
-    const steps = section(SKILL.read(), 'Instructions');
+    const steps = section({ text: SKILL.read(), title: 'Instructions' });
     assert.ok(steps.includes('confirm the target ledger exists'));
     assert.ok(steps.includes('`tpm-heads-up-write`'));
     assert.ok(
-      section(SKILL.read(), 'Quality rules').includes('A RAID log is never drafted in this skill')
+      section({ text: SKILL.read(), title: 'Quality rules' }).includes(
+        'A RAID log is never drafted in this skill'
+      )
     );
   });
 
@@ -185,7 +206,7 @@ describe('handoff', () => {
   });
 
   test('raid items map onto the one heads up item type', () => {
-    const rows = tableWith(section(MOVING, 'How RAID items map'), 'In the source');
+    const rows = tableWith(section({ text: MOVING, title: 'How RAID items map' }), 'In the source');
     const mapped = new Map(rows.map((r) => [r['In the source'] ?? '', r['In Heads Up'] ?? '']));
     const target = (source: string): string => {
       const value = mapped.get(source);
@@ -210,7 +231,7 @@ describe('read only', () => {
   });
 
   test('rules keep it read only and email free', () => {
-    const rules = section(SKILL.read(), 'Rules');
+    const rules = section({ text: SKILL.read(), title: 'Rules' });
     assert.ok(rules.includes('Never call a tool that changes a spreadsheet'));
     assert.ok(rules.includes('Never show an email address'));
     assert.ok(rules.includes('Do not read tokens or credentials'));
@@ -218,7 +239,7 @@ describe('read only', () => {
 
   test('it declares itself read only and has no write gate', () => {
     assert.ok((SKILL.frontmatter()['metadata.tags'] ?? '').includes('read-only'));
-    assert.equal(section(SKILL.read(), 'Write gate'), '');
+    assert.equal(section({ text: SKILL.read(), title: 'Write gate' }), '');
   });
 
   test('config links resolve from the app url', () => {

@@ -16,6 +16,9 @@ const config = workiva({
         caughtErrorsIgnorePattern: '^_',
       },
     ],
+    // Keep non-null assertions and functions with three or more parameters out of the codebase.
+    'typescript/no-non-null-assertion': 'error',
+    'eslint/max-params': ['error', { max: 3 }],
     'typescript/ban-ts-comment': [
       'error',
       {
@@ -33,6 +36,12 @@ const config = workiva({
     {
       files: ['**/*.ts'],
       env: { node: true },
+    },
+    {
+      // The browser runtime Chromium loads as-is; it is plain JavaScript kept apart from the
+      // TypeScript conventions.
+      files: ['skills/tpm-highlights-video/references/composition/reel.js'],
+      rules: { 'eslint/max-params': 'off' },
     },
   ],
   ignorePatterns: ['**/node_modules/**', '**/.pnpm-store/**'],

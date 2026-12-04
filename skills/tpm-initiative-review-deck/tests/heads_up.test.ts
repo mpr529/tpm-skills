@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -15,6 +15,7 @@ import {
   select,
 } from '../scripts/heads_up.ts';
 import type { SheetRow } from '../scripts/heads_up.ts';
+import { hasFields, isArrayOf, isRecord, isUnknown, readJson } from './test-json.ts';
 
 const HERE = import.meta.dirname;
 const SCRIPT = join(HERE, '..', 'scripts', 'heads_up.ts');
@@ -42,6 +43,9 @@ interface Risk {
   link: string;
   [key: string]: unknown;
 }
+const isOutput = (value: unknown): value is Output =>
+  isRecord(value) && typeof value['enrolled'] === 'boolean' && isRecord(value['counts']);
+
 interface Output {
   enrolled: boolean;
   l1_link: string;
@@ -88,12 +92,16 @@ function run({
     ],
     { encoding: 'utf8' }
   );
-  const data = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Output) : null;
+  const data = existsSync(out) ? readJson(out, isOutput, 'heads_up output') : null;
   return { status: proc.status, stderr: proc.stderr, data: data as Output };
 }
 
 function riskValues(): unknown[][] {
-  return (JSON.parse(readFileSync(RISKS, 'utf8')) as { values: unknown[][] }).values;
+  return readJson(
+    RISKS,
+    hasFields<{ values: unknown[][] }>({ values: isArrayOf(isArrayOf(isUnknown)) }),
+    'risks sheet'
+  ).values;
 }
 
 describe('HeadsUpTest', () => {
@@ -284,7 +292,8 @@ describe('Heads Up dates', () => {
       ['2026-11-01T07:00:00Z', -6], // 01:00 CST
     ];
     for (const [stamp, hours] of cases) {
-      const parsed = fromIsoDateTime(stamp)!;
+      const parsed = fromIsoDateTime(stamp);
+      assert.ok(parsed !== null, `${stamp} parses`);
       const utc =
         toOrdinal(parsed.date) * 86400 + parsed.hour * 3600 + parsed.minute * 60 + parsed.second;
       assert.equal(chicagoOffsetSeconds(utc), hours * 3600, stamp);
@@ -338,21 +347,40 @@ describe('Heads Up dates', () => {
       ['link_state', 'Active'],
     ]),
   ];
-  const due = (lastUpdated: string, today: string, severity = 'Critical') =>
-    select(ledgers, [risk({ last_updated: lastUpdated, severity })], 'TPMO-9001', APP, today)
-      .open_risks[0]?.update_due;
+  const due = ({
+    lastUpdated,
+    today,
+    severity = 'Critical',
+  }: {
+    lastUpdated: string;
+    today: string;
+    severity?: string;
+  }) =>
+    select({
+      ledgers,
+      risks: [risk({ last_updated: lastUpdated, severity })],
+      l1Key: 'TPMO-9001',
+      appUrl: APP,
+      today,
+    }).open_risks[0]?.update_due;
 
   test('a High risk is due an update after 7 days, counted across a leap day', () => {
     assert.equal(STALE_DAYS['High'], 7);
-    assert.equal(due('2028-02-23T12:00:00Z', '2028-03-01'), false);
-    assert.equal(due('2028-02-23T12:00:00Z', '2028-03-02'), true);
-    assert.equal(due('2027-02-22T12:00:00Z', '2027-03-01'), false);
-    assert.equal(due('2027-02-22T12:00:00Z', '2027-03-02'), true);
+    assert.equal(due({ lastUpdated: '2028-02-23T12:00:00Z', today: '2028-03-01' }), false);
+    assert.equal(due({ lastUpdated: '2028-02-23T12:00:00Z', today: '2028-03-02' }), true);
+    assert.equal(due({ lastUpdated: '2027-02-22T12:00:00Z', today: '2027-03-01' }), false);
+    assert.equal(due({ lastUpdated: '2027-02-22T12:00:00Z', today: '2027-03-02' }), true);
   });
 
   test('a Low risk is due an update after 30 days, counted across a month end', () => {
     assert.equal(priorityOf(risk({ severity: 'Minor' })), 'Low');
-    assert.equal(due('2026-10-31T12:00:00Z', '2026-11-30', 'Minor'), false);
-    assert.equal(due('2026-10-31T12:00:00Z', '2026-12-01', 'Minor'), true);
+    assert.equal(
+      due({ lastUpdated: '2026-10-31T12:00:00Z', today: '2026-11-30', severity: 'Minor' }),
+      false
+    );
+    assert.equal(
+      due({ lastUpdated: '2026-10-31T12:00:00Z', today: '2026-12-01', severity: 'Minor' }),
+      true
+    );
   });
 });

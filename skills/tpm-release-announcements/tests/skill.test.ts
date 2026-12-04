@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { fencedBlocks, registerPackageSmoke, section, Skill } from './skill-smoke.ts';
+import { defined, fencedBlocks, registerPackageSmoke, section, Skill } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const TEMPLATES = SKILL.read('references/templates.md');
@@ -22,12 +22,12 @@ function fields(message: string): string[] {
 function resources(message: string): [string, string][] {
   return message.split('\n').flatMap((line) => {
     const match = line.match(RESOURCE);
-    return match ? [[match[1]!, match[2]!] as [string, string]] : [];
+    return match ? [[defined(match[1]), defined(match[2])] as [string, string]] : [];
   });
 }
 
 function example(heading: string): string {
-  const block = fencedBlocks(section(EXAMPLES, heading))[0];
+  const block = fencedBlocks(section({ text: EXAMPLES, title: heading }))[0];
   assert.ok(block !== undefined, `examples.md has no code block under ${heading}`);
   return block;
 }
@@ -89,8 +89,10 @@ describe('templates', () => {
 
   test('the five product updates channels are listed', () => {
     const channels = [
-      ...section(TEMPLATES, 'Posting channels').matchAll(/`(#[a-z-]+-product-updates)`/g),
-    ].map((m) => m[1]!);
+      ...section({ text: TEMPLATES, title: 'Posting channels' }).matchAll(
+        /`(#[a-z-]+-product-updates)`/g
+      ),
+    ].map((m) => defined(m[1]));
     assert.equal(new Set(channels).size, 5);
   });
 });

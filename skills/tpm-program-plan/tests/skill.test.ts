@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import {
   clean,
+  defined,
   fencedBlocks,
   headings,
   registerPackageSmoke,
@@ -15,7 +16,7 @@ import {
 const SKILL = new Skill(import.meta.filename);
 const SCHEMA = SKILL.read('references/program_plan_schema.md');
 const REFERENCES = SKILL.read('references/program_plan_references.md');
-const IMPORT = section(SCHEMA, '6a.');
+const IMPORT = section({ text: SCHEMA, title: '6a.' });
 const STATUS_LABELS = ['Not started', 'On track', 'At risk', 'Done', 'Missed'];
 const M_ID = /^M\d{2,}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -31,7 +32,7 @@ function parseCsv(text: string): string[][] {
   let quoted = false;
   let started = false;
   for (let index = 0; index < text.length; index++) {
-    const char = text[index]!;
+    const char = defined(text[index]);
     if (quoted) {
       if (char !== '"') {
         field += char;
@@ -88,7 +89,7 @@ function csvErrors(text: string): string[] {
   const ids = rows
     .slice(1)
     .filter((r) => r.length > 1)
-    .map((r) => r[1]!);
+    .map((r) => defined(r[1]));
   for (const [offset, row] of rows.slice(1).entries()) {
     const number = offset + 2;
     if (row.length !== header.length) {
@@ -145,7 +146,11 @@ describe('schema', () => {
   });
 
   test('milestone table carries the columns the csv needs', () => {
-    const header = tableHeader(section(SCHEMA, '6. Milestone plan'), 'M-ID', 'Milestone');
+    const header = tableHeader(
+      section({ text: SCHEMA, title: '6. Milestone plan' }),
+      'M-ID',
+      'Milestone'
+    );
     for (const column of ['Target date', 'Owner', 'Depends on (M-IDs)', 'Critical path? (Y/N)']) {
       assert.ok(header.includes(column), column);
     }
@@ -153,7 +158,7 @@ describe('schema', () => {
 
   test('workstream table maps to jira epics', () => {
     const header = tableHeader(
-      section(SCHEMA, '5. Workstreams'),
+      section({ text: SCHEMA, title: '5. Workstreams' }),
       'Workstream',
       'Proposed Epic name'
     );
@@ -161,7 +166,7 @@ describe('schema', () => {
   });
 
   test('dependency register types are a closed list', () => {
-    const register = tableHeader(section(SCHEMA, '7. Dependency register'), 'ID');
+    const register = tableHeader(section({ text: SCHEMA, title: '7. Dependency register' }), 'ID');
     const column = register.find((c) => c.startsWith('Type'));
     assert.ok(column, 'the dependency register has no Type column');
     for (const kind of ['Internal', 'Vendor', 'Infra', 'Compliance', 'Data', 'Other']) {
@@ -170,7 +175,7 @@ describe('schema', () => {
   });
 
   test('reference dependency types match the register column', () => {
-    const register = tableHeader(section(SCHEMA, '7. Dependency register'), 'ID');
+    const register = tableHeader(section({ text: SCHEMA, title: '7. Dependency register' }), 'ID');
     const column = register.find((c) => c.startsWith('Type')) ?? '';
     const kinds = (column.match(/\(([^)]*)\)/)?.[1] ?? '').split(' / ').map((k) => k.trim());
     const rows = tableWith(REFERENCES, 'Type', 'Typical external owner');
@@ -198,7 +203,11 @@ describe('monday import', () => {
     const row = columnMapping().find((r) => clean(r['CSV column'] ?? '') === 'Owner email');
     assert.ok(row, 'the column mapping has no Owner email row');
     const source = clean(row['Maps from plan field'] ?? '');
-    const plan = tableHeader(section(SCHEMA, '6. Milestone plan'), 'M-ID', 'Milestone');
+    const plan = tableHeader(
+      section({ text: SCHEMA, title: '6. Milestone plan' }),
+      'M-ID',
+      'Milestone'
+    );
     assert.ok(plan.includes(source), `"${source}" is not a column in the milestone table`);
     assert.match(source, /email/i, 'the Owner email CSV column must map from an email column');
   });
@@ -206,7 +215,7 @@ describe('monday import', () => {
   test('status labels documented for the board are the ones the csv accepts', () => {
     const status = columnMapping().find((r) => clean(r['CSV column'] ?? '') === 'Status');
     assert.ok(status, 'the column mapping has no Status row');
-    const labels = [...(status['Notes'] ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
+    const labels = [...(status['Notes'] ?? '').matchAll(/`([^`]+)`/g)].map((m) => defined(m[1]));
     assert.deepEqual(labels.slice(0, 5), STATUS_LABELS);
     assert.equal(labels.at(-1), 'Not started', 'imported items default to Not started');
   });
@@ -253,7 +262,7 @@ describe('monday import', () => {
   });
 
   test('task seven points at the single definition', () => {
-    const task = section(SKILL.read(), 'Task 7');
+    const task = section({ text: SKILL.read(), title: 'Task 7' });
     assert.ok(task.includes('references/program_plan_schema.md'));
     assert.ok(task.includes('§6a'));
   });
@@ -261,7 +270,7 @@ describe('monday import', () => {
 
 describe('write gate', () => {
   test('write gate names jira and waits for approval', () => {
-    const gate = section(SKILL.read(), 'Write gate');
+    const gate = section({ text: SKILL.read(), title: 'Write gate' });
     assert.ok(gate.includes('Jira'));
     assert.match(gate, /confirm|approv|explicit/i);
   });

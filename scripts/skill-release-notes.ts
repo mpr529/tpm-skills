@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 
 import { parse } from 'yaml';
 
+import { valueAt } from './json-file.ts';
+
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 
 function git(args: string[]): string {
@@ -17,16 +19,13 @@ function tryGit(args: string[]): string | null {
   }
 }
 
-interface Frontmatter {
-  version?: unknown;
-  metadata?: { version?: unknown };
-}
-
-function parseOrNull(yamlText: string): Frontmatter | null {
+function frontmatterVersion(yamlText: string): unknown {
   try {
-    return parse(yamlText) as Frontmatter | null;
+    const frontmatter = parse(yamlText);
+    // A tag from before the field moved under `metadata:` still carries a top-level `version`.
+    return valueAt(frontmatter, 'metadata', 'version') ?? valueAt(frontmatter, 'version');
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -42,9 +41,7 @@ function skillVersions(ref: string): Map<string, string> {
     if (!match || match[1] === undefined) {
       continue;
     }
-    // A tag from before the field moved under `metadata:` still carries a top-level `version`.
-    const frontmatter = parseOrNull(match[1]);
-    versions.set(name, String(frontmatter?.metadata?.version ?? frontmatter?.version ?? 'unknown'));
+    versions.set(name, String(frontmatterVersion(match[1]) ?? 'unknown'));
   }
   return versions;
 }
@@ -75,5 +72,7 @@ for (const name of [...new Set([...before.keys(), ...after.keys()])].sort()) {
   }
 }
 
-console.log(`Skill changes ${from}..${to}:`);
-console.log(lines.length > 0 ? lines.map((line) => `- ${line}`).join('\n') : '- none');
+process.stdout.write(`Skill changes ${from}..${to}:\n`);
+process.stdout.write(
+  (lines.length > 0 ? lines.map((line) => `- ${line}`).join('\n') : '- none') + '\n'
+);

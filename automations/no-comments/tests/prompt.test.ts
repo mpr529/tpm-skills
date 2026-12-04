@@ -144,7 +144,9 @@ test('excludes what is not ours to edit', () => {
 test('scope never lists the byte-identical skill-smoke.ts copies', () => {
   const command = prompt.split('\n').find((line) => line.startsWith('git ls-files -- '));
   assert.ok(command, 'no scope command');
-  const pathspecs = [...command.split(' | ')[0]!.matchAll(/'([^']*)'/g)].map((match) => match[1]!);
+  const pathspecs = [...(command.split(' | ')[0] ?? '').matchAll(/'([^']*)'/g)].map(
+    (match) => match[1] ?? ''
+  );
   const listed = (specs: string[]) =>
     execFileSync('git', ['ls-files', '--', ...specs], { cwd: repoRoot, encoding: 'utf8' })
       .split('\n')

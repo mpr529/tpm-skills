@@ -8,6 +8,8 @@ import { test } from 'node:test';
 import * as sr from '../scripts/slides_requests.ts';
 import { rgbColor } from '../scripts/slides_api.ts';
 import type { RgbColor, Slide } from '../scripts/slides_api.ts';
+import { defined } from './assert-defined.ts';
+import { isRecord, isUnknown, parseJson, readJson } from './test-json.ts';
 
 const AUTHOR_IN_PER_EMU = 13.33 / 9144000;
 
@@ -45,14 +47,11 @@ function extract(): unknown {
     { encoding: 'utf8' }
   );
   assert.equal(run.status, 0, run.stderr);
-  return JSON.parse(fs.readFileSync(out, 'utf8'));
+  return parseJson(fs.readFileSync(out, 'utf8'), isUnknown, 'extract.json');
 }
 
 function authored(): Record<string, unknown> {
-  return JSON.parse(fs.readFileSync(path.join(FIXTURES, 'authored.json'), 'utf8')) as Record<
-    string,
-    unknown
-  >;
+  return readJson(path.join(FIXTURES, 'authored.json'), isRecord, 'authored.json');
 }
 
 function ask(id: string, over: Partial<sr.Ask> = {}): sr.Ask {
@@ -113,26 +112,29 @@ const POINTS = {
   A9: 'Auth to recommit, or we drop agent permissions from Q1',
 };
 
-function data(asks?: sr.Asks, patch: Record<string, unknown> = {}): sr.ReviewData {
+function data(asks?: sr.Asks, patch: Record<string, unknown> = {}): Record<string, unknown> {
   const ids = new Set(
     asks ? [...asks.outbound, ...asks.inbound].map((x) => x.id) : Object.keys(POINTS)
   );
   const points = Object.fromEntries(Object.entries(POINTS).filter(([id]) => ids.has(id)));
-  const merged = sr.mergeInputs(extract(), { ...authored(), ask_points: points, ...patch });
-  if (asks !== undefined) merged.asks = asks;
-  merged.jira_base_url = merged.jira_base_url || 'https://jira.example.com';
+  const merged = sr.mergeInputs({
+    extract: extract(),
+    authored: { ...authored(), ask_points: points, ...patch },
+  });
+  if (asks !== undefined) merged['asks'] = asks;
+  merged['jira_base_url'] = merged['jira_base_url'] || 'https://jira.example.com';
   return merged;
 }
 
 function texts(slide: Slide): string {
   return slide.requests
     .filter((r) => r.insertText)
-    .map((r) => r.insertText!.text)
+    .map((r) => defined(r.insertText).text)
     .join('\n');
 }
 
-function build(d: sr.ReviewData) {
-  assert.deepEqual(sr.validate(d), []);
+function build(d: Record<string, unknown>) {
+  sr.assertReviewData(d, (errors) => assert.fail(errors.join('\n')));
   const { deck, slideTitles } = sr.buildDeck(d);
   return { deck, slideTitles };
 }
@@ -140,7 +142,7 @@ function build(d: sr.ReviewData) {
 test('without an asks file the deck has no asks slide and names three pre-read sections', () => {
   const { deck, slideTitles } = build(data(undefined, { ask_points: undefined }));
   assert.ok(!slideTitles.includes('Cross-team asks'));
-  assert.match(texts(deck.slides[0]!), /Read the three pre-read sections/);
+  assert.match(texts(defined(deck.slides[0])), /Read the three pre-read sections/);
 });
 
 test('the asks slide follows the risks slide as a pre-read and is listed on the how-to slide', () => {
@@ -148,16 +150,16 @@ test('the asks slide follows the risks slide as a pre-read and is listed on the 
   const i = slideTitles.indexOf('Cross-team asks');
   assert.equal(slideTitles[i - 1], 'Risks that span capabilities');
   assert.equal(slideTitles[i + 1], 'Concerns, asks and FYIs');
-  const intro = texts(deck.slides[0]!);
+  const intro = texts(defined(deck.slides[0]));
   assert.match(intro, /Read the four pre-read sections/);
   assert.match(intro, /Cross-team asks/);
-  assert.match(texts(deck.slides[i]!), /PRE-READ - before the review/);
+  assert.match(texts(defined(deck.slides[i])), /PRE-READ - before the review/);
 });
 
 test('flagged asks come first, each with a yellow italic talking point, and the leads get a prompt', () => {
   const d = data(asksFile([HYGIENE, FLAGGED, WE_NEED]));
   const { deck, slideTitles } = build(d);
-  const slide = deck.slides[slideTitles.indexOf('Cross-team asks')]!;
+  const slide = defined(deck.slides[slideTitles.indexOf('Cross-team asks')]);
   const body = texts(slide);
   assert.ok(body.indexOf('WADMIN-1') < body.indexOf('CUBE-11'), 'we-need flagged row first');
   assert.ok(body.indexOf('CUBE-11') < body.indexOf('DPLT-9'), 'hygiene row last');
@@ -187,13 +189,21 @@ test('flagged asks come first, each with a yellow italic talking point, and the 
   );
   assert.equal(italic.length, 2, 'only the two drafted talking points are italic');
   const links = slide.requests.filter((r) => r.updateTextStyle && r.updateTextStyle.style.link);
-  assert.ok(links.some((r) => r.updateTextStyle!.style.link!.url.endsWith('/browse/CUBE-11')));
-  assert.ok(links.some((r) => r.updateTextStyle!.style.link!.url.includes('docs.google.com')));
+  assert.ok(
+    links.some((r) =>
+      defined(defined(r.updateTextStyle).style.link).url.endsWith('/browse/CUBE-11')
+    )
+  );
+  assert.ok(
+    links.some((r) =>
+      defined(defined(r.updateTextStyle).style.link).url.includes('docs.google.com')
+    )
+  );
 });
 
 test('the footnote counts completed, other and label-only asks', () => {
   const { deck, slideTitles } = build(data(asksFile([FLAGGED])));
-  const body = texts(deck.slides[slideTitles.indexOf('Cross-team asks')]!);
+  const body = texts(defined(deck.slides[slideTitles.indexOf('Cross-team asks')]));
   assert.match(body, /1 completed left out\./);
   assert.match(body, /3 other open asks of Data Foundation are not tied to this initiative\./);
   assert.match(body, /df-ask in Jira but not on the list: SUS-651\./);
@@ -202,7 +212,7 @@ test('the footnote counts completed, other and label-only asks', () => {
 test('more than six asks show six rows and count the rest', () => {
   const rows = Array.from({ length: 10 }, (_, i) => ask(`A${10 + i}`));
   const { deck, slideTitles } = build(data(asksFile(rows), { ask_points: {} }));
-  const body = texts(deck.slides[slideTitles.indexOf('Cross-team asks')]!);
+  const body = texts(defined(deck.slides[slideTitles.indexOf('Cross-team asks')]));
   assert.ok(body.includes('List row 15'));
   assert.ok(!body.includes('List row 16'));
   assert.match(body, /\+4 more on the list\./);
@@ -210,7 +220,7 @@ test('more than six asks show six rows and count the rest', () => {
 
 test('no asks shows a plain statement instead of an empty table', () => {
   const { deck, slideTitles } = build(data(asksFile([]), { ask_points: {} }));
-  const body = texts(deck.slides[slideTitles.indexOf('Cross-team asks')]!);
+  const body = texts(defined(deck.slides[slideTitles.indexOf('Cross-team asks')]));
   assert.match(body, /No open asks on the P&T Pillar to Pillar Asks List touch TPMO-9001/);
   assert.ok(!/\[Leads: for each red/.test(body));
 });
@@ -231,7 +241,7 @@ test('a flagged ask without a talking point, or a point for an unknown ask, is r
 test('a short label replaces the trimmed ask text and is held to 70 characters', () => {
   const d = data(asksFile([FLAGGED]), { ask_short: { A4: 'Cube support for Carbon BI' } });
   const { deck, slideTitles } = build(d);
-  const slide = deck.slides[slideTitles.indexOf('Cross-team asks')]!;
+  const slide = defined(deck.slides[slideTitles.indexOf('Cross-team asks')]);
   assert.match(texts(slide), /Cube support for Carbon BI/);
   const tooLong = sr.validate(data(asksFile([FLAGGED]), { ask_short: { A4: 'y'.repeat(71) } }));
   assert.ok(tooLong.some((e) => e.includes('ask_short.A4 must be 1–70 characters')));
@@ -247,7 +257,7 @@ test('an ask with a blank Dependency and no ticket shows a yellow bracketed box'
     need_missing: true,
   });
   const { deck, slideTitles } = build(data(asksFile([blank])));
-  const slide = deck.slides[slideTitles.indexOf('Cross-team asks')]!;
+  const slide = defined(deck.slides[slideTitles.indexOf('Cross-team asks')]);
   assert.match(texts(slide), /\[Dependency not written on the list\]/);
   const todo = JSON.stringify(rgbColor('FFF1BF'));
   const yellow = slide.requests.filter(
@@ -259,9 +269,12 @@ test('an ask with a blank Dependency and no ticket shows a yellow bracketed box'
       ) === todo
   );
   assert.equal(yellow.length, 1, 'only the blank ask cell is yellow');
-  assert.equal(yellow[0]!.updateTableCellProperties!.tableRange!.location.columnIndex, 1);
+  assert.equal(
+    defined(defined(defined(yellow[0]).updateTableCellProperties).tableRange).location.columnIndex,
+    1
+  );
   const named = build(data(asksFile([blank]), { ask_short: { A7: 'Cube support for Carbon BI' } }));
-  const namedSlide = named.deck.slides[named.slideTitles.indexOf('Cross-team asks')]!;
+  const namedSlide = defined(named.deck.slides[named.slideTitles.indexOf('Cross-team asks')]);
   assert.ok(
     !namedSlide.requests.some(
       (r) =>
@@ -290,19 +303,23 @@ function yellowCells(slide: Slide) {
 test('a blank Dependency with an unfetched ticket starts its cell with the bracket', () => {
   const blank = ask('A8', { need: '[Dependency not written on the list]', need_missing: true });
   const { deck, slideTitles } = build(data(asksFile([blank])));
-  const slide = deck.slides[slideTitles.indexOf('Cross-team asks')]!;
+  const slide = defined(deck.slides[slideTitles.indexOf('Cross-team asks')]);
   const body = texts(slide);
   const cell = body.slice(body.indexOf('[Dependency not written on the list]'));
   assert.ok(cell.startsWith('[Dependency not written on the list]  CUBE-11'), cell.slice(0, 60));
   assert.equal(yellowCells(slide).length, 1);
   const links = slide.requests.filter((r) => r.updateTextStyle && r.updateTextStyle.style.link);
-  assert.ok(links.some((r) => r.updateTextStyle!.style.link!.url.endsWith('/browse/CUBE-11')));
+  assert.ok(
+    links.some((r) =>
+      defined(defined(r.updateTextStyle).style.link).url.endsWith('/browse/CUBE-11')
+    )
+  );
 });
 
 test('list text that happens to start with a bracket is not a placeholder', () => {
   const real = ask('A6', { need: '[Carbon] BI read access' });
   const { deck, slideTitles } = build(data(asksFile([real])));
-  const slide = deck.slides[slideTitles.indexOf('Cross-team asks')]!;
+  const slide = defined(deck.slides[slideTitles.indexOf('Cross-team asks')]);
   assert.match(texts(slide), /CUBE-11 {2}\[Carbon\] BI read access/);
   assert.equal(yellowCells(slide).length, 0);
 });
@@ -314,7 +331,7 @@ test('the asks slide stays on the page and inside the Workiva palette', () => {
   const points = Object.fromEntries(rows.map((r) => [r.id, 'p'.repeat(70)]));
   const { deck, slideTitles } = build(data(asksFile(rows), { ask_points: points }));
   assert.deepEqual(deck.lint().errors, []);
-  const slide = deck.slides[slideTitles.indexOf('Cross-team asks')]!;
+  const slide = defined(deck.slides[slideTitles.indexOf('Cross-team asks')]);
   const hex = (c: RgbColor) =>
     [c.red, c.green, c.blue]
       .map((v) =>
@@ -336,33 +353,33 @@ test('the asks slide stays on the page and inside the Workiva palette', () => {
   const lint = deck.lint();
   const tableWarnings = lint.warnings.filter((w) => w.includes('-tbl'));
   assert.deepEqual(tableWarnings, [], 'nothing overlaps the table');
-  const table = slide.elements.find((el) => el.kind === 'table')!;
+  const table = defined(slide.elements.find((el) => el.kind === 'table'));
   const tableBottom = (table.y + table.h) * AUTHOR_IN_PER_EMU;
   const below = slide.elements
     .filter((el) => el.kind === 'text')
     .map((el) => ({
-      top: el.box!.y * AUTHOR_IN_PER_EMU,
-      bottom: (el.box!.y + el.box!.h) * AUTHOR_IN_PER_EMU,
+      top: defined(el.box).y * AUTHOR_IN_PER_EMU,
+      bottom: (defined(el.box).y + defined(el.box).h) * AUTHOR_IN_PER_EMU,
     }))
     .filter((b) => b.top > tableBottom && b.top < 6.8)
     .sort((a, b) => a.top - b.top);
   assert.equal(below.length, 2, 'the leads prompt and the note sit under the table');
-  assert.ok(below[0]!.bottom <= below[1]!.top, 'the leads prompt clears the note');
+  assert.ok(defined(below[0]).bottom <= defined(below[1]).top, 'the leads prompt clears the note');
   assert.ok(tableBottom <= 5.4, `six rows end at ${tableBottom} in`);
   const grown = 1.3 + 0.34 + 6 * 0.7;
   assert.ok(
-    below[0]!.top >= grown,
-    `the prompt stays under rows that grow to 0.7in (table ${grown}, prompt ${below[0]!.top})`
+    defined(below[0]).top >= grown,
+    `the prompt stays under rows that grow to 0.7in (table ${grown}, prompt ${defined(below[0]).top})`
   );
 });
 
 test('a sheet link needs https and no trailing punctuation', () => {
   const linksOf = (url: string) => {
     const { deck, slideTitles } = build(data(asksFile([FLAGGED], { sheet_url: url })));
-    const slide = deck.slides[slideTitles.indexOf('Cross-team asks')]!;
+    const slide = defined(deck.slides[slideTitles.indexOf('Cross-team asks')]);
     return slide.requests
       .filter((r) => r.updateTextStyle && r.updateTextStyle.style.link)
-      .map((r) => r.updateTextStyle!.style.link!.url);
+      .map((r) => defined(defined(r.updateTextStyle).style.link).url);
   };
   assert.ok(
     linksOf('https://docs.google.com/spreadsheets/d/example/edit').some((u) =>

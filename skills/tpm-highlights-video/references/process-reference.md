@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.5.4
+**Version:** 2.5.6
 
 ## Overview
 
@@ -153,6 +153,8 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.5.6 | 2026-12-04 | TPM Skills Repository | Internal cleanup: setup.ts exports pinsSummary() and assemble.ts uses it, so the install message, the toolchain report and setup.ts's own output build the pins line in one place; the output is unchanged |
+| 2.5.5 | 2026-12-03 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions, and functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
 | 2.5.4 | 2026-12-04 | TPM Skills Repository | Bump hyperframes to 0.9.102. |
 | 2.5.3 | 2026-12-03 | TPM Skills Repository | Bump hyperframes to 0.9.99. |
 | 2.5.2 | 2026-12-02 | TPM Skills Repository | Reword the install guidance to use administrator-rights wording, as 2.4.1 did for the Python assembler. `--install` help and its stop message in assemble.ts now say administrator rights, and the agent asks the user to run a step that needs those rights, or nvm, in their own terminal instead of with `! <command>`, which Cursor does not have and where a password prompt cannot be answered. Purpose no longer repeats the description. |

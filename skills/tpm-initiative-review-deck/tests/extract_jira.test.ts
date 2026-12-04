@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
@@ -25,6 +25,8 @@ import {
   section,
 } from '../scripts/extract_jira.ts';
 import type { Capability, Group, Move, Role } from '../scripts/extract_jira.ts';
+import { defined } from './assert-defined.ts';
+import { isArrayOf, isRecord, readJson } from './test-json.ts';
 
 const HERE = import.meta.dirname;
 const SCRIPT = join(HERE, '..', 'scripts', 'extract_jira.ts');
@@ -69,8 +71,12 @@ function run(args: string[]) {
   return spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
 }
 
-const loadPayload = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as Payload;
-const firstFields = (payload: Payload) => payload.results[0]!.data.fields;
+const isPayload = (value: unknown): value is Payload =>
+  isRecord(value) && isArrayOf(isRecord)(value['results']);
+const isExtract = (value: unknown): value is Extract =>
+  isRecord(value) && isRecord(value['initiative']) && Array.isArray(value['capabilities']);
+const loadPayload = (path: string) => readJson(path, isPayload, path);
+const firstFields = (payload: Payload) => defined(payload.results[0]).data.fields;
 const byKey = (data: Extract) => new Map(data.capabilities.map((c) => [c.key, c]));
 const roleMap = (roles: Role[]) => Object.fromEntries(roles.map((r) => [r.role, r.name]));
 const BASE = ['--initiative-key', 'TPMO-9001', '--generated', '2026-11-03'];
@@ -87,7 +93,7 @@ describe('ExtractJiraTest', () => {
   function extract(extra: string[] = [], inputs: string[] = [INITIATIVE, EPICS]): Extract {
     const result = run([...BASE, '--out', out, ...extra, ...inputs]);
     assert.equal(result.status, 0, result.stderr);
-    return JSON.parse(readFileSync(out, 'utf8')) as Extract;
+    return readJson(out, isExtract, 'extract.json');
   }
 
   function dumpTo(name: string, payload: unknown): string {
@@ -219,7 +225,7 @@ describe('ExtractJiraTest', () => {
   });
 
   test('roles combine fields and description headings', () => {
-    const roles = byKey(extract()).get('TPMO-9101')!.roles;
+    const roles = defined(byKey(extract()).get('TPMO-9101')).roles;
     assert.deepEqual(roleMap(roles), {
       PM: 'Pat Morgan',
       EM: 'Alex Rivera',
@@ -234,7 +240,7 @@ describe('ExtractJiraTest', () => {
   });
 
   test('roles fall back to assignee and skip unknowns', () => {
-    const cap = byKey(extract()).get('TPMO-9102')!;
+    const cap = defined(byKey(extract()).get('TPMO-9102'));
     const roles = roleMap(cap.roles);
     assert.ok(!('UX' in roles));
     assert.ok(!('Eng' in roles));
@@ -244,7 +250,7 @@ describe('ExtractJiraTest', () => {
   test('role load counts open capabilities per person', () => {
     const load = extract().signals.role_load;
     assert.deepEqual(new Set(Object.keys(load)), new Set(['EM', 'Eng', 'UX']));
-    assert.ok('Dana Cho' in load['UX']!);
+    assert.ok('Dana Cho' in defined(load['UX']));
   });
 
   test('person names convert mentions and drop placeholders and empty sections', () => {
@@ -263,7 +269,7 @@ describe('ExtractJiraTest', () => {
     assert.equal(personSection(desc, 'TPM Lead'), 'Quinn Avery');
     assert.deepEqual(personNames(desc, 'Product Lead'), ['Morgan Ellis']);
     const old = 'h2. PMO Lead\r\n\r\nAvery Stone\r\nh2. UX Lead\r\n\r\nOld Ux\r\n';
-    assert.deepEqual(buildRoles({ assignee: null }, DEFAULT_FIELDS, old), []);
+    assert.deepEqual(buildRoles({ f: { assignee: null }, ids: DEFAULT_FIELDS, desc: old }), []);
   });
 
   test('the initiative leads ignore retired headings', () => {
@@ -285,11 +291,11 @@ describe('ExtractJiraTest', () => {
     fields.description =
       'h2. Product Manager\n\nOld Pm\nh2. UX Lead\n\nOld Ux\nh2. PMO Lead\n\nOld Tpm\n';
     const epics = loadPayload(EPICS);
-    const epic = epics.results.find((r) => r.data.key === 'TPMO-9102')!.data;
+    const epic = defined(epics.results.find((r) => r.data.key === 'TPMO-9102')).data;
     epic.fields.customfield_39721 = null;
     epic.fields.description = 'h2. Product Lead\n\nOld Pm\nh2. PMO Lead\n\nOld Tpm\n';
     const links = fields.issuelinks;
-    links.push(links.find((link) => link.inwardIssue?.key === 'TPMO-9102')!);
+    links.push(defined(links.find((link) => link.inwardIssue?.key === 'TPMO-9102')));
     const paths = [dumpTo('initiative.json', initiative), dumpTo('epics.json', epics)];
     const result = run([...BASE, '--out', out, ...paths]);
     assert.equal(result.status, 0, result.stderr);
@@ -322,7 +328,7 @@ describe('ExtractJiraTest', () => {
 
   test('the assignee is the tpm and the tpm lead section is the fallback', () => {
     const desc = 'h2. TPM Lead\nStale Name\nh2. Product Manager\nPat\n';
-    const roles = (f: unknown) => roleMap(buildRoles(f, DEFAULT_FIELDS, desc));
+    const roles = (f: unknown) => roleMap(buildRoles({ f, ids: DEFAULT_FIELDS, desc }));
     assert.equal(roles({ assignee: { displayName: 'Riley Park' } })['TPM'], 'Riley Park');
     assert.equal(roles({ assignee: null })['TPM'], 'Stale Name');
     assert.equal(roles({ assignee: { displayName: 'Riley Park' } })['PM'], 'Pat');
@@ -347,7 +353,7 @@ describe('ExtractJiraTest', () => {
   test('the uxr lead section fills ux when the ux fields are empty', () => {
     const desc = 'h2. UXD Lead\nDana Cho\nh2. UXR Lead\nRu Researcher\nh2. UX Lead\nOld Name\n';
     const names = (f: unknown) =>
-      buildRoles(f, DEFAULT_FIELDS, desc).find((r) => r.role === 'UX')?.name;
+      buildRoles({ f, ids: DEFAULT_FIELDS, desc }).find((r) => r.role === 'UX')?.name;
     assert.equal(names({}), 'Dana Cho / Ru Researcher');
     assert.equal(names({ customfield_39722: { displayName: 'Field Person' } }), 'Field Person');
   });
@@ -440,8 +446,8 @@ describe('ExtractJiraTest', () => {
     const ids = DEFAULT_FIELDS;
     const desc = 'h2. EAP Date\n2026-09-01\nh2. GA Date\n2026-10-01\n';
     const build = (eap: unknown, ga: unknown) =>
-      buildCapability(
-        {
+      buildCapability({
+        issue: {
           key: 'TPMO-1',
           fields: {
             summary: 'x',
@@ -452,8 +458,8 @@ describe('ExtractJiraTest', () => {
           },
         },
         ids,
-        '2026-10-20'
-      );
+        baseline: '2026-10-20',
+      });
     let cap = build('2026-08-03', { value: '2026-12-01' });
     assert.deepEqual([cap.eap, cap.ga], ['2026-08-03', '2026-12-01']);
     cap = build('2026-08-03T10:00:00.000+00:00', '');
@@ -492,10 +498,10 @@ describe('ExtractJiraTest', () => {
       },
     };
     const seen = { items: 0, matched: 0, suspect: 0 };
-    assert.deepEqual(movesSince(issue, '2026-10-26', null, seen), []);
+    assert.deepEqual(movesSince({ issue, baseline: '2026-10-26', namesIn: null, seen }), []);
     assert.deepEqual([seen.items, seen.matched], [1, 0]);
     const names = { ...DEFAULT_CHANGELOG_NAMES, ga_name: 'GA Target' };
-    const moves: Move[] = movesSince(issue, '2026-10-26', names);
+    const moves: Move[] = movesSince({ issue, baseline: '2026-10-26', namesIn: names });
     assert.deepEqual(
       moves.map((m) => m.field),
       ['GA Target']
@@ -529,7 +535,7 @@ describe('ExtractJiraTest', () => {
   test('no review deck groups section means no groups', () => {
     const data = extract();
     assert.equal(data.groups, null);
-    assert.ok('labels' in data.capabilities[0]!);
+    assert.ok('labels' in defined(data.capabilities[0]));
   });
 
   test('review deck groups come from the l1 and l2 labels', () => {
@@ -549,7 +555,7 @@ describe('ExtractJiraTest', () => {
     };
     const result = run([...BASE, '--out', out, ...groupedInputs(groupsSection, labels)]);
     assert.equal(result.status, 0, result.stderr);
-    const groups = (JSON.parse(readFileSync(out, 'utf8')) as Extract).groups!;
+    const groups = defined(readJson(out, isExtract, 'extract.json').groups);
     assert.deepEqual(
       groups.map((g) => [g.jira_label, g.label, g.description, g.keys]),
       [
@@ -662,7 +668,7 @@ describe('Extract dates', () => {
           ])
         );
         assert.equal(r.status, 0, r.stderr);
-        const data = JSON.parse(readFileSync(out, 'utf8')) as Extract;
+        const data = readJson(out, isExtract, 'extract.json');
         assert.equal(data.baseline_date, baseline, generated);
       }
     } finally {

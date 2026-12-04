@@ -84,7 +84,7 @@ interface GuardTree {
 }
 
 /** Every occurrence, like Python's `str.replace`; split/join keeps `$` in `to` literal. */
-function swap(text: string, from: string, to: string): string {
+function swap({ text, from, to }: { text: string; from: string; to: string }): string {
   return text.split(from).join(to);
 }
 
@@ -116,7 +116,15 @@ function assertPasses(workspace: string | Buffer | null, tree?: GuardTree): void
   assert.equal(proc.status, 0, proc.stderr);
 }
 
-function assertBlocked(workspace: string | Buffer | null, message: string, tree?: GuardTree): void {
+function assertBlocked({
+  workspace,
+  message,
+  tree,
+}: {
+  workspace: string | Buffer | null;
+  message: string;
+  tree?: GuardTree;
+}): void {
   const proc = runGuard(workspace, tree);
   assert.equal(proc.status, 1, `${JSON.stringify(String(workspace))} passed the guard`);
   assert.ok(
@@ -132,7 +140,7 @@ describe('marketplace pnpm config guard', () => {
 
   test('passes the real workspace with a BOM and CRLF', () => {
     assertPasses(BOM + REAL_WORKSPACE);
-    assertPasses(swap(REAL_WORKSPACE, '\n', '\r\n'));
+    assertPasses(swap({ text: REAL_WORKSPACE, from: '\n', to: '\r\n' }));
   });
 
   test('allows the plugin with an integrity and other allowed keys', () => {
@@ -175,7 +183,9 @@ describe('marketplace pnpm config guard', () => {
       "'pnpmfile': hook.cjs\n",
       '---\npnpmfile: hook.cjs\n',
     ]) {
-      await t.test(JSON.stringify(text), () => assertBlocked(text, '::error::'));
+      await t.test(JSON.stringify(text), () =>
+        assertBlocked({ workspace: text, message: '::error::' })
+      );
     }
   });
 
@@ -187,10 +197,10 @@ describe('marketplace pnpm config guard', () => {
       'registry: https://x',
     ]) {
       await t.test(setting, () =>
-        assertBlocked(
-          `configDependencies:\n  ${ENTRY}: 2.0.30\n${setting}\n`,
-          'is not on the allowlist'
-        )
+        assertBlocked({
+          workspace: `configDependencies:\n  ${ENTRY}: 2.0.30\n${setting}\n`,
+          message: 'is not on the allowlist',
+        })
       );
     }
   });
@@ -208,31 +218,45 @@ describe('marketplace pnpm config guard', () => {
       'a: &x\nconfigDependencies: *x\n',
       'configDependencies: evil\n',
     ]) {
-      await t.test(JSON.stringify(text), () => assertBlocked(text, '::error::'));
+      await t.test(JSON.stringify(text), () =>
+        assertBlocked({ workspace: text, message: '::error::' })
+      );
     }
   });
 
   test('blocks an indented first line', () => {
-    assertBlocked(`  ${ENTRY}: 2.0.30\n`, 'the first content line is indented');
-    assertBlocked(`\n# c\n  pnpmfile: x\nconfigDependencies:\n  ${ENTRY}: 2.0.30\n`, 'is indented');
+    assertBlocked({
+      workspace: `  ${ENTRY}: 2.0.30\n`,
+      message: 'the first content line is indented',
+    });
+    assertBlocked({
+      workspace: `\n# c\n  pnpmfile: x\nconfigDependencies:\n  ${ENTRY}: 2.0.30\n`,
+      message: 'is indented',
+    });
   });
 
   test('blocks a BOM before a bypass', () => {
-    assertBlocked(BOM + 'pnpmfile: hook.cjs\n', 'is not on the allowlist');
-    assertBlocked(BOM + '{pnpmfile: hook.cjs}\n', 'cannot classify');
-    assertBlocked(BOM + 'configDependencies:\n  evil: 1.0.0\n', 'configDependencies may only list');
-    assertBlocked(BOM + 'configDependencies: {evil: 1.0.0}\n', 'not a plain block mapping');
+    assertBlocked({ workspace: BOM + 'pnpmfile: hook.cjs\n', message: 'is not on the allowlist' });
+    assertBlocked({ workspace: BOM + '{pnpmfile: hook.cjs}\n', message: 'cannot classify' });
+    assertBlocked({
+      workspace: BOM + 'configDependencies:\n  evil: 1.0.0\n',
+      message: 'configDependencies may only list',
+    });
+    assertBlocked({
+      workspace: BOM + 'configDependencies: {evil: 1.0.0}\n',
+      message: 'not a plain block mapping',
+    });
   });
 
   test('blocks any other config dependency', () => {
-    assertBlocked(
-      `configDependencies:\n  ${ENTRY}: 2.0.30\n  evil-plugin: 1.0.0+sha512-abc\n`,
-      'configDependencies may only list'
-    );
-    assertBlocked(
-      `configDependencies:\n  evil-plugin: 1.0.0\n  ${ENTRY}: 2.0.30\n`,
-      'configDependencies may only list'
-    );
+    assertBlocked({
+      workspace: `configDependencies:\n  ${ENTRY}: 2.0.30\n  evil-plugin: 1.0.0+sha512-abc\n`,
+      message: 'configDependencies may only list',
+    });
+    assertBlocked({
+      workspace: `configDependencies:\n  evil-plugin: 1.0.0\n  ${ENTRY}: 2.0.30\n`,
+      message: 'configDependencies may only list',
+    });
   });
 
   test('blocks the plugin name with a different source', async (t) => {
@@ -245,68 +269,99 @@ describe('marketplace pnpm config guard', () => {
       '*',
     ]) {
       await t.test(source, () =>
-        assertBlocked(
-          `configDependencies:\n  ${ENTRY}: ${source}\n`,
-          'configDependencies may only list'
-        )
+        assertBlocked({
+          workspace: `configDependencies:\n  ${ENTRY}: ${source}\n`,
+          message: 'configDependencies may only list',
+        })
       );
     }
-    assertBlocked(
-      `configDependencies:\n  ${ENTRY}:\n    tarball: https://example.com/x.tgz\n`,
-      'configDependencies may only list'
-    );
+    assertBlocked({
+      workspace: `configDependencies:\n  ${ENTRY}:\n    tarball: https://example.com/x.tgz\n`,
+      message: 'configDependencies may only list',
+    });
   });
 
   test('blocks a lookalike or repeated plugin', () => {
-    assertBlocked(
-      "configDependencies:\n  '@workiva/pnpm-plugin-config-evil': 1.0.0+sha512-abc\n",
-      'configDependencies may only list'
-    );
-    assertBlocked(`configDependencies:\n  ${ENTRY}: 2.0.30\n  ${ENTRY}: 3.0.0\n`, 'twice');
+    assertBlocked({
+      workspace: "configDependencies:\n  '@workiva/pnpm-plugin-config-evil': 1.0.0+sha512-abc\n",
+      message: 'configDependencies may only list',
+    });
+    assertBlocked({
+      workspace: `configDependencies:\n  ${ENTRY}: 2.0.30\n  ${ENTRY}: 3.0.0\n`,
+      message: 'twice',
+    });
   });
 
   test('blocks duplicate and continued top-level keys', () => {
-    assertBlocked('packages:\n- a\npackages:\n- b\n', 'duplicate top-level key');
-    assertBlocked('autoInstallPeers: true\n  pnpmfile: x\n', 'cannot be classified');
+    assertBlocked({
+      workspace: 'packages:\n- a\npackages:\n- b\n',
+      message: 'duplicate top-level key',
+    });
+    assertBlocked({
+      workspace: 'autoInstallPeers: true\n  pnpmfile: x\n',
+      message: 'cannot be classified',
+    });
   });
 
   test('blocks a list item outside a block key', () => {
-    assertBlocked('autoInstallPeers: true\n- a\n', 'list item');
-    assertBlocked(`configDependencies:\n- ${ENTRY}\n`, 'list item');
+    assertBlocked({ workspace: 'autoInstallPeers: true\n- a\n', message: 'list item' });
+    assertBlocked({ workspace: `configDependencies:\n- ${ENTRY}\n`, message: 'list item' });
   });
 
   test('blocks tabs, control characters and non-ASCII', () => {
     const message = 'tab, control character or non-ASCII';
-    assertBlocked(`configDependencies:\n\t${ENTRY}: 2.0.30\n`, message);
-    assertBlocked('packages:\n- a\x0b\n', message);
-    assertBlocked('packages:\n- caf\u00e9\n', message);
-    assertBlocked(Buffer.from('packages:\n- a\x00b\n', 'latin1'), message);
-    assertBlocked('packages:\n- a\rpnpmfile: x\n', message);
+    assertBlocked({ workspace: `configDependencies:\n\t${ENTRY}: 2.0.30\n`, message });
+    assertBlocked({ workspace: 'packages:\n- a\x0b\n', message });
+    assertBlocked({ workspace: 'packages:\n- caf\u00e9\n', message });
+    assertBlocked({ workspace: Buffer.from('packages:\n- a\x00b\n', 'latin1'), message });
+    assertBlocked({ workspace: 'packages:\n- a\rpnpmfile: x\n', message });
   });
 
   test('blocks a pnpmfile in the checkout', async (t) => {
     for (const name of ['.pnpmfile.cjs', '.pnpmfile.mjs', 'pnpmfile.mjs', 'pnpmfile.cjs']) {
-      await t.test(name, () => assertBlocked(REAL_WORKSPACE, `${name} exists`, { files: [name] }));
+      await t.test(name, () =>
+        assertBlocked({
+          workspace: REAL_WORKSPACE,
+          message: `${name} exists`,
+          tree: { files: [name] },
+        })
+      );
     }
   });
 
   test('blocks a broken symlink named like a pnpmfile', () => {
-    assertBlocked(REAL_WORKSPACE, '.pnpmfile.cjs exists', { brokenSymlinks: ['.pnpmfile.cjs'] });
+    assertBlocked({
+      workspace: REAL_WORKSPACE,
+      message: '.pnpmfile.cjs exists',
+      tree: { brokenSymlinks: ['.pnpmfile.cjs'] },
+    });
   });
 
   test('blocks an .npmrc in the checkout', () => {
-    assertBlocked(REAL_WORKSPACE, '.npmrc in the ai-marketplace checkout', { files: ['.npmrc'] });
+    assertBlocked({
+      workspace: REAL_WORKSPACE,
+      message: '.npmrc in the ai-marketplace checkout',
+      tree: { files: ['.npmrc'] },
+    });
   });
 
   test('blocks a broken symlink named .npmrc', () => {
-    assertBlocked(REAL_WORKSPACE, '.npmrc in the ai-marketplace checkout', {
-      brokenSymlinks: ['.npmrc'],
+    assertBlocked({
+      workspace: REAL_WORKSPACE,
+      message: '.npmrc in the ai-marketplace checkout',
+      tree: {
+        brokenSymlinks: ['.npmrc'],
+      },
     });
   });
 
   test('blocks a directory named .npmrc', () => {
-    assertBlocked(REAL_WORKSPACE, '.npmrc in the ai-marketplace checkout', {
-      directories: ['.npmrc'],
+    assertBlocked({
+      workspace: REAL_WORKSPACE,
+      message: '.npmrc in the ai-marketplace checkout',
+      tree: {
+        directories: ['.npmrc'],
+      },
     });
   });
 
@@ -341,11 +396,19 @@ describe('marketplace pnpm config guard', () => {
   });
 
   test('blocks a nested .npmrc symlink or directory', () => {
-    assertBlocked(REAL_WORKSPACE, 'packages/app/.npmrc', {
-      directories: ['packages', 'packages/app'],
-      brokenSymlinks: ['packages/app/.npmrc'],
+    assertBlocked({
+      workspace: REAL_WORKSPACE,
+      message: 'packages/app/.npmrc',
+      tree: {
+        directories: ['packages', 'packages/app'],
+        brokenSymlinks: ['packages/app/.npmrc'],
+      },
     });
-    assertBlocked(REAL_WORKSPACE, 'sub/.npmrc', { directories: ['sub', 'sub/.npmrc'] });
+    assertBlocked({
+      workspace: REAL_WORKSPACE,
+      message: 'sub/.npmrc',
+      tree: { directories: ['sub', 'sub/.npmrc'] },
+    });
   });
 
   test('lists every .npmrc it finds', () => {
@@ -380,20 +443,28 @@ describe('marketplace pnpm config guard', () => {
       'file:../plugin.tgz',
     ]) {
       await t.test(host, () =>
-        assertBlocked(REAL_WORKSPACE, 'pnpm-lock.yaml line', {
-          lockfile: swap(REAL_LOCKFILE, PLUGIN_TARBALL, host),
+        assertBlocked({
+          workspace: REAL_WORKSPACE,
+          message: 'pnpm-lock.yaml line',
+          tree: {
+            lockfile: swap({ text: REAL_LOCKFILE, from: PLUGIN_TARBALL, to: host }),
+          },
         })
       );
     }
   });
 
   test('blocks a tarball on another host for any package', () => {
-    const lockfile = swap(
-      REAL_LOCKFILE,
-      `${REGISTRY}@workiva/tpm-skills`,
-      'https://evil.example.com/tpm-skills'
-    );
-    assertBlocked(REAL_WORKSPACE, 'pnpm-lock.yaml line', { lockfile });
+    const lockfile = swap({
+      text: REAL_LOCKFILE,
+      from: `${REGISTRY}@workiva/tpm-skills`,
+      to: 'https://evil.example.com/tpm-skills',
+    });
+    assertBlocked({
+      workspace: REAL_WORKSPACE,
+      message: 'pnpm-lock.yaml line',
+      tree: { lockfile },
+    });
   });
 
   test('blocks git and directory resolutions', async (t) => {
@@ -406,12 +477,16 @@ describe('marketplace pnpm config guard', () => {
       '{integrity: sha256-abc}',
     ]) {
       await t.test(resolution, () => {
-        const lockfile = swap(
-          REAL_LOCKFILE,
-          '{integrity: sha512-DmCG8GzysnCZ15bres3N5AHCmwBwYgp0As6xjhQ47rAUTUXxJiK+lLUxaGsX3hd/30qUpVElh05PbGuxRPgJwA==}',
-          resolution
-        );
-        assertBlocked(REAL_WORKSPACE, 'pnpm-lock.yaml line', { lockfile });
+        const lockfile = swap({
+          text: REAL_LOCKFILE,
+          from: '{integrity: sha512-DmCG8GzysnCZ15bres3N5AHCmwBwYgp0As6xjhQ47rAUTUXxJiK+lLUxaGsX3hd/30qUpVElh05PbGuxRPgJwA==}',
+          to: resolution,
+        });
+        assertBlocked({
+          workspace: REAL_WORKSPACE,
+          message: 'pnpm-lock.yaml line',
+          tree: { lockfile },
+        });
       });
     }
   });
@@ -425,12 +500,16 @@ describe('marketplace pnpm config guard', () => {
       `  {resolution: {integrity: ${PLUGIN_INTEGRITY}, tarball: https://evil.example.com/x.tgz}}`,
     ]) {
       await t.test(JSON.stringify(resolution), () => {
-        const lockfile = swap(
-          REAL_LOCKFILE,
-          `    resolution: {integrity: ${PLUGIN_INTEGRITY}, tarball: ${PLUGIN_TARBALL}}`,
-          resolution
-        );
-        assertBlocked(REAL_WORKSPACE, 'pnpm-lock.yaml line', { lockfile });
+        const lockfile = swap({
+          text: REAL_LOCKFILE,
+          from: `    resolution: {integrity: ${PLUGIN_INTEGRITY}, tarball: ${PLUGIN_TARBALL}}`,
+          to: resolution,
+        });
+        assertBlocked({
+          workspace: REAL_WORKSPACE,
+          message: 'pnpm-lock.yaml line',
+          tree: { lockfile },
+        });
       });
     }
   });
@@ -474,12 +553,17 @@ describe('marketplace pnpm config guard', () => {
     };
     for (const [name, [resolution, preamble]] of Object.entries(spellings)) {
       await t.test(name, () => {
-        const lockfile = swap(REAL_LOCKFILE, PLUGIN_RESOLUTION, resolution).replace(
-          "packages:\n\n  '@reflink",
-          () => `${preamble}packages:\n\n  '@reflink`
-        );
+        const lockfile = swap({
+          text: REAL_LOCKFILE,
+          from: PLUGIN_RESOLUTION,
+          to: resolution,
+        }).replace("packages:\n\n  '@reflink", () => `${preamble}packages:\n\n  '@reflink`);
         assert.notEqual(lockfile, REAL_LOCKFILE);
-        assertBlocked(REAL_WORKSPACE, 'pnpm-lock.yaml line', { lockfile });
+        assertBlocked({
+          workspace: REAL_WORKSPACE,
+          message: 'pnpm-lock.yaml line',
+          tree: { lockfile },
+        });
       });
     }
   });
@@ -497,7 +581,11 @@ describe('marketplace pnpm config guard', () => {
       ['  h: "y\n', 'quote'],
     ] as const) {
       await t.test(JSON.stringify(extra), () =>
-        assertBlocked(REAL_WORKSPACE, reason, { lockfile: REAL_LOCKFILE + extra })
+        assertBlocked({
+          workspace: REAL_WORKSPACE,
+          message: reason,
+          tree: { lockfile: REAL_LOCKFILE + extra },
+        })
       );
     }
   });
@@ -513,7 +601,11 @@ describe('marketplace pnpm config guard', () => {
       '  # resolution\n',
     ]) {
       await t.test(JSON.stringify(extra), () =>
-        assertBlocked(REAL_WORKSPACE, 'pnpm-lock.yaml line', { lockfile: REAL_LOCKFILE + extra })
+        assertBlocked({
+          workspace: REAL_WORKSPACE,
+          message: 'pnpm-lock.yaml line',
+          tree: { lockfile: REAL_LOCKFILE + extra },
+        })
       );
     }
   });
@@ -539,13 +631,17 @@ describe('marketplace pnpm config guard', () => {
       '  a: b\x0bc\n',
     ]) {
       await t.test(JSON.stringify(extra), () =>
-        assertBlocked(REAL_WORKSPACE, 'cannot be checked', { lockfile: REAL_LOCKFILE + extra })
+        assertBlocked({
+          workspace: REAL_WORKSPACE,
+          message: 'cannot be checked',
+          tree: { lockfile: REAL_LOCKFILE + extra },
+        })
       );
     }
   });
 
   test('normalizes a CRLF and BOM lockfile like the workspace file', () => {
-    const crlf = swap(REAL_LOCKFILE, '\n', '\r\n');
+    const crlf = swap({ text: REAL_LOCKFILE, from: '\n', to: '\r\n' });
     assertPasses(REAL_WORKSPACE, { lockfile: crlf });
     assertPasses(REAL_WORKSPACE, { lockfile: BOM + crlf });
     assertPasses(REAL_WORKSPACE, { lockfile: BOM + REAL_LOCKFILE });
@@ -553,15 +649,26 @@ describe('marketplace pnpm config guard', () => {
   });
 
   test('still checks every line of a CRLF or BOM lockfile', async (t) => {
-    const redirected = swap(REAL_LOCKFILE, PLUGIN_TARBALL, 'http://127.0.0.1:18082/plugin.tgz');
+    const redirected = swap({
+      text: REAL_LOCKFILE,
+      from: PLUGIN_TARBALL,
+      to: 'http://127.0.0.1:18082/plugin.tgz',
+    });
     for (const [name, text] of [
-      ['crlf', swap(redirected, '\n', '\r\n')],
+      ['crlf', swap({ text: redirected, from: '\n', to: '\r\n' })],
       ['bom', BOM + redirected],
-      ['bom and crlf', BOM + swap(redirected, '\n', '\r\n')],
-      ['explicit key in crlf', swap(REAL_LOCKFILE + '  ? resolution\n', '\n', '\r\n')],
+      ['bom and crlf', BOM + swap({ text: redirected, from: '\n', to: '\r\n' })],
+      [
+        'explicit key in crlf',
+        swap({ text: REAL_LOCKFILE + '  ? resolution\n', from: '\n', to: '\r\n' }),
+      ],
     ] as const) {
       await t.test(name, () =>
-        assertBlocked(REAL_WORKSPACE, 'pnpm-lock.yaml line', { lockfile: text })
+        assertBlocked({
+          workspace: REAL_WORKSPACE,
+          message: 'pnpm-lock.yaml line',
+          tree: { lockfile: text },
+        })
       );
     }
   });
@@ -572,32 +679,44 @@ describe('marketplace pnpm config guard', () => {
     const evil = `integrity: ${PLUGIN_INTEGRITY}, tarball: http://127.0.0.1:18082/plugin.tgz`;
     const loneCrVariants: Record<string, string> = {
       'lone CR inside a line': `${REAL_LOCKFILE}  note: x\r    resolution: {${evil}}\n`,
-      'lone CR line ends': swap(REAL_LOCKFILE, '\n', '\r'),
-      'double CR before LF': swap(REAL_LOCKFILE, '\n', '\r\r\n'),
+      'lone CR line ends': swap({ text: REAL_LOCKFILE, from: '\n', to: '\r' }),
+      'double CR before LF': swap({ text: REAL_LOCKFILE, from: '\n', to: '\r\r\n' }),
       'CRLF then a CR before more text': `${REAL_LOCKFILE}\r\n\r  x: 1\n`,
       'CR hiding a canonical line': `${REAL_LOCKFILE}  a: b\r    resolution: {integrity: ${PLUGIN_INTEGRITY}}\n`,
-      'BOM then CR line ends': BOM + swap(REAL_LOCKFILE, '\n', '\r'),
+      'BOM then CR line ends': BOM + swap({ text: REAL_LOCKFILE, from: '\n', to: '\r' }),
     };
     for (const [name, text] of Object.entries(loneCrVariants)) {
       await t.test(name, () =>
-        assertBlocked(REAL_WORKSPACE, 'cannot be checked', { lockfile: text })
+        assertBlocked({
+          workspace: REAL_WORKSPACE,
+          message: 'cannot be checked',
+          tree: { lockfile: text },
+        })
       );
     }
   });
 
   test('a lone CR still fails the workspace file', () => {
     const message = 'tab, control character or non-ASCII';
-    assertBlocked(`${REAL_WORKSPACE}packages:\r- a\n`, message);
-    assertBlocked(swap(REAL_WORKSPACE, '\n', '\r\r\n'), message);
+    assertBlocked({ workspace: `${REAL_WORKSPACE}packages:\r- a\n`, message });
+    assertBlocked({ workspace: swap({ text: REAL_WORKSPACE, from: '\n', to: '\r\r\n' }), message });
   });
 
   test('blocks a lockfile that is not a regular file', () => {
-    assertBlocked(REAL_WORKSPACE, 'not a regular file', { brokenSymlinks: ['pnpm-lock.yaml'] });
-    assertBlocked(REAL_WORKSPACE, 'not a regular file', { directories: ['pnpm-lock.yaml'] });
+    assertBlocked({
+      workspace: REAL_WORKSPACE,
+      message: 'not a regular file',
+      tree: { brokenSymlinks: ['pnpm-lock.yaml'] },
+    });
+    assertBlocked({
+      workspace: REAL_WORKSPACE,
+      message: 'not a regular file',
+      tree: { directories: ['pnpm-lock.yaml'] },
+    });
   });
 
   test('fails closed without a workspace file', () => {
-    assertBlocked(null, 'is missing');
+    assertBlocked({ workspace: null, message: 'is missing' });
   });
 
   test('runs no package manager or their code', () => {

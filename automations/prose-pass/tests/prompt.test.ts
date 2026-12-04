@@ -902,7 +902,11 @@ test('the hand-made bump is the edit bump:skill makes, and each run gets a new c
     .find((path) => existsSync(path));
   assert.ok(release, 'scripts/bump-skill-release is missing');
   const { bumpSkillRelease } = (await import(release)) as {
-    bumpSkillRelease: (root: string, summary: string, options: { today: string }) => unknown;
+    bumpSkillRelease: (args: {
+      skillRoot: string;
+      summary: string;
+      options?: { today?: string };
+    }) => unknown;
   };
   const tmp = mkdtempSync(join(tmpdir(), 'prose-bump-'));
   const skill = join(tmp, 'tpm-sample');
@@ -919,7 +923,7 @@ test('the hand-made bump is the edit bump:skill makes, and each run gets a new c
     writeFileSync(reference, doc('1.0.0', first));
     const summary =
       'Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does.';
-    assert.ok(bumpSkillRelease(skill, summary, { today: '2026-12-25' }));
+    assert.ok(bumpSkillRelease({ skillRoot: skill, summary, options: { today: '2026-12-25' } }));
     const bumpedSkill = readFileSync(skillFile, 'utf8');
     const bumpedReference = readFileSync(reference, 'utf8');
 
@@ -932,9 +936,14 @@ test('the hand-made bump is the edit bump:skill makes, and each run gets a new c
 
     const next =
       'Prose pass 2027-01: edit the process reference wording for clarity; no change to what the skill does.';
-    assert.ok(bumpSkillRelease(skill, next, { today: '2027-01-25' }));
+    assert.ok(
+      bumpSkillRelease({ skillRoot: skill, summary: next, options: { today: '2027-01-25' } })
+    );
     assert.match(readFileSync(skillFile, 'utf8'), /version: "1\.0\.2"/);
-    assert.equal(bumpSkillRelease(skill, next, { today: '2027-01-25' }), null);
+    assert.equal(
+      bumpSkillRelease({ skillRoot: skill, summary: next, options: { today: '2027-01-25' } }),
+      null
+    );
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
