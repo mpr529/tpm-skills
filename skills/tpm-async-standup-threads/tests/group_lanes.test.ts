@@ -63,7 +63,7 @@ describe('group_lanes applies the grouping rules', () => {
       'ATL-100\t3',
       'ATL-200\t2',
       'skipped (no epic)\t1\tATL-5',
-      'unresolved parent\t1\tATL-6',
+      'unresolved parent\t1\tATL-6:ATL-99',
     ]);
   });
 

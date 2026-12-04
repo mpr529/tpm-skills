@@ -8,10 +8,13 @@ import { after, describe, test } from 'node:test';
 
 import {
   InputError,
+  KEY_STATES,
   chicagoDate,
   chicagoToday,
   daysBetween,
   isoDay,
+  keyState,
+  l1KeysOf,
   nameFromEmail,
   ownerNames,
   personName,
@@ -130,5 +133,45 @@ describe('dates in America/Chicago', () => {
   test('short text keeps one line and marks the cut', () => {
     assert.equal(short('a\n b', 10), 'a b');
     assert.equal(short('abcdefghij', 5), 'abcd…');
+  });
+});
+
+describe('the state of a key', () => {
+  const ledgers = new Map([
+    ['TPMO-1', { ledger_key: 'TPMO-1', link_state: '', jira_status: '' }],
+    ['TPMO-2', { ledger_key: 'TPMO-2', link_state: 'Archived', jira_status: '' }],
+    ['TPMO-3', { ledger_key: 'TPMO-3', link_state: '', jira_status: 'Done' }],
+  ]);
+  const cache = new Map([
+    ['TPMO-10', { key: 'TPMO-10', type: 'Capability', status_category: 'Done', l1_keys: 'TPMO-1' }],
+    [
+      'TPMO-11',
+      { key: 'TPMO-11', type: 'Capability', status_category: '', l1_keys: ' TPMO-1 ,X-1' },
+    ],
+    ['TPMO-12', { key: 'TPMO-12', type: 'Capability', status_category: '', l1_keys: 'TPMO-2' }],
+    ['TPMO-13', { key: 'TPMO-13', type: 'Initiative', status_category: '', l1_keys: '' }],
+  ]);
+  const state = (key: string) => keyState({ key, ledgers, cache });
+
+  test('every state resolves, first match wins', () => {
+    const got = ['TPMO-2', 'TPMO-3', 'TPMO-1', 'TPMO-10', 'TPMO-11', 'TPMO-12', 'TPMO-99'].map(
+      state
+    );
+    assert.deepEqual(got, [
+      'Archived',
+      'Enrolled, Done in Jira',
+      'Enrolled',
+      'Done in Jira',
+      'Missing ledger',
+      'Not enrolled',
+      'Not found',
+    ]);
+    assert.deepEqual(new Set(got), new Set(KEY_STATES));
+    assert.equal(state('TPMO-13'), 'Not enrolled');
+  });
+
+  test('l1_keys split on commas, trimmed, never as a substring', () => {
+    assert.deepEqual(l1KeysOf(cache.get('TPMO-11')), ['TPMO-1', 'X-1']);
+    assert.deepEqual(l1KeysOf(undefined), []);
   });
 });

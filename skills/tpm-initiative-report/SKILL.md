@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
-  version: "2.6.0"
+  version: "2.6.1"
   updated: "2026-12-04"
 ---
 
@@ -75,7 +75,7 @@ Run Steps 1 to 6 in order from this skill directory. Do not edit `scripts/` or `
 - **No Status Update field, or more than one, matches:** fall back to `customfield_24320` and say so in chat (Step 2).
 - **`check_order.ts` exits 3:** follow [references/run_details.md](references/run_details.md#checking-the-slide-order).
 - **A sub-agent reports `not sent` or a `verify_slide` difference:** follow the redo rules in [references/slides_flow.md](references/slides_flow.md#main-agent), at most two attempts per slide, then report the slide.
-- **A Jira call fails or returns an error:** report the failing call, validate that every initiative returned the expected fields, and mark any missing initiative in the deck instead of omitting it silently.
+- **A Jira call fails or returns an error:** report the failing call and fetch it again once. If `extract_live_data.ts` exits 3, fetch the keys it lists and rerun it with every result file; if they still cannot be fetched, stop before building and name those initiatives. Never build a deck that leaves one out silently.
 
 ## Limitations
 

@@ -41,7 +41,8 @@ Many TPMO tickets already list risks in an **Elevated Risks & Issues** section o
 **What counts as an item.** Each bullet is one item: a line that starts, after optional spaces, with `*`, `-` or `#` (repeated for depth, such as `**`) and then a space, as in ` * Vendor support load…`. A wrapped line that does not start that way belongs to the bullet above it. With no bullets at all, each non-blank line is one item. A line starting `*bold*` is text, not a bullet. Keep the item's words; drop Jira markup such as `*bold*` and `{color}` tags, and show a `[~username]` mention as a name (`[~jordan.avery]` becomes Jordan Avery), never an email. Leave out:
 
 - **Empty markers.** A section that is blank or holds only `-`, `None`, `N/A`, `NA`, `TBD`, `None at this time` or `None recorded` has no risks.
-- **Lines Heads Up sent.** A line whose link contains `?risk=` was written by **Jira Sync ▾ → Send risks** and is already a risk in Heads Up. Do not import it; name its Risk ID if the link shows one.
+- **Lines Heads Up sent.** A line whose link goes to `APP_URL?risk=` (`APP_URL` from `heads_up_config.md`) was written by **Jira Sync ▾ → Send risks** and is already a risk in Heads Up. Do not import it; name its Risk ID if the link shows one. A `?risk=` link to any other site is an ordinary item.
+- **Unreadable description.** When Jira returns a description that is not text (an Atlassian Document Format object), the ticket cannot be checked. Say so for that ticket; never report it as having no elevated risks.
 - **Link only.** An item that is only a link to a risk register kept elsewhere is not a risk. Offer to read that register as a RAID log instead.
 - **Not a risk.** Pasted overview text or status notes. Leave them out and say so.
 

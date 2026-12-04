@@ -124,7 +124,7 @@ After collecting the completed persona reviews (at least 2 of 5), generate this 
 node <skill-dir>/scripts/check_flags.ts --artifact <artifact path> --themes <work>/themes.txt <work>/reviews/*.md
 ```
 
-It prints the table below, already in action-list order: each persona's cell is 🔴 when one of its flags in the theme is `material`, 🟡 when its flags there are all `minor`, ✅ when it has none there, and — when its review is missing or unusable; Priority follows the rules below; rows are ordered by priority, then by how many personas flagged them. It fails (exit `3`) on a flag left out, a flag in two themes, or an id that is not a found flag. Paste the table it prints; do not edit the cells.
+It prints the table below, already in action-list order: each persona's cell is 🔴 when one of its flags in the theme is `material`, 🟡 when its flags there are all `minor`, ✅ when it has none there, and — when its review is missing or unusable; Priority follows the rules below; rows are ordered by priority, then by how many personas flagged them. It prints a `problem:` line and exits `3` for a flag left out, a flag in two themes, or an id that is not a found flag: fix `themes.txt` and run it again. It also exits `3` while a review is unusable, a quote is not found or a grade mismatches, even once the Flags check is done; with no `problem:` line, the table is final. Paste the table it prints; do not edit the cells.
 
 ```markdown
 ## Cross-Persona Synthesis

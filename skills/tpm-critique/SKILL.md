@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
-  version: "1.2.0"
+  version: "1.2.1"
   updated: "2026-12-04"
 ---
 
@@ -45,6 +45,7 @@ It also answers requests such as "gut check this update", "critique this status 
 - **The artifact** to review: a file path or pasted text. Optional: intended audience, purpose, and concerns to focus on.
 - For Task 2, the persona: Engineering Manager, Product Manager, UX Designer, VP/Sponsor, or Technical Program Manager.
 - Sub-agents (Claude Code **Agent**, Cursor **Task**), a shell with a scratch folder, and Node 26 or newer for `scripts/check_flags.ts`; without sub-agents, the sequential fallback in Subagent dispatch applies.
+- `<skill-dir>` is this skill's folder; give sub-agents its absolute path in every brief.
 
 ## Reference material
 
@@ -115,7 +116,7 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
 6. Print each progress line as its answer arrives. Run `scripts/check_flags.ts` on the review files and fix what it reports per the reference's Flags check (one retry of an unusable review, one fix-up for quotes not found). A review still unusable prints the `✗` line; continue or stop per **Subagent dispatch** rule 4.
 7. Print each completed review's score line, and `not completed` for any persona that failed.
 8. Ask: **"Would you like to see the full individual persona reviews (What's Working, What Needs Improvement, Suggested Edits for each persona), or skip to the synthesis and action list?"** If full reviews, read and output each completed review file in order (EM → PM → UX → VP → TPM); otherwise go on.
-9. **Synthesis.** Group the found flags into 4–8 themes in `<work>/themes.txt`, run `check_flags.ts --themes` until it reports no problem, and output the `## Cross-Persona Synthesis` table it prints, unchanged.
+9. **Synthesis.** Group the found flags into 4–8 themes in `<work>/themes.txt`, run `check_flags.ts --themes` and fix `themes.txt` until it prints no `problem:` line, and output the `## Cross-Persona Synthesis` table it prints, unchanged.
 10. **Action list.** Write `## Prioritized Action List` in the reference's exact format, one item per synthesis row in printed order (High, Med, Low; ties by persona count), naming the flagging personas in bold, with each rewrite drawn from their reviews' Specific Suggested Edits.
 11. Ask: **"Would you like to save this review to a file? If yes, provide a path or I'll save it as `tpm-critique-[YYYY-MM-DD].md` in the current directory."** Write the file only if the user confirms. If that file exists, append `-2`, `-3`, and so on; never overwrite a prior review.
 
@@ -132,7 +133,8 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
 ## Troubleshooting
 
 - **No artifact, or only a placeholder:** ask: **"Please share the artifact to review. You can also optionally tell me the intended audience, the artifact's purpose, and any specific concerns to focus on."** Never review a placeholder.
-- **`check_flags.ts` exits 3** (unusable review, quote not found, grade mismatch, or with `--themes` a grouping error): follow the reference's Flags check and run it again. **Exit 2** (bad input): check the paths and that review files are named `em.md`, `pm.md`, `ux.md`, `vp.md` or `tpm.md`.
+- **`check_flags.ts` exits 3** (unusable review, quote not found, grade mismatch, or with `--themes` a grouping error): follow the reference's Flags check and run it again. Once its one retry and one fix-up are spent, exit 3 with no `problem:` line is expected (a review left unusable, a quote left out, a grade mismatch): go on. **Exit 2** (bad input): check the paths and that review files are named `em.md`, `pm.md`, `ux.md`, `vp.md` or `tpm.md`.
+- **No shell, or Node older than 26:** do the Flags check by hand: a review is usable when it has every section the reference names and a Flags table, and a quote counts only when it appears word for word in the artifact. Build the synthesis table yourself by the reference's Cross-Persona Synthesis Format rules, and write "Flags checked by hand" in the header.
 - **A persona fails after one retry:** mark it `not completed` (`—` in the synthesis) and continue with at least 2 reviews (Subagent dispatch rules 3 and 4); never invent its feedback.
 - **Sub-agents cannot read or write files:** use the reference's inline fallback. **No parallel subagents:** run each persona in turn; write "Mode: sequential fallback" in the header.
 

@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
-  version: "1.8.0"
+  version: "1.8.1"
   updated: "2026-12-04"
 ---
 
@@ -19,7 +19,7 @@ metadata:
 
 References: human context and failure modes [process-reference.md](references/process-reference.md); each step in full [step_details.md](references/step_details.md); source sub-agents and the trace check [source_agents.md](references/source_agents.md); template ids and tokens [template_contract.md](references/template_contract.md); builder input [review_json.md](references/review_json.md) (sample [assets/example_review.json](assets/example_review.json)); field sources [data_sources.md](references/data_sources.md); Slides flow [slides_flow.md](references/slides_flow.md).
 
-`<skill-dir>` is this skill's folder. Work in a new temporary folder outside `<skill-dir>` (`<WORK>`), never inside it.
+`<skill-dir>` is this skill's folder. Work in a new temporary folder outside `<skill-dir>` (`<WORK>`), never inside it, and run every command from there, so `review.json`, `deck.json` and the relative `work/` folders land in `<WORK>`.
 
 ## Task detection
 
@@ -69,7 +69,7 @@ Read [references/step_details.md](references/step_details.md) for each step befo
 8. **Propose demo candidates**; the TPM confirms each row, presenter, and ready date.
 9. **Key topics from prep meetings.** With none, `key_topics` is `[]`. Otherwise one read-only sub-agent per meeting returns candidates with timestamped quotes ([source_agents.md](references/source_agents.md#meeting-reader)); the TPM picks up to three of five; draft only from the quotes, run the [trace check](references/source_agents.md#key-topic-trace-check), then get the TPM's approval.
 10. **Summary and approval.** Write `review.json`, run `node <skill-dir>/scripts/build_requests.ts --data review.json --out-dir work/slides`, show the section tables, and ask "Create this deck in <folder>?". Continue only on a yes.
-11. **Create and fill the deck** as [slides_flow.md](references/slides_flow.md) says, then run `node <skill-dir>/scripts/check_deck.ts --deck deck.json` on the deck its speaker-notes step read; fix any leftover by an update in place.
+11. **Create and fill the deck** as [slides_flow.md](references/slides_flow.md) says, then read the filled deck again into `deck-after.json` and run `node <skill-dir>/scripts/check_deck.ts --deck deck-after.json`; fix any leftover by an update in place.
 12. **Report** the link, the pre-read send-by day, a Slack draft for the TPM (never post it), one line per slide, and milestones still without evidence.
 
 ## Update an existing deck

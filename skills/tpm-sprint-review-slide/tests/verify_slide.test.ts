@@ -183,6 +183,18 @@ describe('verify_slide finds copy mistakes', () => {
     assert.equal(expectedFrom(batch).texts.get('p1-01'), 'hello world!');
   });
 
+  test('insertionIndex counts UTF-16 code units, as the Slides API does', () => {
+    // The API counts "Unicode code units" and widens a range that splits a surrogate pair, so an
+    // emoji such as 🚀 takes two indexes, exactly like a JavaScript string.
+    const batch = [
+      { createSlide: { objectId: 'p1' } },
+      { createShape: { objectId: 'p1-01' } },
+      { insertText: { objectId: 'p1-01', text: '🚀 go' } },
+      { insertText: { objectId: 'p1-01', text: 'x', insertionIndex: 3 } },
+    ] as unknown as SlidesRequest[];
+    assert.equal(expectedFrom(batch).texts.get('p1-01'), '🚀 xgo');
+  });
+
   test('another slide read by mistake', () => {
     const [a, b] = batches();
     assert.ok(a && b);

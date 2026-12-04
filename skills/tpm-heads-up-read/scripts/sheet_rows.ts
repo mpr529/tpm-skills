@@ -1,7 +1,8 @@
 /**
  * Shared helpers for the Heads Up skills' scripts: read a saved Google Sheets `get_values` result
- * into rows keyed by header, show a person by name instead of email, and count days in
- * America/Chicago. Node built-ins only; nothing here calls the network.
+ * into rows keyed by header, work out the state of a key from the Ledgers and Jira cache rows, show
+ * a person by name instead of email, and count days in America/Chicago. Node built-ins only;
+ * nothing here calls the network.
  *
  * tpm-heads-up-read, tpm-heads-up-write and tpm-heads-up-onboarding each ship an identical copy of
  * this file in `scripts/sheet_rows.ts` (a skill never reads another skill's files at run time).
@@ -211,6 +212,59 @@ export function todayFrom(value: string | undefined): string {
   if (value === undefined) return chicagoToday();
   if (isoDay(value) === null) throw new InputError('--today must be a real date, YYYY-MM-DD');
   return value;
+}
+
+/** The states of a key, in the order they are checked (the first that matches wins). */
+export const KEY_STATES = [
+  'Archived',
+  'Enrolled, Done in Jira',
+  'Enrolled',
+  'Done in Jira',
+  'Missing ledger',
+  'Not enrolled',
+  'Not found',
+] as const;
+
+export type KeyState = (typeof KEY_STATES)[number];
+
+function field(row: Row | undefined, column: string): string {
+  return (row?.[column] ?? '').trim();
+}
+
+/** A Jira cache row's `l1_keys`, split on commas. */
+export function l1KeysOf(row: Row | undefined): string[] {
+  return field(row, 'l1_keys')
+    .split(',')
+    .map((k) => k.trim())
+    .filter((k) => k !== '');
+}
+
+/**
+ * The state of a key from the Ledgers rows (by `ledger_key`) and the Jira cache rows (by `key`),
+ * in the order of KEY_STATES. One copy for ledger_state.ts and query_risks.ts, so they never drift.
+ */
+export function keyState({
+  key,
+  ledgers,
+  cache,
+}: {
+  key: string;
+  ledgers: Map<string, Row>;
+  cache: Map<string, Row>;
+}): KeyState {
+  const enrolled = (k: string) => {
+    const ledger = ledgers.get(k);
+    return ledger !== undefined && field(ledger, 'link_state') !== 'Archived';
+  };
+  const ledger = ledgers.get(key);
+  if (ledger && field(ledger, 'link_state') === 'Archived') return 'Archived';
+  if (ledger && field(ledger, 'jira_status') === 'Done') return 'Enrolled, Done in Jira';
+  if (ledger) return 'Enrolled';
+  const row = cache.get(key);
+  if (!row) return 'Not found';
+  if (field(row, 'type') !== 'Capability') return 'Not enrolled';
+  if (field(row, 'status_category') === 'Done') return 'Done in Jira';
+  return l1KeysOf(row).some(enrolled) ? 'Missing ledger' : 'Not enrolled';
 }
 
 /** Text on one line, cut to `limit` characters with an ellipsis. */

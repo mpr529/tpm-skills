@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.0
+**Version:** 2.6.1
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.1 | 2026-12-04 | TPM Skills Repository | Task 2 asks where the existing reel is and passes --output-dir and --output-name on both renders, so a rebuild never writes to the default path. |
 | 2.6.0 | 2026-12-04 | TPM Skills Repository | SKILL.md is shorter: the toolchain install flow moved to references/toolchain_setup.md, the whole interview to references/clip_interview.md, and the manifest, validation, draft review, final render and report detail to references/render_review.md; each step names the file to read. No change to what the reel does. |
 | 2.5.6 | 2026-12-04 | TPM Skills Repository | Internal cleanup: setup.ts exports pinsSummary() and assemble.ts uses it, so the install message, the toolchain report and setup.ts's own output build the pins line in one place; the output is unchanged |
 | 2.5.5 | 2026-12-03 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions, and functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |

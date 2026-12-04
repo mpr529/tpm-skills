@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.8.0
+**Version:** 1.8.1
 
 ---
 
@@ -142,6 +142,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.8.1 | 2026-12-04 | TPM Skills Repository | The template copy goes in the year folder approved in Step 10. check_deck.ts runs on a read taken after the speaker notes are in. The sub-agent brief names the writeControl parameter, commands run from <WORK>, and the Step 10 command is no longer an indented code block. |
 | 1.8.0 | 2026-12-04 | TPM Skills Repository | Prep meetings and the board deck are read by sub-agents: one read-only sub-agent per prep meeting returns candidate key topics with timestamped quotes and the deck slides they relate to, and one reads the BoD deck and returns a tile table (area, month, tile, gate, status color). A fresh-context trace check reviews each drafted key topic field against its cited timestamps before the TPM approves it; the main agent fixes or empties what it reports and re-checks changed fields once; without sub-agents the main agent reads one source at a time and runs the check itself. New check_deck.ts (which reads the template slide ids and key topic prompts from the small deck_constants.ts, not the whole builder) flags leftover {{TOKENS}} and template placeholders such as [L2 capability] in the deck the notes step reads (and after an update), replacing the check by eye. The Slides flow now has one sub-agent send every batch in order and check the thumbnails. SKILL.md is shorter: each step's detail, the full quality rules and troubleshooting moved to references/step_details.md and the new references/source_agents.md. |
 | 1.7.6 | 2026-12-03 | TPM Skills Repository | Write CLI output with process.stdout.write instead of console.log; output is byte-identical |
 | 1.7.5 | 2026-11-27 | TPM Skills Repository | Replace validate-then-cast spots in scripts with type guards and assertion functions; same accepted inputs and error messages |

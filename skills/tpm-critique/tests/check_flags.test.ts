@@ -207,6 +207,13 @@ describe('command line', () => {
     assert.ok(!stdout.includes('problem:'), 'the themes grouping itself is clean');
   });
 
+  test('the docs stop the themes loop on problem lines, not on the exit code', () => {
+    const synthesis = section({ text: REFERENCE, title: 'Cross-Persona Synthesis Format' });
+    assert.ok(synthesis.includes('with no `problem:` line, the table is final'));
+    assert.ok(SKILL.read().includes('until it prints no `problem:` line'));
+    assert.ok(SKILL.read().includes('exit 3 with no `problem:` line is expected'));
+  });
+
   test('with themes it still exits 3 for an unusable review', (t) => {
     const themes = join(scratch(t), 'themes.txt');
     writeFileSync(themes, 'Everything: em-1, em-2\n');

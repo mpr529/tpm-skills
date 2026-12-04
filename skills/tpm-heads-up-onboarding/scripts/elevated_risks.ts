@@ -3,7 +3,7 @@
  * Step 4 of tpm-heads-up-onboarding: read the Elevated Risks & Issues section out of each saved
  * Jira ticket, so the full descriptions never enter the main agent's context.
  *
- *   elevated_risks.ts --issues result.json [--issues more.json ...]
+ *   elevated_risks.ts --app-url APP_URL --issues result.json [--issues more.json ...]
  *
  * Each file is a saved `jira_batch_get_issues` result (`{"results": [{"data": issue}]}`, an
  * `issues` list, or a list of issues), fetched with `summary` and `description`. The rules are the
@@ -12,16 +12,18 @@
  * `{panel:title=Elevated Risks…}` line, and runs to the next heading, `{panel` or the end. Each
  * bullet is one item and a wrapped line joins the bullet above; with no bullets, each non-blank
  * line is one item. Jira markup is dropped, `[~user]` becomes a name, empty markers mean no
- * risks, lines whose link holds `?risk=` (sent by Heads Up) and link-only items are set apart.
+ * risks, lines with a link to `APP_URL?risk=` (sent by Heads Up) and link-only items are set
+ * apart; a `?risk=` link to any other site stays an item. A description that is not text (such as
+ * an Atlassian Document Format object) is reported under `unreadable`, never as "no section".
  * The ticket link comes from the issue's `self` URL, else `JIRA_BASE_URL`, else none.
  *
  * Prints one JSON object. Exit codes: 0 printed, 2 bad input.
  */
-import { InputError, flags, many, nameFromEmail, readJsonFile, run } from './sheet_rows.ts';
+import { InputError, flags, many, nameFromEmail, one, readJsonFile, run } from './sheet_rows.ts';
 
 const PROG = 'elevated_risks.ts';
 const USAGE =
-  'usage: node scripts/elevated_risks.ts --issues <result.json> [--issues <more.json> ...]';
+  'usage: node scripts/elevated_risks.ts --app-url <APP_URL> --issues <result.json> [--issues <more.json> ...]';
 export const EMPTY_MARKERS = [
   '-',
   'None',
@@ -36,7 +38,6 @@ const MD_HEADING = /^\s*#{1,6}\s+(.*)$/;
 const PANEL = /^\s*\{panel(?::([^}]*))?\}/i;
 const BULLET = /^\s*([*#-]+)\s+(.*)$/;
 const SECTION_TITLE = /^elevated risks/i;
-const SENT = /\?risk=(R-\d+)?/;
 const SELF = /^(https:\/\/[^/\s]+)\/rest\/api\//;
 
 export interface Ticket {
@@ -44,6 +45,7 @@ export interface Ticket {
   summary: string;
   link: string | null;
   has_section: boolean;
+  unreadable: boolean;
   items: string[];
   sent_by_heads_up: string[];
   link_only: string[];
@@ -146,23 +148,35 @@ export function ticketLink(
   return /^https:\/\/\S+$/.test(host) ? `${host}/browse/${String(issue['key'])}` : null;
 }
 
-export function readTicket(issue: Record<string, unknown>, base: string | undefined): Ticket {
+/** Matches a link to the Heads Up app's `?risk=`, with the Risk ID when the link shows one. */
+export function sentPattern(appUrl: string): RegExp {
+  const escaped = appUrl.replace(/\/+$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`${escaped}/?\\?risk=(R-\\d+)?`);
+}
+
+export function readTicket(
+  issue: Record<string, unknown>,
+  { base, appUrl }: { base: string | undefined; appUrl: string }
+): Ticket {
   const fields = isRecord(issue['fields']) ? issue['fields'] : {};
-  const description = typeof fields['description'] === 'string' ? fields['description'] : '';
+  const value = fields['description'];
+  const description = typeof value === 'string' ? value : '';
   const lines = sectionLines(description);
   const ticket: Ticket = {
     key: String(issue['key']),
     summary: typeof fields['summary'] === 'string' ? fields['summary'] : '',
     link: ticketLink(issue, base),
     has_section: lines !== null,
+    unreadable: value !== undefined && value !== null && typeof value !== 'string',
     items: [],
     sent_by_heads_up: [],
     link_only: [],
   };
+  const sent = sentPattern(appUrl);
   for (const raw of rawItems(lines ?? [])) {
-    const sent = raw.match(SENT);
+    const match = raw.match(sent);
     const text = plainText(raw);
-    if (sent) ticket.sent_by_heads_up.push(sent[1] ?? '(no risk ID in the link)');
+    if (match) ticket.sent_by_heads_up.push(match[1] ?? '(no risk ID in the link)');
     else if (isEmptyMarker(text)) continue;
     else if (isLinkOnly(text)) ticket.link_only.push(text);
     else ticket.items.push(text);
@@ -175,20 +189,26 @@ export function main(argv: string[]): number {
     const values = flags({
       argv,
       usage: USAGE,
-      options: { issues: { type: 'string', multiple: true } },
+      options: { issues: { type: 'string', multiple: true }, 'app-url': { type: 'string' } },
     });
     const paths = many(values, 'issues');
+    const appUrl = one(values, 'app-url') ?? '';
     if (paths.length === 0) throw new InputError(`--issues is required\n${USAGE}`);
+    if (!/^https:\/\/[^\s?#]+$/.test(appUrl)) {
+      throw new InputError(`--app-url must be the https APP_URL, without a query string\n${USAGE}`);
+    }
     const issues = paths.flatMap((path) => issuesOf(readJsonFile(path, 'the Jira result')));
     if (issues.length === 0) {
       throw new InputError(
         'no issues in the inputs; save the jira_batch_get_issues result unchanged'
       );
     }
-    const tickets = issues.map((issue) => readTicket(issue, process.env['JIRA_BASE_URL']));
+    const base = process.env['JIRA_BASE_URL'];
+    const tickets = issues.map((issue) => readTicket(issue, { base, appUrl }));
     const total = tickets.reduce((n, t) => n + t.items.length, 0);
     const holding = tickets.filter((t) => t.items.length > 0).map((t) => t.key);
-    const head = { total_items: total, tickets_with_items: holding };
+    const unreadable = tickets.filter((t) => t.unreadable).map((t) => t.key);
+    const head = { total_items: total, tickets_with_items: holding, unreadable };
     const body = tickets.map((t) => `  ${JSON.stringify(t)}`).join(',\n');
     process.stdout.write(
       `{\n "summary": ${JSON.stringify(head)},\n "tickets": [\n${body}\n ]\n}\n`

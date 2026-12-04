@@ -272,11 +272,13 @@ describe('check_raid in the docs', () => {
     assert.ok(task5.includes('`counts.issues.from_risks` over `counts.risks.logged`'));
   });
 
-  test('the skill says the script is worth it for logs of real size', () => {
+  test('the skill says when the script runs', () => {
     const instructions = section({ text: SKILL.read(), title: 'Instructions' });
-    assert.ok(instructions.includes('when the log has real size'));
-    assert.ok(TASKS.includes('worth it for logs of real size'));
-    assert.ok(SKILL.read().includes('a small pasted log can be checked by hand'));
+    assert.ok(
+      instructions.includes('in Tasks 1, 2 and 5, and in Task 4 when the log has real size')
+    );
+    assert.ok(TASKS.includes('Tasks 1, 2 and 5 always run it'));
+    assert.ok(SKILL.read().includes('without it, check the log by hand against the same rules'));
   });
 
   test('the JSON shape names every field the script reads', () => {

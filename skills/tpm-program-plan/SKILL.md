@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, planning, jira, monday, saas, discovery]
-  version: "1.6.0"
+  version: "1.6.1"
   updated: "2026-12-04"
 ---
 
@@ -84,10 +84,10 @@ Writes to **Jira** only on request. This skill documents the Jira hierarchy and 
 
 ## Task 1: Draft Full Program Plan
 
-1. Load `references/program_plan_schema.md`; produce §1–§11 (§12 optional) under matching `##` headings, with 6–12 milestones in §6 and §6a exactly as defined.
+1. Load `references/program_plan_schema.md`; produce §1–§11 (§12 optional) under matching `##` headings, with 6–12 milestones in §6 and §6a exactly as defined. **Brief mode:** take §2, §3, §6, §9 and §11 from the Brief (`references/task_steps.md` § Brief mode).
 2. Run `scripts/check_milestones.ts` (`references/plan_checks.md` § Milestone check); fix and re-run until it exits `0`.
 3. Add the dependency register, the assumptions & risks for RAID, and the proposed L1 → L2 → L3 JIRA hierarchy. With an Initiative key, the read-only Epic reader sub-agent returns the existing Epics as a table; map each workstream onto it and name any with no Epic.
-4. **Brief mode:** take §2, §3, §6, §9 and §11 from the Brief (`references/task_steps.md` § Brief mode); before showing the plan, a fresh-context sub-agent runs the Brief check (rule 9).
+4. **Brief mode:** before showing the plan, a fresh-context sub-agent runs the Brief check (rule 9).
 
 ## Task 2: Milestones and Dependency Narrative
 

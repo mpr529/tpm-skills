@@ -81,7 +81,7 @@ export function groupLanes(issues: Issue[], epicField: string): Lanes {
       if (isEpic(parentFields)) epic = parentKey;
       else if (inResult) epic = epicLinkOf(inResult.fields, epicField);
       else {
-        unresolvedParent.push(issue.key);
+        unresolvedParent.push(`${issue.key}:${parentKey}`);
         continue;
       }
     }

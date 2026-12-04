@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, slack, mcp, standup, sprint]
-  version: "1.3.0"
+  version: "1.4.0"
   updated: "2026-12-04"
 ---
 
@@ -44,6 +44,8 @@ It also answers requests such as "generate swim lane threads", "post the sprint 
 Node 26 or newer runs `scripts/group_lanes.ts` directly; nothing is installed.
 
 Optional: a **sprint id or board id** to pin the query (otherwise Step 2 finds the one open sprint; scheduled mode takes a board id, never a sprint id). **Lead lane:** `Async Stand Up` posted first with 🥁 unless the user says to skip it. **Epic lane emoji:** 🧵.
+
+- `<skill-dir>` is this skill's folder; give sub-agents its absolute path in every brief.
 
 ## Available Scripts
 
@@ -123,7 +125,7 @@ Read back the channel with `get_channel_history`, confirm every lane posted with
 ## Troubleshooting
 
 - **The Slack post or read tool, or a Jira tool, is missing:** stop at Step 0 and name the missing MCP server (Slack or Atlassian); lanes cannot be derived without Jira.
-- **The sprint result was saved to a file:** run the grouping command in `references/jira_lanes.md` over every page file; never open the raw file. Look up the parents it lists as unresolved before Step 3.
+- **The sprint result was saved to a file:** run the grouping command in `references/jira_lanes.md` over every page file; never open the raw file. Look up the parents on its `unresolved parent` line (each `<sub-task>:<parent>`) before Step 3.
 - **The search will not return a further page:** warn that the result is truncated and do not present the lane list as complete.
 - **A tool call returns an error or the lane list fails validation:** stop before posting, name the failing call and its error, and validate that every lane is an epic with a ticket in the active sprint; never post a guessed or partial lane list.
 

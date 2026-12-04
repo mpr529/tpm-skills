@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
-  version: "1.3.0"
+  version: "1.3.1"
   updated: "2026-12-04"
 ---
 
@@ -44,6 +44,7 @@ It also answers requests such as "debate this decision with rebuttals".
 
 - **Topic** (verbatim or a summary the user approves); **N**, default **3**, maximum **5** (the persona table has five rows; cap a larger ask at 5 and say so); **R**, default **3**; **interactive** steering, off unless asked.
 - Sub-agents (Claude Code **Agent**, Cursor **Task**) and a shell for the transcript files; without sub-agents, the sequential fallback applies.
+- `<skill-dir>` is this skill's folder; give sub-agents its absolute path in every brief.
 
 ## Examples
 

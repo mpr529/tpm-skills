@@ -16,24 +16,26 @@
  *
  * Exit codes: 0 printed, 2 bad input.
  */
-import { type Row, InputError, flags, one, readTab, requireColumns, run } from './sheet_rows.ts';
+import {
+  type KeyState,
+  type Row,
+  InputError,
+  KEY_STATES,
+  flags,
+  keyState,
+  l1KeysOf,
+  one,
+  readTab,
+  requireColumns,
+  run,
+} from './sheet_rows.ts';
 
 const PROG = 'ledger_state.ts';
 const USAGE =
   'usage: node scripts/ledger_state.ts --ledgers <ledgers.json> --jira-cache <cache.json> (--key <KEY> | --assignee "<Full Name>")';
 const KEY = /^[A-Z][A-Z0-9]*-\d+$/;
 const DEMO = 'DEMO-';
-export const STATES = [
-  'Archived',
-  'Enrolled, Done in Jira',
-  'Enrolled',
-  'Done in Jira',
-  'Missing ledger',
-  'Not enrolled',
-  'Not found',
-] as const;
-
-type State = (typeof STATES)[number];
+export const STATES = KEY_STATES;
 
 export interface Tabs {
   ledgers: Map<string, Row>;
@@ -44,30 +46,11 @@ function get(row: Row | undefined, column: string): string {
   return (row?.[column] ?? '').trim();
 }
 
-export function parentsOf(row: Row | undefined): string[] {
-  return get(row, 'l1_keys')
-    .split(',')
-    .map((k) => k.trim())
-    .filter((k) => k !== '');
-}
-
-function isEnrolled(key: string, tabs: Tabs): boolean {
-  const ledger = tabs.ledgers.get(key);
-  return ledger !== undefined && get(ledger, 'link_state') !== 'Archived';
-}
+export const parentsOf = l1KeysOf;
 
 /** The state of a key, checked in the documented order; the first that matches wins. */
-export function stateOf(key: string, tabs: Tabs): State {
-  const ledger = tabs.ledgers.get(key);
-  if (ledger && get(ledger, 'link_state') === 'Archived') return 'Archived';
-  if (ledger && get(ledger, 'jira_status') === 'Done') return 'Enrolled, Done in Jira';
-  if (ledger) return 'Enrolled';
-  const row = tabs.cache.get(key);
-  if (!row) return 'Not found';
-  const capability = get(row, 'type') === 'Capability';
-  if (capability && get(row, 'status_category') === 'Done') return 'Done in Jira';
-  if (capability && parentsOf(row).some((k) => isEnrolled(k, tabs))) return 'Missing ledger';
-  return 'Not enrolled';
+export function stateOf(key: string, tabs: Tabs): KeyState {
+  return keyState({ key, ledgers: tabs.ledgers, cache: tabs.cache });
 }
 
 /** Capabilities of an initiative: Jira cache rows whose `l1_keys` holds it, plus its L2 ledgers. */

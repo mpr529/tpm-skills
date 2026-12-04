@@ -54,23 +54,23 @@ Ask which meetings the pillar held since the previous review to prepare for this
 
 Write `review.json` as in `review_json.md`, then run:
 
-    ```bash
-    node <skill-dir>/scripts/build_requests.ts --data review.json --out-dir work/slides
-    ```
+```bash
+node <skill-dir>/scripts/build_requests.ts --data review.json --out-dir work/slides
+```
 
-    If it exits non-zero, fix each `build_requests:` line in `review.json` and rerun; do not edit the script. Then search the target folder for the `plan.json` title. Show one table per section (milestones with evidence or "pending", board rows with their call, previous actions with status, key topics with their source and the fields left as prompts from `plan.json` `keyTopics`, the groups with their rows and the keys neither slide shows (`plan.json` `groups`), key efforts, the asks with their verdict and the missing tickets and uncommitted asks from `plan.json` `asks`, product reviews, demo candidates, pillar L1s with their L2 counts, and any other-pillar L1s with the pillar L2s on each) plus the deck title, slide count, and folder (the pillar folder and year). When the year folder is missing, ask whether to create it as part of the same question. Ask: "Create this deck in <folder>?" If the title exists, ask instead whether to update that deck ([Update an existing deck](../SKILL.md#update-an-existing-deck)) or create `<title> (2)`. Apply the edits, rebuild, and do not continue without a yes.
+If it exits non-zero, fix each `build_requests:` line in `review.json` and rerun; do not edit the script. Then search the target folder for the `plan.json` title. Show one table per section (milestones with evidence or "pending", board rows with their call, previous actions with status, key topics with their source and the fields left as prompts from `plan.json` `keyTopics`, the groups with their rows and the keys neither slide shows (`plan.json` `groups`), key efforts, the asks with their verdict and the missing tickets and uncommitted asks from `plan.json` `asks`, product reviews, demo candidates, pillar L1s with their L2 counts, and any other-pillar L1s with the pillar L2s on each) plus the deck title, slide count, and folder (the pillar folder and year). When the year folder is missing, ask whether to create it as part of the same question. Ask: "Create this deck in <folder>?" If the title exists, ask instead whether to update that deck ([Update an existing deck](../SKILL.md#update-an-existing-deck)) or create `<title> (2)`. Apply the edits, rebuild, and do not continue without a yes.
 
 ## Step 11: Create and fill the deck
 
 Follow `slides_flow.md`: copy the template, check its slide ids, have one sub-agent send every batch in `plan.json` order and check the thumbnails, fill the speaker notes (`plan.json` `followUp`: read the new deck into `deck.json` and run update mode with `--only notes`), and act on the thumbnail check.
 
-Then check for leftovers on the deck that the speaker-notes step read:
+Then check for leftovers once the speaker notes are in: read the deck again with the fields in `slides_flow.md#update-an-existing-deck` into `deck-after.json` (the `deck.json` the notes step read was taken before its batch went in), and run:
 
 ```bash
-node <skill-dir>/scripts/check_deck.ts --deck deck.json
+node <skill-dir>/scripts/check_deck.ts --deck deck-after.json
 ```
 
-It flags every `{{TOKEN}}` (speaker notes included) and every bracketed template placeholder, such as `[L2 capability]`, on a slide this skill writes, by slide and element. It counts the key topic prompts the builder leaves on purpose instead of flagging them, and skips today's actions table (left for the meeting) and slides the TPM added. Exit 0 means nothing is left over; keep its prompt counts for the report. Exit 3 lists the leftovers: fix `review.json` for each slide named and update the deck in place as in [Update an existing deck](#update-an-existing-deck); do not patch elements by hand. Exit 2 means `deck.json` is not a saved `read_presentation` result: read the deck again with the fields in `slides_flow.md#update-an-existing-deck`. This replaces looking for tokens and placeholders by eye; the thumbnails still catch spills, order, and color.
+It flags every `{{TOKEN}}` (speaker notes included) and every bracketed template placeholder, such as `[L2 capability]`, on a slide this skill writes, by slide and element. It counts the key topic prompts the builder leaves on purpose instead of flagging them, and skips today's actions table (left for the meeting) and slides the TPM added. Exit 0 means nothing is left over; keep its prompt counts for the report. Exit 3 lists the leftovers: fix `review.json` for each slide named and update the deck in place as in [Update an existing deck](#update-an-existing-deck); do not patch elements by hand. Exit 2 means `deck-after.json` is not a saved `read_presentation` result: read the deck again with the fields in `slides_flow.md#update-an-existing-deck`. This replaces looking for tokens and placeholders by eye; the thumbnails still catch spills, order, and color.
 
 ## Step 12: Report
 

@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, monday, launch, reporting]
-  version: "1.3.0"
+  version: "1.3.1"
   updated: "2026-12-04"
 ---
 
@@ -49,8 +49,8 @@ It also answers requests such as "board health report", "Monday board status", "
 1. **Resolve the board.** Call `search` with `searchType: "BOARD"` and `searchTerm` from the user's wording (pagination `page`/`limit` per schema). Take the best fuzzy title match and strip type prefixes from IDs (`board-12345` → `12345`). If several boards tie, list the candidates briefly and ask which one to use.
 2. **Inspect the structure.** Call `get_board_info` (`boardId`, `filters.columns.only: true`) and save the result unchanged to `$WORK/board_info.json`. From it, note the parent `status` column id and its exact labels, the `timeline` column, the `people`/Owner column, the `subtasks` column (subitems board id), and from `subItemColumns` the subitem person, status, and date or timeline ids. These vary per board; **never invent column IDs** or labels.
 3. **Fetch every page into files.** Start the one paging sub-agent in [`references/paging.md`](references/paging.md) (Claude Code: Agent tool; Cursor: Task tool); it writes each `get_board_items_page` result (`includeColumns: true`, only the Step 2 `columnIds`, `includeSubItems: true`) to `$WORK/pages/` and answers in one line. Without sub-agents, page the board yourself into the same files.
-4. **Classify.** Run `node <skill-dir>/scripts/classify_board.ts --info "$WORK/board_info.json" --pages "$WORK/pages" --today <YYYY-MM-DD> --parent-status <id> --parent-owner <id> --parent-timeline <id> --parent-active "<label>" --parent-terminal "<label>"... --sub-status <id> --sub-owner <id> [--sub-timeline <id>] --sub-date <id> --sub-active "<label>" --sub-terminal "<label>"... --out "$WORK/report.md"`, passing ids and labels from Step 2 only (repeat a label flag per label). Add `--only` for a one-section request and `--note` for a policy change or a resolved board tie. It writes the whole grouped report, intro paragraphs included.
-5. **Check and deliver.** Read `$WORK/report.md` and the script's summary line; fix every `classify_board: warning:` line (a row with no URL) before delivering. Check the header names the board from Step 1. Deliver the report as written; do not re-sort or re-word it. Rules for explaining a row: [`references/classification.md`](references/classification.md).
+4. **Classify.** Run `node <skill-dir>/scripts/classify_board.ts --info "$WORK/board_info.json" --pages "$WORK/pages" --today <YYYY-MM-DD> --parent-status <id> --parent-owner <id> [--parent-timeline <id>] --parent-active "<label>" --parent-terminal "<label>"... [--sub-status <id> --sub-owner <id> [--sub-timeline <id>] [--sub-date <id>] --sub-active "<label>" --sub-terminal "<label>"...] --out "$WORK/report.md"`, passing ids and labels from Step 2 only (repeat a label flag per label), and `$WORK/pages-2` in place of `$WORK/pages` when the pager ran again. The `--sub-*` group goes in only when the board has subitems, with `--sub-timeline` or `--sub-date` for whichever date column they have. Add `--only` for a one-section request and `--note` for a policy change or a resolved board tie. It writes the whole grouped report, intro paragraphs included.
+5. **Check and deliver.** Read `$WORK/report.md` and the script's summary line; fix every `classify_board: warning:` line before delivering: it means a row has no URL, so run Step 4 again with `--board-url <the board URL from the Step 1 search result>`. Check the header names the board from Step 1. Deliver the report as written; do not re-sort or re-word it. Rules for explaining a row: [`references/classification.md`](references/classification.md).
 
 ## Available Scripts
 

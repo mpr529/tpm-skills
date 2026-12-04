@@ -268,6 +268,31 @@ describe('order and output', () => {
     );
   });
 
+  test('an open risk with no readable last_updated is listed under undated', () => {
+    const ledgers = readTab([LEDGERS], 'l').rows;
+    const risks = readTab([RISKS], 'r').rows;
+    const options = {
+      scope: { kind: 'company' as const, keys: [], allCapabilities: false },
+      only: [],
+      includeDemo: false,
+      limit: 100,
+      today: TODAY,
+      appUrl: APP,
+    };
+    assert.deepEqual(query({ ledgers, risks, cache: null, options })['undated'], []);
+    const target = query({ ledgers, risks, cache: null, options })['risks'] as Answer['risks'];
+    const open = target.find((r) => r['status'] !== 'Closed');
+    assert.ok(open, 'the fixture has an open risk');
+    const edited = risks.map((r) =>
+      r['risk_id'] === open.id ? { ...r, last_updated: 'not a date' } : r
+    );
+    const answer = query({ ledgers, risks: edited, cache: null, options });
+    assert.deepEqual(answer['undated'], [open.id]);
+    const shown = (answer['risks'] as Answer['risks']).find((r) => r.id === open.id);
+    assert.equal(shown?.['update_due'], false);
+    assert.ok(SKILL.read('references/querying.md').includes('- `undated`:'));
+  });
+
   test('render prints valid JSON with one line per risk', () => {
     const risks = readTab([RISKS], 'r').rows;
     const ledgers = readTab([LEDGERS], 'l').rows;

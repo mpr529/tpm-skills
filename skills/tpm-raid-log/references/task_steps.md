@@ -15,7 +15,7 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file holds the full 
 
 ## Checking the log with check_raid.ts
 
-`check_raid.ts` runs the mechanical rules over a log so the agent does not count rows or compare dates by hand. It is worth it for logs of real size (a dozen entries or more, or any log read from a doc or sheet); a small pasted log can be checked by hand against the same rules.
+`check_raid.ts` runs the mechanical rules over a log so the agent does not count rows or compare dates by hand. Tasks 1, 2 and 5 always run it. Task 4 runs it when the log has real size (a dozen entries or more, or any log read from a doc or sheet); a smaller pasted log can be counted by hand. Without Node 26 or newer, apply the same rules by hand and say so.
 
 1. Write the log once to `$WORK/raid.json` in the shape of `raid_references.md` § JSON log for check_raid.ts. Copy values as they appear in the log; leave a missing value empty rather than filling it in, and keep "TBD" as written.
 2. Run `node <skill-dir>/scripts/check_raid.ts --log "$WORK/raid.json" --today <YYYY-MM-DD> --out "$WORK/raid_check.json"`, with today's date from the conversation or the host's date in context.

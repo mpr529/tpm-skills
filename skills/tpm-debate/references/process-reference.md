@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.3.0
+**Version:** 1.3.1
 
 ---
 
@@ -218,6 +218,7 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.1 | 2026-12-04 | TPM Skills Repository | The synthesizer header names each persona that did not respond, with its round. Defines <skill-dir>. |
 | 1.3.0 | 2026-12-04 | TPM Skills Repository | Personas read the transcript from a file and write their turns to per-round files that the main agent appends with cat, instead of the transcript being pasted into every prompt; the synthesizer reads the file; inline pasting stays as the fallback. SKILL.md is shorter, with key definitions moved to debate_references.md and the file flow in transcript_flow.md. |
 | 1.2.5 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.2.4 | 2026-12-02 | TPM Skills Repository | Removed a Purpose bullet that repeated the other bullets |

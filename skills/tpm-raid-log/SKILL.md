@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, risk, saas, cross-cutting]
-  version: "1.5.0"
+  version: "1.5.1"
   updated: "2026-12-04"
 ---
 
@@ -44,7 +44,8 @@ It also answers requests such as "update RAID log", "triage risks", "review the 
 ## Prerequisites
 
 - The program context for the task: for a new log, the program name, objective, target delivery date, key milestones, teams and stakeholders, known dependencies (internal and external), technology stack or key technical components, and known constraints or concerns; for triage or a summary, the current RAID log.
-- Node 26 or newer to run `scripts/check_raid.ts` on a log of real size; a small pasted log can be checked by hand against the same rules.
+- Node 26 or newer to run `scripts/check_raid.ts`; without it, check the log by hand against the same rules and say so.
+- A work folder `$WORK` for `raid.json` and the report: a new temporary folder (for example from `mktemp -d`), never inside the skill folder.
 - Optional: the Google Drive MCP, to save a Google Doc after the user accepts the offer (see **Write gate**).
 
 ## Reference material
@@ -65,7 +66,7 @@ It also answers requests such as "update RAID log", "triage risks", "review the 
 ## Instructions
 
 1. Match the request to a task using Task detection, then read that task's section in [`references/task_steps.md`](references/task_steps.md) and run it.
-2. **Check the log with `check_raid.ts`** when the log has real size (a dozen entries or more, or any log read from a doc or sheet): write it once to `$WORK/raid.json` in the shape in `raid_references.md`, then run `node <skill-dir>/scripts/check_raid.ts --log "$WORK/raid.json" --today <YYYY-MM-DD> --out "$WORK/raid_check.json"` and read `findings` and `counts`. What each check covers: [task_steps.md](references/task_steps.md#checking-the-log-with-check_raidts).
+2. **Check the log with `check_raid.ts`** in Tasks 1, 2 and 5, and in Task 4 when the log has real size (a dozen entries or more, or any log read from a doc or sheet): write it once to `$WORK/raid.json` in the shape in `raid_references.md`, then run `node <skill-dir>/scripts/check_raid.ts --log "$WORK/raid.json" --today <YYYY-MM-DD> --out "$WORK/raid_check.json"` and read `findings` and `counts`. What each check covers: [task_steps.md](references/task_steps.md#checking-the-log-with-check_raidts).
 3. **Task 1: Generate initial RAID log.** Ask for the artifact format (Confluence wiki page, Google Doc, or Markdown file) if not given, and wait. Draft 5–8 Risks and 3–5 Assumptions with priority from the matrix, log known Decisions, and produce four RAID tables. Self-check the draft with `check_raid.ts` and fix every finding, then add "Top 3 items to act on this week" and deliver in the chosen format.
 4. **Task 2: Triage existing RAID log.** Run `check_raid.ts` first; its findings answer the escalation, completeness, stale-item, assumption-validation and priority checks (steps 1–3, 5, 6). Recommend Risk → Issue promotions from context, then output the categorized findings and a prioritized action list with suggested owners.
 5. **Task 3: Draft risk mitigation plan.** Write 3–4 concrete actions with owners and sequencing, a contingency plan, an escalation trigger and a target date, as one Risk entry ready to paste.
