@@ -52,6 +52,7 @@ Writes to **Google Drive** only: one new Google Slides file in the user's My Dri
 | [`scripts/slides_requests.ts`](scripts/slides_requests.ts) | Builds the Google Slides requests (`batch-NN.json`, `plan.json`, `order.json`) from the curated data and the live data file |
 | [`scripts/compact_requests.ts`](scripts/compact_requests.ts) | Makes each batch smaller without changing what Slides draws (run by the builder) |
 | [`scripts/verify_slide.ts`](scripts/verify_slide.ts) | Compares a slide read back from Google Slides with the batch that built it |
+| [`scripts/check_order.ts`](scripts/check_order.ts) | Compares the finished deck's slide order with `plan.json` |
 | [`scripts/slides_api.ts`](scripts/slides_api.ts) | Drawing helper the builder uses (identical copy in each Slides skill) |
 | `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
@@ -64,7 +65,7 @@ Run Steps 1 to 6 in order from this skill directory. Do not edit `scripts/` or `
 3. **Fetch live Jira data.** Run `node scripts/extract_live_data.ts --list-keys` and fetch those keys with `jira_batch_get_issues`, requesting `status`, `issuelinks`, and the Status Update field. Use the saved result file; if it came back inline, write it unchanged to a file. Never retype Jira data.
 4. **Write the live data file.** Run `node scripts/extract_live_data.ts [--status-field <id>] [--link-type <name>] --out "$TPMO_OUTPUT_DIR/tpmo_live_data.json" <result files>`. On exit 3, fetch the keys it lists and run again with every result file. The shape is in [references/live_data_format.md](references/live_data_format.md).
 5. **Build the Slides requests.** Run `node scripts/slides_requests.ts --data "$TPMO_OUTPUT_DIR/tpmo_live_data.json" --out-dir "$TPMO_OUTPUT_DIR/slides" [--assets <urls.json>]`. It writes `plan.json`, one `batch-NN.json` per slide, and `order.json`. Report every `slides_requests: warning` line to the user.
-6. **Confirm, create the deck, and deliver.** Tell the user the deck title (`title` in `plan.json`) and its slide count, and ask: "Create this Google Slides deck in your My Drive?" Wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md): create the empty deck; sub-agents, 3 slides each, send each batch unchanged, run `verify_slide.ts` and view the thumbnail; redo failures by its rules, send `order.json`, and delete the starting slide. Deliver the link and one line per slide.
+6. **Confirm, create the deck, and deliver.** Tell the user the deck title (`title` in `plan.json`) and its slide count, and ask: "Create this Google Slides deck in your My Drive?" Wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md): create the empty deck; sub-agents, 3 slides each, send each batch unchanged, run `verify_slide.ts` and view the thumbnail; redo failures by its rules, send `order.json`, delete the starting slide, and confirm the order with `check_order.ts`. Deliver the link, one line per slide, and the order check line.
 
 ## Troubleshooting
 
@@ -72,6 +73,7 @@ Run Steps 1 to 6 in order from this skill directory. Do not edit `scripts/` or `
 - **`extract_live_data.ts` exits 3 or 2:** exit 3 lists keys to fetch; exit 2 names an unusable input (fetch with `status` and `issuelinks`, or fix the Status Update field id).
 - **`scripts/slides_requests.ts` exits non-zero:** nothing was written. Fix the data and re-run; never work around a failure by editing a script ([details](references/run_details.md#step-5-build-the-slides-requests)).
 - **No Status Update field, or more than one, matches:** fall back to `customfield_24320` and say so in chat (Step 2).
+- **`check_order.ts` exits 3:** follow [references/run_details.md](references/run_details.md#checking-the-slide-order).
 - **A sub-agent reports `not sent` or a `verify_slide` difference:** follow the redo rules in [references/slides_flow.md](references/slides_flow.md#main-agent), at most two attempts per slide, then report the slide.
 - **A Jira call fails or returns an error:** report the failing call, validate that every initiative returned the expected fields, and mark any missing initiative in the deck instead of omitting it silently.
 

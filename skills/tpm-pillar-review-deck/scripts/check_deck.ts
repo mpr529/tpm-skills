@@ -19,7 +19,7 @@
  */
 import { readFileSync } from 'node:fs';
 
-import { KT_PLACEHOLDERS, TEMPLATE_PAGES } from './build_requests.ts';
+import { KT_PLACEHOLDERS, TEMPLATE_PAGES } from './deck_constants.ts';
 
 const USAGE = 'usage: node scripts/check_deck.ts --deck <read_presentation result>';
 const EXIT_INPUT = 2;

@@ -49,6 +49,7 @@ function runScripts(skillDir: string, cwd: string) {
     ]),
     // A real check needs a slide read back from Google Slides; --help still loads the module.
     node([join(skillDir, 'scripts/verify_slide.ts'), '--help']),
+    node([join(skillDir, 'scripts/check_order.ts'), '--help']),
   ];
 }
 

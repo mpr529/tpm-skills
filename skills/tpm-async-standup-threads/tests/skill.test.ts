@@ -1,8 +1,4 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
 import {
@@ -188,59 +184,16 @@ describe('description', () => {
   });
 });
 
-/** The `node -e` program in the grouping command of references/jira_lanes.md. */
-function groupingProgram(): string {
-  const block = fencedBlocks(LANES).find((b) => b.startsWith("node -e '"));
-  assert.ok(block, 'no node -e grouping command in jira_lanes.md');
-  const program = block.match(/^node -e '([\s\S]*?)' <epic-link-field-id> <saved-file>/)?.[1];
-  assert.ok(program, 'the grouping command does not take the field id then the saved files');
-  return program;
-}
-
-const SPRINT_PAGE_1 = {
-  issues: [
-    { key: 'ATL-1', fields: { issuetype: { name: 'Story' }, cf_epic: 'ATL-100' } },
-    { key: 'ATL-2', fields: { issuetype: { name: 'Story' }, cf_epic: { key: 'ATL-100' } } },
-    { key: 'ATL-3', fields: { issuetype: { name: 'Sub-task' }, parent: { key: 'ATL-1' } } },
-    {
-      key: 'ATL-4',
-      fields: {
-        issuetype: { name: 'Sub-task' },
-        parent: { key: 'ATL-200', fields: { issuetype: { name: 'Epic' } } },
-      },
-    },
-    { key: 'ATL-5', fields: { issuetype: { name: 'Bug' }, cf_epic: null } },
-    { key: 'ATL-100', fields: { issuetype: { name: 'Epic' } } },
-  ],
-};
-const SPRINT_PAGE_2 = [
-  {
-    key: 'ATL-6',
-    fields: {
-      issuetype: { name: 'Sub-task' },
-      parent: { key: 'ATL-99', fields: { issuetype: { name: 'Story' } } },
-    },
-  },
-  { key: 'ATL-7', fields: { issuetype: { name: 'Story' }, cf_epic: 'ATL-200' } },
-];
-
 describe('lane grouping', () => {
-  test('the grouping command counts lanes across pages, through parents, most tickets first', (t) => {
-    const dir = mkdtempSync(join(tmpdir(), 'lanes-'));
-    t.after(() => rmSync(dir, { recursive: true, force: true }));
-    const page1 = join(dir, 'page1.json');
-    const page2 = join(dir, 'page2.json');
-    writeFileSync(page1, JSON.stringify(SPRINT_PAGE_1));
-    writeFileSync(page2, JSON.stringify(SPRINT_PAGE_2));
-    const out = execFileSync(process.execPath, ['-e', groupingProgram(), 'cf_epic', page1, page2], {
-      encoding: 'utf8',
-    });
-    assert.deepEqual(out.trim().split('\n'), [
-      'ATL-100\t3',
-      'ATL-200\t2',
-      'skipped (no epic)\t1\tATL-5',
-      'unresolved parent\t1\tATL-6',
-    ]);
+  test('the saved-file command runs group_lanes.ts with the field id then every page file', () => {
+    const block = fencedBlocks(LANES).find((b) => b.includes('group_lanes.ts'));
+    assert.ok(block, 'no group_lanes.ts command in jira_lanes.md');
+    assert.match(
+      block,
+      /^node <skill-dir>\/scripts\/group_lanes\.ts --epic-field <epic-link-field-id> <saved-file> \[<saved-file> \.\.\.\]$/m
+    );
+    assert.doesNotMatch(LANES, /node -e/);
+    assert.ok(BODY.includes('scripts/group_lanes.ts'));
   });
 
   test('the grouping rules and pagination moved to jira_lanes.md intact', () => {

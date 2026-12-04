@@ -213,7 +213,7 @@ not reused.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.3.0 | 2026-12-04 | TPM Skills Repository | The saved-sprint-file command now groups issues by epic (through the parent for sub-tasks) and prints lane ticket counts, the skipped issues and the parents still to look up, across every saved page. SKILL.md is shorter: the Step 1 to 3 detail moved to references/jira_lanes.md and the scheduled-run steps and gates table to references/scheduled_setup.md. |
+| 1.3.0 | 2026-12-04 | TPM Skills Repository | The saved-sprint-file command is now the tested `scripts/group_lanes.ts` (no inline `node -e` program); it groups issues by epic (through the parent for sub-tasks) and prints lane ticket counts, the skipped issues and the parents still to look up, across every saved page. SKILL.md is shorter: the Step 1 to 3 detail moved to references/jira_lanes.md and the scheduled-run steps and gates table to references/scheduled_setup.md. |
 | 1.2.7 | 2026-12-02 | TPM Skills Repository | Swim lane definition reads as one sentence with a semicolon |
 | 1.2.6 | 2026-12-02 | TPM Skills Repository | Reads a saved Jira search file with a node -e one-liner instead of a Python one (SKILL.md Troubleshooting), and the failure-modes table points at it. |
 | 1.2.5 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |

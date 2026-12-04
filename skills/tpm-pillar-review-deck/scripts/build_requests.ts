@@ -2,6 +2,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { resolveOutDir, writeOutputFile } from './slides_api.ts';
 import type { CellLocation, Dimension, TextRange } from './slides_api.ts';
+import { KT_PLACEHOLDERS, TEMPLATE_PAGES } from './deck_constants.ts';
+import type { KtFieldToken } from './deck_constants.ts';
 
 const USAGE = [
   'Usage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>',
@@ -310,13 +312,6 @@ const CARD_LINE_CHARS = 40;
 const CARD_MAX_LINES = 9;
 const CARD_POINT_LINES = 2;
 type KtKey = 'horizon' | 'owner' | 'related' | 'context' | 'options' | 'ask';
-type KtFieldToken =
-  | 'KT_HORIZON'
-  | 'KT_OWNER'
-  | 'KT_RELATED'
-  | 'KT_CONTEXT'
-  | 'KT_OPTIONS'
-  | 'KT_ASK';
 type KtToken = 'KT_TITLE' | KtFieldToken;
 interface KtField {
   key: KtKey;
@@ -377,20 +372,6 @@ const TABLE_KEYS: readonly TableKey[] = [
   'demo_candidates',
 ];
 
-export const TEMPLATE_PAGES = [
-  's01_pg',
-  's02_pg',
-  's03_pg',
-  's04_pg',
-  'kt1_pg',
-  'kt2_pg',
-  'kt3_pg',
-  's10_pg',
-  'dm_pg',
-  's11_pg',
-  's12_pg',
-  's13_pg',
-];
 const L1_PAGE = 's13_pg';
 
 // The board roadmap check is a copy of the product review slide, placed after the milestones.
@@ -628,16 +609,6 @@ export const L1_TOKENS: readonly L1Token[] = [
   'L1_NORTH_STAR',
   'L1_ALLOC',
 ];
-
-export const KT_PLACEHOLDERS: { list: string } & Record<KtFieldToken, string> = {
-  list: '[Key topic titles]',
-  KT_HORIZON: '[Now / next quarter / next year]',
-  KT_OWNER: '[Owner]',
-  KT_RELATED: '[Solution or launch it supports]',
-  KT_CONTEXT: '[Where we are: what changed and why it needs senior leadership now]',
-  KT_OPTIONS: '[Options considered, recommended option first]',
-  KT_ASK: '[The decision or support needed from senior leadership]',
-};
 
 const EMPTY_ROW: Record<TableKey, string> = {
   milestones: 'No stage gates reached since the previous review',

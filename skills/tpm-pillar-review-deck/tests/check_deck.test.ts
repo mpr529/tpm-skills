@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 
-import { KT_PLACEHOLDERS } from '../scripts/build_requests.ts';
+import { KT_PLACEHOLDERS } from '../scripts/deck_constants.ts';
 import { PROMPTS, checkDeck, report, slidesOf } from '../scripts/check_deck.ts';
 import { isArrayOf, isRecord, readJson } from './test-json.ts';
 

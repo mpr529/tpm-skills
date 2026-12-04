@@ -1,6 +1,6 @@
 # Run details
 
-The agent instructions are in [SKILL.md](../SKILL.md). This file holds the detail for Steps 1 to 5, the deck's design decisions, and when a request is a data refresh rather than a change to the curated set. Read the section for a step before running it.
+The agent instructions are in [SKILL.md](../SKILL.md). This file holds the detail for Steps 1 to 5, the slide order check, the deck's design decisions, and when a request is a data refresh rather than a change to the curated set. Read the section for a step before running it.
 
 ## Step 1: Brand images (optional)
 
@@ -42,6 +42,16 @@ node scripts/slides_requests.ts --data "$TPMO_OUTPUT_DIR/tpmo_live_data.json" \
 ```
 
 It writes `plan.json`, one `batch-NN.json` per slide, and `order.json` in `${TPMO_OUTPUT_DIR}/slides`. Each batch is compacted (colors to three decimals, neighbouring table cell fills joined) without changing what Slides draws. A non-zero exit means nothing was written: the script prints each problem (missing issue key, malformed epics, invalid JSON, a bad `--assets` file). Fix the data and re-run; never work around a failure by editing `slides_requests.ts`. Lines starting `slides_requests: warning` name initiatives with an empty Status Update and any table that runs past the bottom margin. Report them to the user.
+
+## Checking the slide order
+
+Step 8 of the Main agent steps in `slides_flow.md`, after the starting slide is deleted.
+
+One `read_presentation` with `fields` `["slides.objectId"]`, saved unchanged to `$TPMO_OUTPUT_DIR/order_read.json`, then `node <skill-dir>/scripts/check_order.ts --plan "$TPMO_OUTPUT_DIR/slides/plan.json" --deck "$TPMO_OUTPUT_DIR/order_read.json"`. Exit 0 means the deck holds exactly the slides in the plan, in plan order; put its line in the checklist. On exit 3, act on each line it prints, then read and check once more:
+
+- **`is where slide N belongs`:** send `order.json` again, unchanged (or the trimmed list from step 6); it is safe to send again.
+- **`missing slide`:** a slide step 5 gave up on; report it, and do not send `order.json` with its entry.
+- **`extra slide`:** a starting slide step 7 missed is deleted as in step 7; any other extra slide is not from this run, so report it and leave it.
 
 ## Design decisions
 

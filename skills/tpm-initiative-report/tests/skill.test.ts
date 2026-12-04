@@ -72,6 +72,26 @@ describe('Slides flow: sub-agents send and check, the main agent keeps a checkli
     assert.match(text, /renumbered 0, 1, 2/);
   });
 
+  test('the order is checked after the starting slide is deleted, and reported', () => {
+    const text = mainAgent();
+    const start = text.indexOf('**Delete the starting slides.**');
+    const check = text.indexOf('**Check the order.**');
+    const report = text.indexOf('**Report**');
+    assert.ok(start > 0 && check > start && report > check, 'step order');
+    assert.match(text, /`check_order\.ts` against `plan\.json`, as in "Checking the slide order"/);
+    assert.match(text, /and the order check line\./);
+    const detail = SKILL.read('references/run_details.md');
+    assert.match(detail, /^## Checking the slide order$/m);
+    assert.match(
+      detail,
+      /node <skill-dir>\/scripts\/check_order\.ts --plan "\$TPMO_OUTPUT_DIR\/slides\/plan\.json" --deck "\$TPMO_OUTPUT_DIR\/order_read\.json"/
+    );
+    for (const line of ['is where slide N belongs', 'missing slide', 'extra slide']) {
+      assert.ok(detail.includes(`**\`${line}\`:**`), line);
+    }
+    assert.match(SKILL.read(), /`check_order\.ts` exits 3/);
+  });
+
   test('the brief sends each batch as written, runs verify_slide.ts, answers a line each', () => {
     const text = brief();
     assert.match(

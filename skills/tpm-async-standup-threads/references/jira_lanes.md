@@ -27,31 +27,10 @@ Read `fields.<epic-link-field-id>` per issue.
 
 ## Grouping a saved result
 
-A 40-issue sprint can exceed a tool's inline limit and be saved to a file, and a `fields`-narrowing parameter is unreliable across MCP implementations. Treat the saved file as the expected case: never open the raw file and never approximate it. Save each page's result to its own file if the tool does not, then run this command with every page file and the Epic Link field ID. It applies the grouping rules above and prints one tab-separated line per lane, `<epic key>\t<ticket count>`, most tickets first, then a `skipped` line for issues with no epic and an `unresolved parent` line for sub-tasks whose parent is not in the result:
+A 40-issue sprint can exceed a tool's inline limit and be saved to a file, and a `fields`-narrowing parameter is unreliable across MCP implementations. Treat the saved file as the expected case: never open the raw file and never approximate it. Save each page's result to its own file if the tool does not, then run this command with the Epic Link field ID and every page file. It applies the grouping rules above and prints one tab-separated line per lane, `<epic key>\t<ticket count>`, most tickets first, then a `skipped` line for issues with no epic and an `unresolved parent` line for sub-tasks whose parent is not in the result:
 
 ```sh
-node -e '
-const fs = require("fs");
-const epicField = process.argv[1];
-const issues = process.argv.slice(2).flatMap((f) => { const j = JSON.parse(fs.readFileSync(f, "utf8")); return j.issues ?? j; });
-const byKey = new Map(issues.map((i) => [i.key, i]));
-const linkOf = (i) => { const v = i.fields[epicField]; return typeof v === "string" ? v : v && v.key; };
-const isEpic = (i) => (i && i.fields.issuetype && i.fields.issuetype.name) === "Epic";
-const lanes = new Map(); const skipped = []; const unresolved = [];
-for (const i of issues) {
-  if (isEpic(i)) continue;
-  let epic = linkOf(i);
-  const parentKey = i.fields.parent && i.fields.parent.key;
-  const parent = parentKey && (byKey.get(parentKey) || i.fields.parent);
-  if (!epic && parent) epic = isEpic(parent) ? parentKey : byKey.has(parentKey) ? linkOf(parent) : null;
-  if (!epic && parentKey && !byKey.has(parentKey) && !isEpic(parent)) { unresolved.push(i.key); continue; }
-  if (!epic) { skipped.push(i.key); continue; }
-  lanes.set(epic, (lanes.get(epic) || 0) + 1);
-}
-for (const [epic, n] of [...lanes].sort((a, b) => b[1] - a[1])) console.log(epic + "\t" + n);
-console.log("skipped (no epic)\t" + skipped.length + "\t" + skipped.join(" "));
-console.log("unresolved parent\t" + unresolved.length + "\t" + unresolved.join(" "));
-' <epic-link-field-id> <saved-file> [<saved-file> ...]
+node <skill-dir>/scripts/group_lanes.ts --epic-field <epic-link-field-id> <saved-file> [<saved-file> ...]
 ```
 
 An `unresolved parent` line names sub-tasks whose parent story was not in the sprint result: look up those parents with `jira_search_issues` on `key in (...)`, read their Epic Link, and add each sub-task to that lane. Epics that appear in the result themselves are not counted as tickets.

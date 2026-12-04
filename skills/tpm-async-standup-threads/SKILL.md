@@ -41,7 +41,16 @@ It also answers requests such as "generate swim lane threads", "post the sprint 
 
 **Inputs** (ask for any not given): the **Jira project key** (e.g. `AIEI`), and the **Slack channel** ID or name. **Always confirm the channel explicitly before the first real (non-test) send**; a wrong-channel post is hard to walk back.
 
+Node 26 or newer runs `scripts/group_lanes.ts` directly; nothing is installed.
+
 Optional: a **sprint id or board id** to pin the query (otherwise Step 2 finds the one open sprint; scheduled mode takes a board id, never a sprint id). **Lead lane:** `Async Stand Up` posted first with 🥁 unless the user says to skip it. **Epic lane emoji:** 🧵.
+
+## Available Scripts
+
+| Script | Purpose |
+| --- | --- |
+| [`scripts/group_lanes.ts`](scripts/group_lanes.ts) | Groups saved sprint search pages into epic lanes and prints each lane's ticket count |
+| `scripts/package.json`, `scripts/tsconfig.json` | Module marker, strict TS settings |
 
 ## Write gate
 

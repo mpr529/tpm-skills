@@ -184,6 +184,7 @@ describe('shipped copies', () => {
       'tpm-sprint-review-slide',
     ],
     'compact_requests.ts': ['tpm-initiative-review-deck', 'tpm-initiative-report'],
+    'check_order.ts': ['tpm-initiative-review-deck', 'tpm-initiative-report'],
     'sheet_rows.ts': ['tpm-heads-up-onboarding', 'tpm-heads-up-read', 'tpm-heads-up-write'],
   };
 

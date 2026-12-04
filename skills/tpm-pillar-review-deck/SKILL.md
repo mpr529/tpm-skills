@@ -51,6 +51,7 @@ Writes to **Google Drive** only. A new deck is one Google Slides file, a `copy_f
 | --- | --- |
 | [`scripts/build_requests.ts`](scripts/build_requests.ts) | Builds the Google Slides requests for the Pillar Review deck, or the edits for an existing deck |
 | [`scripts/check_deck.ts`](scripts/check_deck.ts) | Flags leftover `{{TOKENS}}` and template placeholders in a filled deck read back from Slides |
+| [`scripts/deck_constants.ts`](scripts/deck_constants.ts) | Template slide ids and key topic prompts, shared by the builder and `check_deck.ts` |
 | [`scripts/slides_api.ts`](scripts/slides_api.ts) | Drawing helper the builder uses (identical copy in each Slides skill) |
 | `scripts/package.json`, `scripts/tsconfig.json` | Module marker, strict TS settings |
 

@@ -11,6 +11,9 @@
       "path": "tsconfig.skills.json"
     },
     {
+      "path": "skills/tpm-async-standup-threads/scripts"
+    },
+    {
       "path": "skills/tpm-critique/scripts"
     },
     {
