@@ -74,7 +74,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.9.3
+      - uses: Workiva/gha-ts/setup-node@v1.10.0
         with:
           run-install: true
 
@@ -106,7 +106,7 @@ jobs:
   checks:
     needs: bump-gate
     if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.9.3
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.10.0
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
