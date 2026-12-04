@@ -148,10 +148,37 @@ export function ticketLink(
   return /^https:\/\/\S+$/.test(host) ? `${host}/browse/${String(issue['key'])}` : null;
 }
 
-/** Matches a link to the Heads Up app's `?risk=`, with the Risk ID when the link shows one. */
-export function sentPattern(appUrl: string): RegExp {
-  const escaped = appUrl.replace(/\/+$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`${escaped}/?\\?risk=(R-\\d+)?`);
+const LINK_IN_TEXT = /https?:\/\/[^\s|\]()<>]+/g;
+const RISK_ID = /^R-\d+/;
+
+function appBase(appUrl: string): string | null {
+  try {
+    const url = new URL(appUrl);
+    return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The first link in `text` to the Heads Up app's `?risk=`, compared by origin and path rather
+ * than a pattern built from `appUrl`. `riskId` is the Risk ID when the link shows one.
+ */
+export function sentLink(text: string, appUrl: string): { riskId: string | null } | null {
+  const base = appBase(appUrl);
+  if (base === null) return null;
+  for (const found of text.match(LINK_IN_TEXT) ?? []) {
+    let link: URL;
+    try {
+      link = new URL(found);
+    } catch {
+      continue;
+    }
+    const risk = link.searchParams.get('risk');
+    if (risk === null || appBase(found) !== base) continue;
+    return { riskId: risk.match(RISK_ID)?.[0] ?? null };
+  }
+  return null;
 }
 
 export function readTicket(
@@ -172,11 +199,10 @@ export function readTicket(
     sent_by_heads_up: [],
     link_only: [],
   };
-  const sent = sentPattern(appUrl);
   for (const raw of rawItems(lines ?? [])) {
-    const match = raw.match(sent);
+    const sent = sentLink(raw, appUrl);
     const text = plainText(raw);
-    if (match) ticket.sent_by_heads_up.push(match[1] ?? '(no risk ID in the link)');
+    if (sent) ticket.sent_by_heads_up.push(sent.riskId ?? '(no risk ID in the link)');
     else if (isEmptyMarker(text)) continue;
     else if (isLinkOnly(text)) ticket.link_only.push(text);
     else ticket.items.push(text);

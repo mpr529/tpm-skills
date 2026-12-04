@@ -10,7 +10,7 @@ import {
   rawItems,
   readTicket,
   sectionLines,
-  sentPattern,
+  sentLink,
   ticketLink,
 } from '../scripts/elevated_risks.ts';
 import { readJsonFile } from '../scripts/sheet_rows.ts';
@@ -114,8 +114,28 @@ describe('items', () => {
     assert.deepEqual(read.items, [
       'Vendor tracker shows [V-1|https://tracker.example.com/view?risk=V-1] is late',
     ]);
-    assert.ok(sentPattern(`${APP_URL}/`).test(`${APP_URL}?risk=R-1`));
     assert.ok(RULES.includes('`APP_URL?risk=`'));
+  });
+
+  test('a Heads Up link is matched by origin and path, never by a pattern built from the app URL', () => {
+    const riskId = (text: string, appUrl = APP_URL) => sentLink(text, appUrl)?.riskId;
+    assert.equal(riskId(`${APP_URL}?risk=R-1`), 'R-1');
+    assert.equal(riskId(`${APP_URL}/?risk=R-12&x=1`, `${APP_URL}/`), 'R-12');
+    assert.equal(riskId(`[R-7|${APP_URL}?risk=R-7] raised`), 'R-7');
+    assert.equal(riskId(`${APP_URL}?risk=`), null);
+    assert.equal(riskId(`${APP_URL}?risk=soon`), null);
+    assert.equal(sentLink(`${APP_URL}?other=1`, APP_URL), null);
+    assert.equal(sentLink('no link here', APP_URL), null);
+    for (const other of [
+      'https://script.example.org/exec?risk=R-1',
+      'https://script.example.com/exec2?risk=R-1',
+      'https://script.example.com/other/exec?risk=R-1',
+      'http://script.example.com/exec?risk=R-1',
+      'https://scriptXexample.com/exec?risk=R-1',
+    ]) {
+      assert.equal(sentLink(other, APP_URL), null, other);
+    }
+    assert.equal(sentLink(`${APP_URL}?risk=R-1`, 'not a url'), null);
   });
 
   test('a description that is not text is unreadable, not a ticket with no section', () => {
