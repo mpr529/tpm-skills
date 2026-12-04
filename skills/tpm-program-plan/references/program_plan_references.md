@@ -191,6 +191,8 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed �
 
 - Process reference: `process-reference.md`
 - Program plan schema (including §6a Monday CSV): `program_plan_schema.md`
+- Task steps (Brief mode included): `task_steps.md`
+- Milestone check, Brief and RAID seed checks, Epic reader: `plan_checks.md`
 - Status reporting: `tpm-status-report`
 - RAID: `tpm-raid-log`
 - Product Brief skill (upstream): `product-brief-workiva/SKILL.md` in [Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills) — if the path changes, see **Upstream artifact** in `process-reference.md`

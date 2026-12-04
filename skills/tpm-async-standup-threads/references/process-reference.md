@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.2.7
+**Version:** 1.3.0
 
 ---
 
@@ -83,13 +83,13 @@ loop:
   start_at += max_results
 ```
 
-A page whose length **equals** `max_results` is a truncation indicator, not completion (agent steps: [SKILL.md](../SKILL.md) Step 2). This is distinct from the oversized-inline-payload / file-dump path: that path still has the full page on disk; this path never received the remaining issues.
+A page whose length **equals** `max_results` is a truncation indicator, not completion (agent steps: [SKILL.md](../SKILL.md) Step 2, with the loop in `jira_lanes.md`). This is distinct from the oversized-inline-payload / file-dump path: that path still has the full page on disk; this path never received the remaining issues.
 
 ---
 
 ## Scheduled mode
 
-A recurring task (for example every Friday at 9am) has nobody to answer a question, so the skill has a **scheduled mode**. It applies only when the task's prompt says `mode: scheduled`. Which gates it keeps, the one it skips, what makes a run abort, and what the scheduled prompt must contain are in [SKILL.md — Scheduled mode](../SKILL.md#scheduled-mode). Prompt template 2 below sets one up.
+A recurring task (for example every Friday at 9am) has nobody to answer a question, so the skill has a **scheduled mode**. It applies only when the task's prompt says `mode: scheduled`. Which gates it keeps, the one it skips, what makes a run abort, and what the scheduled prompt must contain are in `scheduled_setup.md`, which [SKILL.md — Scheduled mode](../SKILL.md#scheduled-mode) points to. Prompt template 2 below sets one up.
 
 The scheduled prompt carries a **board id**, not a sprint id, because a sprint id goes stale when the sprint closes; the board id finds the current sprint on each run.
 
@@ -188,7 +188,7 @@ not reused.
 | **Missing Slack or Jira tool** | Agent starts Jira fetch, then improvises Slack or fails | Abort in Step 0. This skill needs the Slack and Atlassian MCP servers in the host; say which one is missing. |
 | **Hardcoded Epic Link field ID from a prior project** | Grouping silently returns zero epics, or groups everything under "no epic" | Re-resolve the field ID live for the current Jira site/project via the field-lookup tool; field IDs are per-instance, not universal. |
 | **Jira search page limit (silent drop)** | Fewer tickets/lanes than Jira UI; issue count is a round 50 or 100 | Paginate `start_at` / `max_results` until a short page. A full page is truncation, not completion. Distinct from the file-dump path below. |
-| **Large sprint search saved to a file** | Inline result looks tiny vs the board; a dump file exists on disk | The search result likely got saved to a file instead of returned inline. Read the full file with the `node -e` one-liner in SKILL.md Troubleshooting rather than assuming the inline (possibly truncated) response was complete. |
+| **Large sprint search saved to a file** | Inline result looks tiny vs the board; a dump file exists on disk | The search result likely got saved to a file instead of returned inline. Run the grouping command in `jira_lanes.md` over every saved page rather than assuming the inline (possibly truncated) response was complete. It groups issues by epic (through the parent for sub-tasks), prints each lane's ticket count, and lists sub-tasks whose parent needs a lookup, without opening the raw file. |
 | **`openSprints()` mixed boards** | Extra lanes or inflated counts vs one board | Pin `sprint = {id}`. `openSprints()` is per project, not per board. |
 | **Sub-tasks missing from epic lanes** | Lane missing when only sub-tasks (not the parent story) are in the sprint | Resolve empty Epic Link via parent → that story's Epic Link (or parent-if-epic). |
 | **Posted order doesn't match the board** | User expected literal board swimlane order, got ticket-count order instead | This is expected: board swimlane order isn't API-derivable (see Known limitation). Surface this proactively instead of letting the user discover the mismatch. |
@@ -213,6 +213,7 @@ not reused.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.0 | 2026-12-04 | TPM Skills Repository | The saved-sprint-file command is now the tested `scripts/group_lanes.ts` (no inline `node -e` program); it groups issues by epic (through the parent for sub-tasks) and prints lane ticket counts, the skipped issues and the parents still to look up, across every saved page. SKILL.md is shorter: the Step 1 to 3 detail moved to references/jira_lanes.md and the scheduled-run steps and gates table to references/scheduled_setup.md. |
 | 1.2.7 | 2026-12-02 | TPM Skills Repository | Swim lane definition reads as one sentence with a semicolon |
 | 1.2.6 | 2026-12-02 | TPM Skills Repository | Reads a saved Jira search file with a node -e one-liner instead of a Python one (SKILL.md Troubleshooting), and the failure-modes table points at it. |
 | 1.2.5 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |

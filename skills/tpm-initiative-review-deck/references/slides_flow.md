@@ -28,7 +28,9 @@ Do not open the batch files yourself; the sub-agents read them.
 6. **Order the slides.** Send `order.json` as one `update_presentation` call, unchanged. It is a short list of `updateSlidesPosition` requests, safe to send again. Each entry moves one slide, and an id that is not in the deck fails the whole call, so when a slide is still missing after its attempts, send the list without that slide's entry and with `insertionIndex` renumbered 0, 1, 2… in the order left.
 7. **Speaker notes.** For each `plan.json` slide with `notes`, and for the slide in `speaker-notes.json`: `read_slide_page` with `fields` `["slideProperties.notesPage.notesProperties.speakerNotesObjectId"]`, then `update_presentation` with one `insertText` into that object id.
 8. **Delete the starting slides.** One `update_presentation` with `{"deleteObject": {"objectId": "<starting slide id>"}}` for each id from step 2.
-9. **Report** the deck link (`https://docs.google.com/presentation/d/<presentationId>/edit`) and one line per slide from the checklist: `Slide N: verified; thumbnail viewed` with anything fixed, or `Slide N: not viewed` and why. Say nothing about a slide no sub-agent viewed.
+9. **Check the order.** One `read_presentation` of `slides.objectId`, then `check_order.ts` against `plan.json`, as in "Checking the slide order" in `step_details.md`. Put its line in the checklist.
+
+10. **Report** the deck link (`https://docs.google.com/presentation/d/<presentationId>/edit`) one line per slide from the checklist: `Slide N: verified; thumbnail viewed` with anything fixed, or `Slide N: not viewed` and why, and the order check line. Say nothing about a slide no sub-agent viewed.
 
 ## Sub-agent brief
 

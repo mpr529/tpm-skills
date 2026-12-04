@@ -12,7 +12,7 @@ node <skill-dir>/scripts/trace_items.ts --extract "$WORK/extract.json" --authore
 
 ## Start the checker
 
-Start one sub-agent (Claude Code: the Agent tool, general-purpose; Cursor: the Task tool) with the brief below, filling in the path. It needs only file reading; give it no Jira, Drive or Slides work. Wait for its answer. Where the host cannot start a sub-agent, skip the check, say so in the delivery note, and build.
+Start one sub-agent (Claude Code: the Agent tool, general-purpose; Cursor: the Task tool) with the brief below, filling in the path. It needs only file reading; give it no Jira, Drive or Slides work. Wait for its answer. Where the host cannot start a sub-agent, run the [in-context check](#without-a-sub-agent) instead; never skip the check.
 
 > Read `<WORK>/trace.json`. For each entry in `items`, decide whether its `text` is supported by the facts in the same file: the `facts` records for its `keys` first, then any other record, `signals`, `asks`, `heads_up` or `prior_rows`. A field such as `status_update`, `risks`, `blockers`, `moves`, `co`, `eap`, `ga`, `rag`, `roles` or `update` counts as a source; your own knowledge does not. Report an item only when one of these is true:
 >
@@ -29,3 +29,13 @@ Start one sub-agent (Claude Code: the Agent tool, general-purpose; Cursor: the T
 - Do not argue a finding away. When the finding is wrong (the fact is in the source it names), keep the text and list it in the delivery note as "trace check: kept <path>, <reason>".
 - When there were findings, run `trace_items.ts` again and send the checker only the changed items, named by `path`, with their ids from the new `trace.json`: ids are positions and shift when a sentence is deleted or split. Stop after that second pass; list anything still reported in the delivery note.
 - Report in the delivery note how many items were checked and how many were fixed, deleted or kept.
+
+## Without a sub-agent
+
+A writer checking its own sentences is a weaker reader than a fresh one, so this is a fallback, not an equal. It still catches most wrong dates and joined facts, because it compares each sentence with the record instead of with memory.
+
+1. Run `trace_items.ts` as above and work from `trace.json` only: do not check an item against what you remember of the run or of Jira.
+2. Go through `items` in order. For each one, read its `text`, then the `facts` records for its `keys` (and `signals`, `asks`, `heads_up` or `prior_rows` when it draws on them), and apply the four tests in the brief: unsupported, wrong, joined, stale. Compare dates as the brief says.
+3. Write each finding to `$WORK/trace_findings.json` in the brief's answer shape (`checked` and `findings`) as you go, so the list does not depend on holding the whole pass in mind.
+4. Apply the findings as [Apply the findings](#apply-the-findings) says, run `trace_items.ts` again, and check only the changed items once more the same way.
+5. In the delivery note, say the trace check ran in this context without a second reader, with the same counts.

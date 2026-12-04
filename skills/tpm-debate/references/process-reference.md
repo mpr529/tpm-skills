@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.2.5
+**Version:** 1.3.0
 
 ---
 
@@ -47,12 +47,12 @@ To score a finished artifact before sending, use `tpm-critique`; for a one-shot 
 
 1. **Parse the request**: topic, N personas, R rounds, and whether you want to steer between rounds.
 2. **Load personas**: the first N rows of the persona table; the synthesizer is always neutral.
-3. **Run R rounds**: every persona in a round answers the same transcript snapshot, and the round's answers join the transcript only after the round ends.
+3. **Run R rounds**: every persona in a round answers the same transcript snapshot, and the round's answers join the transcript only after the round ends. The transcript lives in a file: each persona sub-agent reads it and writes its turn to its own round file, and the orchestrator appends the round with `cat`, so the transcript is never pasted into N prompts a round (about 75,000 words of re-sent text at 5 personas for 5 rounds). Hosts whose sub-agents cannot read files paste the transcript instead.
 4. **Optional steering**: in interactive mode, you add steering text between rounds.
 5. **Synthesize**: a neutral synthesizer turns the full transcript into the six required sections.
 6. **Offer to save**: the synthesis can be saved as a dated file.
 
-The agent's steps, N and R limits, cost confirmation, and save rules are in [SKILL.md — Task 1](../SKILL.md#task-1-full-debate) and [SKILL.md — Subagent dispatch](../SKILL.md#subagent-dispatch). Persona text, transcript rules, the sequential fallback, and the synthesizer's six sections are in `debate_references.md`.
+The agent's steps, N and R limits, cost confirmation, and save rules are in [SKILL.md — Task 1](../SKILL.md#task-1-full-debate) and [SKILL.md — Subagent dispatch](../SKILL.md#subagent-dispatch). Persona text, transcript rules, the sequential fallback, and the synthesizer's six sections are in `debate_references.md`; the file layout, the turn check and every sub-agent brief are in `transcript_flow.md`.
 
 ---
 
@@ -86,10 +86,10 @@ Parameters:
 Instructions:
 1. Use the tpm-debate skill (SKILL.md in the tpm-debate skill folder). If N or R is above 3, state the call count (N × R + 1) and wait for my confirmation.
 2. Load personas from `references/debate_references.md` — use the first N rows in table order.
-3. For each round 1…R, spawn N parallel subagents. Each receives the transcript through the previous round and one persona line.
-4. After the round ends, append all N responses to the transcript before the next round.
+3. For each round 1…R, spawn N parallel subagents. Each reads the transcript file (everything through the previous round) and writes its turn to its own round file, using the persona brief in `references/transcript_flow.md`.
+4. After the round ends, check each turn file and append all N turns to the transcript file in persona table order before the next round.
 5. [If interactive] After each round except the last, ask for optional steering (blank to skip).
-6. Run the synthesizer with the full transcript. Produce all six required sections.
+6. Run the synthesizer on the transcript file. Produce all six required sections.
 7. Offer to save tpm-debate-[YYYY-MM-DD].md to [path or project root].
 ```
 
@@ -198,6 +198,8 @@ Output as four markdown tables matching the tpm-raid-log schema.
 | **Sequential contamination** | Later personas in a round reuse phrasing from earlier personas | Use hard separators; insert "New contribution; do not reuse prior wording" before each persona pass |
 | **Dominant agent** | One persona's contribution is 3× longer than others | Add "150–400 words" constraint to the per-agent prompt; enforce in orchestration |
 | **Steering overreach** | User steering introduces new factual claims (dates, owners, metrics) mid-debate | Insert steering as context only; note in the synthesis header if steering materially changed direction |
+| **Missing or malformed turn file** | A round's check prints `unusable` for a persona (no file, wrong first line, under 100 or over 800 words) | Retry that persona once with the same brief; then record `[Label] did not respond in round k` and continue with at least 2 personas |
+| **Sub-agents without file access** | A persona answers with its turn instead of the status line, or says it cannot read the transcript | Switch to the inline fallback: paste the transcript into each brief and write the returned turns to their files yourself |
 | **N too large for chat** | Sequential run above the N=3, R=3 defaults fills the context window | Keep the defaults for sequential runs; confirm the call count first, or use an agent-capable IDE |
 
 ---
@@ -216,6 +218,7 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.0 | 2026-12-04 | TPM Skills Repository | Personas read the transcript from a file and write their turns to per-round files that the main agent appends with cat, instead of the transcript being pasted into every prompt; the synthesizer reads the file; inline pasting stays as the fallback. SKILL.md is shorter, with key definitions moved to debate_references.md and the file flow in transcript_flow.md. |
 | 1.2.5 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.2.4 | 2026-12-02 | TPM Skills Repository | Removed a Purpose bullet that repeated the other bullets |
 | 1.2.3 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, reworded trigger phrases and the description in the third person, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |

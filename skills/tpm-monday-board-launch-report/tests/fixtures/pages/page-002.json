@@ -1,0 +1,86 @@
+{
+  "items": [
+    {
+      "id": "2004",
+      "name": "Launch comms",
+      "column_values": {
+        "status": { "text": "In Progress" },
+        "person": { "text": "Dee Fox" },
+        "timeline": { "text": "", "value": "{\"from\":\"2026-12-01\",\"to\":\"2026-12-20\"}" }
+      }
+    },
+    {
+      "id": "2005",
+      "name": "Pricing page",
+      "url": "https://northwind.example.com/boards/1001/pulses/2005",
+      "column_values": {
+        "status": "Not Started",
+        "person": "Cy Evans",
+        "timeline": "2026-12-07 - 2026-12-12"
+      }
+    },
+    {
+      "id": "2006",
+      "name": "Legal review",
+      "url": "https://northwind.example.com/boards/1001/pulses/2006",
+      "column_values": {
+        "status": "Not Started",
+        "person": "Cy Evans",
+        "timeline": "2026-11-20 - 2026-12-08"
+      }
+    },
+    {
+      "id": "2007",
+      "name": "Retro",
+      "url": "https://northwind.example.com/boards/1001/pulses/2007",
+      "column_values": {
+        "status": "Done",
+        "person": "Fay Hall",
+        "timeline": "2026-12-07 - 2026-12-08"
+      }
+    },
+    {
+      "id": "2008",
+      "name": "Docs refresh",
+      "url": "https://northwind.example.com/boards/1001/pulses/2008",
+      "column_values": {
+        "status": "Not Started",
+        "person": "",
+        "timeline": "2026-12-14 - 2026-12-20"
+      }
+    },
+    {
+      "id": "2004",
+      "name": "Launch comms",
+      "column_values": {
+        "status": { "text": "In Progress" },
+        "person": { "text": "Dee Fox" },
+        "timeline": { "text": "2026-12-01 - 2026-12-20" }
+      }
+    },
+    {
+      "id": "2009",
+      "name": "Support training",
+      "url": "https://northwind.example.com/boards/1001/pulses/2009",
+      "column_values": {
+        "status": "Not Started",
+        "person": "Gus Hart",
+        "timeline": "2026-12-01 - 2026-12-31"
+      },
+      "subitems": [
+        {
+          "id": "3008",
+          "name": "Wire webhooks",
+          "url": "https://northwind.example.com/boards/1002/pulses/3008",
+          "column_values": {
+            "status_sub": "Stuck",
+            "person_sub": "Eli Gray",
+            "date0": "2026-12-09"
+          }
+        }
+      ]
+    }
+  ],
+  "has_more": false,
+  "nextCursor": null
+}

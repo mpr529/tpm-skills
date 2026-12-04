@@ -14,6 +14,10 @@ import {
 
 const SKILL = new Skill(import.meta.filename);
 const REFERENCE = SKILL.read('references/status_references.md');
+const TASKS = SKILL.read('references/task_steps.md');
+const TRACE = SKILL.read('references/trace_check.md');
+const BODY = SKILL.read();
+const PROBLEMS = ['unsupported', 'wrong', 'stale'];
 const DIMENSIONS = ['Schedule', 'Scope', 'Quality', 'Resources', 'Dependencies', 'Risks'];
 const RANK: Record<string, number> = { Green: 0, Amber: 1, Red: 2 };
 const MILESTONE_STATUSES = ['✅ Done', '🟢 On track', '🟡 At risk', '🔴 Slipped'];
@@ -102,9 +106,8 @@ describe('overall rag', () => {
   });
 
   test('skill makes the worst dimension win', () => {
-    const body = SKILL.read();
-    assert.ok(body.includes('worst dimension wins'));
-    assert.ok(body.includes('more optimistic than the worst dimension'));
+    assert.ok(BODY.includes('worst dimension wins'));
+    assert.ok(TASKS.includes('more optimistic than the worst dimension'));
   });
 });
 
@@ -163,8 +166,102 @@ describe('escalation and tasks', () => {
   });
 
   test('six tasks cover the documented deliverables', () => {
-    const titles = [...SKILL.read().matchAll(/^## Task \d+: (.+)$/gm)].map((m) => defined(m[1]));
+    const titles = [...TASKS.matchAll(/^## Task \d+: (.+)$/gm)].map((m) => defined(m[1]));
     assert.equal(titles.length, 6);
     assert.ok((titles[4] ?? '').includes('Executive Summary'));
+  });
+});
+
+function taskSteps(n: number): string {
+  const title = defined(headings(TASKS, 2).find((h) => h.startsWith(`Task ${n}:`)));
+  return section({ text: TASKS, title });
+}
+
+describe('task steps', () => {
+  test('SKILL.md names the task file and gives one instruction per task', () => {
+    assert.ok(
+      section({ text: BODY, title: 'Reference material' }).includes('references/task_steps.md')
+    );
+    const instructions = section({ text: BODY, title: 'Instructions' });
+    for (let n = 1; n <= 6; n++) assert.ok(instructions.includes(`**Task ${n},`), `Task ${n}`);
+  });
+
+  test('Task 5 keeps the length, content and header rules', () => {
+    const steps = taskSteps(5);
+    assert.ok(steps.includes('Write 150–200 words.'));
+    assert.ok(
+      steps.includes(
+        'Do not include Epic-level detail, story point counts, or JIRA ticket references.'
+      )
+    );
+    assert.ok(steps.includes('**[Program Name] — Executive Status Update — [Date]**'));
+  });
+
+  test('Task 6 flags chronic and deteriorating dimensions', () => {
+    const steps = taskSteps(6);
+    assert.ok(steps.includes('3+ consecutive weeks — flag as a **chronic issue**'));
+    assert.ok(steps.includes('worsened over the past 2 weeks — flag as a **deteriorating trend**'));
+  });
+});
+
+describe('trace check', () => {
+  test('Tasks 1 and 5 write the inputs once and run the trace check before output', () => {
+    for (const n of [1, 5]) {
+      const steps = taskSteps(n);
+      assert.ok(steps.includes('`$WORK/inputs.md`'), `Task ${n} inputs file`);
+      assert.ok(steps.includes('Run the trace check in `trace_check.md`'), `Task ${n} trace step`);
+      assert.ok(steps.indexOf('Run the trace check') < steps.indexOf('Output'), `Task ${n} order`);
+    }
+    assert.ok(taskSteps(1).includes('Write the pasted inputs once, unchanged'));
+    assert.ok(taskSteps(1).includes('every RAG rationale, highlight and milestone row'));
+    assert.ok(taskSteps(5).includes('over every sentence of the summary'));
+    for (const n of [2, 3, 4, 6]) assert.ok(!taskSteps(n).includes('trace check'), `Task ${n}`);
+  });
+
+  test('SKILL.md points Tasks 1 and 5 at the brief and names both hosts', () => {
+    assert.ok(
+      section({ text: BODY, title: 'Reference material' }).includes('references/trace_check.md')
+    );
+    const instructions = section({ text: BODY, title: 'Instructions' });
+    assert.ok(instructions.includes('Claude Code: Agent tool; Cursor: Task tool'));
+    assert.ok(instructions.includes('unsupported, wrong or stale'));
+    assert.ok(instructions.includes('Without sub-agents, run the self-check'));
+  });
+
+  test('the item list covers each claim kind with its input fact', () => {
+    const list = section({ text: TRACE, title: 'Write the inputs and the item list' });
+    assert.ok(list.includes('`| id | kind | text | source |`'));
+    for (const kind of ['`rag`', '`highlight`', '`milestone`', '`exec`']) {
+      assert.ok(list.includes(kind), kind);
+    }
+    assert.ok(list.includes('Do not edit it after drafting starts'));
+  });
+
+  test('the brief has exactly the three problem kinds, tied to the quality rules', () => {
+    const brief = section({ text: TRACE, title: 'Start the checker' });
+    const kinds = [...brief.matchAll(/^> - \*\*([a-z]+)\*\*:/gm)].map((m) => defined(m[1]));
+    assert.deepEqual(kinds, PROBLEMS);
+    assert.ok(brief.includes('names no specific Epic, issue or dependency'), 'rule 2');
+    assert.ok(brief.includes('names no deliverable, decision or Epic'), 'rule 3');
+    assert.ok(brief.includes('copied from last week'), 'rule 6');
+    assert.ok(brief.includes('"problem": "unsupported|wrong|stale"'));
+    assert.ok(brief.includes('Answer with JSON only'));
+    assert.ok(brief.includes('use no other file or tool'));
+    assert.ok(brief.includes('Your own knowledge is not a source'));
+    assert.ok(TRACE.includes('Quality rules 2, 3 and 6'));
+  });
+
+  test('main fixes, never argues a finding away, and re-checks once', () => {
+    const apply = section({ text: TRACE, title: 'Apply the findings' });
+    assert.ok(apply.includes('Never argue a finding away'));
+    assert.ok(apply.includes('"trace check: kept <id>, <reason>"'));
+    assert.ok(apply.includes('only the changed rows'));
+    assert.ok(apply.includes('Stop after that second pass'));
+  });
+
+  test('without sub-agents the self-check is named in the delivery note', () => {
+    const fallback = section({ text: TRACE, title: 'Without sub-agents' });
+    assert.ok(fallback.includes('weaker self-check'));
+    assert.ok(fallback.includes('"trace check: self-check only, no second reader"'));
   });
 });

@@ -1,0 +1,17 @@
+{
+  "range": "Risks!A1:T12",
+  "values": [
+    ["risk_id", "tracker_key", "l1_key", "title", "description", "impact", "source", "severity", "likelihood", "owners", "next_step_or_outcome", "status", "materialized", "materialized_on", "materialized_days_prior", "raised_to_l1", "raised_on", "raised_days_prior", "last_updated", "deleted_on"],
+    ["R-0101", "TPMO-9001", "TPMO-9001", "No north star metric", "Because there is no agreed metric, scope may drift and miss the March release.", "Timeline", "Decisions & Alignment", "Critical", "Likely", "jordan.avery@example.com", "Leadership is defining a metric", "Responding", "", "", "", "", "", "", "2026-11-20T15:00:00.000Z"],
+    ["R-0102", "TPMO-9002", "TPMO-9001", "Vendor API date unconfirmed", "Because the vendor has not dated the API, failover may slip.", "Timeline", "Dependency", "Major", "Possible", "sam.rivera@example.com, Platform team", "Ask the vendor for a date", "Responding", "", "", "", "TRUE", "2026-11-30", "", "2026-11-30T15:00:00.000Z"],
+    ["R-0103", "TPMO-9002", "TPMO-9001", "Docs may lag the release", "Because docs start late, they may lag.", "Customer", "People & Capacity", "Moderate", "Possible", "", "", "Open", "", "", "", "", "", "", "2026-11-25T15:00:00.000Z"],
+    ["R-0104", "TPMO-9003", "TPMO-9001", "Load test not run above 5k users", "Because the load test has not run, the release may fail at scale.", "Customer", "Technical", "Major", "Almost certain", "tom.becker2@example.com", "Schedule the load test", "Monitoring", "TRUE", "2026-11-24", "3", "TRUE", "2026-12-01", "", "2026-12-01T15:00:00.000Z"],
+    ["R-0105", "TPMO-9001", "TPMO-9001", "Old staffing gap", "Because two engineers left, delivery may slip.", "Timeline", "People & Capacity", "", "", "", "Hired two contractors in October", "Closed", "", "", "", "", "", "", "2026-10-01T15:00:00.000Z"],
+    ["R-0106", "TPMO-9001", "TPMO-9001", "Deleted duplicate", "Deleted.", "Cost", "Technical", "Minor", "Unlikely", "", "", "Open", "", "", "", "", "", "", "2026-11-01T15:00:00.000Z", "2026-11-02T15:00:00.000Z"],
+    ["R-0107", "TPMO-9099", "TPMO-9001", "Risk on an archived ledger", "Archived.", "Cost", "Technical", "Major", "Likely", "", "", "Open", "", "", "", "", "", "", "2026-11-01T15:00:00.000Z"],
+    ["R-0108", "DEMO-24", "DEMO-24", "Demo risk", "Demo.", "Cost", "Technical", "Critical", "Likely", "", "", "Open", "", "", "", "", "", "", "2026-11-01T15:00:00.000Z"],
+    ["R-0109", "TPMO-9100", "TPMO-9100", "Second initiative risk", "Because the budget is not approved, hiring may stall.", "Cost", "Decisions & Alignment", "", "", "jordan.avery@example.com, Vendor rep", "", "Open", "", "", "", "", "", "", "2026-11-26T15:00:00.000Z"],
+    ["R-0110", "TPMO-9001", "TPMO-9001", "Late evening update", "Because the update was late, it counts from Chicago time.", "Timeline", "Technical", "", "", "", "Check the date math", "Open", "", "", "", "", "", "", "2026-11-27T05:30:00.000Z"],
+    ["R-0111", "TPMO-9002", "TPMO-9001", "Closed but still flagged", "Closed.", "Timeline", "Technical", "Major", "Likely", "", "Done", "Closed", "", "", "", "TRUE", "2026-11-01", "", "2026-11-01T15:00:00.000Z"]
+  ]
+}

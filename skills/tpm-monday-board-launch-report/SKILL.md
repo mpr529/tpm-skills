@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, monday, launch, reporting]
-  version: "1.2.4"
-  updated: "2026-12-02"
+  version: "1.3.0"
+  updated: "2026-12-04"
 ---
 
 # Monday board launch report (MCP)
@@ -22,15 +22,17 @@ metadata:
 
 - Human context, prompt templates, and failure modes: [`process-reference.md`](references/process-reference.md)
 - Definitions and the report output schema: [`references/monday_board_launch_report.md`](references/monday_board_launch_report.md)
+- Hierarchy rules, section definitions and the output format (with the per-assignee intro): [`references/classification.md`](references/classification.md); read it before checking the report in Step 5
+- The paging sub-agent brief and its fallback: [`references/paging.md`](references/paging.md); read it before Step 3
 
 ## Task detection
 
 | If the user wants… | Do this |
 | --- | --- |
-| Who owes what on a launch board: in progress, past due, and upcoming | Run the full **MCP workflow** and **Output format** below |
-| Only what is past due, or only what starts this week | Run the full workflow; output only the **Past due** or only the **Upcoming** subsection per assignee |
+| Who owes what on a launch board: in progress, past due, and upcoming | Run the full **Instructions** below |
+| Only what is past due, or only what starts this week | Run the full workflow; output only the **Past due** or only the **Upcoming** subsection per assignee (`--only past-due` or `--only upcoming`) |
 | The board's columns and status labels before a review | Steps 1–2 only; output column id, title, and type, the parent and subitem status labels, and the subitems board id |
-| Different statuses to count as In progress (for example Blocked) | Use the user's status lists for this run; keep every other rule; add a footer that names the change |
+| Different statuses to count as In progress (for example Blocked) | Use the user's status lists for this run; keep every other rule; add a footer that names the change (`--note`) |
 
 It also answers requests such as "board health report", "Monday board status", "backlog by owner", "overdue vs upcoming", "scan Monday board", "what's past due on Monday".
 
@@ -39,124 +41,35 @@ It also answers requests such as "board health report", "Monday board status", "
 1. **Monday MCP server connected** with credentials configured. Tools used: `search`, `get_board_info`, `get_board_items_page` (Claude Code: `mcp__monday__search`, `mcp__monday__get_board_info`, `mcp__monday__get_board_items_page`; Cursor: the same tool names on the Monday MCP server, which Cursor may list as `user-monday`).
 2. Before calling MCP tools: **read each tool's schema** from the host's tool list so arguments match (pagination, `cursor`, column IDs, complexity limits).
 3. From the user, asking only if blocking: the approximate **board title** (fuzzy match acceptable), and optionally **workspace IDs** (filter `search` by workspace only when the user asks).
-
-## Anchoring "today"
-
-Use the **conversation "today" date** when the user provides one; otherwise use the current date the host puts in context (Claude Code: `Today's date` in the environment context; Cursor: `Today's date` in the user info block). Treat that as authoritative. Parse timelines and dates as **calendar dates** (`YYYY-MM-DD`). Apply comparisons in **that** timezone unless the user specifies another.
-
----
+4. **Today:** use the conversation's "today" when the user gives one; otherwise the current date the host puts in context (Claude Code: `Today's date` in the environment context; Cursor: `Today's date` in the user info block). Treat it as authoritative and compare calendar dates (`YYYY-MM-DD`) in that timezone unless the user names another.
+5. Node 26 or newer to run `scripts/classify_board.ts`, and a work folder `$WORK` for the saved results.
 
 ## Instructions
 
-### 1. Resolve the board
+1. **Resolve the board.** Call `search` with `searchType: "BOARD"` and `searchTerm` from the user's wording (pagination `page`/`limit` per schema). Take the best fuzzy title match and strip type prefixes from IDs (`board-12345` → `12345`). If several boards tie, list the candidates briefly and ask which one to use.
+2. **Inspect the structure.** Call `get_board_info` (`boardId`, `filters.columns.only: true`) and save the result unchanged to `$WORK/board_info.json`. From it, note the parent `status` column id and its exact labels, the `timeline` column, the `people`/Owner column, the `subtasks` column (subitems board id), and from `subItemColumns` the subitem person, status, and date or timeline ids. These vary per board; **never invent column IDs** or labels.
+3. **Fetch every page into files.** Start the one paging sub-agent in [`references/paging.md`](references/paging.md) (Claude Code: Agent tool; Cursor: Task tool); it writes each `get_board_items_page` result (`includeColumns: true`, only the Step 2 `columnIds`, `includeSubItems: true`) to `$WORK/pages/` and answers in one line. Without sub-agents, page the board yourself into the same files.
+4. **Classify.** Run `node <skill-dir>/scripts/classify_board.ts --info "$WORK/board_info.json" --pages "$WORK/pages" --today <YYYY-MM-DD> --parent-status <id> --parent-owner <id> --parent-timeline <id> --parent-active "<label>" --parent-terminal "<label>"... --sub-status <id> --sub-owner <id> [--sub-timeline <id>] --sub-date <id> --sub-active "<label>" --sub-terminal "<label>"... --out "$WORK/report.md"`, passing ids and labels from Step 2 only (repeat a label flag per label). Add `--only` for a one-section request and `--note` for a policy change or a resolved board tie. It writes the whole grouped report, intro paragraphs included.
+5. **Check and deliver.** Read `$WORK/report.md` and the script's summary line; fix every `classify_board: warning:` line (a row with no URL) before delivering. Check the header names the board from Step 1. Deliver the report as written; do not re-sort or re-word it. Rules for explaining a row: [`references/classification.md`](references/classification.md).
 
-1. Call **`search`** with `searchType: "BOARD"` and `searchTerm` set from the user's wording (pagination `page`/`limit` per schema; caps apply).
-2. Prefer the best fuzzy match by title similarity to the requested string.
-3. **Strip type prefixes from IDs** returned by search (for example `board-12345` → numeric `12345`).
-4. If multiple boards tie, **list candidates** briefly and ask which one to use.
+## Available Scripts
 
-### 2. Inspect structure — required before fetching items at scale
-
-Call **`get_board_info`** (`boardId`) for:
-
-- **`project_status`** / **`status`** column IDs and **exact label strings** ("In Progress", "Working On It", etc.).
-- **`timeline`** columns on parents (`project_timeline`, `timerange_*`, …).
-- **`people`**/`Owner` columns (`project_owner`, `person`).
-- **`subtasks`** column settings → **subitems board ID(s)** when present.
-- **`subItemColumns`** → ids for **`person`**, **`status`**, **`Date`**/`Target Completion Date`/timeline if present (`date0`, etc.).
-
-These IDs vary per board; **never invent column IDs.**
-
-### 3. Fetch items — avoid complexity errors
-
-Use **`get_board_items_page`** with **`includeColumns: true`**:
-
-- Prefer **`columnIds`** listing only columns needed for classification + hierarchy (parents: owner, status, timeline, subtasks marker; same tool often accepts **subitem** columns like `person`, `status`, `date0`/timeline IDs from `subItemColumns`).
-- Use a **moderate `limit`** per page; paginate until **`has_more`** / **`nextCursor`** indicates completion (see Troubleshooting for rejected requests).
-- **`includeSubItems: true`** when deciding hierarchy; **`subItemLimit`** high enough for dense boards.
-
----
-
-## Hierarchy rules
-
-Apply in this order:
-
-1. **Terminal parent** (the **parent** row has the board's "done" / `is_done` status, **Abandoned**, **Duplicate**, or another terminal parent label from **Section definitions**): **Ignore the parent and all its subitems** — do not list any of them in any section, even subitems that are still open.
-2. **Parent has one or more subitems** and parent is **not** terminal: **Do not evaluate the parent row** as work; evaluate **only subitems** for assignees and dates/status.
-3. **Parent has zero subitems**: evaluate the **parent row** normally.
-
----
-
-## Section definitions
-
-Treat **parent status "In Progress"** (or whatever label means active execution on **that** board — read from schema) as **In progress** for parent-only rows.
-
-Treat **subitem status "Working on it"** (or exact equivalent label on **that** board's subitems) as **In progress** for subitems.
-
-Terminal / excluded-from-actionable lists unless the user says otherwise:
-
-- Parent: typically **Done**, **Abandoned**, **Duplicate** (and similar terminal labels).
-- Subitem: **Done**, **Won't do** / **Won't do** variants (and similar closed outcomes).
-
-### In progress
-
-Include rows that qualify as active execution under the definitions above.
-
-### Past due
-
-**Parents:** parse timeline range text (`start - end`). **Past due** when **`end` date < today** (strictly before today), **and** status is not excluded as terminal.
-
-**Subitems:** use **timeline end** if present; otherwise use **`Date`** / `date0` / target completion column **< today**. Exclude terminal subitem statuses.
-
-**Dedup vs In progress:** If a row is **both** In progress **and** past due (for example "Working on it" with an overdue target date), list it **once**, under **In progress**, with a short note such as **timeline overdue** or **target completion overdue**. Do **not** repeat the same item link under **Past due**.
-
-### Upcoming
-
-Include rows where:
-
-1. **Not** In progress / **not** "Working on it" on subitems (same semantic rule).
-2. Timeline **still relevant**: **`end` date ≥ today** (parents), or for single-date fields **date ≥ today** when that column represents the scheduling anchor you're using.
-3. **Window:** Timeline **`start`** falls in the **calendar week that contains today**, **including today** — Monday through Sunday of that week (not "skip today"). Use ISO/local calendar consistently with "today."
-
-If **no parent timeline** exists but **subitems only have dates**, apply **Upcoming** using dates falling in that same **week window**, excluding rows already counted as In progress.
-
----
-
-## Output format
-
-Group by **assignee** (alphabetically by surname if practical). Split comma-separated owners into multiple assignees; **repeat the same link** under each name.
-
-**Per-assignee intro (copy-paste helper):** Immediately under each assignee's heading (`### Full Name`), output this paragraph **once**, substituting only the board display name from **`get_board_info`** (or search result title):
-
-> HI! This is a list of your items from the **{board name}** Monday Board. Please follow these links and provide updates for each item. Thank you!
-
-Use the **exact** board name string (e.g. `Customize Workiva Launch (June 15th)`). Keep wording stable so the user can paste each assignee block into a message.
-
-**Omit** an assignee block entirely if they have **no** rows in **In progress**, **Past due**, or **Upcoming** (avoids empty paste blocks).
-
-Within each assignee, after the intro, output three sections (omit a subsection header if empty, or write **none** under that subsection only when the assignee has rows in other subsections):
-
-1. **In progress**
-2. **Past due**
-3. **Upcoming**
-
-Each bullet: **`[Item title](canonical pulse URL)`** plus concise labels (_timeline overdue_, date ranges, **parent context** when duplicate titles exist — link parent pulse once).
-
-Prefer **`url`** returned by the API for pulse links.
-
----
+| Script | Purpose |
+| --- | --- |
+| [`scripts/classify_board.ts`](scripts/classify_board.ts) | Applies the hierarchy, section, dedup and assignee rules to the saved pages and writes the grouped report |
+| `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
 ## Examples
 
 **Example 1: Board report**
 
 - Request: "Launch board report for Customize Launch."
-- Result: Finds the board by fuzzy name, reads columns and status labels, and returns per-assignee blocks with the paste-ready intro and linked In progress, Past due and Upcoming items.
+- Result: Finds the board by fuzzy name, saves its columns and status labels, pages the items into files, and returns per-assignee blocks with the paste-ready intro and linked In progress, Past due and Upcoming items.
 
 **Example 2: Past due only**
 
 - Request: "What's past due on the Customize Launch board?"
-- Result: Runs the full workflow and outputs only the Past due subsection for each assignee who has rows.
+- Result: Runs the full workflow with `--only past-due` and outputs only the Past due subsection for each assignee who has rows.
 
 ## Quality rules
 
@@ -169,14 +82,16 @@ Prefer **`url`** returned by the API for pulse links.
 7. **Per-assignee intro** — every included assignee has the intro paragraph word for word, with only `{board name}` substituted.
 8. **Empty assignees omitted** — no block for a person with zero rows across In progress, Past due, and Upcoming.
 
----
+`classify_board.ts` applies rules 3–8; rules 1 and 2 are checked in Step 5.
 
 ## Troubleshooting
 
 - **The Monday MCP server is not connected:** stop and tell the user this skill needs it. Do not build a report from pasted guesses or memory.
-- **The API rejects a request (`REQUEST_MAX_COMPLEXITY_EXCEEDED`):** lower the `limit` per page and request fewer columns, then paginate again.
+- **The API rejects a request (`REQUEST_MAX_COMPLEXITY_EXCEEDED`):** lower the `limit` per page and request fewer columns, then paginate again (the pager does this; [`references/paging.md`](references/paging.md)).
+- **The pager answers `complete: false` twice:** stop and report its `error`; never classify a partly fetched board.
 - **Several boards match the title:** list the candidates briefly and ask which one to use (Step 1).
-- **A column ID or status label is not in `get_board_info`:** never invent one; read it from the schema first (Step 2).
+- **`classify_board.ts` exits 2:** the message names the problem; a column id or status label "is not in the board info" means it was not read from `get_board_info`, so read it from the schema (Step 2) and run again. Never invent one.
+- **Node cannot run:** apply [`references/classification.md`](references/classification.md) by hand to the saved pages and say in the report that it was classified by hand.
 - **The Monday MCP returns an error or an invalid board:** report the error, validate the board name against the lookup result, and ask the user to choose when several boards match; never report on a guessed board.
 
 ## Limitations
@@ -184,9 +99,8 @@ Prefer **`url`** returned by the API for pulse links.
 - Read only: it never changes the board or its items.
 - It reports what the board holds; status labels and column IDs vary per board, so they are read from `get_board_info` each run.
 - Terminal statuses (Done, Abandoned, Duplicate; Done, Won't do on subitems) are left out unless the user changes the policy for the run.
+- `get_board_items_page` returns at most 100 subitems per item, so a parent with more is cut short.
 - A program-level status report, RAG score, or executive summary belongs to `tpm-status-report`.
-
----
 
 ## Related skills
 

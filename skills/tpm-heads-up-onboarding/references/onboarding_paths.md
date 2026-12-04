@@ -1,6 +1,6 @@
 # Onboarding paths
 
-Contents: [How Heads Up is meant to be used](#how-heads-up-is-meant-to-be-used) · [Words people use](#words-people-use) · [Priority and the update flag](#priority-and-the-update-flag) · [Views](#views) · [Reading the state](#reading-the-state) · [Path A: where it stands](#path-a-where-it-stands) · [Path B: enroll an initiative](#path-b-enroll-an-initiative) · [Path C: a new capability ledger](#path-c-a-new-capability-ledger) · [Path E: who can do what](#path-e-who-can-do-what) · [Path F: all my initiatives](#path-f-all-my-initiatives) · [Path G: contributing to someone else's ledger](#path-g-contributing-to-someone-elses-ledger) · [Ledger notices](#ledger-notices) · [Finishing](#finishing)
+Contents: [How Heads Up is meant to be used](#how-heads-up-is-meant-to-be-used) · [Words people use](#words-people-use) · [Priority and the update flag](#priority-and-the-update-flag) · [Views](#views) · [Reading the state](#reading-the-state) · [Path A: where it stands](#path-a-where-it-stands) · [Path B: enroll an initiative](#path-b-enroll-an-initiative) · [Path C: a new capability ledger](#path-c-a-new-capability-ledger) · [Path E: who can do what](#path-e-who-can-do-what) · [Path F: all my initiatives](#path-f-all-my-initiatives) · [Path G: contributing to someone else's ledger](#path-g-contributing-to-someone-elses-ledger) · [Ledger notices](#ledger-notices) · [Finishing](#finishing) · [Step details](#step-details)
 
 Heads Up has two levels. An **initiative** (L1, a TPMO initiative in Jira) has its own ledger for risks about the whole initiative, and it shows the capability risks raised to it. Every **capability** (L2, an epic linked to the initiative in Jira) has exactly one ledger. Heads Up follows Jira: it never changes Jira on its own, and it never deletes a ledger or a risk because of a change in Jira.
 
@@ -53,7 +53,7 @@ Read by header name. Tabs and columns used:
 
 Keys starting `DEMO-` are made-up initiatives used for demos; do not onboard real users onto them.
 
-Check these in order; the first that matches is the state.
+Check these in order; the first that matches is the state. `scripts/ledger_state.ts` checks them the same way from the saved tabs (how to run it: `script_steps.md`).
 
 | State | How you see it |
 | --- | --- |
@@ -146,3 +146,12 @@ End any onboarding or RAID log flow with all five:
 3. **Expiry:** a draft not accepted or rejected within 14 days expires.
 4. **Who accepts:** the user can accept their own drafts one at a time. When they are not the assignee, also name the assignee, from `assignee_name`, who sees the drafts too and is the only one with Bulk accept.
 5. **One source of truth:** suggest retiring or redirecting wherever the user tracked risks before, so there is one place to look.
+
+## Step details
+
+The long form of steps 2 to 5 in [SKILL.md](../SKILL.md#instructions).
+
+- **Step 2, read the state.** Read the `Ledgers` tab, then the `Jira cache` tab, and use header names, never column positions (see [Reading the state](#reading-the-state)). Save both to files and let `scripts/ledger_state.ts` work out the state, as `script_steps.md` says, instead of reading the whole Jira cache tab: not in Jira, in Jira but not enrolled, enrolled, a capability missing a ledger, or archived. For path F, find the user's initiatives by name instead, as in [Path F](#path-f-all-my-initiatives), and work out each one's state. Use only these two tabs.
+- **Step 3, confirm the structure, then give the next action.** Before any next action, echo what you read: the initiative's key and name, its assignee by name (`assignee_name`), and each of its capabilities with its ledger status (enrolled, missing ledger, or Done in Jira). Ask the user to confirm it is the right initiative (for path F, that the list is the right set of initiatives). Then give the next action for the state and the user's role, from this file: the exact place to click in the app, who can do it if the user cannot, and what to expect. Link the initiative or capability (see the Links section of `heads_up_config.md`). For path F, show one row per initiative instead (see [Path F](#path-f-all-my-initiatives)).
+- **Step 4, look for elevated risks in Jira.** Run this step for paths A, C and D only; on other paths, offer it in one line instead. For one initiative whose structure is confirmed, read the description of the initiative's ticket and of each capability's ticket (the `Tickets for the elevated-risks check` line), save the results to files, and let `scripts/elevated_risks.ts` find their **Elevated Risks & Issues** sections as in `moving_a_raid_log.md` (Elevated risks in Jira) and `script_steps.md`. If any hold real items, say how many on which tickets, leaving out lines Heads Up already sent. Offer to bring in the items whose ledger exists (path D). List items on a capability that is missing its ledger separately, with two choices: get the ledger first (path C), or put them on the initiative's ledger now and move them later. If the initiative is not enrolled yet, say they can be brought in once it is. If no ticket holds real items, say so in one line. For path F, skip this step and offer it for the one initiative the user picks. If the Atlassian MCP is not available, skip this step and say that Jira could not be checked.
+- **Step 5, a RAID log or Jira's elevated risks (path D).** Confirm the target ledger exists (the initiative is enrolled and, for a capability's items, that capability has its ledger), then follow `moving_a_raid_log.md`: prepare the source and hand it to `tpm-heads-up-write`, which shows a plan and waits for the user's yes before it writes anything. Explain how the drafts get accepted (Accept per draft, Bulk accept for the assignee).

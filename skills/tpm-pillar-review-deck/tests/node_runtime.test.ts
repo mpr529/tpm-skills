@@ -19,7 +19,7 @@ function userEnv(): NodeJS.ProcessEnv {
   return env;
 }
 
-/** Run the shipped script under `skillDir` the way SKILL.md tells the agent to: new, then update. */
+/** Run the shipped scripts under `skillDir` the way SKILL.md tells the agent to. */
 function runScripts(skillDir: string, cwd: string) {
   const node = (args: string[]) =>
     spawnSync(process.execPath, args, { cwd, encoding: 'utf8', env: userEnv() });
@@ -27,6 +27,7 @@ function runScripts(skillDir: string, cwd: string) {
   return [
     node([script, '--data', EXAMPLE, '--out-dir', join(cwd, 'new')]),
     node([script, '--data', EXAMPLE, '--deck', DECK, '--out-dir', join(cwd, 'update')]),
+    node([join(skillDir, 'scripts/check_deck.ts'), '--deck', DECK]),
   ];
 }
 

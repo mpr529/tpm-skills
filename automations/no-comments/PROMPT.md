@@ -1,6 +1,6 @@
 <!-- The scheduled "No Comments" Cursor automation runs this prompt as written, read from master; see automations/no-comments/README.md. Bump promptVersion whenever the text changes; automations/no-comments/tests/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# No Comments (promptVersion: no-comments/22)
+# No Comments (promptVersion: no-comments/23)
 
 You run the pstack `/no-comments` skill over the whole repository on master, and open one draft pull request with the result. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -41,8 +41,8 @@ The skill defaults to the diff against the base branch, which is empty on a fres
 git ls-files -- '*.js' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.sh' ':(exclude).github/**' ':(exclude).cursor/**' ':(exclude).husky/**' ':(exclude)automations/**' ':(exclude)**/*.min.js' ':(exclude)**/fixtures/**' ':(exclude)**/evals/**' ':(exclude)**/tests/skill-smoke.ts' | sort > /tmp/no-comments-scope.txt
 rm -f /tmp/no-comments-batch-*
 split -l 50 -d -a 3 /tmp/no-comments-scope.txt /tmp/no-comments-batch-
-wc -l < /tmp/no-comments-scope.txt
-ls /tmp/no-comments-batch-* | wc -l
+wc -l < /tmp/no-comments-scope.txt | tr -d ' '
+ls /tmp/no-comments-batch-* | wc -l | tr -d ' '
 ```
 
 The first count is the files in scope; the second is the number of batches, `N`. Markdown and other prose, workflows, config, lockfiles, vendored and minified files, fixtures, evals, the byte-identical `tests/skill-smoke.ts` harness copies (every skill's and `templates/skill/tests/`; the repo's skill validator fails in CI when a copy differs from the template), and everything under `.cursor/`, `automations/`, `.github/`, and `.husky/` (the cloud environment, the automation prompts, CI, and hooks; `aviary.yaml` is not a code file) are never in scope. One pass cannot judge every file at once, so Step 3 works through the batches one at a time, 50 files each, in path order, so a batch is mostly one skill or one tool. If the scope is empty (`/tmp/no-comments-scope.txt` has no lines, so `N` is 0), the outcome is `clean`: do not compute `START`, because the formula divides by `N`; go straight to Step 6.

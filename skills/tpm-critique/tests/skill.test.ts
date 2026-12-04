@@ -16,6 +16,14 @@ import {
 const SKILL = new Skill(import.meta.filename);
 const BODY = SKILL.read();
 const REFERENCE = SKILL.read('references/tpm_critique_references.md');
+const CALIBRATIONS = SKILL.read('references/artifact_calibrations.md');
+const PROMPT_FILES: Record<string, string> = {
+  'Engineering Manager': 'references/persona_engineering_manager.md',
+  'Product Manager': 'references/persona_product_manager.md',
+  'UX Designer': 'references/persona_ux_designer.md',
+  'Technical Program Manager': 'references/persona_technical_program_manager.md',
+  'VP / Project Sponsor': 'references/persona_vp_sponsor.md',
+};
 const PERSONAS = [
   'Engineering Manager',
   'Product Manager',
@@ -71,15 +79,11 @@ function synthesisPriority(flags: Record<string, string>): string {
 }
 
 function personaPrompt(name: string): string {
-  return section({
-    text: section({ text: REFERENCE, title: 'Persona Prompt Templates' }),
-    title: `${name} Prompt`,
-    level: 3,
-  });
+  return section({ text: SKILL.read(defined(PROMPT_FILES[name])), title: `${name} Prompt` });
 }
 
 function calibrations(): string[] {
-  return headings(section({ text: REFERENCE, title: 'Artifact Type Calibrations' }), 3);
+  return headings(section({ text: CALIBRATIONS, title: 'Artifact Type Calibrations' }), 3);
 }
 
 registerPackageSmoke(SKILL);
@@ -112,8 +116,12 @@ describe('rating scale', () => {
     );
   });
 
-  test('inline scale in the output template matches the table', () => {
-    const inline = REFERENCE.match(/using ONLY this scale: ([^\]]+)\]/)?.[1];
+  test('inline scale in every output template matches the table', () => {
+    for (const name of PERSONAS) assertInlineScale(personaPrompt(name));
+  });
+
+  function assertInlineScale(prompt: string): void {
+    const inline = prompt.match(/using ONLY this scale: ([^\]]+)\]/)?.[1];
     assert.ok(inline, 'no inline "using ONLY this scale:" in the output template');
     const pairs: Band[] = [...inline.matchAll(/(\d+)-(\d+)=([A-F][+-]?)/g)].map((m) => ({
       low: Number(m[1]),
@@ -124,7 +132,7 @@ describe('rating scale', () => {
     assert.ok(below, 'the inline scale has no "or below" band');
     pairs.push({ low: 0, high: Number(below[1]), letter: defined(below[2]) });
     assert.deepEqual(pairs, scale());
-  });
+  }
 });
 
 describe('personas', () => {
@@ -200,13 +208,14 @@ describe('calibration', () => {
       .split('3. Classify the artifact type')[1]
       ?.split('\n\n')[0];
     assert.ok(step !== undefined, 'Task 1 has no "3. Classify the artifact type" step');
-    assert.ok(step.includes('references/tpm_critique_references.md'));
+    assert.ok(step.includes('references/artifact_calibrations.md'));
+    assert.ok(step.includes("grep -E '^(### |Signals:)'"));
     assert.ok(step.includes('14 types'));
     assert.equal(calibrations().length, 14);
   });
 
   test('every calibration but general lists the signals that select it', () => {
-    const block = section({ text: REFERENCE, title: 'Artifact Type Calibrations' });
+    const block = section({ text: CALIBRATIONS, title: 'Artifact Type Calibrations' });
     for (const name of calibrations()) {
       if (name.startsWith('General')) continue;
       assert.ok(block.includes(`### ${name}\n\nSignals:`), name);
@@ -215,7 +224,7 @@ describe('calibration', () => {
 
   test('general is the default and calibrates nothing', () => {
     const general = section({
-      text: section({ text: REFERENCE, title: 'Artifact Type Calibrations' }),
+      text: section({ text: CALIBRATIONS, title: 'Artifact Type Calibrations' }),
       title: 'General',
       level: 3,
     });
@@ -226,7 +235,9 @@ describe('calibration', () => {
 describe('synthesis', () => {
   test('synthesis table has one column per persona plus priority', () => {
     const block =
-      fencedBlocks(section({ text: REFERENCE, title: 'Cross-Persona Synthesis Format' }))[0] ?? '';
+      fencedBlocks(section({ text: REFERENCE, title: 'Cross-Persona Synthesis Format' })).find(
+        (b) => b.includes('## Cross-Persona Synthesis')
+      ) ?? '';
     const header = tableHeader(block, 'Theme', 'Priority');
     assert.deepEqual(header, ['Theme', 'EM', 'PM', 'UX', 'VP', 'TPM', 'Priority']);
   });

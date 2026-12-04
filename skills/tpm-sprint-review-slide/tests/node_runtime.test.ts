@@ -33,6 +33,8 @@ function runScripts(skillDir: string, cwd: string) {
     ]),
     node([join(skillDir, 'scripts/sprint_tools.ts'), 'sprints', SPRINT_RESULT]),
     node([join(skillDir, 'scripts/sprint_tools.ts'), 'summarize', SPRINT_RESULT]),
+    // A real check needs the slide read back from Google Slides; --help still loads the module.
+    node([join(skillDir, 'scripts/verify_slide.ts'), '--help']),
   ];
 }
 

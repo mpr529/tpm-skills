@@ -1,6 +1,16 @@
 # Live data file format
 
-`scripts/slides_requests.ts --data <file> --out-dir <dir>` reads the Jira data fetched for one run from a JSON file. Curated content (groups, initiative keys, names, owners, `overview`, `tableSummary`) is not in this file; it comes from `assets/initiatives.json`.
+`scripts/slides_requests.ts --data <file> --out-dir <dir>` reads the Jira data fetched for one run from a JSON file. Curated content (groups, initiative keys, names, owners, `overview`, `tableSummary`) is not in this file; it comes from `assets/initiatives.json`. The agent instructions are in [SKILL.md](../SKILL.md).
+
+`scripts/extract_live_data.ts` writes this file from the saved `jira_batch_get_issues` results, so nobody types it by hand:
+
+```bash
+node scripts/extract_live_data.ts --list-keys
+node scripts/extract_live_data.ts [--status-field <id>] [--link-type <name>] \
+  --out "$TPMO_OUTPUT_DIR/tpmo_live_data.json" <result files>
+```
+
+`--list-keys` prints every key the curated file reads from (each `detailsKey` and `epicsKey`, else `key`), comma-separated, ready for the batch get. The second form reads each result file (the saved tool-result file, the same JSON written to disk unchanged, or MCP text blocks holding it), applies the epics rule below, and writes one entry per listed key with all three fields. `--status-field` defaults to `customfield_24320` and `--link-type` to `Contents`; pass what Step 2 resolved. Exit 3 lists the keys missing from the inputs: fetch them and run again with every result file. Exit 2 means an input is not usable: a file that cannot be read, an issue with no `status` or no `issuelinks` (fetch with those fields), or a Status Update field that is not text (the wrong field id).
 
 ## Shape
 

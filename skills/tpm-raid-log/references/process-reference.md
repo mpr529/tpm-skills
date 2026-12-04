@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.4.6
+**Version:** 1.5.0
 
 ---
 
@@ -26,6 +26,14 @@ A well-maintained RAID log surfaces program health proactively, reduces stakehol
 ## Definitions and schema
 
 The RAID category definitions, the full entry schema for each category, the Probability × Impact priority matrix, the escalation criteria, and the operating practices (where the log lives, review cadence, closure, stale items) are in one place: `raid_references.md`. The agent skill loads that file; paste from it when you use the prompt templates below by hand.
+
+The full steps of each task are in `task_steps.md`.
+
+## Checking a log with check_raid.ts
+
+For a log of real size (a dozen entries or more, or one read from a doc or sheet), the agent writes the log once as JSON in the shape of `raid_references.md` § JSON log for check_raid.ts and runs `scripts/check_raid.ts --log raid.json --today YYYY-MM-DD`. The script reports missing owners and dates, "TBD" values, priorities that do not match the Probability × Impact matrix, open P1s with no mitigation plan that are not escalation-flagged, open items not updated in 14 or more days, and Unvalidated assumptions past their validation date, and it counts entries for the status line and the close-out summary. Triage (Task 2) builds on its findings, Task 1 uses it as a self-check before delivery, and Task 5 takes its totals from it. It checks fields, not meaning: a team name as owner, a vague mitigation, or a risk that has already happened still needs a human or agent read. A small pasted log can be checked by hand against the same rules.
+
+You can run it yourself: `node scripts/check_raid.ts --log raid.json --today 2026-12-04` prints a JSON report; exit 2 means the JSON or a flag is wrong.
 
 ---
 
@@ -164,6 +172,7 @@ Program summary: [paste]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.0 | 2026-12-04 | TPM Skills Repository | Adds check_raid.ts, which checks a RAID log saved as JSON for missing owners and dates, TBD values, matrix priority mismatches, unflagged P1s, stale items and overdue assumptions and counts entries; triage, the Task 1 self-check and close-out counts use it, and task steps moved to references/task_steps.md. check_raid.ts no longer counts issues with a blank from_risk as promoted from a risk when a risk has a blank id. |
 | 1.4.6 | 2026-12-04 | TPM Skills Repository | The generate prompt asks for 5–8 risks, as Task 1 does, instead of at least 5–8. |
 | 1.4.5 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.4.4 | 2026-12-02 | TPM Skills Repository | The description's Not for line now names full program status reports, so a RAID summary for a status report stays here (Task 4) |

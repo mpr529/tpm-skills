@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { defined, fencedBlocks, registerPackageSmoke, section, Skill } from './skill-smoke.ts';
+import {
+  defined,
+  fencedBlocks,
+  registerPackageSmoke,
+  section,
+  Skill,
+  tableWith,
+} from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const TEMPLATES = SKILL.read('references/templates.md');
@@ -163,5 +170,153 @@ describe('draft only', () => {
     const body = SKILL.read();
     assert.ok(body.replaceAll('\n', ' ').includes('always ask the user which channel to use'));
     assert.match(body, /Always\s+ask/);
+  });
+});
+
+const FACT_SHEET = SKILL.read('references/fact_sheet.md');
+const PDLC = SKILL.read('references/pdlc_sources.md');
+const BRIEF = section({ text: FACT_SHEET, title: 'PDLC reader' })
+  .split('\n')
+  .filter((line) => line.startsWith('> '))
+  .join('\n');
+const FACT_FIELDS = [
+  'feature_name',
+  'what',
+  'why',
+  'date',
+  'status',
+  'link',
+  'channel_candidate',
+  'internal_only',
+  'coming_soon',
+];
+
+function instruction(number: number): string {
+  const line = section({ text: SKILL.read(), title: 'Instructions' })
+    .split('\n')
+    .find((l) => l.startsWith(`${number}. `));
+  assert.ok(line !== undefined, `no Instructions step ${number}`);
+  return line;
+}
+
+describe('project fact sheet', () => {
+  test('step 2 sends the reading to one sub-agent and points at the fact sheet file', () => {
+    const step = instruction(2);
+    assert.ok(step.includes('[`references/fact_sheet.md`](references/fact_sheet.md) first'));
+    assert.ok(step.includes('One read-only sub-agent reads the PDLC project folder'));
+    assert.ok(step.includes('each fact naming its file'));
+    assert.ok(step.includes('parallel fan-out'));
+    assert.ok(step.includes('Check every date and link against the file it names before drafting'));
+    assert.ok(step.includes('Without sub-agents, read the sources yourself'));
+  });
+
+  test('the reader is named in both hosts and is read only', () => {
+    const reader = section({ text: FACT_SHEET, title: 'PDLC reader' });
+    assert.ok(reader.includes('Claude Code: the Agent tool'));
+    assert.ok(reader.includes('Cursor: the Task tool'));
+    assert.ok(reader.includes('never calls a tool that writes'));
+    assert.ok(SKILL.read().includes('Every sub-agent is read-only'));
+  });
+
+  test('the brief asks for every fact-sheet field and a file for each fact', () => {
+    for (const field of FACT_FIELDS) assert.ok(BRIEF.includes(`\`${field}\``), field);
+    assert.ok(BRIEF.includes('"file": "<path in the project folder>"'));
+    assert.ok(BRIEF.includes('"where":'));
+    assert.ok(BRIEF.includes('Answer with JSON only'));
+    assert.ok(BRIEF.includes('never infer, round or build one'));
+  });
+
+  test('the brief reads the PDLC files in the order pdlc_sources.md gives', () => {
+    const order = tableWith(
+      section({ text: PDLC, title: 'What to read, in order' }),
+      'File',
+      'Use it for'
+    ).map((row) => defined(row['File']).split(' ')[0]?.replaceAll('`', ''));
+    assert.deepEqual(order, [
+      'artifacts/release-notes.md',
+      'artifacts/release-brief.md',
+      'state.yaml',
+      'artifacts/product-brief.md',
+    ]);
+    const positions = ['release-notes.md', 'release-brief.md', 'state.yaml', 'product brief'].map(
+      (name) => BRIEF.indexOf(name)
+    );
+    assert.ok(
+      positions.every((at) => at >= 0),
+      'brief names every file'
+    );
+    assert.deepEqual(
+      [...positions].sort((a, b) => a - b),
+      positions
+    );
+  });
+
+  test('the fallback fan-out covers the four sources with read-only tools', () => {
+    const fallback = section({ text: FACT_SHEET, title: 'Fallback fan-out' });
+    assert.ok(fallback.includes('start four read-only sub-agents at once'));
+    const rows = tableWith(fallback, 'Source', 'Tools (read only)', 'file names');
+    assert.deepEqual(
+      rows.map((r) => r['Source']),
+      ['`jira`', '`confluence`', '`drive`', '`slack`']
+    );
+    const tools = rows.map((r) => r['Tools (read only)'] ?? '').join(' ');
+    for (const tool of [
+      'jira_search_issues',
+      'confluence_search_pages',
+      'search_files',
+      'read_file_content',
+      'search_messages',
+    ]) {
+      assert.ok(tools.includes(`\`${tool}\``), tool);
+    }
+    assert.doesNotMatch(tools, /\b(post_message|create_|update_|send_)/);
+    assert.ok(fallback.includes('"unavailable": true'));
+  });
+
+  test('the main agent checks each date and link against its named file', () => {
+    const check = section({ text: FACT_SHEET, title: 'Check the facts before drafting' });
+    assert.ok(check.includes('For every date and link that will go into the draft'));
+    assert.ok(check.includes("grep -n -F '<value>'"));
+    assert.ok(check.includes('`state.yaml` is searched, not read into context'));
+    assert.ok(check.includes('the date stays `TBA` or the link `[Link]`'));
+    assert.ok(check.includes('Leave every `internal_only` item out of the message'));
+  });
+
+  test('without sub-agents the main agent reads the sources and says so', () => {
+    const fallback = section({ text: FACT_SHEET, title: 'Without sub-agents' });
+    assert.ok(fallback.includes('read the sources yourself'));
+    assert.ok(fallback.includes('no separate reader built it'));
+    assert.ok(fallback.includes('The checks above still apply'));
+  });
+
+  test('a bad reader answer gets one retry, then the fact is missing', () => {
+    assert.ok(
+      section({ text: FACT_SHEET, title: 'PDLC reader' }).includes(
+        'ask the same sub-agent once to answer again'
+      )
+    );
+    assert.ok(
+      section({ text: SKILL.read(), title: 'Troubleshooting' }).includes(
+        'ask once more for the shape'
+      )
+    );
+  });
+});
+
+describe('drafting rules', () => {
+  const rules = section({ text: TEMPLATES, title: 'Filling the template' });
+
+  test('step 4 points at the drafting rules in templates.md', () => {
+    assert.ok(instruction(4).includes('"Filling the template" rules'));
+    assert.ok(rules.includes('Read this before Step 4'));
+  });
+
+  test('status values, placeholders and the support article rule live in templates.md', () => {
+    assert.ok(rules.includes('"Available Now" or "Rolling Out [date within 1 week]"'));
+    assert.ok(rules.includes('a missing link stays `[Link]` and a missing date stays `TBA`'));
+    assert.ok(rules.includes('never drop a template line because its value is missing'));
+    assert.ok(rules.includes('**Support Article** line is Release-only'));
+    assert.ok(rules.includes('**Overview** is 1-2 sentences'));
+    assert.ok(rules.includes('Never reuse a channel from another feature'));
   });
 });

@@ -7,7 +7,8 @@
  *   sprint_tools.ts summarize [--epic-field ID] [--points-field ID] <result.json>...
  *       sprint tickets grouped by epic, with done counts
  *
- * Each file is a saved jira_search_issues result ({"issues": [...]}) or a plain list of issues.
+ * Each file is a saved jira_search_issues result ({"issues": [...]}), a plain list of issues, or
+ * MCP text blocks whose text is one of those.
  * Field ids default to the TPM Jira site's; pass the ids jira_get_fields returns on other sites.
  */
 import { readFileSync } from 'node:fs';
@@ -181,11 +182,25 @@ function readJson(path: string): unknown {
   }
 }
 
+const isTextBlock = (value: unknown): value is { type: 'text'; text: string } =>
+  isObject(value) && value['type'] === 'text' && typeof value['text'] === 'string';
+
+/** A tool result saved as MCP content blocks holds the result JSON as the blocks' text. */
+function unwrapTextBlocks(data: unknown, path: string): unknown {
+  if (!Array.isArray(data) || !data.length || !data.every(isTextBlock)) return data;
+  try {
+    const parsed: unknown = JSON.parse(data.map((block) => block.text).join(''));
+    return parsed;
+  } catch (err) {
+    throw new InputError(`sprint_tools: ${path}: the text blocks hold no JSON: ${messageOf(err)}`);
+  }
+}
+
 /** Issues from every file, deduplicated by key: a later page's copy replaces an earlier one in place. */
 export function loadIssues(paths: string[]): Issue[] {
   const issues = new Map<unknown, Issue>();
   for (const path of paths) {
-    const data = readJson(path);
+    const data = unwrapTextBlocks(readJson(path), path);
     const rows = isObject(data) ? (data['issues'] ?? []) : data;
     if (!Array.isArray(rows)) {
       throw new InputError(

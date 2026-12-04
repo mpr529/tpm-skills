@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"board\":{\"id\":\"1001\",\"name\":\"Northwind Launch (Jan 15th)\",\"url\":\"https://northwind.example.com/boards/1001\",\"hierarchy_type\":\"classic\",\"columns\":[{\"id\":\"name\",\"title\":\"Name\",\"type\":\"name\"},{\"id\":\"person\",\"title\":\"Owner\",\"type\":\"people\"},{\"id\":\"status\",\"title\":\"Status\",\"type\":\"status\",\"settings\":{\"labels\":{\"0\":\"Not Started\",\"1\":\"In Progress\",\"2\":\"Done\",\"3\":\"Abandoned\",\"4\":\"Duplicate\"},\"done_colors\":[2]}},{\"id\":\"timeline\",\"title\":\"Timeline\",\"type\":\"timeline\"},{\"id\":\"subitems\",\"title\":\"Subitems\",\"type\":\"subtasks\",\"settings_str\":\"{\\\"boardIds\\\":[1002]}\"}],\"subItemColumns\":[{\"id\":\"person_sub\",\"title\":\"Owner\",\"type\":\"people\"},{\"id\":\"status_sub\",\"title\":\"Status\",\"type\":\"status\",\"settings_str\":\"{\\\"labels\\\":{\\\"0\\\":\\\"Working on it\\\",\\\"1\\\":\\\"Done\\\",\\\"2\\\":\\\"Stuck\\\",\\\"3\\\":\\\"Won't do\\\",\\\"5\\\":\\\"Not started\\\"}}\"},{\"id\":\"date0\",\"title\":\"Target Completion Date\",\"type\":\"date\"}]}}"
+    }
+  ]
+}

@@ -6,21 +6,20 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
-  version: "1.7.6"
-  updated: "2026-12-03"
+  version: "1.8.0"
+  updated: "2026-12-04"
 ---
 
 # tpm-pillar-review-deck
 
 ## Purpose
 
-- Build a pillar's Pillar Review deck in Google Slides from the last deck, Jira, the Asks sheet, the sign-up sheet and prep meetings; the TPM approves every row.
+- Build a pillar's Pillar Review deck in Google Slides from the last deck, Jira, the Asks sheet, the sign-up sheet, the board update deck and prep meetings, filed in the pillar's Drive folder by year; the TPM approves every row. Slides: launches, board roadmap check, key efforts, asks of the pillar with a cone verdict, last review's actions, key topics, product reviews, demo candidates, L1/L2 appendix.
 - Update a deck it built in place, keeping the TPM's edits.
-- Builds a pillar's Pillar Review deck in Google Slides: launches since the last review, a board roadmap check, key efforts, the asks other pillars made of this one with a cone-of-probability verdict against each need-by day, last review's actions, key topics, product reviews, demo candidates, and an L1/L2 appendix. Files the deck in the pillar's Drive folder by year and gives the pre-read send-by day. Updates a deck it built in place, keeping the TPM's edits.
 
-Full human context, deck anatomy, setup, and failure modes: [process-reference.md](references/process-reference.md). Template ids, tokens, and styles: [references/template_contract.md](references/template_contract.md). Data file the builder reads: [references/review_json.md](references/review_json.md) (sample: [assets/example_review.json](assets/example_review.json)). Where each field comes from: [references/data_sources.md](references/data_sources.md). Google Slides flow (copy, send, check): [references/slides_flow.md](references/slides_flow.md).
+References: human context and failure modes [process-reference.md](references/process-reference.md); each step in full [step_details.md](references/step_details.md); source sub-agents and the trace check [source_agents.md](references/source_agents.md); template ids and tokens [template_contract.md](references/template_contract.md); builder input [review_json.md](references/review_json.md) (sample [assets/example_review.json](assets/example_review.json)); field sources [data_sources.md](references/data_sources.md); Slides flow [slides_flow.md](references/slides_flow.md).
 
-`<skill-dir>` is this skill's folder. Work in a new temporary folder outside `<skill-dir>`, never inside it.
+`<skill-dir>` is this skill's folder. Work in a new temporary folder outside `<skill-dir>` (`<WORK>`), never inside it.
 
 ## Task detection
 
@@ -38,8 +37,9 @@ It also answers requests such as "pillar review deck", "prep the pillar review",
 
 - Google Drive, Google Slides, and Google Sheets MCPs, signed in, and the Atlassian MCP for Jira.
 - View permission on the template, `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY` ("Pillar Review Template (1.4.1)").
-- Node 26 or newer, which runs the TypeScript script directly to build the Slides requests. Nothing is installed.
-- For the asks slide (optional): the Google Sheets MCP with read access to the P&T Pillar to Pillar Asks List, and the `initiative` command line tool from the `tpm-utility-apps` repo with its `cone` command, run with `JIRA_BASE_URL` and `JIRA_API_TOKEN` set in the TPM's own shell. Never ask for, read, or print the token.
+- Node 26 or newer, which runs the TypeScript scripts directly. Nothing is installed.
+- Sub-agents (Claude Code: Agent tool; Cursor: Task tool) for reading prep meetings and the board deck and for the trace check; without them, the main agent does the same reading one source at a time ([source_agents.md](references/source_agents.md)).
+- For the asks slide (optional): read access to the P&T Pillar to Pillar Asks List, and the `initiative` tool's `cone` command run from the TPM's own shell ([data_sources.md](references/data_sources.md#cone-forecast)). Never ask for, read, or print the Jira token.
 
 ## Write gate
 
@@ -50,41 +50,31 @@ Writes to **Google Drive** only. A new deck is one Google Slides file, a `copy_f
 | Script | Purpose |
 | --- | --- |
 | [`scripts/build_requests.ts`](scripts/build_requests.ts) | Builds the Google Slides requests for the Pillar Review deck, or the edits for an existing deck |
+| [`scripts/check_deck.ts`](scripts/check_deck.ts) | Flags leftover `{{TOKENS}}` and template placeholders in a filled deck read back from Slides |
+| [`scripts/deck_constants.ts`](scripts/deck_constants.ts) | Template slide ids and key topic prompts, shared by the builder and `check_deck.ts` |
 | [`scripts/slides_api.ts`](scripts/slides_api.ts) | Drawing helper the builder uses (identical copy in each Slides skill) |
 | `scripts/package.json`, `scripts/tsconfig.json` | Module marker, strict TS settings |
 
 ## Instructions
 
-1. **Ask for the pillar and the review date** unless the request names both. The review date defaults to the next meeting the user names; do not guess one. If the TPM already has this review's deck and wants it changed, follow [Update an existing deck](#update-an-existing-deck) instead: never build a copy to change a deck.
-2. **Find the previous review.** Resolve the pillar's Drive folder and search it first ([data_sources.md](references/data_sources.md#pillar-folder), [previous deck](references/data_sources.md#previous-pillar-review-deck)), and confirm the deck with the user. Read `previous_review_date`, the previous actions, the leads, and leadership from it. With no previous deck, ask for the window start.
-3. **Find the pillar's L1s.** Look the pillar up in the [Pillar → Jira label table](references/data_sources.md#pillar--jira-label) and search TPMO Initiatives with that label. Show the list (key, name, status) and let the user drop initiatives or add keys. A pillar not in the table needs its label or explicit L1 keys from the user; never guess either. Ask for the pillar's team projects now if the table lists none (Step 4 uses them).
-4. **Read Jira.** Resolve fields by name, fetch the confirmed L1s and their L2s, and also the pillar-labeled L2s under an L1 the pillar does not own. Show both lists, preselect every L2 that is not Done (plus any Done L2 with a C0, EAP, or GA date in the review window), and let the user drop L2s or add keys. Note today's date as `jira_as_of`. Limits and the `excluded` rule: [references/step_details.md](references/step_details.md#step-4-read-jira).
-5. **Confirm milestones and collect evidence.** Show the candidate milestones (L2, gate, date). Ask the TPM to add or drop rows, then, for each launch, ask for data, metrics, or customer feedback. This step matters most: press for evidence, and leave `evidence` empty only when the TPM has none yet. Never invent a number or a quote.
-6. **Group the work, then the board, key efforts, and asks slides.** The TPM approves each of these, in this order, and both the board and key efforts slides use the approved groups:
-   - **Groups:** the pillar's in-flight L2s and the asks other teams logged with it, under a few groups named for what they drive.
-   - **Board (optional):** map every pillar tile on the latest board (BoD) update deck to an L2, compare it with Jira and the prep meetings, and propose a row with a call for each. With no board deck, leave `board` out.
-   - **Asks of the pillar (optional):** list the committed asks other pillars made of this one, run the cone for each ask that has a ticket, and show an on-track or at-risk verdict against its need-by day. With no asks, leave `asks` out.
-   - **Key efforts (optional):** one or a few capabilities per group, up to eight rows, never an L2 a board tile shows. With none, leave `solutions` out.
+Read [references/step_details.md](references/step_details.md) for each step before doing it: procedure, limits, and the tables to show.
 
-   Sources, verdict rules, and row limits: [references/step_details.md](references/step_details.md#step-6-group-the-work-then-the-board-key-efforts-and-asks-slides).
-
-7. **Previous actions and product reviews.** Ask the status of each previous action (Done, In progress, Blocked, Dropped). Read the Product Review Sign-Up Sheet rows for the pillar's L1s in the review window, from every tab, as in [data_sources.md](references/data_sources.md#product-review-sign-up-sheet).
-8. **Propose demo candidates.** Offer a list with a one-line reason each, as in [data_sources.md](references/data_sources.md#demo-candidates). The TPM confirms each row, the presenter, and the ready date. Label a demo of unfinished work `Prototype`.
-9. **Key topics from prep meetings.** Ask which prep meetings the pillar held since the previous review. With none, or when the TPM prefers to write the topics in the deck, set `key_topics` to `[]`. Otherwise read each meeting's transcript and pre-read deck, propose up to five candidates in one table, let the TPM pick up to three, and draft each pick only from what the sources say; a field the sources do not support stays `""`. Procedure: [references/step_details.md](references/step_details.md#step-9-key-topics-from-prep-meetings).
-10. **Summary and approval.** Write `review.json` as in [review_json.md](references/review_json.md), then run:
-
-    ```bash
-    node <skill-dir>/scripts/build_requests.ts --data review.json --out-dir work/slides
-    ```
-
-    Do not edit the script. Show one table per section and the deck title, slide count, and folder, then ask "Create this deck in <folder>?" (or, when the title exists, whether to update that deck or create `<title> (2)`). Apply the edits, rebuild, and do not continue without a yes. Tables to show: [references/step_details.md](references/step_details.md#step-10-summary-and-approval).
-
-11. **Create and fill the deck.** Follow [slides_flow.md](references/slides_flow.md): copy the template, check its slide ids, send every batch in `plan.json` order, fill the speaker notes (`plan.json` `followUp`: read the new deck and run update mode with `--only notes`), and view every slide's thumbnail.
-12. **Report.** Give the deck link, the pre-read send-by day from `plan.json` `preRead`, a short Slack message for the TPM to send (never post it), one line per slide from the check, and the milestones still without evidence. What to include: [references/step_details.md](references/step_details.md#step-12-report).
+1. **Ask for the pillar and the review date** unless both are named; never guess a date. To change an existing deck, use [Update an existing deck](#update-an-existing-deck).
+2. **Find the previous review** in the pillar's Drive folder and confirm it; read its date, actions, leads, and leadership. With none, ask for the window start.
+3. **Find the pillar's L1s** by its Jira label; the user drops or adds keys. Never guess a label or key.
+4. **Read Jira:** the L1s, their L2s, and pillar-labeled L2s under other pillars' L1s; the user confirms the L2 lists. Note `jira_as_of`.
+5. **Confirm milestones and collect evidence** for each launch. Press for it; never invent a number or a quote.
+6. **Group the work, then the board, asks, and key efforts slides**, each approved in turn. A sub-agent reads the board deck and returns a tile table ([source_agents.md](references/source_agents.md#board-deck-reader)). Leave out an optional slide without data.
+7. **Previous actions and product reviews:** ask each action's status; read the sign-up sheet rows in the window.
+8. **Propose demo candidates**; the TPM confirms each row, presenter, and ready date.
+9. **Key topics from prep meetings.** With none, `key_topics` is `[]`. Otherwise one read-only sub-agent per meeting returns candidates with timestamped quotes ([source_agents.md](references/source_agents.md#meeting-reader)); the TPM picks up to three of five; draft only from the quotes, run the [trace check](references/source_agents.md#key-topic-trace-check), then get the TPM's approval.
+10. **Summary and approval.** Write `review.json`, run `node <skill-dir>/scripts/build_requests.ts --data review.json --out-dir work/slides`, show the section tables, and ask "Create this deck in <folder>?". Continue only on a yes.
+11. **Create and fill the deck** as [slides_flow.md](references/slides_flow.md) says, then run `node <skill-dir>/scripts/check_deck.ts --deck deck.json` on the deck its speaker-notes step read; fix any leftover by an update in place.
+12. **Report** the link, the pre-read send-by day, a Slack draft for the TPM (never post it), one line per slide, and milestones still without evidence.
 
 ## Update an existing deck
 
-Use this when the TPM wants a deck this skill built brought up to date. Edit their deck and never build a copy: read it, build the change list with `build_requests.ts --deck deck.json`, show `plan.json` `changes`, and ask "Apply these N changes to <deck title>?"; continue only on a yes. Full steps: [references/step_details.md](references/step_details.md#update-an-existing-deck).
+For a deck this skill built: read it, run `build_requests.ts --deck deck.json`, show `plan.json` `changes`, and ask "Apply these N changes to <deck title>?"; continue only on a yes. Never build a copy. After the send, read the deck again and run `check_deck.ts`. Steps: [references/step_details.md](references/step_details.md#update-an-existing-deck).
 
 ## Examples
 
@@ -100,36 +90,40 @@ Use this when the TPM wants a deck this skill built brought up to date. Edit the
 
 ## Quality rules
 
-1. Nothing is copied into Drive before the user says yes to the Step 10 summary, and the template, previous deck, board update deck, and prep meeting files receive no writes.
-2. Every request sent to Slides comes from a `batch-NN.json` that `scripts/build_requests.ts` wrote. None is hand-written or edited.
-3. Every milestone falls inside the review window and was confirmed by the TPM. Each one has evidence from the TPM, or its speaker notes list it as still owed; the slide never marks it. No metric or feedback is invented.
+Short form; the full text of each rule is in [references/step_details.md](references/step_details.md#quality-rule-details).
+
+1. Nothing is copied into Drive before the Step 10 yes; the template, previous deck, board update deck, and prep meeting files are never written.
+2. Every request sent to Slides comes unchanged from a `batch-NN.json` that `scripts/build_requests.ts` wrote.
+3. Every milestone is in the review window and confirmed by the TPM, with the TPM's evidence or listed in its speaker notes as owed. No metric or feedback is invented.
 4. Every previous action comes from the previous deck, with a status the TPM gave.
-5. Product review rows come from the sign-up sheet, for the pillar's confirmed L1s, within the review window.
-6. The deck has exactly three key topic slides. A filled one holds a topic the TPM approved in Step 9. Nothing is invented, no person is quoted unless the TPM asks, and no topic names a Jira key. Details: [references/step_details.md](references/step_details.md#quality-rule-details).
-7. Every board row maps to an L2 the TPM confirmed, or is another team's tile that waits on the pillar (`key` `""`). No row calls an item shipped unless Jira or the TPM says so, and every board and key effort row sits under an approved group. Details: [references/step_details.md](references/step_details.md#quality-rule-details).
-8. The appendix has one slide per confirmed pillar L1 with that L1's L2s, then one slide per other L1 that a kept pillar-labeled L2 rolls up to. Allocation shows as —% for the TPM to type over. Details: [references/step_details.md](references/step_details.md#quality-rule-details).
-9. The actions slide for the current review is left for the meeting.
-10. No Jira key or source note is printed on a slide, the appendix included: each slide's keys and sources are in its speaker notes, under the `Reference` line, and text the TPM writes above that line is kept.
-11. The report says a slide was viewed only when its thumbnail was opened in this run.
-12. An update writes only to the deck the TPM named, only after they approve its change list, and only the changes in that list. It never rewrites key topic text that is not a prompt, the title slide, footers, or today's actions table, and never deletes a slide. Details: [references/step_details.md](references/step_details.md#quality-rule-details).
-13. Every row on the asks slide is a committed ask from the Asks sheet whose Dependent Pillar is this pillar. Its verdict compares the cone's average day with the sheet's need-by day; an ask with no ticket shows Ticket missing, and with no cone run every verdict is Unknown. The sheet is never written. Details: [references/step_details.md](references/step_details.md#quality-rule-details).
-14. The deck is the pre-read. The report gives its send-by day and a draft message; nothing is posted or sent, and the deck goes in the pillar's folder under the review's year.
+5. Product review rows come from the sign-up sheet, for the confirmed L1s, within the review window.
+6. Exactly three key topic slides; a filled one holds a topic the TPM approved after the trace check. Nothing invented, nobody quoted unless the TPM asks, no Jira key.
+7. Every board row maps to a confirmed L2 or is another team's tile that waits on the pillar; nothing is called shipped unless Jira or the TPM says so; every board and key effort row sits under an approved group.
+8. The appendix has one slide per confirmed pillar L1, then one per other L1 a kept pillar-labeled L2 rolls up to; allocation shows —%.
+9. Today's actions slide is left for the meeting.
+10. No Jira key or source note is printed on a slide; they sit in its speaker notes under `Reference`, and the TPM's text above that line is kept.
+11. A slide is reported viewed only when its thumbnail was opened in this run.
+12. An update writes only the approved changes, to the deck the TPM named, and never deletes a slide.
+13. The asks slide holds only committed asks whose Dependent Pillar is this pillar, each verdict from the cone against the need-by day; the sheet is never written.
+14. The deck is the pre-read, filed in the pillar's folder under the review's year; nothing is posted or sent.
+15. The filled deck passes `scripts/check_deck.ts`.
 
 ## Troubleshooting
 
+Each case in full: [references/step_details.md](references/step_details.md#troubleshooting).
+
 - **Drive or Slides is missing:** stop; there is no PPTX fallback.
 - **Jira or Sheets is missing:** say which slides will need manual input and ask whether to continue.
-- **`copy_file` says not found or permission denied:** ask the user to get the template shared with them.
-- **`build_requests.ts` exits non-zero:** fix each `build_requests:` line in `review.json` and rerun; do not edit the script.
-- **A fill stopped part way, or the title already exists:** see [references/step_details.md](references/step_details.md#partial-fills).
-- **The `initiative` tool or `cone` command is unavailable:** the asks slide still builds with every verdict Unknown ([data_sources.md](references/data_sources.md#cone-forecast)).
-- **A source read fails or the data fails validation:** name the failing source (Jira, a sheet or the last deck), validate the rows before the TPM approves them, and mark the section as unavailable instead of inventing content.
+- **`copy_file` fails:** ask the user to get the template shared with them.
+- **A script exits non-zero:** fix each line it prints in `review.json` and rerun or update in place; never edit the script or patch elements.
+- **A sub-agent does not answer or cannot read a file:** send its brief once more, then continue without that source and say so.
+- **A fill stopped part way, the title exists, or the cone is unavailable:** see the step details.
+- **A source read fails or the data fails validation:** name the failing source, validate the rows before the TPM approves them, and mark the section unavailable instead of inventing content.
 
 ## Limitations
 
-- Writes are limited as in Write gate; the template, previous deck, board update deck and prep meeting files are read only.
-- The current review's actions slide is left for the meeting; nothing is posted.
-- For one initiative use `tpm-initiative-review-deck`, for the curated portfolio `tpm-initiative-report`; none covers several initiatives.
+- Writes only as Write gate says; the current review's actions slide is left for the meeting, and nothing is posted.
+- One initiative: `tpm-initiative-review-deck`; the curated portfolio: `tpm-initiative-report`; no skill covers several initiatives.
 
 ## Related skills
 

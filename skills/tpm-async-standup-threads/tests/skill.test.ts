@@ -16,6 +16,8 @@ const BODY = SKILL.read();
 const ALGORITHM = section({ text: BODY, title: 'Instructions' });
 const RULES = section({ text: BODY, title: 'Quality rules' });
 const SCHEDULED = section({ text: BODY, title: 'Scheduled mode' });
+const SCHEDULED_RUN = SKILL.read('references/scheduled_setup.md');
+const LANES = SKILL.read('references/jira_lanes.md');
 const STEP_IDS = ['0', '1', '2', '3', '3b', '4', '5'];
 
 function flat(text: string): string {
@@ -118,6 +120,7 @@ describe('quality rules', () => {
   test('scheduled mode only when the prompt declares it', () => {
     assert.ok(rule(13).includes('Scheduled mode only when the prompt declares it'));
     assert.ok(flat(SCHEDULED).includes('never enter it from an interactive session'));
+    assert.ok(flat(SCHEDULED_RUN).includes('never enter it from an interactive session'));
   });
 });
 
@@ -132,7 +135,7 @@ describe('write gate', () => {
 
   test('scheduled gates table skips only the go', () => {
     const rows = new Map(
-      tableWith(SCHEDULED, 'Gate', 'Scheduled mode').map((row) => [
+      tableWith(SCHEDULED_RUN, 'Gate', 'Scheduled mode').map((row) => [
         row['Gate'] ?? '',
         row['Scheduled mode'] ?? '',
       ])
@@ -148,7 +151,7 @@ describe('write gate', () => {
   });
 
   test('scheduled run aborts rather than guess', () => {
-    const text = flat(SCHEDULED);
+    const text = flat(SCHEDULED_RUN);
     for (const phrase of [
       'Zero or more than one → abort without posting',
       'abort without posting** rather than post an incomplete lane list',
@@ -178,5 +181,38 @@ describe('description', () => {
 
   test('not this skill points ticket lists elsewhere', () => {
     assert.ok(section({ text: BODY, title: 'Task detection' }).includes('use tpm-status-report'));
+  });
+});
+
+describe('lane grouping', () => {
+  test('the saved-file command runs group_lanes.ts with the field id then every page file', () => {
+    const block = fencedBlocks(LANES).find((b) => b.includes('group_lanes.ts'));
+    assert.ok(block, 'no group_lanes.ts command in jira_lanes.md');
+    assert.match(
+      block,
+      /^node <skill-dir>\/scripts\/group_lanes\.ts --epic-field <epic-link-field-id> <saved-file> \[<saved-file> \.\.\.\]$/m
+    );
+    assert.doesNotMatch(LANES, /node -e/);
+    assert.ok(BODY.includes('scripts/group_lanes.ts'));
+  });
+
+  test('the grouping rules and pagination moved to jira_lanes.md intact', () => {
+    assert.ok(
+      ALGORITHM.includes(
+        'Read [`references/jira_lanes.md`](references/jira_lanes.md) before Step 1'
+      )
+    );
+    for (const phrase of [
+      'com.pyxis.greenhopper.jira:gh-epic-link',
+      'com.pyxis.greenhopper.jira:gh-epic-label',
+      'a full page is a truncation signal, not completion',
+      '**warn that the result is truncated**',
+      "sub-task → parent story → that story's Epic Link",
+      'If still no epic, skip the issue',
+      'never open the raw file',
+    ]) {
+      assert.ok(LANES.includes(phrase), phrase);
+    }
+    assert.doesNotMatch(LANES, /customfield_\d+/);
   });
 });

@@ -286,6 +286,32 @@ describe('commands', () => {
     const result = run(['summarize', page, page], isSummary);
     assert.equal(result.tickets, 1);
   });
+
+  test('summarize reads a result saved as MCP text blocks the same as the raw result', (t) => {
+    const dir = tmpDir(t);
+    const pages = ['jira_sprint_issues_page1.json', 'jira_sprint_issues_page2.json'];
+    const raw = pages.map((p) => join(FIXTURES, p));
+    const wrapped = pages.map((p, i) => {
+      const text = readFileSync(join(FIXTURES, p), 'utf8');
+      const half = Math.floor(text.length / 2);
+      const blocks = [
+        { type: 'text', text: text.slice(0, half) },
+        { type: 'text', text: text.slice(half) },
+      ];
+      const path = join(dir, `blocks${i}.json`);
+      writeFileSync(path, JSON.stringify(blocks));
+      return path;
+    });
+    assert.deepEqual(
+      run(['summarize', ...wrapped], isSummary),
+      run(['summarize', ...raw], isSummary)
+    );
+    const bad = join(dir, 'bad.json');
+    writeFileSync(bad, JSON.stringify([{ type: 'text', text: 'not json' }]));
+    const proc = cli(['summarize', bad]);
+    assert.equal(proc.status, 1);
+    assert.match(proc.stderr, /the text blocks hold no JSON/);
+  });
 });
 
 // Recorded from sprint_tools.py before the TypeScript port. The comparison re-prints the golden

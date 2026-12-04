@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.1.2
+**Version:** 1.2.0
 
 ---
 
@@ -23,11 +23,15 @@ The deliverable is a short answer in chat: the state, the next step with where t
 - Someone an owner asked to contribute risks to a capability they do not own (path G).
 - Bringing the risks already written in the Elevated Risks & Issues sections of an initiative's Jira tickets into Heads Up. On paths A, C and D the skill checks for them once the initiative's structure is confirmed and offers the import; other paths offer the check in one line.
 
+Typical requests: "is this initiative enrolled in Heads Up", "how to enroll an initiative in Heads Up", "start a new capability ledger in Heads Up", "move a RAID log into Heads Up", "who can accept Heads Up drafts".
+
 Not for reading risks (see `tpm-heads-up-read`), drafting them (see `tpm-heads-up-write`), or a standalone RAID log (see `tpm-raid-log`). A request that says "RAID log" without naming Heads Up is ambiguous, so the skill asks which one the user means before reading anything.
 
 ## Setup
 
 The skill needs the Google Sheets MCP and view access to the Heads Up spreadsheet. The IDs live in `heads_up_config.md`; `tpm-heads-up-read` and `tpm-heads-up-write` keep their own copies. When Heads Up is re-created or moved, update all three in the same change. Checking the Jira tickets for elevated risks also needs the Atlassian MCP (read only); if it is missing, the skill skips that check and says so.
+
+**Scripts and sub-agents.** The scripts in `scripts/` need Node 26 or newer and use Node built-ins only; none of them calls the network. A read-only sub-agent (Claude Code: the Agent tool; Cursor: the Task tool) saves the `Ledgers` and `Jira cache` tabs to files and runs `ledger_state.ts`, and in step 4 saves the Jira tickets and runs `elevated_risks.ts`, so the main agent sees a few lines instead of the whole Jira cache or every ticket description (`references/script_steps.md`). Without sub-agents, the main agent runs the same scripts itself; without a shell (Claude chat), it applies the rules in `onboarding_paths.md` and `moving_a_raid_log.md` by hand. `scripts/sheet_rows.ts` is an identical copy in each Heads Up skill: change all three together.
 
 **Keep in step with the app.** These mirror the app. When the app changes one of them, change the skill and bump it in the same pull request:
 
@@ -74,6 +78,7 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.0 | 2026-12-04 | TPM Skills Repository | Steps 2 and 4 now run through scripts: a read-only sub-agent saves the Ledgers and Jira cache tabs and scripts/ledger_state.ts works out the state, and saves the Jira tickets so scripts/elevated_risks.ts returns the Elevated Risks & Issues items per ticket. Without sub-agents the main agent runs the scripts itself. SKILL.md is shorter, with detail moved to references/, an Available Scripts table and scripts/package.json. |
 | 1.1.2 | 2026-12-02 | TPM Skills Repository | Merged a Purpose bullet that repeated the description into the other bullets |
 | 1.1.1 | 2026-11-25 | TPM Skills Repository | Merged master (version 1.1.0, Heads Up office-hours improvements) into the evaluator cleanup. Includes everything in the 1.0.2 changes: Examples section, process-reference.md in references/, Triggers list first in the description with a short third-person description, version and updated under metadata, Related skills, Purpose, Prerequisites, Troubleshooting and Limitations sections, list-format Instructions, the TPM PMO contact address in `metadata.author`, references linking only SKILL.md, and the tests folder named tests/. No change to what the skill does. |
 | 1.1.0 | 2026-11-20 | TPM Skills Repository | Explains how Heads Up is meant to be used (L2 owners raise to L1, issues are materialized risks, Jira is for escalation, not a task list), adds a glossary for enabled and sync to Jira, the views (Show closed, Show deleted, Dependency and Decision filters, the row menu), and how priority and the update flag work. Echoes the initiative, its assignee and its capabilities for confirmation before the next action. Adds path F for users with several initiatives. Moving a RAID log maps any rating scale through tpm-heads-up-write, defaults unplaced items to the initiative's ledger, batches only across several ledgers, and ends with five next-action items. Notes that the skill works in Claude chat. Removes the stale Bulk accept hedge. Checks the Elevated Risks and Issues sections of the initiative's Jira tickets (read only, through the Atlassian MCP) and offers to import their risks, leaving out empty sections, placeholders, link-only items and lines Heads Up already sent, and keeping apart items on a capability that has no ledger yet. Answers what-is-Heads-Up questions with no reads, and path F matches full names and splits l1_keys on commas. Adds path G for people an owner asked to contribute risks, and says that a drafter can accept their own drafts while Bulk accept is the assignee's. Conceptual questions stop before the Instructions; path F finds initiatives through the user's capabilities, or asks for keys, when they are not the initiatives' assignee. Jira bullets may be indented, and ticket links fall back to JIRA_BASE_URL. |

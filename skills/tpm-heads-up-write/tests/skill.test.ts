@@ -9,6 +9,7 @@ import {
   Skill,
   tableWith,
 } from './skill-smoke.ts';
+import { validate } from '../scripts/validate_rows.ts';
 
 type Row = Record<string, string>;
 
@@ -54,21 +55,6 @@ const CHOICE_COLUMNS = new Set([
   'source',
 ]);
 const CHOICES = new Map([...allowedValues()].filter(([name]) => CHOICE_COLUMNS.has(name)));
-const CHANGEABLE = [
-  'title',
-  'description',
-  'impact',
-  'source',
-  'severity',
-  'likelihood',
-  'owners',
-  'next_step_or_outcome',
-  'status',
-  'close_reason',
-  'materialized',
-  'raised_to_l1',
-  'links',
-];
 const NEW_RISK_REQUIRED = ['title', 'description', 'impact', 'source'];
 // Emoji and the symbols that render as emoji in chat: arrows, (c), (r), TM, info, Misc Technical,
 // Misc Symbols, Dingbats, the arrow and star block, CJK marks, every emoji plane, and VS16.
@@ -79,11 +65,6 @@ function choices(name: string): string[] {
   const offered = CHOICES.get(name);
   assert.ok(offered, `Allowed values has no ${name} row`);
   return offered;
-}
-
-/** Length in code points, as the sheet counts characters. */
-function length(text: string): number {
-  return [...text].length;
 }
 
 /** Days since the epoch for a real calendar date; fails on a date such as February 30. */
@@ -103,62 +84,16 @@ function isoDay(text: string): number {
   return dayNumber({ year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) });
 }
 
+/** The skill's own checker, scripts/validate_rows.ts, run on one row laid out by the documented headers. */
 function rowProblems(row: Row): string[] {
-  const get = (name: string): string => row[name] ?? '';
-  const problems: string[] = [];
   if (JSON.stringify(Object.keys(row)) !== JSON.stringify(headers())) {
     return ['columns are not the 19 headers in order'];
   }
-  if (Object.values(row).some((cell) => cell.startsWith('=') || cell.startsWith('+'))) {
-    problems.push('a cell starts with = or +');
-  }
-  if (!DRAFT_ID.test(get('draft_id'))) problems.push('draft_id format');
-  for (const [name, offered] of CHOICES) {
-    const value = get(name);
-    const allowed = new Set(offered.map((o) => o.toLowerCase()));
-    if (value && !allowed.has(value.trim().toLowerCase())) problems.push(`${name} not allowed`);
-  }
-  for (const name of ['proposed_by', 'proposed_at']) {
-    if (!get(name)) problems.push(`${name} is required`);
-  }
-  if (get('target').startsWith('R-')) {
-    if (!CHANGEABLE.some((name) => get(name))) problems.push('a change fills no field');
-  } else {
-    for (const name of NEW_RISK_REQUIRED) {
-      if (!get(name)) problems.push(`a new risk needs ${name}`);
-    }
-  }
-  for (const line of get('links').split(/\r\n|\n|\r/)) {
-    if (!line.trim()) continue;
-    const bar = line.indexOf('|');
-    const display = (bar === -1 ? line : line.slice(0, bar)).trim();
-    const url = bar === -1 ? '' : line.slice(bar + 1).trim();
-    if (!display || !url.startsWith('https://') || length(display) > 40) {
-      problems.push('a link is display text of at most 40 characters | https URL');
-    }
-  }
-  if (get('materialized') === 'TRUE' && !['', 'Almost certain'].includes(get('likelihood'))) {
-    problems.push('a materialized risk locks likelihood at Almost certain');
-  }
-  if (get('status') === 'Closed' && [get('raised_to_l1'), get('materialized')].includes('TRUE')) {
-    problems.push('a closed risk has to be reopened before it is raised or materialized');
-  }
-  for (const name of ['materialized', 'raised_to_l1']) {
-    if (!['', 'TRUE', 'FALSE'].includes(get(name))) problems.push(`${name} must be TRUE or FALSE`);
-  }
-  if (length(get('title')) > 80) problems.push('title over 80 characters');
-  if (length(get('reason')) > 300) problems.push('reason over 300 characters');
-  if (length(get('description')) > 2000 || length(get('next_step_or_outcome')) > 2000) {
-    problems.push('text over 2000 characters');
-  }
-  if (get('status') === 'Closed' && !(get('close_reason') && get('next_step_or_outcome'))) {
-    problems.push('Closed needs close_reason and an outcome');
-  }
-  if (get('withdrawn')) problems.push('withdrawn must be blank on a new draft');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(get('proposed_at'))) {
-    problems.push('proposed_at must be YYYY-MM-DD');
-  }
-  return problems;
+  return validate({
+    rows: [headers().map((name) => row[name] ?? '')],
+    existingIds: new Set(),
+    options: { today: row['proposed_at'] ?? '', fix: false },
+  });
 }
 
 function newRisk(changes: Row = {}): Row {
@@ -378,6 +313,7 @@ describe('allowed values', () => {
       'at most 2,000 characters',
       'at most 40 characters',
       'cell that **starts with `=` or `+`**',
+      'starts with `@` or with a `-` that has no space after it',
     ]) {
       assert.ok(COLUMNS.includes(phrase), phrase);
     }
