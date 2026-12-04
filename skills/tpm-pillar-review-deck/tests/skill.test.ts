@@ -99,13 +99,14 @@ describe('leftover check', () => {
     const text = steps();
     assert.match(
       section({ text, title: 'Step 11' }),
-      /node <skill-dir>\/scripts\/check_deck\.ts --deck deck\.json/
+      /node <skill-dir>\/scripts\/check_deck\.ts --deck deck-after\.json/
     );
     assert.match(
       section({ text, title: 'Update an existing deck' }),
       /check_deck\.ts --deck deck-after\.json/
     );
-    assert.match(instructions(), /check_deck\.ts --deck deck\.json/);
+    assert.match(instructions(), /check_deck\.ts --deck deck-after\.json/);
+    assert.ok(section({ text, title: 'Step 11' }).includes('taken before its batch went in'));
   });
 });
 

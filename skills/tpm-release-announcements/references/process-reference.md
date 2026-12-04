@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and the draft-only rule), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 1.2.0
+**Version:** 1.2.1
 
 ---
 
@@ -94,6 +94,7 @@ A Coming Soon is meant to land about a month ahead. When the target is closer th
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.1 | 2026-12-04 | TPM Skills Repository | The fallback sources get a full brief of their own, the reader also reads release-plan.md, and the main agent asks which project when the reader returns candidate slugs. |
 | 1.2.0 | 2026-12-04 | TPM Skills Repository | Step 2 hands the PDLC folder (state.yaml can be over 1 MB) to one read-only sub-agent that returns a fact sheet with a file for every fact, runs Jira, Confluence, Drive and Slack as a parallel fan-out when the repo is unavailable, and has the main agent check every date and link against its named file; drafting rules moved to templates.md and SKILL.md is shorter. |
 | 1.1.4 | 2026-11-25 | TPM Skills Repository | Trigger phrase "draft a release announcement" becomes "release announcement" so the evaluator no longer reads the bare word release as a shadowed built-in command (TR2); the old phrase moves into Task detection. |
 | 1.1.3 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings Replaced the Coming Soon and Support Article emoji, which carried a variation selector (U+FE0F), with 📅 and 📖; the templates, examples and test follow. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |

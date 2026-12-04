@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.0
+**Version:** 2.6.1
 
 ---
 
@@ -116,6 +116,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](..
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.1 | 2026-12-04 | TPM Skills Repository | A missing initiative stops the build and is named, as extract_live_data.ts requires, instead of a mark in the deck. The redo rule passes every earlier Jira result file plus the new one last. |
 | 2.6.0 | 2026-12-04 | TPM Skills Repository | Sub-agents send and check the slides (three each, in parallel) so the batch JSON and thumbnails stay out of the main agent's context; verify_slide.ts compares each slide with its batch; check_order.ts confirms the finished deck's slide order against plan.json; the builder compacts batches (about 8% smaller) and writes order.json so batches can arrive in any order; extract_live_data.ts lists the Jira keys and writes the live data file from the saved batch-get results instead of the agent typing it; SKILL.md moves step detail and design decisions to references/run_details.md |
 | 2.5.4 | 2026-12-02 | TPM Skills Repository | Write CLI output with process.stdout.write instead of console.log; output is byte-identical |
 | 2.5.3 | 2026-11-27 | TPM Skills Repository | Replace validate-then-cast spots in scripts with type guards and assertion functions; same accepted inputs and error messages |

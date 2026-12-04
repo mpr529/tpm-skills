@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
-  version: "2.6.0"
+  version: "2.6.1"
   updated: "2026-12-04"
 ---
 
@@ -114,7 +114,7 @@ No interview. The manifest already carries every answer.
 1. Run Task 1 Step 0 (the Node check), then locate `manifest.json` next to the clips (or wherever the user points).
 2. If the user described a change (a corrected name, a new date, a reordered clip, a different `about` line, a theme or music switch, a trim), edit that field in place. Leave `timing` and `audio` alone unless they asked for a timing change. A `schema_version: 1` manifest from the FFmpeg-era skill loads as is (light theme, no music); set it to `2` only if you add a v2 field.
 3. Validate with `--validate-only`. A manifest from before 2.2.0 can fail with `too long for its title-card pill`; ask the user for a `pill` label for each clip it names.
-4. Render a draft with `--quality draft --snapshots --force`, review the snapshots, then render the final with `--force`. `--force` is required because the assembler never silently overwrites an existing reel.
+4. Ask where the existing reel is and what it is called (the manifest does not record it), and pass them as `--output-dir` and `--output-name` on both renders, as in `references/render_review.md`. Render a draft with `--quality draft --snapshots --force`, review the snapshots, then render the final with `--force`. `--force` is required because the assembler never silently overwrites an existing reel; it replaces only the reel at that path.
 5. Report the new path, the rundown, and what changed.
 
 ## Troubleshooting

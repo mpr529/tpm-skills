@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, risk, heads-up, read-only, program-management]
-  version: "1.1.0"
+  version: "1.2.0"
   updated: "2026-12-04"
 ---
 

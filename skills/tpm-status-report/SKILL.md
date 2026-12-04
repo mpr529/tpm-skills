@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
-  version: "1.5.0"
+  version: "1.5.1"
   updated: "2026-12-04"
 ---
 
@@ -43,6 +43,7 @@ Do not run it, and say which skill to use instead, when the request is for:
 
 - Program data supplied by the user (each task lists what it needs). For the full weekly report: the JIRA Initiative key and title, a JIRA Epic summary (Epic keys, names, story points done/total, target dates, blockers), a Monday.com board summary (workstream names, task completion, owners, blocked items), the milestone list with target dates and status, RAID log escalation-flagged items, key events this week, decisions needed from stakeholders, and the prior week's RAG status per dimension.
 - No tools are required: the skill works from the data the user pastes or attaches. The trace check in Tasks 1 and 5 uses a sub-agent where the host has one.
+- A work folder `$WORK` for `inputs.md` and `trace_items.md`: a new temporary folder (for example from `mktemp -d`), never inside the skill folder.
 
 ## Reference material
 

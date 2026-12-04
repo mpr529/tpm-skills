@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, cross-cutting]
-  version: "1.5.0"
+  version: "1.5.1"
   updated: "2026-12-04"
 ---
 

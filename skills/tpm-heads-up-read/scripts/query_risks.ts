@@ -16,7 +16,10 @@
  * Soft-deleted risks, risks on an archived or missing ledger and `DEMO-` keys are left out (and
  * counted under `left_out`). A key in the scope with no live ledger is reported under `no_ledger`
  * by its state; for several initiatives or company-wide, everything in the Jira cache with no
- * ledger is listed. People are shown by name, never email.
+ * ledger is listed. An open risk whose `last_updated` is blank or not a date cannot be checked for
+ * update due, so it sorts last in its group and its ID is listed under `undated`, also under
+ * `--only update-due` (which hides it from `risks`), where the other `--only` filters still apply. People are shown
+ * by name, never email.
  *
  * Prints one JSON object. Exit codes: 0 answered, 2 bad input.
  */
@@ -27,6 +30,7 @@ import {
   chicagoDate,
   daysBetween,
   flags,
+  keyState,
   many,
   one,
   ownerNames,
@@ -219,7 +223,7 @@ function isDemo(row: Row): boolean {
   return [get(row, 'tracker_key'), get(row, 'l1_key')].some((k) => k.startsWith(DEMO));
 }
 
-/** The state of a key with no live ledger, checked in the documented order. */
+/** The state of a key with no live ledger (null when it has one), from sheet_rows.ts keyState. */
 export function stateOf({
   key,
   ledgers,
@@ -231,18 +235,10 @@ export function stateOf({
 }): string | null {
   const ledger = ledgers.get(key);
   if (ledger && get(ledger, 'link_state') !== 'Archived') return null;
-  if (ledger) return 'Archived';
-  if (cache === null) return 'No ledger (read the Jira cache tab for its state)';
-  const row = cache.get(key);
-  if (!row) return 'Not found';
-  if (get(row, 'type') !== 'Capability') return 'Not enrolled';
-  if (get(row, 'status_category') === 'Done') return 'Done in Jira';
-  const parents = get(row, 'l1_keys')
-    .split(',')
-    .map((k) => k.trim());
-  return parents.some((k) => stateOf({ key: k, ledgers, cache: null }) === null)
-    ? 'Missing ledger'
-    : 'Not enrolled';
+  if (cache === null) {
+    return ledger ? 'Archived' : 'No ledger (read the Jira cache tab for its state)';
+  }
+  return keyState({ key, ledgers, cache });
 }
 
 function candidates({ scope, cache }: { scope: Scope; cache: Map<string, Row> | null }): string[] {
@@ -328,6 +324,10 @@ export function query({
   }
   const matched = kept.filter((r) => passes(r, options.only)).sort(compareRisks);
   const open = matched.filter((r) => r.open);
+  const withoutDueFilter = options.only.filter((f) => f !== 'update-due');
+  const undated = kept
+    .filter((r) => r.open && passes(r, withoutDueFilter) && chicagoDate(r.last_updated) === null)
+    .map((r) => r.id);
   return {
     scope: describeScope(scope),
     today,
@@ -345,6 +345,7 @@ export function query({
     shown: Math.min(options.limit, matched.length),
     risks: matched.slice(0, options.limit).map(({ open: _o, last_updated: _l, ...rest }) => rest),
     no_ledger: noLedger({ scope, ledgers: byKey, cache: cacheByKey }),
+    undated,
     ...(scope.kind === 'risk' ? { not_on_risks_tab: missingIds(scope.keys, risks) } : {}),
   };
 }

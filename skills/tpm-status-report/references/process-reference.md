@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.5.0
+**Version:** 1.5.1
 
 ---
 
@@ -251,6 +251,7 @@ Status reports (oldest first):
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.1 | 2026-12-04 | TPM Skills Repository | Defines the $WORK folder for inputs.md and trace_items.md. |
 | 1.5.0 | 2026-12-04 | TPM Skills Repository | Tasks 1 and 5 save the inputs once and run a trace check: a fresh-context second reader reports each RAG rationale, highlight, milestone row and summary sentence that is unsupported, wrong or stale, with a self-check fallback; task steps move to references/task_steps.md. |
 | 1.4.7 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.4.6 | 2026-12-02 | TPM Skills Repository | The routing list sends a RAID summary to paste into this report to tpm-raid-log |

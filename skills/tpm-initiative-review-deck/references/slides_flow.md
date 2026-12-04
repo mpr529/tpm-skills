@@ -2,7 +2,7 @@
 
 How the batch files that `scripts/slides_requests.ts` writes become a Google Slides deck. The script does the layout math and writes the `update_presentation` requests; the main agent creates the file and finishes it, and sub-agents send the batches and check the slides.
 
-This skill's flow differs from the shared Google Slides flow the other Slides skills use: the batches are sent and checked by sub-agents, a few slides each, so the batch JSON and the thumbnails never enter the main agent's context, and each slide is compared with its batch by `scripts/verify_slide.ts`. Where the host cannot start sub-agents, the main agent does the sub-agent part itself, slide by slide, in the same order.
+The batches are sent and checked by sub-agents, a few slides each, so the batch JSON and the thumbnails never enter the main agent's context, and each slide is compared with its batch by `scripts/verify_slide.ts`. Where the host cannot start sub-agents, the main agent does the sub-agent part itself, slide by slide, in the same order.
 
 **Tools.** Google Drive MCP `create_file`, and the Drive search tool (`search_files` on the claude.ai Google Drive connector, which takes a query string such as `title = '<title>' and mimeType = 'application/vnd.google-apps.presentation'`; `search` on servers that have it). Google Slides MCP `read_presentation`, `read_slide_page`, `read_slide_page_thumbnail`, `update_presentation`. The prefix depends on the host, so match the tool by the name after the last `__`: `mcp__google-drive__create_file` for a local server in Claude Code, `mcp__<connector id>__create_file` for a claude.ai connector, the bare name in Cursor. If either server is missing or not signed in, stop and tell the user. Do not fall back to a PPTX.
 
@@ -30,7 +30,7 @@ Do not open the batch files yourself; the sub-agents read them.
 8. **Delete the starting slides.** One `update_presentation` with `{"deleteObject": {"objectId": "<starting slide id>"}}` for each id from step 2.
 9. **Check the order.** One `read_presentation` of `slides.objectId`, then `check_order.ts` against `plan.json`, as in "Checking the slide order" in `step_details.md`. Put its line in the checklist.
 
-10. **Report** the deck link (`https://docs.google.com/presentation/d/<presentationId>/edit`) one line per slide from the checklist: `Slide N: verified; thumbnail viewed` with anything fixed, or `Slide N: not viewed` and why, and the order check line. Say nothing about a slide no sub-agent viewed.
+10. **Report** the deck link (`https://docs.google.com/presentation/d/<presentationId>/edit`) and one line per slide from the checklist: `Slide N: verified; thumbnail viewed` with anything fixed, or `Slide N: not viewed` and why, and the order check line. Say nothing about a slide no sub-agent viewed.
 
 ## Sub-agent brief
 

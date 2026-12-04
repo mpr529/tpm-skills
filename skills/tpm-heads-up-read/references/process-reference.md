@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.1.0
+**Version:** 1.2.0
 
 ---
 
@@ -24,7 +24,7 @@ Not for adding or changing risks (see `tpm-heads-up-write`), getting an initiati
 
 The skill needs the Google Sheets MCP and view access to the Heads Up spreadsheet. The IDs live in `heads_up_config.md`, and the sibling skills `tpm-heads-up-write` and `tpm-heads-up-onboarding` keep their own copies of the same IDs. When Heads Up is re-created or moved, update all three files in the same change.
 
-**Scripts and sub-agents.** `scripts/query_risks.ts` needs Node 26 or newer and uses Node built-ins only; it never calls the network. It reads the saved `Ledgers` and `Risks` tabs (and the `Jira cache` for keys with no ledger) and prints counts plus the 10 most urgent risks for a scope, applying the Priority, stale and no-next-step rules in `data_model.md`. A read-only sub-agent (Claude Code: the Agent tool; Cursor: the Task tool) does the reads and runs the script only for company-wide or multi-initiative questions; a single initiative or one R-ID needs none (`references/querying.md`). Without a shell (Claude chat), the rules are applied by hand. `scripts/sheet_rows.ts` is an identical copy in each Heads Up skill: change all three together. If the Priority or stale rules change in the app, change `data_model.md`, `query_risks.ts` and its tests together.
+**Scripts and sub-agents.** `scripts/query_risks.ts` needs Node 26 or newer and uses Node built-ins only; it never calls the network. It reads the saved `Ledgers` and `Risks` tabs (and the `Jira cache` for keys with no ledger) and prints counts plus the 10 most urgent risks for a scope, applying the Priority, stale and no-next-step rules in `computed_rules.md`. A read-only sub-agent (Claude Code: the Agent tool; Cursor: the Task tool) does the reads and runs the script only for company-wide or multi-initiative questions; a single initiative or one R-ID needs none (`references/querying.md`). Without a shell (Claude chat), the rules are applied by hand. `scripts/sheet_rows.ts` is an identical copy in each Heads Up skill: change all three together. If the Priority or stale rules change in the app, change `computed_rules.md`, `query_risks.ts` and its tests together.
 
 ## Quality standards
 
@@ -56,6 +56,7 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.0 | 2026-12-04 | TPM Skills Repository | query_risks.ts lists open risks whose last_updated is blank or not a date under undated, also under --only update-due, which hides them from risks while the other --only filters still apply; computed_rules.md says how they are treated. The key state comes from the shared keyState in sheet_rows.ts, so it matches tpm-heads-up-onboarding. process-reference.md points to computed_rules.md for the Priority and stale rules. |
 | 1.1.0 | 2026-12-04 | TPM Skills Repository | Added scripts/query_risks.ts, which reads the saved Ledgers and Risks tabs and prints counts plus the 10 most urgent risks for an initiative, capability, R-ID or the whole company. A read-only sub-agent does the reads only for company-wide or multi-initiative questions; a single R-ID needs none. SKILL.md is shorter, with detail moved to references/, an Available Scripts table and scripts/package.json. |
 | 1.0.2 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, added a Related skills section with sibling links to SKILL.md, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings Replaced emoji that carried a variation selector (U+FE0F) with plain-emoji equivalents in the chat display tables. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
 | 1.0.1 | 2026-11-17 | TPM Skills Repository | People & Capacity uses a single-codepoint emoji in the chat labels so the security scan does not flag a zero-width joiner. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |

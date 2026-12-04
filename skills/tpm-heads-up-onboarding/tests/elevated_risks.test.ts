@@ -10,6 +10,7 @@ import {
   rawItems,
   readTicket,
   sectionLines,
+  sentLink,
   ticketLink,
 } from '../scripts/elevated_risks.ts';
 import { readJsonFile } from '../scripts/sheet_rows.ts';
@@ -23,10 +24,12 @@ const RULES = section({
 const HERE = import.meta.dirname;
 const SCRIPT = join(HERE, '..', 'scripts', 'elevated_risks.ts');
 const ISSUES = join(HERE, 'fixtures', 'jira_issues.json');
+const APP_URL = 'https://script.example.com/exec';
+const OPTIONS = { base: undefined, appUrl: APP_URL };
 const BY_KEY = new Map(
   issuesOf(readJsonFile(ISSUES, 'issues')).map((issue) => [
     String(issue['key']),
-    readTicket(issue, undefined),
+    readTicket(issue, OPTIONS),
   ])
 );
 
@@ -85,7 +88,7 @@ describe('items', () => {
       assert.deepEqual(
         readTicket(
           { key: 'X-1', fields: { description: `h2. Elevated Risks\n${marker}` } },
-          undefined
+          OPTIONS
         ).items,
         []
       );
@@ -98,6 +101,53 @@ describe('items', () => {
       '[Risk register|https://docs.example.com/register]',
     ]);
     assert.ok(RULES.includes('`?risk=`'));
+  });
+
+  test('only a link to the Heads Up app counts as sent by Heads Up', () => {
+    const description = [
+      'h2. Elevated Risks',
+      '* [R-0007|https://script.example.com/exec?risk=R-0007]',
+      '* Vendor tracker shows [V-1|https://tracker.example.com/view?risk=V-1] is late',
+    ].join('\n');
+    const read = readTicket({ key: 'X-2', fields: { description } }, OPTIONS);
+    assert.deepEqual(read.sent_by_heads_up, ['R-0007']);
+    assert.deepEqual(read.items, [
+      'Vendor tracker shows [V-1|https://tracker.example.com/view?risk=V-1] is late',
+    ]);
+    assert.ok(RULES.includes('`APP_URL?risk=`'));
+  });
+
+  test('a Heads Up link is matched by origin and path, never by a pattern built from the app URL', () => {
+    const riskId = (text: string, appUrl = APP_URL) => sentLink(text, appUrl)?.riskId;
+    assert.equal(riskId(`${APP_URL}?risk=R-1`), 'R-1');
+    assert.equal(riskId(`${APP_URL}/?risk=R-12&x=1`, `${APP_URL}/`), 'R-12');
+    assert.equal(riskId(`[R-7|${APP_URL}?risk=R-7] raised`), 'R-7');
+    assert.equal(riskId(`${APP_URL}?risk=`), null);
+    assert.equal(riskId(`${APP_URL}?risk=soon`), null);
+    assert.equal(sentLink(`${APP_URL}?other=1`, APP_URL), null);
+    assert.equal(sentLink('no link here', APP_URL), null);
+    for (const other of [
+      'https://script.example.org/exec?risk=R-1',
+      'https://script.example.com/exec2?risk=R-1',
+      'https://script.example.com/other/exec?risk=R-1',
+      'http://script.example.com/exec?risk=R-1',
+      'https://scriptXexample.com/exec?risk=R-1',
+    ]) {
+      assert.equal(sentLink(other, APP_URL), null, other);
+    }
+    assert.equal(sentLink(`${APP_URL}?risk=R-1`, 'not a url'), null);
+  });
+
+  test('a description that is not text is unreadable, not a ticket with no section', () => {
+    const adf = { type: 'doc', version: 1, content: [] };
+    const read = readTicket({ key: 'X-3', fields: { description: adf } }, OPTIONS);
+    assert.equal(read.unreadable, true);
+    assert.equal(read.has_section, false);
+    assert.equal(
+      readTicket({ key: 'X-4', fields: { description: null } }, OPTIONS).unreadable,
+      false
+    );
+    assert.equal(ticket('TPMO-9001').unreadable, false);
   });
 
   test('the Markdown section ends at the next heading', () => {
@@ -118,7 +168,7 @@ describe('links and output', () => {
   });
 
   test('prints valid JSON with the item count', () => {
-    const result = spawnSync(process.execPath, [SCRIPT, '--issues', ISSUES], {
+    const result = spawnSync(process.execPath, [SCRIPT, '--app-url', APP_URL, '--issues', ISSUES], {
       encoding: 'utf8',
       env: { ...process.env, JIRA_BASE_URL: '' },
     });
@@ -128,13 +178,18 @@ describe('links and output', () => {
     assert.deepEqual(parsed.summary, {
       total_items: 5,
       tickets_with_items: ['TPMO-9002', 'TPMO-9004', 'TPMO-9006'],
+      unreadable: [],
     });
   });
 
   test('bad input exits 2', () => {
-    const run = (...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args]).status;
+    const run = (...args: string[]) =>
+      spawnSync(process.execPath, [SCRIPT, '--app-url', APP_URL, ...args]).status;
     assert.equal(run(), 2);
     assert.equal(run('--issues', join(HERE, 'fixtures', 'ledgers.json')), 2);
     assert.equal(run('--issues', join(HERE, 'fixtures', 'missing.json')), 2);
+    const noUrl = spawnSync(process.execPath, [SCRIPT, '--issues', ISSUES], { encoding: 'utf8' });
+    assert.equal(noUrl.status, 2);
+    assert.match(noUrl.stderr, /--app-url/);
   });
 });

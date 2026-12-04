@@ -26,6 +26,7 @@ const LEDGERS = join(HERE, 'fixtures', 'ledgers.json');
 const RISKS = join(HERE, 'fixtures', 'risks.json');
 const CACHE = join(HERE, 'fixtures', 'jira_cache.json');
 const APP = 'https://app.example.com/exec';
+type Only = Parameters<typeof query>[0]['options']['only'];
 const TODAY = '2026-12-04';
 
 interface Answer {
@@ -266,6 +267,58 @@ describe('order and output', () => {
       list.map((r) => r.id),
       ['materialized', 'raised', 'high', 'low-old', 'low-new']
     );
+  });
+
+  test('an open risk with no readable last_updated is listed under undated', () => {
+    const ledgers = readTab([LEDGERS], 'l').rows;
+    const risks = readTab([RISKS], 'r').rows;
+    const options = {
+      scope: { kind: 'company' as const, keys: [], allCapabilities: false },
+      only: [],
+      includeDemo: false,
+      limit: 100,
+      today: TODAY,
+      appUrl: APP,
+    };
+    assert.deepEqual(query({ ledgers, risks, cache: null, options })['undated'], []);
+    const target = query({ ledgers, risks, cache: null, options })['risks'] as Answer['risks'];
+    const open = target.find((r) => r['status'] !== 'Closed');
+    assert.ok(open, 'the fixture has an open risk');
+    const edited = risks.map((r) =>
+      r['risk_id'] === open.id ? { ...r, last_updated: 'not a date' } : r
+    );
+    const answer = query({ ledgers, risks: edited, cache: null, options });
+    assert.deepEqual(answer['undated'], [open.id]);
+    const shown = (answer['risks'] as Answer['risks']).find((r) => r.id === open.id);
+    assert.equal(shown?.['update_due'], false);
+    assert.ok(SKILL.read('references/querying.md').includes('- `undated`:'));
+  });
+
+  test('undated still lists open risks under --only update-due, honoring the other filters', () => {
+    const ledgers = readTab([LEDGERS], 'l').rows;
+    const risks = readTab([RISKS], 'r').rows;
+    const base = {
+      scope: { kind: 'company' as const, keys: [], allCapabilities: false },
+      only: [] as Only,
+      includeDemo: false,
+      limit: 100,
+      today: TODAY,
+      appUrl: APP,
+    };
+    const all = query({ ledgers, risks, cache: null, options: base })['risks'] as Answer['risks'];
+    const open = all.filter((r) => r['status'] !== 'Closed');
+    assert.ok(open.length >= 1, 'the fixture has an open risk');
+    const [broken] = open;
+    const edited = risks.map((r) => (r['risk_id'] === broken?.id ? { ...r, last_updated: '' } : r));
+    const run = (only: Only) =>
+      query({ ledgers, risks: edited, cache: null, options: { ...base, only } });
+    const due = run(['update-due']);
+    assert.deepEqual(due['undated'], [broken?.id]);
+    assert.ok(!(due['risks'] as Answer['risks']).some((r) => r.id === broken?.id));
+    const keeps = (flag: 'raised' | 'materialized') => (broken?.[flag] ? [broken.id] : []);
+    assert.deepEqual(run(['update-due', 'open'])['undated'], [broken?.id]);
+    assert.deepEqual(run(['update-due', 'raised'])['undated'], keeps('raised'));
+    assert.deepEqual(run(['update-due', 'materialized'])['undated'], keeps('materialized'));
   });
 
   test('render prints valid JSON with one line per risk', () => {

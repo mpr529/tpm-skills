@@ -33,6 +33,7 @@ One JSON object, one line per field and one per risk:
 - `left_out`: soft-deleted rows, rows on an archived or missing ledger, and `DEMO-` rows. Say what you left out when it is not obvious.
 - `risks`: the `shown` most urgent, already in the app's order, each with `link`, `title`, `status`, `priority`, `materialized` and `raised` (with `materialized_days` and `raised_days`), `impact`, `source`, `owners` (names, never emails), `description` (one short line), `next_step` (`none` when blank) or `outcome` on a Closed risk, and `days_over` when update due. Show more than `shown` only if asked, and give the total from `counts.matched`.
 - `no_ledger`: each key in the scope with no live ledger and its state (and `total` per state). For several initiatives or company-wide, it lists everything in the Jira cache with no ledger. A state of `No ledger (read the Jira cache tab …)` means run again with `--jira-cache`.
+- `undated`: open risks whose `last_updated` is blank or not a date. Their update-due check was skipped and they sort last in their group; name them and say their last update could not be read.
 - `not_on_risks_tab`: a risk ID that is not there. Say you cannot find it.
 - `risks_tab_rows`: rows received, header included. If that is fewer than the tab's row count, say the Risks tab could not be read in full.
 

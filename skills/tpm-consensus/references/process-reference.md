@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.5.0
+**Version:** 1.5.1
 
 ---
 
@@ -94,7 +94,7 @@ Instructions:
    - Agent 4: You are the **stakeholder-centric** reviewer: prioritize customer and sponsor outcomes, communication risk, and cross-functional alignment.
    - Agent 5: You are the **execution-focused** reviewer: prioritize delivery feasibility, sequencing, ownership, and operational sustainment.
    (If N=2, use Agent 1 and Agent 2 only; if N=3, use 1–3; if N=4, use 1–4. Above 5, start again at Agent 1: Agent 6 uses Agent 1's line.)
-2. Tell each agent to use no tools and only the shared context, and to output ONLY the structured sections defined in the tpm-consensus reference schema, starting with a Choice: line (Go / No-go / Conditional, or the top-1 and top-2 options for a ranking).
+2. Tell each agent to use no tools and only the shared context, and to output ONLY the structured sections defined in the tpm-consensus reference schema, starting with a Choice: line in the vocabulary for the output format (Go / No-go / Conditional for go/no-go, the top-1 and top-2 options for a ranking, the one option chosen for a recommendation, `n/a` for an open-ended analysis).
 3. Merge: consensus (strict majority, more than N/2), splits (no majority, including ties), outliers (one run); add metrics line (agents polled, raw ideas, deduplicated themes).
 4. Offer to save the full report as tpm-consensus-[YYYY-MM-DD].md in [path or project root].
 ```
@@ -119,7 +119,7 @@ Question:
 For EACH pass 1…N:
 - Before Pass 1: state you are a fresh analyst; use only the shared context.
 - Before Pass 2 through Pass N: output a hard separator line, then: "New analyst; do not reuse prior pass wording, numbering, or conclusions; derive this pass only from the shared context above."
-- Start each pass's findings with a Choice: line (Go / No-go / Conditional, or the top-1 and top-2 options for a ranking).
+- Start each pass's findings with a Choice: line in the vocabulary for the output format (Go / No-go / Conditional for go/no-go, the top-1 and top-2 options for a ranking, the one option chosen for a recommendation, `n/a` for an open-ended analysis).
 - Apply framing in order: Pass 1 — skeptical | Pass 2 — constructive | Pass 3 — neutral | Pass 4 — stakeholder-centric | Pass 5 — execution-focused
 (For N=2, run Pass 1 and Pass 2 only; for N=3, through Pass 3; stop after Pass N. Above 5, start again at Pass 1's framing.)
 
@@ -192,6 +192,7 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.1 | 2026-12-04 | TPM Skills Repository | The process reference prompt templates give the full Choice: vocabulary, including a recommendation and n/a. |
 | 1.5.0 | 2026-12-04 | TPM Skills Repository | Each run starts its findings with a Choice: line (Go, No-go or Conditional, or the top-1 and top-2 options) so choices are counted mechanically, and each run uses no tools and only the shared context. SKILL.md is shorter; key definitions moved to consensus_references.md. |
 | 1.4.3 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.4.2 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |

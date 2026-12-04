@@ -33,7 +33,7 @@ A 40-issue sprint can exceed a tool's inline limit and be saved to a file, and a
 node <skill-dir>/scripts/group_lanes.ts --epic-field <epic-link-field-id> <saved-file> [<saved-file> ...]
 ```
 
-An `unresolved parent` line names sub-tasks whose parent story was not in the sprint result: look up those parents with `jira_search_issues` on `key in (...)`, read their Epic Link, and add each sub-task to that lane. Epics that appear in the result themselves are not counted as tickets.
+An `unresolved parent` line names sub-tasks whose parent story was not in the sprint result, each as `<sub-task>:<parent>` (`ATL-6:ATL-99`): look up those parents with `jira_search_issues` on `key in (...)`, read their Epic Link, and add each sub-task to that lane. Epics that appear in the result themselves are not counted as tickets.
 
 ## Step 3: epic names and lane order
 

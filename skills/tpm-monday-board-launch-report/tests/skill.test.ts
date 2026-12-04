@@ -376,6 +376,11 @@ describe('classify step', () => {
       )
     );
     assert.ok(step.includes('passing ids and labels from Step 2 only'));
+    assert.ok(
+      step.includes('`$WORK/pages-2` in place of `$WORK/pages`'),
+      'step 4 reads the retry folder'
+    );
+    assert.ok(step.includes('[--sub-date <id>]'), 'sub-date is optional, as in the script');
     assert.ok(step.includes('`--only`'));
     assert.ok(step.includes('`--note`'));
   });
@@ -383,6 +388,10 @@ describe('classify step', () => {
   test('step 5 clears warnings and delivers the report as written', () => {
     const step = numberedItem(section({ text: BODY, title: 'Instructions' }), 5);
     assert.ok(step.includes('fix every `classify_board: warning:` line'));
+    assert.ok(
+      step.includes('run Step 4 again with `--board-url'),
+      'step 5 says how to fix a warning'
+    );
     assert.ok(step.includes('do not re-sort or re-word it'));
   });
 
