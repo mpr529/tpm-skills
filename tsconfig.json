@@ -11,6 +11,18 @@
       "path": "tsconfig.skills.json"
     },
     {
+      "path": "skills/tpm-critique/scripts"
+    },
+    {
+      "path": "skills/tpm-heads-up-onboarding/scripts"
+    },
+    {
+      "path": "skills/tpm-heads-up-read/scripts"
+    },
+    {
+      "path": "skills/tpm-heads-up-write/scripts"
+    },
+    {
       "path": "skills/tpm-highlights-video/scripts"
     },
     {
@@ -20,7 +32,16 @@
       "path": "skills/tpm-initiative-review-deck/scripts"
     },
     {
+      "path": "skills/tpm-monday-board-launch-report/scripts"
+    },
+    {
       "path": "skills/tpm-pillar-review-deck/scripts"
+    },
+    {
+      "path": "skills/tpm-program-plan/scripts"
+    },
+    {
+      "path": "skills/tpm-raid-log/scripts"
     },
     {
       "path": "skills/tpm-sprint-review-slide/scripts"

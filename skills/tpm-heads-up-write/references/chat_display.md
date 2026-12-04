@@ -6,7 +6,7 @@ Use these emojis and labels **only in messages to the user** (write plans, repor
 
 The read skill, `tpm-heads-up-read`, uses the same labels.
 
-Contents: [Labels](#labels) · [Flags](#flags) · [Plan and report lines](#plan-and-report-lines) · [Drafts in the report](#drafts-in-the-report)
+Contents: [Labels](#labels) · [Flags](#flags) · [Plan and report lines](#plan-and-report-lines) · [Drafts in the report](#drafts-in-the-report) · [People](#people)
 
 ## Labels
 
@@ -88,3 +88,13 @@ A **change** links the existing risk ID and lists only what changes (a rating ch
 End the report with the five next-action items from the Report section of [SKILL.md](../SKILL.md#report) and the one line "Open the link and give it a minute; you should see N drafts. If any are missing, tell me and I'll check them for errors." Do not mention `feedback` after a successful write.
 
 Do not list full row text unless asked.
+
+## People
+
+Never show an email address in chat. Show a ledger's assignee by `assignee_name` from Ledgers. `scripts/ledger_context.ts` already shows people this way. The same rule is in `tpm-heads-up-read`.
+
+<!-- shared-block:heads-up-names-from-email -->
+
+Show a person known only by an email (in `owners` or `proposed_by`) as the part before the `@`, split on `.` or `_` only, each word capitalized, a hyphen kept inside a word, and trailing digits dropped: `jordan.avery@example.com` becomes "Jordan Avery", `kaylen.williams-henry@example.com` becomes "Kaylen Williams-Henry", and `jdoe2@example.com` becomes "Jdoe". Do it silently, never show the email, and do not look the name up in any other spreadsheet just to display it.
+
+<!-- /shared-block:heads-up-names-from-email -->

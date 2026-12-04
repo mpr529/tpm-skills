@@ -16,6 +16,8 @@ const SKILL = new Skill(import.meta.filename);
 const REFERENCE = SKILL.read('references/monday_board_launch_report.md');
 const PROCESS = SKILL.read('references/process-reference.md');
 const BODY = SKILL.read();
+const CLASSIFY = SKILL.read('references/classification.md');
+const PAGING = SKILL.read('references/paging.md');
 const SECTIONS = ['In progress', 'Past due', 'Upcoming'];
 const INTRO =
   'HI! This is a list of your items from the **{board name}** Monday Board. ' +
@@ -88,8 +90,8 @@ describe('read only', () => {
 describe('section definitions', () => {
   test('the three sections appear in the same order everywhere', () => {
     for (const [name, text] of [
-      ['SKILL.md definitions', section({ text: BODY, title: 'Section definitions' })],
-      ['SKILL.md output', section({ text: BODY, title: 'Output format' })],
+      ['classification definitions', section({ text: CLASSIFY, title: 'Section definitions' })],
+      ['classification output', section({ text: CLASSIFY, title: 'Output format' })],
       ['reference schema', section({ text: REFERENCE, title: 'Report output schema' })],
     ] as const) {
       const marked = name === 'reference schema';
@@ -99,11 +101,14 @@ describe('section definitions', () => {
   });
 
   test('section definition subheadings are exactly the three sections', () => {
-    assert.deepEqual(headings(section({ text: BODY, title: 'Section definitions' }), 3), SECTIONS);
+    assert.deepEqual(
+      headings(section({ text: CLASSIFY, title: 'Section definitions' }), 3),
+      SECTIONS
+    );
   });
 
   test('past due is strictly before today and upcoming is the current calendar week', () => {
-    const definitions = section({ text: BODY, title: 'Section definitions' });
+    const definitions = section({ text: CLASSIFY, title: 'Section definitions' });
     assert.ok(definitions.includes('**`end` date < today** (strictly before today)'));
     assert.ok(definitions.includes('Monday through Sunday'));
     assert.ok(definitions.includes('including today'));
@@ -112,7 +117,7 @@ describe('section definitions', () => {
 
   test('overdue in progress items are listed once under in progress', () => {
     const pastDue = section({
-      text: section({ text: BODY, title: 'Section definitions' }),
+      text: section({ text: CLASSIFY, title: 'Section definitions' }),
       title: 'Past due',
       level: 3,
     });
@@ -124,7 +129,7 @@ describe('section definitions', () => {
 
   test('subitem past due uses the timeline end, then the date column', () => {
     const pastDue = section({
-      text: section({ text: BODY, title: 'Section definitions' }),
+      text: section({ text: CLASSIFY, title: 'Section definitions' }),
       title: 'Past due',
       level: 3,
     });
@@ -140,7 +145,7 @@ describe('section definitions', () => {
 
   test('upcoming excludes active rows and needs a start in this week', () => {
     const upcoming = section({
-      text: section({ text: BODY, title: 'Section definitions' }),
+      text: section({ text: CLASSIFY, title: 'Section definitions' }),
       title: 'Upcoming',
       level: 3,
     });
@@ -153,7 +158,7 @@ describe('section definitions', () => {
 
   test('the date-only upcoming fallback keeps the week window and skips in progress', () => {
     const upcoming = section({
-      text: section({ text: BODY, title: 'Section definitions' }),
+      text: section({ text: CLASSIFY, title: 'Section definitions' }),
       title: 'Upcoming',
       level: 3,
     });
@@ -167,7 +172,7 @@ describe('section definitions', () => {
   });
 
   test('hierarchy rules say what to do with each parent kind', () => {
-    const rules = section({ text: BODY, title: 'Hierarchy rules' });
+    const rules = section({ text: CLASSIFY, title: 'Hierarchy rules' });
     assert.deepEqual(numberedItems(rules), [1, 2, 3]);
     const [done, container, leaf] = [1, 2, 3].map((n) => numberedItem(rules, n));
     assert.ok(done?.includes('**Terminal parent**'));
@@ -210,8 +215,8 @@ describe('section definitions', () => {
   });
 
   test('terminal statuses are excluded by default', () => {
-    const definitions = section({ text: BODY, title: 'Section definitions' });
-    assert.ok(BODY.includes('Terminal / excluded-from-actionable'));
+    const definitions = section({ text: CLASSIFY, title: 'Section definitions' });
+    assert.ok(CLASSIFY.includes('Terminal / excluded-from-actionable'));
     const parent = lineMatching({
       text: definitions,
       pattern: /^- Parent: (.*)$/m,
@@ -238,8 +243,8 @@ describe('section definitions', () => {
 });
 
 describe('intro', () => {
-  test('skill prints the intro word for word', () => {
-    assert.ok(BODY.includes(INTRO));
+  test('the classification rules hold the intro word for word', () => {
+    assert.ok(CLASSIFY.includes(INTRO));
   });
 
   test('process reference template has the same wording', () => {
@@ -260,12 +265,12 @@ describe('intro', () => {
         'every bullet links a Monday pulse URL'
       )
     );
-    assert.ok(BODY.includes('canonical pulse URL'));
+    assert.ok(CLASSIFY.includes('canonical pulse URL'));
     assert.ok(REFERENCE.includes('…/pulses/{id}'));
   });
 
   test('output groups by assignee and omits empty blocks', () => {
-    const output = section({ text: BODY, title: 'Output format' });
+    const output = section({ text: CLASSIFY, title: 'Output format' });
     assert.ok(output.includes('Group by **assignee**'));
     assert.ok(
       output.includes(
@@ -310,5 +315,91 @@ describe('report schema', () => {
 
   test('report states today and the week window once', () => {
     assert.ok(section({ text: BODY, title: 'Quality rules' }).includes('once, as ISO dates'));
+  });
+});
+
+describe('paging sub-agent', () => {
+  test('step 3 starts one pager in both hosts and has a fallback', () => {
+    const step = numberedItem(section({ text: BODY, title: 'Instructions' }), 3);
+    assert.ok(step.includes('one paging sub-agent'));
+    assert.ok(step.includes('Claude Code: Agent tool; Cursor: Task tool'));
+    assert.ok(step.includes('Without sub-agents, page the board yourself'));
+    assert.ok(step.includes('references/paging.md'));
+  });
+
+  test('the brief follows the cursor, saves pages unchanged and answers in one JSON line', () => {
+    const brief = section({ text: PAGING, title: 'Start the pager' });
+    for (const phrase of [
+      '`includeSubItems: true`',
+      '`includeColumns: true`',
+      'Write each result unchanged',
+      '`nextCursor`',
+      'stop when `has_more` is false',
+      'halve `limit` and retry the same cursor, at most twice per page',
+      'Never call a tool that creates, changes or deletes anything on Monday',
+      'Answer with one line of JSON only',
+      '"complete": true|false',
+    ]) {
+      assert.ok(brief.includes(phrase), phrase);
+    }
+  });
+
+  test('a partial fetch is retried once and never classified', () => {
+    const check = section({ text: PAGING, title: 'Check the answer' });
+    assert.ok(check.includes('start the pager once more'));
+    assert.ok(check.includes('never classify a board that was only partly fetched'));
+    assert.ok(
+      section({ text: PAGING, title: 'Without sub-agents' }).includes('page the board yourself')
+    );
+  });
+
+  test('the pager names only read tools', () => {
+    const tools = new Set(
+      [...PAGING.matchAll(/`(search|get_[a-z_]+)`/g)].map((m) => defined(m[1]))
+    );
+    assert.deepEqual(tools, new Set(['get_board_items_page']));
+  });
+});
+
+describe('classify step', () => {
+  test('step 2 saves the board info that the script checks ids and labels against', () => {
+    const step = numberedItem(section({ text: BODY, title: 'Instructions' }), 2);
+    assert.ok(step.includes('save the result unchanged to `$WORK/board_info.json`'));
+    assert.ok(step.includes('**never invent column IDs**'));
+  });
+
+  test('step 4 runs the script with ids and labels from step 2 only', () => {
+    const step = numberedItem(section({ text: BODY, title: 'Instructions' }), 4);
+    assert.ok(
+      step.includes(
+        'scripts/classify_board.ts --info "$WORK/board_info.json" --pages "$WORK/pages"'
+      )
+    );
+    assert.ok(step.includes('passing ids and labels from Step 2 only'));
+    assert.ok(step.includes('`--only`'));
+    assert.ok(step.includes('`--note`'));
+  });
+
+  test('step 5 clears warnings and delivers the report as written', () => {
+    const step = numberedItem(section({ text: BODY, title: 'Instructions' }), 5);
+    assert.ok(step.includes('fix every `classify_board: warning:` line'));
+    assert.ok(step.includes('do not re-sort or re-word it'));
+  });
+
+  test('the script covers quality rules 3 to 8', () => {
+    assert.ok(
+      section({ text: BODY, title: 'Quality rules' }).includes(
+        '`classify_board.ts` applies rules 3–8'
+      )
+    );
+  });
+
+  test('the scripts table lists the classifier', () => {
+    const rows = tableWith(
+      section({ text: BODY, title: 'Available Scripts' }),
+      'Script',
+      'Purpose'
+    );
+    assert.ok(rows.some((r) => (r['Script'] ?? '').includes('scripts/classify_board.ts')));
   });
 });

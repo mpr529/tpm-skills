@@ -3695,7 +3695,13 @@ describe('skill docs agree with the assembler', () => {
   });
 
   test('every assembler command in the docs runs the typescript entry point with node', () => {
-    for (const name of ['SKILL.md', 'references/assemble_cli.md']) {
+    for (const name of [
+      'SKILL.md',
+      'references/assemble_cli.md',
+      'references/toolchain_setup.md',
+      'references/clip_interview.md',
+      'references/render_review.md',
+    ]) {
       const commands = [...doc(name).matchAll(/^.*scripts\/assemble\.\w+ .*$/gm)].map(
         ([line]) => line
       );

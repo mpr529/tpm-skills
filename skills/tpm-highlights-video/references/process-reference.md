@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.5.6
+**Version:** 2.6.0
 
 ## Overview
 
@@ -30,7 +30,7 @@ Trigger phrases are in the `description` in [SKILL.md](../SKILL.md); in Cursor o
 
 ## Prerequisites
 
-The reel needs four things. Both scripts are TypeScript that Node runs directly, with no package install and no build step; `scripts/package.json` keeps them ES modules under any host project's `package.json`. The agent first checks the Node version itself ([SKILL.md — Step 0](../SKILL.md#step-0--check-node-before-any-assembler-command)), because a Node too old to start the assembler cannot report anything. Then `scripts/assemble.ts --check` reports the four, and `--install` installs whatever is missing once you approve the plan. The approval steps, and what the agent does on an npm login error, are in [SKILL.md — Step 1](../SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing).
+The reel needs four things. Both scripts are TypeScript that Node runs directly, with no package install and no build step; `scripts/package.json` keeps them ES modules under any host project's `package.json`. The agent first checks the Node version itself ([SKILL.md — Step 0](../SKILL.md#step-0--check-node-before-any-assembler-command)), because a Node too old to start the assembler cannot report anything. Then `scripts/assemble.ts --check` reports the four, and `--install` installs whatever is missing once you approve the plan. The approval steps, and what the agent does on an npm login error, are in `toolchain_setup.md`, which [SKILL.md — Step 1](../SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing) points to.
 
 | Tool | Why | Installed by `--install` |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ The installer never runs anything with administrator rights. On Linux, where FFm
 
 ## The interview
 
-The questions, their order, and the rules for each answer are in [SKILL.md — Step 2](../SKILL.md#step-2--interview). The agent will not move past a clip until it has a named creator and a concrete `about` line.
+The questions, their order, and the rules for each answer are in `clip_interview.md`, which [SKILL.md — Step 2](../SKILL.md#step-2--interview) points to. The agent will not move past a clip until it has a named creator and a concrete `about` line.
 
 That insistence is the point of the skill. Attribution is the thing everyone forgets and nobody can reconstruct three weeks later, and "what is this about" is what becomes the section card, the lower-third, the title-card pill, and the recap wall. A reel without them is a pile of clips with a nice font.
 
@@ -64,11 +64,11 @@ The title-card pills are the exception: each holds 30 characters and does not sh
 
 ## Draft, review, final
 
-The agent renders a quick **draft** with one still per key moment, reviews the stills, fixes what it can in the manifest, and only then renders the **delivery** version. The steps are in [SKILL.md — Step 5](../SKILL.md#step-5--render-a-draft-and-review-it) and [Step 6](../SKILL.md#step-6--render-the-final-reel). Delivery extracts video frames as PNG so small UI text stays sharp, and bakes a finished title frame in as frame 0 so Slack and Drive thumbnails aren't blank.
+The agent renders a quick **draft** with one still per key moment, reviews the stills, fixes what it can in the manifest, and only then renders the **delivery** version. The steps are in [SKILL.md — Step 5](../SKILL.md#step-5--render-a-draft-and-review-it) and [Step 6](../SKILL.md#step-6--render-the-final-reel), with the commands and the review checklist in `render_review.md`. Delivery extracts video frames as PNG so small UI text stays sharp, and bakes a finished title frame in as frame 0 so Slack and Drive thumbnails aren't blank.
 
 ## Manifest
 
-`manifest.json` sits next to the clips (or wherever the agent is told to put it) and is the input to every rebuild. The assembler never copies, rewrites, or deletes it. An example is in [SKILL.md — Step 3](../SKILL.md#step-3--write-the-manifest); every field, its default, and its limits are in `references/highlights_edit.md` §7 (`highlights_edit.md#7-manifest-field-reference`).
+`manifest.json` sits next to the clips (or wherever the agent is told to put it) and is the input to every rebuild. The assembler never copies, rewrites, or deletes it. The rules for writing it are in `render_review.md` ([SKILL.md — Step 3](../SKILL.md#step-3--write-the-manifest)); an example manifest, every field, its default, and its limits are in `references/highlights_edit.md` §7 (`highlights_edit.md#7-manifest-field-reference`).
 
 Validation reports **every** problem together, so you re-interview once instead of discovering defects one render at a time.
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.0 | 2026-12-04 | TPM Skills Repository | SKILL.md is shorter: the toolchain install flow moved to references/toolchain_setup.md, the whole interview to references/clip_interview.md, and the manifest, validation, draft review, final render and report detail to references/render_review.md; each step names the file to read. No change to what the reel does. |
 | 2.5.6 | 2026-12-04 | TPM Skills Repository | Internal cleanup: setup.ts exports pinsSummary() and assemble.ts uses it, so the install message, the toolchain report and setup.ts's own output build the pins line in one place; the output is unchanged |
 | 2.5.5 | 2026-12-03 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions, and functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
 | 2.5.4 | 2026-12-04 | TPM Skills Repository | Bump hyperframes to 0.9.102. |

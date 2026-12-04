@@ -1,6 +1,6 @@
 # Heads Up data model (read side)
 
-Contents: [Tabs](#tabs) · [People](#people) · [Skip these rows](#skip-these-rows) · [Narrowing](#narrowing) · [Stored values](#stored-values) · [Statuses](#statuses) · [Links](#links)
+Contents: [Tabs](#tabs) · [People](#people) · [Skip these rows](#skip-these-rows) · [Narrowing](#narrowing) · [Stored values](#stored-values) · [Statuses](#statuses) · [Links](#links) · [When a key has no ledger](#when-a-key-has-no-ledger) · [Answer format](#answer-format)
 
 ## Tabs
 
@@ -78,3 +78,27 @@ Build a link from `APP_URL` in `heads_up_config.md`:
 - a risk: `APP_URL?risk=R-0042`
 - a capability: `APP_URL?l2=TPMO-9002`
 - an initiative: `APP_URL?l1=TPMO-9001`
+
+## When a key has no ledger
+
+Work out which state it is in from the Ledgers and Jira cache rows (`l1_keys` is comma-separated), checking in this order (the first that matches is the state). `scripts/query_risks.ts` does this and reports it under `no_ledger`. Say it in one line, and point to `tpm-heads-up-onboarding` for what to do next:
+
+- **Archived:** a Ledgers row with `link_state` `Archived`. Its risks no longer count.
+- **Done in Jira:** a capability with `status_category` `Done` and no Ledgers row. It does not get a ledger, and Refresh L2 links will not add one.
+- **Missing ledger:** a capability with an enrolled initiative in `l1_keys` and no Ledgers row. It gets one when anyone opens the initiative in Heads Up and chooses **Jira Sync ▾ → Refresh L2 links**, or at the nightly sync.
+- **Not enrolled:** an initiative in Jira cache with no Ledgers row, or a capability none of whose `l1_keys` is enrolled.
+- **Not found:** in neither tab. Say you cannot find it, and ask the user to check the key.
+
+For a question about more than one initiative, or company-wide, list what has no ledger, by state ("3 initiatives are not enrolled in Heads Up: …"; "TPMO-9005 is missing its ledger"), so they do not look like ledgers with no risks.
+
+## Answer format
+
+Chat only: priority, impact, and flags use the labels in `chat_display.md`. Stored sheet values stay plain; you are formatting for the user.
+
+- Lead with the number and what you counted: "3 open risks are ✋ Raised to L1 on TPMO-9001."
+- Each risk is a first line plus bullets, no table. First line: the **risk ID as a markdown link** built from the app URL (see [Links](#links)), never a bare URL, then `· Title · Status` (add `· 7d over` when past update due). Under it, bullets: first an **unlabeled** line of priority, then any flags, then impact and source; then **Owner**, **Description**, **Next step** (say "none" when blank; label it **Outcome** on a Closed risk).
+- Include the description on every ordinary request ("get the open risks for X"), not only when asked. Keep it to one short line, trimmed if long.
+- State the filter you applied when it is not obvious (open only, not deleted, archived ledgers left out).
+- Nothing matches: say so and what you checked.
+- More than about 10 risks: show the 10 most urgent in the order of `computed_rules.md` (Order) and give the total.
+- "The risks for an initiative" means what the app's L1 view shows: the initiative's own risks plus its **raised** capability risks. Say so in the answer, and offer all capability risks if the user wants them.

@@ -166,6 +166,57 @@ function cellsWhere(requests: Request[]): [number, number][] {
 
 const deleted = (requests: Request[]) => pick(requests, 'deleteObject').map((d) => d['objectId']);
 
+// Applies cleanup requests the way Slides would, for the fields finalize reads back.
+function applyCleanup(input: Deck, requests: Request[]): Deck {
+  const out = structuredClone(input);
+  const gone = new Set(deleted(requests));
+  const white = new Set(
+    pick(requests, 'updateShapeProperties')
+      .filter((u) => String(u['fields']).startsWith('shapeBackgroundFill'))
+      .map((u) => u['objectId'])
+  );
+  const swapsList = pick(requests, 'replaceAllText').map((r) => {
+    const replace = r as { containsText: { text: string }; replaceText: string };
+    return [replace.containsText.text, replace.replaceText] as const;
+  });
+  const swapText = (block: unknown): void => {
+    if (!isRecord(block) || !Array.isArray(block['textElements'])) return;
+    for (const el of block['textElements']) {
+      const runEl = isRecord(el) ? el['textRun'] : null;
+      if (!isRecord(runEl) || typeof runEl['content'] !== 'string') continue;
+      let content = runEl['content'];
+      for (const [from, to] of swapsList) content = content.split(from).join(to);
+      runEl['content'] = content;
+    }
+  };
+  for (const slide of out.slides) {
+    slide.pageElements = slide.pageElements.filter((el) => !gone.has(el['objectId']));
+    for (const el of slide.pageElements) {
+      const shapeEl = el['shape'];
+      if (isRecord(shapeEl)) {
+        swapText(shapeEl['text']);
+        if (white.has(el['objectId']) && isRecord(shapeEl['shapeProperties'])) {
+          shapeEl['shapeProperties']['shapeBackgroundFill'] = {
+            solidFill: { color: { rgbColor: { red: 1, green: 1, blue: 1 } } },
+          };
+        }
+      }
+      const table = el['table'];
+      if (!isRecord(table) || !Array.isArray(table['tableRows'])) continue;
+      table['tableRows'].forEach((row: unknown, r: number) => {
+        if (!isRecord(row) || !Array.isArray(row['tableCells'])) return;
+        row['tableCells'].forEach((c: unknown, col: number) => {
+          if (!isRecord(c)) return;
+          swapText(c['text']);
+          const cleared = cellsWhere(requests).some(([rr, cc]) => rr === r && cc === col);
+          if (cleared) c['tableCellProperties'] = {};
+        });
+      });
+    }
+  }
+  return out;
+}
+
 describe('FinalizeDeckTest', () => {
   test('unanswered brackets stay yellow and unfilled in the report', () => {
     const { requests } = run({ deckJson: deck() });
@@ -278,6 +329,25 @@ describe('FinalizeDeckTest', () => {
     const { proc, requests } = run({ deckJson: done, args: ['--strict'] });
     assert.equal(proc.status, 0, proc.stderr);
     assert.deepEqual(requests, []);
+  });
+
+  // Finalize's sub-agent reads the deck again after sending cleanup.json and runs --strict: a
+  // cleanup that fully landed counts no item and no intro note, and lists only the brackets.
+  test('a fresh read after the cleanup counts nothing left but the brackets', () => {
+    const before = deck();
+    const { requests } = run({ deckJson: before });
+    const after = applyCleanup(before, requests);
+    const { proc, requests: again } = run({ deckJson: after, args: ['--strict'] });
+    assert.equal(proc.status, 3, proc.stderr);
+    const lines = proc.stdout.split('\n');
+    assert.equal(
+      lines[0],
+      'Cleared the yellow on 0 item(s), dropped the TO DO tags, deleted 0 intro note(s).'
+    );
+    assert.ok(!proc.stdout.includes('Cleared without a sign-off'));
+    assert.ok(lines.includes('Left for a lead (bracketed text, still yellow):'));
+    assert.deepEqual(pick(again, 'deleteObject'), []);
+    assert.deepEqual(pick(again, 'updateShapeProperties'), []);
   });
 
   test('deletes the intro note even if its tag was removed', () => {

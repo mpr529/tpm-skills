@@ -176,6 +176,37 @@ describe('shipped copies', () => {
       }
     }
   });
+
+  const SHARED_SCRIPTS: Record<string, string[]> = {
+    'verify_slide.ts': [
+      'tpm-initiative-review-deck',
+      'tpm-initiative-report',
+      'tpm-sprint-review-slide',
+    ],
+    'compact_requests.ts': ['tpm-initiative-review-deck', 'tpm-initiative-report'],
+    'sheet_rows.ts': ['tpm-heads-up-onboarding', 'tpm-heads-up-read', 'tpm-heads-up-write'],
+  };
+
+  for (const [script, owners] of Object.entries(SHARED_SCRIPTS)) {
+    test(`every skill that ships ${script} is listed`, () => {
+      const shipped = globSync(`skills/*/scripts/${script}`, { cwd: REPO_ROOT }).map((path) =>
+        path.split(sep).join('/')
+      );
+      assert.deepEqual(
+        shipped.sort(),
+        owners.map((skill) => `skills/${skill}/scripts/${script}`).sort()
+      );
+    });
+
+    test(`${script} copies are identical`, () => {
+      const [first, ...rest] = owners.map(
+        (skill) => [skill, readFileSync(join(SKILLS, skill, 'scripts', script))] as const
+      );
+      for (const [skill, body] of rest) {
+        assert.ok(first && body.equals(first[1]), `${skill} ${script} differs from ${first?.[0]}`);
+      }
+    });
+  }
 });
 
 const RELATED_SECTION = /^## Related skills[ \t]*$([\s\S]*?)(?=^## |(?![\s\S]))/gm;

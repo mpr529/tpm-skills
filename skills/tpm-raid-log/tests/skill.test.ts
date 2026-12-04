@@ -13,6 +13,7 @@ import {
 
 const SKILL = new Skill(import.meta.filename);
 const REFERENCE = SKILL.read('references/raid_references.md');
+const TASKS = SKILL.read('references/task_steps.md');
 const LEVELS = ['Low', 'Medium', 'High'];
 
 /** `probability|impact` -> P1/P2/P3 from the Risk Priority Matrix table, in table order. */
@@ -68,7 +69,7 @@ function listBefore(text: string, pattern: RegExp): string[] {
 }
 
 function task1Categories(): string[] {
-  const task1 = section({ text: SKILL.read(), title: 'Task 1: Generate Initial RAID Log' });
+  const task1 = section({ text: TASKS, title: 'Task 1: Generate Initial RAID Log' });
   return listBefore(task1, /spanning (.+?) categories/);
 }
 
@@ -188,7 +189,7 @@ describe('entry schema', () => {
       .map((value) => value.trim());
     assert.deepEqual(statuses, ['Unvalidated', 'Confirmed', 'Invalidated']);
     const [unvalidated, , invalidated] = statuses;
-    const triage = section({ text: SKILL.read(), title: 'Task 2: Triage Existing RAID Log' });
+    const triage = section({ text: TASKS, title: 'Task 2: Triage Existing RAID Log' });
     assert.ok(triage.includes(`remain ${unvalidated}`), `triage checks ${unvalidated} assumptions`);
     const rules = section({ text: SKILL.read(), title: 'Quality rules' });
     assert.ok(
@@ -207,7 +208,7 @@ describe('quality rules', () => {
 
 describe('process reference', () => {
   test('generate prompt asks for the risk and assumption counts task 1 uses', () => {
-    const task1 = section({ text: SKILL.read(), title: 'Task 1: Generate Initial RAID Log' });
+    const task1 = section({ text: TASKS, title: 'Task 1: Generate Initial RAID Log' });
     const processRef = SKILL.read('references/process-reference.md');
     const prompt = section({ text: processRef, title: '1. Generate initial RAID log', level: 3 });
     const risks = /Generate (\d+–\d+) Risks/.exec(task1)?.[1];
@@ -262,5 +263,18 @@ describe('write gate', () => {
   test('confluence and markdown are never written by the skill', () => {
     const gate = section({ text: SKILL.read(), title: 'Write gate' });
     assert.ok(gate.includes('Confluence and Markdown output are never written by the skill'));
+  });
+});
+
+describe('task routing', () => {
+  test('every task task detection names has an instruction step and a section in task_steps.md', () => {
+    const detection = section({ text: SKILL.read(), title: 'Task detection' });
+    const named = [...new Set([...detection.matchAll(/\bTask (\d+)\b/g)].map((m) => Number(m[1])))];
+    assert.deepEqual(named, [1, 2, 3, 4, 5]);
+    const declared = [...TASKS.matchAll(/^## Task (\d+):/gm)].map((m) => Number(m[1]));
+    assert.deepEqual(declared, named);
+    const instructions = section({ text: SKILL.read(), title: 'Instructions' });
+    for (const n of named) assert.match(instructions, new RegExp(`\\*\\*Task ${n}: `), `Task ${n}`);
+    assert.ok(instructions.includes("read that task's section in [`references/task_steps.md`]"));
   });
 });

@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
-  version: "2.5.6"
+  version: "2.6.0"
   updated: "2026-12-04"
 ---
 
@@ -31,11 +31,14 @@ Full human context, prerequisites, and failure modes: [process reference](refere
 
 `run_script` below means running the file with `node` in the host shell (Claude Code `Bash`, Cursor `Shell`); it is not a separate tool.
 
-Supporting material:
+Supporting material, each read at the step that names it:
 
-> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.ts` flag [`references/highlights_edit.md`](references/highlights_edit.md) — edit grammar, timing, themes, geometry, motion, music, manifest fields and an example manifest [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; wordmark sits beside it
-
----
+- [`references/toolchain_setup.md`](references/toolchain_setup.md): Step 1, the check, install plan and npm login handling
+- [`references/clip_interview.md`](references/clip_interview.md): Step 2, every interview question and rule
+- [`references/render_review.md`](references/render_review.md): Steps 3 to 7, manifest rules, validation messages, the draft review, the final render and the report
+- [`references/assemble_cli.md`](references/assemble_cli.md): every `assemble.ts` flag
+- [`references/highlights_edit.md`](references/highlights_edit.md): edit grammar, timing, themes, geometry, motion, music, manifest fields and an example manifest
+- [`references/composition/index.template.html`](references/composition/index.template.html): the HTML/CSS/GSAP template; [`references/brand/tokens.json`](references/brand/tokens.json): 2026 toolkit colours, with the wordmark beside it
 
 ## Task detection
 
@@ -50,14 +53,10 @@ For a video from a website, a pull request, a topic, or a single clip, say this 
 
 It also answers requests such as "workiva highlights reel", "make a demo reel", "stitch these screen recordings", "turn these screen recordings into a reel", "assemble a reel from clips", "sprint demo video".
 
----
-
 ## Prerequisites
 
 - Screen recordings saved on the local machine; for a clip from Google Drive or a URL, ask the user to download it first.
 - Node 26 or newer to run `scripts/assemble.ts`, FFmpeg, and HyperFrames' Chrome. Step 1 checks for them and installs only what is missing, after the user says yes.
-
----
 
 ## Instructions
 
@@ -68,7 +67,7 @@ It also answers requests such as "workiva highlights reel", "make a demo reel", 
 
 ### Step 0 — Check Node before any assembler command
 
-The assembler is TypeScript that Node 26 or newer runs directly. An older Node cannot start it, so it cannot report the problem itself. Run:
+An older Node cannot start the assembler, so it cannot report the problem itself. Run:
 
 ```
 node -p process.versions.node
@@ -78,63 +77,15 @@ If the command is not found, or the number before the first dot is below 26, sto
 
 ### Step 1 — Set up the toolchain (install only what is missing)
 
-```
-node <path-to-this-skill>/scripts/assemble.ts --check
-```
-
-If it exits `0`, report the toolchain lines and move on.
-
-If it exits `2`, do not install anything yet. Print the plan first; it runs nothing:
-
-```
-node <path-to-this-skill>/scripts/assemble.ts --install --dry-run
-```
-
-Show the user what `--check` reported missing and every command the plan lists. On Windows, say plainly that the `winget` commands pass `--accept-package-agreements` and `--accept-source-agreements`, accepting those agreements for them. Ask:
-
-> "These are the installs I'd run. Go ahead?"
-
-Run the installer only after an explicit yes. It never runs anything with administrator rights:
-
-```
-node <path-to-this-skill>/scripts/assemble.ts --install
-```
-
-If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs administrator rights or `nvm` (Linux), show them the printed command, ask them to run it in their own terminal (it asks for their password when administrator rights are needed), and re-run `--check` once they say it finished.
-
-If `--check` or a render fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames and the build packages from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config. An integrity mismatch (`EINTEGRITY`) is not a login problem: show the message to the user and stop instead of retrying against another registry.
+Follow `references/toolchain_setup.md`: run `--check`; on exit `2`, show the `--install --dry-run` plan, ask "These are the installs I'd run. Go ahead?", and run `--install` only after an explicit yes. Hand any step that needs administrator rights to the user.
 
 ### Step 2 — Interview
 
-Ask for the reel title and the date once:
-
-> "What should the reel be called, and what date should it carry?"
-
-Ask for the look:
-
-> "Light or dark theme? Light is the 2026 toolkit look (warm light background, Steel text); dark is a cinematic Dark Matter stage."
-
-Default to `light` if they skip. Then ask which per-clip chrome to show:
-
-> "Want lower-third callouts on the clips, section slides between clips, both, or neither?"
-
-Map the answer to `lower_thirds` and `section_cards` (`true`/`false`). Default both to `true` if they skip. The title card and end slate always render.
-
-Ask about music once, and default to off:
-
-> "Want a music bed? It's synthesized for this reel, plays full on the cards, and ducks to a quiet bed under the clips. Off by default."
-
-Then collect the clips (a folder or one file at a time) by following `references/clip_interview.md`: for each clip a file path, a named creator, an `about` line, a title-card pill label when `about` is over 30 characters, and an optional trim. Do not move to the next clip until it has a named creator and an `about` line. Confirm the clip order, and read back every pill label, before writing the manifest.
-
-Then ask where to save the finished video (default: the clips folder if they gave one, else `~/Desktop`) and what to call it (default `highlights.mp4`). Record them as `--output-dir` and `--output-name`.
+Follow `references/clip_interview.md`: the reel title and date, theme (default `light`), lower-thirds and section cards (default both `true`), music (default off), then each clip's file, named creator, `about` line, pill label when `about` is over 30 characters, and optional trim, then the output folder and file name. Do not move to the next clip until it has a named creator and an `about` line. Confirm the clip order, and read back every pill label, before writing the manifest.
 
 ### Step 3 — Write the manifest
 
-Write `manifest.json` next to the clips (or in a folder the user names). `timing` and `audio` default inside the assembler if omitted. The assembler never rewrites this file.
-
-The field list and a complete example manifest are in "7. Manifest field reference" in `references/highlights_edit.md`. Each clip needs `file`, `created_by` and `about`; add `pill`, `in` and `out` only as collected in Step 2.
-
-Use absolute paths to clips inside the folder that holds `manifest.json`; the assembler rejects a clip outside that folder. Write text exactly as typed; the assembler HTML-escapes it, so special characters are safe. Leave `pill` out when the `about` line already fits in 30 characters.
+Write `manifest.json` next to the clips (or in a folder the user names) with the fields in `references/highlights_edit.md` section 7 and the rules in `references/render_review.md`: absolute clip paths inside that folder, text exactly as typed, `pill`, `in` and `out` only as collected.
 
 ### Step 4 — Validate
 
@@ -142,46 +93,19 @@ Use absolute paths to clips inside the folder that holds `manifest.json`; the as
 node <path-to-this-skill>/scripts/assemble.ts --manifest <path>/manifest.json --validate-only
 ```
 
-Exit `3` lists every problem at once; fix them together. If the list includes `created_by is required` or `about is required`, ask; never invent a name or write "Unknown". A trim past the end of a recording is reported here too. `too long for its title-card pill` or `the title-card pill holds 30` means a clip needs a shorter `pill` label: ask the user for it.
-
-On success, the run prints the text each title-card pill will show. Show that list to the user before rendering.
+Exit `3` lists every problem at once; fix them together, and ask for a missing creator, `about` line or pill label; never invent one. On success, show the user the pill list it prints before rendering.
 
 ### Step 5 — Render a draft and review it
 
-```
-node <path-to-this-skill>/scripts/assemble.ts --manifest <path>/manifest.json --output-dir DIR --output-name NAME --quality draft --snapshots --force
-```
-
-The draft renders fast and writes one PNG per key moment to `DIR/snapshots/` (title, every section card, every lower-third, end slate). **Open and look at every snapshot.** Check for text that is cut off or crowded, a lower-third covering the important part of a recording, and a wrong name or date.
-
-- If an `about` line is too long to read comfortably, shorten it with the user and re-run the draft.
-- If a lower-third hides something important, offer a trim or `lower_thirds: false`.
-- Report anything you cannot fix from the manifest; never edit the generated HTML.
-
-`--force` is fine here because the draft replaces your own draft. Do not use it over a file the user made unless they ask.
+Render with `--quality draft --snapshots --force` (command in `references/render_review.md`). **Open and look at every snapshot** for cut-off or crowded text, a lower-third covering the important part of a recording, and a wrong name or date; fix what the manifest can fix and re-run, and report the rest.
 
 ### Step 6 — Render the final reel
 
-```
-node <path-to-this-skill>/scripts/assemble.ts --manifest <path>/manifest.json --output-dir DIR --output-name NAME --force
-```
-
-Delivery quality extracts video frames as PNG so small UI text stays crisp, and bakes a settled title frame in as frame 0 so thumbnails aren't blank.
-
-The run prints the absolute path of the output file as the **last line of stdout**. Read that line; do not guess the path. If a render fails, fix the cause and re-run the same command.
+Render with `--force` and no `--quality` flag. Read the output path from the **last line of stdout**; do not guess it. If a render fails, fix the cause and re-run the same command.
 
 ### Step 7 — Report
 
-Tell the user:
-
-- the path to the output video, its duration, the theme, and whether music is on
-- the timestamped rundown (clip order, attribution, chapter times)
-- every `warning:` line the assembler printed (silent clip, loudness fallback, re-timed clip, check warnings)
-- that the brand font is Source Sans 3 standing in for Adelle Sans, if `--check` said so
-
-Offer to open the file, and open it only after the user says yes.
-
----
+Give the output path, duration, theme and music setting; the timestamped rundown; every `warning:` line; and the Source Sans 3 note if `--check` gave it (list in `references/render_review.md`). Offer to open the file, and open it only after the user says yes.
 
 ## Task 2: Rebuild from a manifest
 
@@ -192,8 +116,6 @@ No interview. The manifest already carries every answer.
 3. Validate with `--validate-only`. A manifest from before 2.2.0 can fail with `too long for its title-card pill`; ask the user for a `pill` label for each clip it names.
 4. Render a draft with `--quality draft --snapshots --force`, review the snapshots, then render the final with `--force`. `--force` is required because the assembler never silently overwrites an existing reel.
 5. Report the new path, the rundown, and what changed.
-
----
 
 ## Troubleshooting
 
@@ -207,14 +129,10 @@ Match the exit code `assemble.ts` returned.
 | 3 | invalid manifest or inputs | Fix every listed item in one pass; re-interview if attribution or a pill label is missing. |
 | 4 | a render step failed | Show the failing step and the log tail from `build-log.txt`; for `hyperframes check`, the findings name the element at fault. |
 
-Every flag `assemble.ts` accepts: [`references/assemble_cli.md`](references/assemble_cli.md).
-
-- **An npm login error (`E401`, `ENEEDAUTH`) from `--check`:** see Step 1.
+- **An npm login error (`E401`, `ENEEDAUTH`) or `EINTEGRITY`:** see `references/toolchain_setup.md`.
 - **`too long for its title-card pill`:** ask the user for a shorter `pill` label (Step 4).
 - **An older manifest that fails validation:** see Task 2 step 3.
 - **A clip is invalid or the assembly step fails:** report the failing clip or script error, validate the clip list before assembling, and stop rather than render a reel with a missing section.
-
----
 
 ## Limitations
 
@@ -222,19 +140,10 @@ Every flag `assemble.ts` accepts: [`references/assemble_cli.md`](references/asse
 - Clips must be local files inside the folder that holds `manifest.json`.
 - It makes reels from several local screen recordings, nothing else.
 
----
-
 ## Examples
 
-**Example 1: Assemble a reel**
-
-- Request: "Turn these five screen recordings into a sprint demo reel."
-- Result: Checks the toolchain and installs only what is missing, interviews the user for clip names, dates and theme, writes and validates the manifest, then renders a draft for review and the final 1920x1080 reel.
-
-**Example 2: Rebuild**
-
-- Request: "Fix the date on the title card and rebuild the reel."
-- Result: Skips the interview, edits the date in `manifest.json`, validates, renders a draft to review, then renders the final reel with `--force` and reports what changed.
+- "Turn these five screen recordings into a sprint demo reel." Checks the toolchain and installs only what is missing, interviews for clip names, dates and theme, writes and validates the manifest, then renders a draft for review and the final 1920x1080 reel.
+- "Fix the date on the title card and rebuild the reel." Skips the interview, edits the date in `manifest.json`, validates, renders a draft to review, then the final reel with `--force`, and reports what changed.
 
 ## Quality rules
 
@@ -247,8 +156,6 @@ Every flag `assemble.ts` accepts: [`references/assemble_cli.md`](references/asse
 - Never edit `build/composition/index.html`; change the manifest, or the template and its tests.
 - Never pass `--force` over a reel the user made unless they asked to replace it.
 - Always report `warning:` lines from stdout.
-
----
 
 ## Related skills
 

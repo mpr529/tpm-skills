@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
 import {
@@ -16,6 +20,8 @@ const BODY = SKILL.read();
 const ALGORITHM = section({ text: BODY, title: 'Instructions' });
 const RULES = section({ text: BODY, title: 'Quality rules' });
 const SCHEDULED = section({ text: BODY, title: 'Scheduled mode' });
+const SCHEDULED_RUN = SKILL.read('references/scheduled_setup.md');
+const LANES = SKILL.read('references/jira_lanes.md');
 const STEP_IDS = ['0', '1', '2', '3', '3b', '4', '5'];
 
 function flat(text: string): string {
@@ -118,6 +124,7 @@ describe('quality rules', () => {
   test('scheduled mode only when the prompt declares it', () => {
     assert.ok(rule(13).includes('Scheduled mode only when the prompt declares it'));
     assert.ok(flat(SCHEDULED).includes('never enter it from an interactive session'));
+    assert.ok(flat(SCHEDULED_RUN).includes('never enter it from an interactive session'));
   });
 });
 
@@ -132,7 +139,7 @@ describe('write gate', () => {
 
   test('scheduled gates table skips only the go', () => {
     const rows = new Map(
-      tableWith(SCHEDULED, 'Gate', 'Scheduled mode').map((row) => [
+      tableWith(SCHEDULED_RUN, 'Gate', 'Scheduled mode').map((row) => [
         row['Gate'] ?? '',
         row['Scheduled mode'] ?? '',
       ])
@@ -148,7 +155,7 @@ describe('write gate', () => {
   });
 
   test('scheduled run aborts rather than guess', () => {
-    const text = flat(SCHEDULED);
+    const text = flat(SCHEDULED_RUN);
     for (const phrase of [
       'Zero or more than one → abort without posting',
       'abort without posting** rather than post an incomplete lane list',
@@ -178,5 +185,81 @@ describe('description', () => {
 
   test('not this skill points ticket lists elsewhere', () => {
     assert.ok(section({ text: BODY, title: 'Task detection' }).includes('use tpm-status-report'));
+  });
+});
+
+/** The `node -e` program in the grouping command of references/jira_lanes.md. */
+function groupingProgram(): string {
+  const block = fencedBlocks(LANES).find((b) => b.startsWith("node -e '"));
+  assert.ok(block, 'no node -e grouping command in jira_lanes.md');
+  const program = block.match(/^node -e '([\s\S]*?)' <epic-link-field-id> <saved-file>/)?.[1];
+  assert.ok(program, 'the grouping command does not take the field id then the saved files');
+  return program;
+}
+
+const SPRINT_PAGE_1 = {
+  issues: [
+    { key: 'ATL-1', fields: { issuetype: { name: 'Story' }, cf_epic: 'ATL-100' } },
+    { key: 'ATL-2', fields: { issuetype: { name: 'Story' }, cf_epic: { key: 'ATL-100' } } },
+    { key: 'ATL-3', fields: { issuetype: { name: 'Sub-task' }, parent: { key: 'ATL-1' } } },
+    {
+      key: 'ATL-4',
+      fields: {
+        issuetype: { name: 'Sub-task' },
+        parent: { key: 'ATL-200', fields: { issuetype: { name: 'Epic' } } },
+      },
+    },
+    { key: 'ATL-5', fields: { issuetype: { name: 'Bug' }, cf_epic: null } },
+    { key: 'ATL-100', fields: { issuetype: { name: 'Epic' } } },
+  ],
+};
+const SPRINT_PAGE_2 = [
+  {
+    key: 'ATL-6',
+    fields: {
+      issuetype: { name: 'Sub-task' },
+      parent: { key: 'ATL-99', fields: { issuetype: { name: 'Story' } } },
+    },
+  },
+  { key: 'ATL-7', fields: { issuetype: { name: 'Story' }, cf_epic: 'ATL-200' } },
+];
+
+describe('lane grouping', () => {
+  test('the grouping command counts lanes across pages, through parents, most tickets first', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'lanes-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const page1 = join(dir, 'page1.json');
+    const page2 = join(dir, 'page2.json');
+    writeFileSync(page1, JSON.stringify(SPRINT_PAGE_1));
+    writeFileSync(page2, JSON.stringify(SPRINT_PAGE_2));
+    const out = execFileSync(process.execPath, ['-e', groupingProgram(), 'cf_epic', page1, page2], {
+      encoding: 'utf8',
+    });
+    assert.deepEqual(out.trim().split('\n'), [
+      'ATL-100\t3',
+      'ATL-200\t2',
+      'skipped (no epic)\t1\tATL-5',
+      'unresolved parent\t1\tATL-6',
+    ]);
+  });
+
+  test('the grouping rules and pagination moved to jira_lanes.md intact', () => {
+    assert.ok(
+      ALGORITHM.includes(
+        'Read [`references/jira_lanes.md`](references/jira_lanes.md) before Step 1'
+      )
+    );
+    for (const phrase of [
+      'com.pyxis.greenhopper.jira:gh-epic-link',
+      'com.pyxis.greenhopper.jira:gh-epic-label',
+      'a full page is a truncation signal, not completion',
+      '**warn that the result is truncated**',
+      "sub-task → parent story → that story's Epic Link",
+      'If still no epic, skip the issue',
+      'never open the raw file',
+    ]) {
+      assert.ok(LANES.includes(phrase), phrase);
+    }
+    assert.doesNotMatch(LANES, /customfield_\d+/);
   });
 });

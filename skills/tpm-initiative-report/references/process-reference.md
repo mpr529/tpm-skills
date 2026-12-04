@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.5.4
+**Version:** 2.6.0
 
 ---
 
@@ -10,9 +10,9 @@
 
 The TPMO runs 20+ active initiatives across GRC, Sustainability, Platform & Infrastructure, Product Experience, and AI & Intelligence. Manually assembling a status deck from Jira every week is slow and error-prone: data goes stale, epics get missed, and formatting is inconsistent.
 
-This skill automates the full pipeline: fetch live status updates and epic data from Jira into a JSON file, build a Workiva-branded Google Slides deck from that file plus the curated initiative list, and hand back the Slides link. A run never edits the builder.
+This skill automates the full pipeline: fetch live status updates and epic data from Jira, extract them into a JSON file with a script, build a Workiva-branded Google Slides deck from that file plus the curated initiative list, and hand back the Slides link. A run never edits the builder.
 
-The slides the deck contains and the design decisions behind them are in [SKILL.md — Purpose](../SKILL.md#purpose) and [SKILL.md — Design decisions](../SKILL.md#design-decisions-change-only-after-the-user-confirms).
+The slides the deck contains are in [SKILL.md — Purpose](../SKILL.md#purpose); the design decisions behind them are in `run_details.md#design-decisions`.
 
 ---
 
@@ -51,9 +51,9 @@ Trigger phrases are in the `description` in [SKILL.md](../SKILL.md); requests th
 | `tableSummary` |  | ✅ |
 | Groupings, colors, layout |  | ✅ |
 
-Live values reach the builder as a JSON file (`node scripts/slides_requests.ts --data <file> --out-dir <dir>`). Its shape, the Jira source of each field, and the validation rules are in `live_data_format.md`. Hand-curated fields live in `assets/initiatives.json`; how to change them is in [SKILL.md — Data refresh vs. full rebuild](../SKILL.md#data-refresh-vs-full-rebuild).
+Live values reach the builder as a JSON file that `scripts/extract_live_data.ts` writes from the saved Jira results (`node scripts/slides_requests.ts --data <file> --out-dir <dir>`). Its shape, the Jira source of each field, and the validation rules are in `live_data_format.md`. Hand-curated fields live in `assets/initiatives.json`; how to change them is in `run_details.md#data-refresh-vs-full-rebuild`.
 
-To change layout or design, edit `scripts/slides_requests.ts` and the design decisions in `SKILL.md` in the same PR. `scripts/slides_api.ts` is an identical copy in each Slides skill; a change there goes into every copy.
+To change layout or design, edit `scripts/slides_requests.ts` and the design decisions in `run_details.md` in the same PR. `scripts/slides_api.ts` is an identical copy in each Slides skill; a change there goes into every copy.
 
 ---
 
@@ -62,7 +62,23 @@ To change layout or design, edit `scripts/slides_requests.ts` and the design dec
 - **Atlassian MCP server (Jira tools)**: Workiva org access to fetch live initiative and epic data.
 - **Google Drive MCP and Google Slides MCP**: create the deck and send the Slides requests. The flow, and what the Slides version cannot match, are in `slides_flow.md`.
 - **Brand image URLs** (optional): a small JSON file mapping image names to public `https` URLs, passed as `--assets`. Slides cannot load a local file.
-- **Node 26 or newer**: runs the TypeScript script `scripts/slides_requests.ts` directly, with no package install and no build step. `scripts/package.json` keeps the scripts ES modules under any host project's `package.json`. Nothing is vendored.
+- **Node 26 or newer**: runs the TypeScript scripts in `scripts/` directly, with no package install and no build step. `scripts/package.json` keeps the scripts ES modules under any host project's `package.json`. Nothing is vendored.
+- **Sub-agents** (Claude Code: the Agent tool; Cursor: the Task tool): send and check the slides, three each, so the batch JSON (about 440 KB for the full set) and 32 thumbnails stay out of the main agent's context. Without them the main agent does the same steps slide by slide.
+
+## Files
+
+- `SKILL.md`: the agent instructions.
+- `scripts/extract_live_data.ts`: prints the Jira keys to fetch, and writes the live data file from the saved `jira_batch_get_issues` results (the epics rule lives here).
+- `scripts/slides_requests.ts`: deck builder; reads the curated data plus `--data <file>` and writes `plan.json`, one `batch-NN.json` per slide, and `order.json`.
+- `scripts/compact_requests.ts`: run by the builder; rounds colors to three decimals and joins neighbouring table cell fills, so batches are about 8% smaller and Slides draws the same thing.
+- `scripts/verify_slide.ts`: compares a slide read back from Slides with its batch (element ids, every text, fonts); a copy mistake shows up as a line per difference.
+- `scripts/slides_api.ts`: the drawing helper the builder uses (an identical copy in each Slides skill, checked by the repo's `scripts/skill-packages.test.ts`).
+- `scripts/package.json`: marks the scripts as ES modules, so they run the same under any host project's `package.json`.
+- `references/run_details.md`: detail for Steps 1 to 5, the design decisions, and data refresh versus a curated change.
+- `references/slides_flow.md`: create, send, and check the deck through the Google MCPs, with the sub-agent brief.
+- `references/live_data_format.md`: live data file shape, the extract command, and validation rules.
+- `assets/initiatives.json`: curated groups, initiative keys, owners, overviews, and table summaries.
+- `tests/fixtures/live_data_sample.json`: sample live data (May 2026 snapshot) for tests only; `tests/fixtures/jira_batch_part*.json` are the same data as saved Jira results.
 
 What the agent does when one of these is missing is in [SKILL.md — Instructions](../SKILL.md#instructions).
 
@@ -80,7 +96,10 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](..
 - **`slides_requests.ts` exits non-zero.** Nothing is written. The printed list names each problem, most often an initiative key missing from the data file (for example a new initiative added to `initiatives.json` but not fetched) or an epic without a name or status. Fix the data file and re-run; editing the script to get past it hides the gap in the deck.
 - **Brand images missing.** Without an `--assets` file the deck has no logos, backgrounds, or section art, and the script only warns. Say so before the user shares it.
 - **A slide spills or a table runs long.** The API accepts any geometry, so nothing fails at send time. The agent views every thumbnail; a table that passes the bottom margin is named in a warning and in the delivery note.
-- **Slides requests written by hand.** A hand-composed request fails on a malformed field mask or leaves a slide half built. Send only the `batch-NN.json` files the script wrote.
+- **Slides requests written by hand.** A hand-composed request fails on a malformed field mask or leaves a slide half built. Send only the `batch-NN.json` and `order.json` files the script wrote.
+- **Batches retyped instead of sent as written.** A sub-agent that copies a long batch can drop or change a character. `verify_slide.ts` reads the slide back and names the difference; the main agent deletes that slide and has it sent again from the unchanged batch.
+- **The main agent runs out of context.** Sending 32 batches and viewing 32 thumbnails in one context is about 1 MB of JSON plus the images. The sub-agent flow keeps only `plan.json`, the checklist, and one line per slide in the main context.
+- **Live data typed by hand.** Retyping a megabyte of `issuelinks` loses epics or invents statuses. `extract_live_data.ts` reads the saved results and lists any key that was not fetched.
 - **Parents counted as epics.** Counting every `Contents` link, or `outwardIssue` entries, puts the initiative's parent program into its epics table. Only child links whose `inwardIssue` is an Epic belong there.
 - **Composition link renamed.** If the PMO link type is no longer `Contents` and the run keeps the default, every epics table comes out empty.
 - **Deck built from the sample fixture.** `tests/fixtures/live_data_sample.json` is a May 2026 snapshot for tests. A deck built from it looks real but is months out of date.
@@ -95,6 +114,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](..
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.0 | 2026-12-04 | TPM Skills Repository | Sub-agents send and check the slides (three each, in parallel) so the batch JSON and thumbnails stay out of the main agent's context; verify_slide.ts compares each slide with its batch; the builder compacts batches (about 8% smaller) and writes order.json so batches can arrive in any order; extract_live_data.ts lists the Jira keys and writes the live data file from the saved batch-get results instead of the agent typing it; SKILL.md moves step detail and design decisions to references/run_details.md |
 | 2.5.4 | 2026-12-02 | TPM Skills Repository | Write CLI output with process.stdout.write instead of console.log; output is byte-identical |
 | 2.5.3 | 2026-11-27 | TPM Skills Repository | Replace validate-then-cast spots in scripts with type guards and assertion functions; same accepted inputs and error messages |
 | 2.5.2 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |

@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md). This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
 
-**Version:** 1.2.4 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
+**Version:** 1.3.0 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
 **AI-boost type:** Draft generation · Triage · Summarization
 
@@ -28,7 +28,7 @@ This skill defines that report: how to resolve a board by fuzzy name, how to int
 ## Definitions, report schema, and classification rules
 
 - **Definitions** (parent, subitem, container and leaf parents, terminal status, In progress, Past due, Upcoming, today) and the **report output schema** (global header, per-assignee block, item bullet) are in `monday_board_launch_report.md`.
-- The **classification rules** the agent applies (hierarchy, In progress, Past due with the dedup rule, Upcoming week window, assignee expansion) and the verbatim **per-assignee intro** are in [SKILL.md](../SKILL.md) under Hierarchy rules, Section definitions, and Output format.
+- The **classification rules** (hierarchy, In progress, Past due with the dedup rule, Upcoming week window, assignee expansion) and the verbatim **per-assignee intro** are in `classification.md` under Hierarchy rules, Section definitions, and Output format. `scripts/classify_board.ts` applies them to the saved pages and writes the report, so the agent never sorts rows by hand.
 
 ---
 
@@ -42,6 +42,17 @@ This skill defines that report: how to resolve a board by fuzzy name, how to int
 | Complexity errors | Reduce `limit` and/or column set; paginate with `cursor` / `nextCursor`. |
 
 **Never hardcode** column IDs from one board onto another: always re-read `get_board_info`.
+
+### How a run moves data
+
+| Step | Who | What lands in the main conversation |
+| --- | --- | --- |
+| Resolve the board, read its structure | Main agent | The search hits and `get_board_info` (saved to `board_info.json`) |
+| Fetch every page | One paging sub-agent (`paging.md`), or the main agent when the host has no sub-agents | One JSON line: pages written, items seen, complete or not |
+| Classify | `scripts/classify_board.ts`, given the column ids and status labels read from `board_info.json` | A one-line summary and any warning lines |
+| Check and deliver | Main agent | The finished `report.md` |
+
+Paging follows a cursor, so one sub-agent fetches the pages in order. The script fails (exit 2) on a column id or status label that is not in the saved board info, so an invented id cannot slip through. Each label is passed per run because labels differ between boards.
 
 ---
 
@@ -160,6 +171,8 @@ footer so recipients understand the delta.
 | **Board search capped** | `search` returns a truncated list without the target board | Broaden the term, or ask the TPM to narrow the workspace or title |
 | **Column IDs from the wrong board** | Odd statuses, empty columns, API errors | Always call `get_board_info` for **this** `boardId` before `get_board_items_page` |
 | **REQUEST_MAX_COMPLEXITY_EXCEEDED** | 422 / complexity error from MCP | Reduce `limit`; pass explicit `columnIds`; paginate |
+| **Board only partly fetched** | The pager answers `complete: false`, or fewer page files than it reports | Re-run the pager once into a new folder with a lower `limit`; if it fails again, stop rather than report a partial board |
+| **Invented column id or label** | `classify_board.ts` exits 2 with "is not in the board info" | Read the id or label from the saved `get_board_info` result and run again |
 | **Container double-count** | Parent and subitems both listed for same workstream | Re-apply hierarchy rules: subitems-only when parent has children and isn't terminal |
 | **Stale work under a terminal parent** | Subitems still "open" but parent marked Done, Abandoned, or Duplicate | By design, subtree is hidden: if that's wrong, fix Monday parent status, not the report |
 | **In progress too narrow** | Many "active" rows missing (e.g. Blocked) | TPM defines expanded status list (see AI prompt #5) and documents in program norms |
@@ -180,6 +193,7 @@ footer so recipients understand the delta.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.0 | 2026-12-04 | TPM Skills Repository | Pages the board into files through one sub-agent and adds classify_board.ts, which applies the hierarchy, section, dedup and assignee rules and writes the grouped report; SKILL.md moves the classification rules to references/classification.md |
 | 1.2.4 | 2026-12-02 | TPM Skills Repository | Straight quotes in SKILL.md and process-reference.md |
 | 1.2.3 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.2.2 | 2026-12-02 | TPM Skills Repository | Purpose says terminal parents (Done, Abandoned or Duplicate) instead of Done parents, and a bullet that repeated the description was merged into the others |

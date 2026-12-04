@@ -275,3 +275,135 @@ describe('write gate', () => {
     assert.match(gate, /confirm|approv|explicit/i);
   });
 });
+
+describe('task steps moved to references', () => {
+  const BODY = SKILL.read();
+  const STEPS = SKILL.read('references/task_steps.md');
+
+  test('SKILL.md says to read the task section before running it', () => {
+    const instructions = section({ text: BODY, title: 'Instructions' });
+    assert.ok(instructions.includes('`references/task_steps.md`'));
+    for (let task = 1; task <= 7; task++) {
+      assert.ok(
+        section({ text: STEPS, title: `Task ${task}:` }),
+        `task_steps.md has no Task ${task}`
+      );
+    }
+  });
+
+  test('Brief mode keeps its extraction rules', () => {
+    const brief = section({ text: STEPS, title: 'Brief mode' });
+    for (const rule of [
+      'never a second north star',
+      'never contradict them',
+      'EAP, Beta, LA, GA',
+      '§11 surfaces',
+      '§9 links the Brief',
+    ]) {
+      assert.ok(brief.includes(rule), rule);
+    }
+    assert.ok(section({ text: BODY, title: 'Task 1' }).includes('§ Brief mode'));
+  });
+
+  test('task details that left SKILL.md are kept in task_steps.md', () => {
+    const steps: [string, string[]][] = [
+      ['Task 1:', ['6–12 milestones', 'Contents', 'name any workstream with no matching Epic']],
+      ['Task 2:', ['8–12 sentences', '`From-team → To-team: artifact, need-by`', '**merge**']],
+      [
+        'Task 3:',
+        [
+          'program plan approval; material scope change; committed date change; launch go/no-go; executive RAID escalation',
+          '`[TBD Name]`',
+          '**three sentences**',
+        ],
+      ],
+      [
+        'Task 4:',
+        [
+          'Epic title, PMO level L2/L3',
+          '**Program milestones**',
+          '**JIRA-authoritative** vs. **Monday-only**',
+          'resolve it in favor of the plan',
+        ],
+      ],
+      ['Task 5:', ['P1 / P2 / P3', '**five concrete edits**']],
+      [
+        'Task 6:',
+        [
+          'Title, Owner, Validation method, Validation date',
+          'Probability, Impact, Owner, Mitigation, Target date',
+          'Made by',
+          '**Do not invent**',
+        ],
+      ],
+      ['Task 7:', ['`M01`… in schedule order', '**5–7 numbered steps**']],
+    ];
+    for (const [task, phrases] of steps) {
+      const text = section({ text: STEPS, title: task });
+      for (const phrase of phrases) assert.ok(text.includes(phrase), `${task} ${phrase}`);
+    }
+  });
+});
+
+describe('fresh-context checks', () => {
+  const BODY = SKILL.read();
+  const CHECKS = SKILL.read('references/plan_checks.md');
+  const brief = section({ text: CHECKS, title: 'Brief and RAID seed check' });
+  const epics = section({ text: CHECKS, title: 'Epic reader' });
+
+  test('Brief mode and Task 6 start a fresh-context check before showing output', () => {
+    assert.match(
+      section({ text: BODY, title: 'Task 1' }),
+      /fresh-context sub-agent runs the Brief check \(rule 9\)/
+    );
+    assert.match(
+      section({ text: BODY, title: 'Task 6' }),
+      /fresh-context sub-agent runs the RAID seed check/
+    );
+  });
+
+  test('sub-agents are named for both hosts and have a fallback that says so', () => {
+    for (const text of [brief, epics]) {
+      assert.ok(text.includes('Claude Code: the Agent tool'));
+      assert.ok(text.includes('Cursor: the Task tool'));
+    }
+    const fallback = section({ text: brief, title: 'Without sub-agents', level: 3 });
+    assert.ok(fallback.includes('weaker'));
+    assert.ok(fallback.includes('not a fresh reader'));
+    assert.ok(epics.includes('Without sub-agents, read the Initiative and its Epics yourself'));
+  });
+
+  test('the Brief check covers rule 9 and answers in a fixed JSON shape', () => {
+    for (const phrase of [
+      '§2 Mission',
+      '§3 puts in scope',
+      'Section 6 (EAP, Beta, LA, GA)',
+      '§9 does not link the Brief',
+      '"problem": "contradicts|missing|unbacked"',
+    ]) {
+      assert.ok(brief.includes(phrase), phrase);
+    }
+  });
+
+  test('the RAID seed check allows only plan content', () => {
+    for (const phrase of [
+      '"problem": "invented|changed|dropped"',
+      'Your own knowledge is not a source',
+      'never kept with a guessed value',
+    ]) {
+      assert.ok(brief.includes(phrase), phrase);
+    }
+    assert.ok(brief.includes('Stop after that second pass'));
+  });
+
+  test('the Epic reader is read only and returns the compact table', () => {
+    assert.ok(epics.includes('`| Key | Level | Summary | Parent | Owner |`'));
+    assert.ok(epics.includes('never create, link, edit, transition or delete'));
+    assert.ok(section({ text: BODY, title: 'Task 1' }).includes('read-only Epic reader sub-agent'));
+    assert.ok(
+      section({ text: BODY, title: 'Write gate' }).includes(
+        'never give the Epic reader a tool that creates'
+      )
+    );
+  });
+});

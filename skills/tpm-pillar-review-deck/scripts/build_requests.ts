@@ -629,7 +629,7 @@ export const L1_TOKENS: readonly L1Token[] = [
   'L1_ALLOC',
 ];
 
-const KT_PLACEHOLDERS: { list: string } & Record<KtFieldToken, string> = {
+export const KT_PLACEHOLDERS: { list: string } & Record<KtFieldToken, string> = {
   list: '[Key topic titles]',
   KT_HORIZON: '[Now / next quarter / next year]',
   KT_OWNER: '[Owner]',

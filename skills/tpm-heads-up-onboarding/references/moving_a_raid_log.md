@@ -32,11 +32,11 @@ Each item that is not already a risk statement needs one written from the source
 
 ## Elevated risks in Jira
 
-Many TPMO tickets already list risks in an **Elevated Risks & Issues** section of the description, mostly capability (L2) tickets; the L1 template has no such heading. Those are a ready-made source for a first import.
+Many TPMO tickets already list risks in an **Elevated Risks & Issues** section of the description, mostly capability (L2) tickets; the L1 template has no such heading. Those are a ready-made source for a first import. `scripts/elevated_risks.ts` applies the rules below to the saved tickets (how to run it: `script_steps.md`).
 
 **Which tickets.** The initiative's own ticket, and each capability whose `l1_keys` in `Jira cache`, split on commas, include the initiative key exactly. Leave out capabilities Done in Jira. Read them with `jira_batch_get_issues`, asking only for `summary` and `description`, a few dozen keys per call.
 
-**Finding the section.** A heading line (`h1.` to `h6.`) whose text starts with "Elevated Risks", usually `h2. Elevated Risks & Issues`, or a `{panel:title=Elevated Risks…}` block. The section runs from the line after the heading to the next heading line, `{panel` or the end of the description. No such heading means no elevated risks on that ticket.
+**Finding the section.** A heading line (`h1.` to `h6.`) whose text starts with "Elevated Risks", usually `h2. Elevated Risks & Issues`, or a `{panel:title=Elevated Risks…}` block. The section runs from the line after the heading to the next heading line, `{panel` or the end of the description. No such heading means no elevated risks on that ticket. When the connector returns Markdown, a Markdown heading (`## Elevated Risks & Issues`) starts the section the same way, and the next Markdown heading ends it.
 
 **What counts as an item.** Each bullet is one item: a line that starts, after optional spaces, with `*`, `-` or `#` (repeated for depth, such as `**`) and then a space, as in ` * Vendor support load…`. A wrapped line that does not start that way belongs to the bullet above it. With no bullets at all, each non-blank line is one item. A line starting `*bold*` is text, not a bullet. Keep the item's words; drop Jira markup such as `*bold*` and `{color}` tags, and show a `[~username]` mention as a name (`[~jordan.avery]` becomes Jordan Avery), never an email. Leave out:
 

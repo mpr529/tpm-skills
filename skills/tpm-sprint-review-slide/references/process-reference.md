@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.3.5
+**Version:** 1.4.0
 
 ---
 
@@ -44,11 +44,11 @@ The layout, sizes, and brand colors (warm light `FCF4E8`, steel `333333`, zesty 
 
 ## Setup
 
-Once per person: the Google Drive MCP and the Google Slides MCP signed in (the Workiva AI Marketplace plugins carry both), and the Atlassian Jira MCP connected with read access to the team's project and to `TPMO`, and Node 26 or newer. Nothing else is installed: Node runs the TypeScript scripts in `scripts/` directly, with no package install and no build step. The deck is built from Google Slides `batchUpdate` requests that `scripts/slides_requests.ts` writes; the agent creates an empty deck through Drive, sends the requests, and checks each slide's thumbnail. See `slides_flow.md` for the flow and for what the Slides version cannot match (the deck page is 10 × 5.625 in, so the layout is scaled by 0.75; corner radii, letter spacing, and link colors differ).
+Once per person: the Google Drive MCP and the Google Slides MCP signed in (the Workiva AI Marketplace plugins carry both), and the Atlassian Jira MCP connected with read access to the team's project and to `TPMO`, and Node 26 or newer. Nothing else is installed: Node runs the TypeScript scripts in `scripts/` directly, with no package install and no build step. The deck is built from Google Slides `batchUpdate` requests that `scripts/slides_requests.ts` writes; the agent creates an empty deck through Drive, and one sub-agent (Claude Code: the Agent tool; Cursor: the Task tool) sends the batch unchanged, reads the slide back, runs `scripts/verify_slide.ts` to compare it with the batch, views the thumbnail, and answers in one line. That keeps the 17 to 35 KB batch and the thumbnail out of the main agent's context; without a sub-agent the main agent does the same steps. Ticket counts come from `scripts/sprint_tools.ts summarize` over the saved Jira pages, never from a hand tally. See `slides_flow.md` for the flow and for what the Slides version cannot match (the deck page is 10 × 5.625 in, so the layout is scaled by 0.75; corner radii, letter spacing, and link colors differ).
 
 ## Agent behavior
 
-The steps, the approval before upload, and the pass/fail checks are defined once in SKILL.md: see [Instructions](../SKILL.md#instructions), [Write gate](../SKILL.md#write-gate), and [Quality rules](../SKILL.md#quality-rules).
+The steps, the approval before upload, and the pass/fail checks are defined once in SKILL.md: see [Instructions](../SKILL.md#instructions), [Write gate](../SKILL.md#write-gate), and [Quality rules](../SKILL.md#quality-rules). The queries, rules and question wording for each step are in `step_details.md`.
 
 ## Quality standards
 
@@ -71,6 +71,8 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 | Jira keys are plain text, not links | No Jira base URL reached `slides_requests.ts`: none derivable from `slide.json` `jira_self`, and none in `jira_base`, `--jira-base`, or `JIRA_BASE_URL`. There is no built-in default. | Copies a fetched issue's `self` URL into `jira_self`; when no issue carried one and `JIRA_BASE_URL` is unset, leaves keys plain and says so. It never asks the user for a URL. |
 | Run stops with "jira_base must be an http(s) URL" | `slide.json` has a `jira_base` such as `jira.example.com` (no scheme). It ranks above `--jira-base` and `JIRA_BASE_URL`, so a valid override never replaces it, and the builder does not skip a bad value. | Fixes or removes `jira_base` in `slide.json` (a blank value is the same as removing it) and reruns; never asks the user for a URL. |
 | Jira keys render in the theme's link color | Google Slides draws hyperlinks in the theme's link color, and the API cannot change it. | Keys on the dark panel may show in blue; the key text is still readable and the link works. |
+| Done counts are off by a few tickets | Tallying 100 or more tickets by hand from an inline Jira result drops or double-counts some. | Saves each page unchanged and counts with `sprint_tools.ts summarize`, which also drops a ticket repeated across pages. |
+| A request is changed while the batch is copied into the tool call | A long batch retyped by hand can lose a character. | `verify_slide.ts` reads the slide back and names each difference; the slide is deleted and sent again from the unchanged batch. |
 | Text spills or a shape covers text in the deck | The API accepts any geometry, so nothing fails at send time. | The agent views every slide's thumbnail before reporting; a bad slide is fixed in `slide.json`, not patched by hand. |
 | A deck with this title already exists | Earlier versions replaced the file in place. | The skill never overwrites; it asks, then creates `<title> (2)`. |
 | Long goals or results shrink the text | All cards share one font size so the rows read as a set; the longest text sets it. | Keep goals short and results ≤ 110 characters. |
@@ -83,6 +85,7 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.4.0 | 2026-12-04 | TPM Skills Repository | One sub-agent sends batch-01.json unchanged, reads the slide back, runs the new verify_slide.ts against the batch and views the thumbnail, so the batch and thumbnail stay out of the main agent's context; Step 3 saves every Jira page unchanged and counts with sprint_tools.ts summarize (which now also reads MCP text blocks) instead of a hand tally; SKILL.md moves step detail to references/step_details.md |
 | 1.3.5 | 2026-12-03 | TPM Skills Repository | Write CLI output with process.stdout.write instead of console.log; output is byte-identical |
 | 1.3.4 | 2026-11-27 | TPM Skills Repository | Replace validate-then-cast spots in scripts with type guards and assertion functions; same accepted inputs and error messages |
 | 1.3.3 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |

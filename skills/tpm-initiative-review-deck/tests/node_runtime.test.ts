@@ -13,6 +13,7 @@ const SKILL = join(import.meta.dirname, '..');
 const FIXTURES = join(SKILL, 'tests/fixtures');
 const fixture = (name: string) => join(FIXTURES, name);
 const ENTRY_POINTS = [
+  'check_order.ts',
   'extract_asks.ts',
   'extract_jira.ts',
   'finalize_deck.ts',
@@ -91,6 +92,8 @@ function runScripts(skillDir: string, cwd: string) {
     ]),
     // A real check needs a slide read back from Google Slides; --help still loads the module.
     node([script('verify_slide.ts'), '--help']),
+    // Likewise a real order check needs a read of the finished deck.
+    node([script('check_order.ts'), '--help']),
     node([
       script('finalize_deck.ts'),
       '--deck',

@@ -12,6 +12,9 @@ import type { TestContext } from 'node:test';
 const SKILL = join(import.meta.dirname, '..');
 const SAMPLE = join(SKILL, 'tests/fixtures/live_data_sample.json');
 const ASSETS = join(SKILL, 'tests/fixtures/assets_sample.json');
+const JIRA_RESULTS = ['jira_batch_part1.json', 'jira_batch_part2.json'].map((f) =>
+  join(SKILL, 'tests/fixtures', f)
+);
 
 /** The user's shell, not this test runner: no inherited NODE_OPTIONS or test-runner context. */
 function userEnv(): NodeJS.ProcessEnv {
@@ -28,6 +31,13 @@ function runScripts(skillDir: string, cwd: string) {
   const node = (args: string[]) =>
     spawnSync(process.execPath, args, { cwd, encoding: 'utf8', env: userEnv() });
   return [
+    node([join(skillDir, 'scripts/extract_live_data.ts'), '--list-keys']),
+    node([
+      join(skillDir, 'scripts/extract_live_data.ts'),
+      '--out',
+      join(cwd, 'live.json'),
+      ...JIRA_RESULTS,
+    ]),
     node([
       join(skillDir, 'scripts/slides_requests.ts'),
       '--data',
@@ -37,6 +47,8 @@ function runScripts(skillDir: string, cwd: string) {
       '--assets',
       ASSETS,
     ]),
+    // A real check needs a slide read back from Google Slides; --help still loads the module.
+    node([join(skillDir, 'scripts/verify_slide.ts'), '--help']),
   ];
 }
 

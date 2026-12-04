@@ -68,9 +68,9 @@ describe('majority', () => {
     assert.ok(!no.some(([a, n]) => strictMajority(a, n)));
   });
 
-  test('consensus examples in the skill are all strict majorities', () => {
+  test('consensus examples in the key definitions are all strict majorities', () => {
     const definition = lineWhere({
-      text: BODY,
+      text: section({ text: REFERENCE, title: 'Key definitions' }),
       predicate: (line) => line.startsWith('- **Consensus (mode)**'),
       what: 'starting "- **Consensus (mode)**"',
     });
@@ -110,7 +110,7 @@ describe('majority', () => {
 
   test('split examples are never a strict majority', () => {
     const split = lineWhere({
-      text: BODY,
+      text: section({ text: REFERENCE, title: 'Key definitions' }),
       predicate: (line) => line.startsWith('- **Split**'),
       what: 'starting "- **Split**"',
     });
@@ -120,7 +120,9 @@ describe('majority', () => {
   });
 
   test('outlier means exactly one run', () => {
-    assert.ok(BODY.includes('**exactly one** run'));
+    assert.ok(
+      section({ text: REFERENCE, title: 'Key definitions' }).includes('**exactly one** run')
+    );
     assert.ok(REFERENCE.includes('**exactly 1/N**'));
   });
 });
@@ -243,5 +245,51 @@ describe('chooser', () => {
 
   test('process reference names the same cap', () => {
     assert.match(PROCESS, /max(imum)?.{0,40}5|5.{0,40}max/i);
+  });
+});
+
+describe('runs', () => {
+  const schema = section({ text: REFERENCE, title: 'Required structured output' });
+  const brief = section({ text: REFERENCE, title: 'Run brief' });
+
+  test('every run states a discrete Choice in the output format vocabulary', () => {
+    const choice = schema.split('\n').find((line) => line.includes('**Choice:**'));
+    assert.ok(choice, 'the schema has no Choice line');
+    assert.ok(schema.indexOf('**Choice:**') < schema.indexOf('**Top conclusion**'));
+    for (const word of ['`Go`', '`No-go`', '`Conditional`', 'top-1 and top-2', '`n/a`']) {
+      assert.ok(choice.includes(word), word);
+    }
+    assert.ok(
+      schema.includes('A run is usable when it has all three sections and a **Choice:** line')
+    );
+    assert.ok(
+      BODY.includes('A run is usable when it has the three schema sections and a `Choice:` line')
+    );
+  });
+
+  test('choices are counted from the Choice lines, not prose', () => {
+    const normalize = section({ text: REFERENCE, title: 'Normalization before aggregation' });
+    assert.ok(
+      normalize.includes(
+        "Count discrete choices from each run's **Choice:** line, not from its prose"
+      )
+    );
+    assert.ok(normalize.includes('top-1** and **top-2** from the **Choice:** lines'));
+    assert.ok(BODY.includes('count discrete choices from the `Choice:` lines'));
+  });
+
+  test('runs use no tools and only the shared context', () => {
+    assert.ok(brief.includes('from the shared context in this message alone'));
+    assert.ok(brief.includes('Never call a tool'));
+    assert.ok(brief.includes('add no facts from outside the shared context'));
+    assert.ok(brief.includes('<framing line for this agent index>'));
+    assert.ok(
+      section({ text: REFERENCE, title: 'Recommended tooling' }).includes(
+        'The analysis runs use none'
+      )
+    );
+    assert.ok(
+      section({ text: BODY, title: 'Task 1' }).includes('use no tools and only that context')
+    );
   });
 });

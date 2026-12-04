@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.5.4
+**Version:** 1.6.0
 
 ---
 
@@ -35,7 +35,7 @@ When a **[Workiva Product Brief](https://github.com/Workiva/wk-product-skills/bl
 
 ### What the Brief provides and where it maps
 
-The section-by-section mapping from the Brief to the program plan, what stays in the Brief, and the launch stage layering rule (internal gates behind each customer-facing stage) are in `program_plan_references.md` § Product Brief → Program Plan mapping. The agent's Brief mode steps are in [SKILL.md](../SKILL.md) Task 1.
+The section-by-section mapping from the Brief to the program plan, what stays in the Brief, and the launch stage layering rule (internal gates behind each customer-facing stage) are in `program_plan_references.md` § Product Brief → Program Plan mapping. The agent's Brief mode steps are in `task_steps.md` § Brief mode, run from [SKILL.md](../SKILL.md) Task 1.
 
 ---
 
@@ -80,6 +80,17 @@ A program plan has these sections, in order:
 The pass/fail rules a plan is checked against are in [SKILL.md — Quality rules](../SKILL.md#quality-rules). Prompt template 5 below pastes them for a completeness review.
 
 **RAID handoff timing (advice, not a rule).** Copy or link the plan's assumptions and planning risks into the RAID log the same day the baseline is approved, or the next business day at the latest. See "Assumptions never hit RAID" under Common failure modes.
+
+## Checks before a plan is shown
+
+The agent checks its own output before you see it; the steps and sub-agent briefs are in `plan_checks.md`.
+
+- **Milestone check.** `scripts/check_milestones.ts` reads the §6 milestone table and the §6a CSV (saved to a file) and lists every problem that would break or corrupt a Monday import: duplicate, malformed or out-of-order M-IDs; a **Depends on** that does not resolve, points at itself or forms a cycle; a milestone dated before one it depends on; non-ISO dates; Critical path other than `Y`/`N`; a CSV header that is not exactly the §6a one; a quoting mistake or a shifted row; and a CSV whose rows do not match §6 one for one. Tasks 1, 2, 4, 5 and 7 run it and fix the plan until it passes; Task 5 reports its lines as evidence. Run it yourself on a hand-edited plan: `node scripts/check_milestones.ts --plan plan.md [--csv milestones.csv]` (exit 0 clean, 1 problems, 2 bad input).
+- **Brief check.** In Brief mode a sub-agent with a fresh context reads only the Brief and the draft and reports where §2, §3, §6 or §9 contradicts or misses the Brief (Quality rule 9). The agent fixes each finding, re-checks once, and reports the counts.
+- **RAID seed check.** In Task 6 the same kind of reader confirms every Assumption, Risk and Decision row comes from the plan and that no planning assumption or risk was dropped.
+- **Epic reader.** With an existing Initiative, one read-only sub-agent reads the Capability and Feature Epics and returns a compact table (key, level, summary, parent, owner), so the main context does not fill with full Jira records.
+
+Without sub-agents the agent does the Brief and RAID seed comparisons itself and says so, since the writer is a weaker checker of its own text.
 
 ---
 
@@ -126,7 +137,7 @@ Known constraints (compliance, fixed date, tech stack): [list]
 Existing JIRA Initiative key (if any): [key or none]
 ```
 
-**After the plan is drafted**, document the Workiva PMO three-level JIRA structure in the plan: L1 Initiative in `TPMO` → L2 Capability Epics (one per workstream) → L3 Feature Epics, joined by `Contents` links. For a new Initiative it is the structure to create; for an existing one, map each workstream onto its Capabilities and Features. The agent's steps are [SKILL.md](../SKILL.md) Task 1 step 8; the link model is in `program_plan_references.md` § JIRA mapping. What the skill may create or link in Jira, and the approval it waits for, is in [SKILL.md — Write gate](../SKILL.md#write-gate).
+**After the plan is drafted**, document the Workiva PMO three-level JIRA structure in the plan: L1 Initiative in `TPMO` → L2 Capability Epics (one per workstream) → L3 Feature Epics, joined by `Contents` links. For a new Initiative it is the structure to create; for an existing one, map each workstream onto its Capabilities and Features. The agent's steps are in `task_steps.md` § Task 1 (step 8), run from [SKILL.md](../SKILL.md) Task 1; with an existing Initiative, one read-only sub-agent lists its Capability and Feature Epics as a table (Epic reader in `plan_checks.md`). The link model is in `program_plan_references.md` § JIRA mapping. What the skill may create or link in Jira, and the approval it waits for, is in [SKILL.md — Write gate](../SKILL.md#write-gate).
 
 ### 2. Generate milestone set and dependency graph narrative
 
@@ -263,7 +274,7 @@ You are a technical program manager drafting a program plan from a Workiva Produ
 Produce a complete program plan using the extraction rules below:
 
 Extraction rules:
-[paste "Brief mode — additional extraction instructions" from SKILL.md Task 1]
+[paste "Brief mode" from references/task_steps.md]
 Launch stage layering:
 [paste "Launch stage layering rule" from references/program_plan_references.md]
 
@@ -326,6 +337,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.6.0 | 2026-12-04 | TPM Skills Repository | Adds check_milestones.ts, which checks the milestone table and Monday CSV before a plan is shown; Brief mode and RAID seeds get a fresh-context sub-agent check; an existing Initiative's Epics are read by one read-only sub-agent; task steps move to references/task_steps.md. |
 | 1.5.4 | 2026-12-03 | TPM Skills Repository | The Monday CSV Owner email column now maps from the milestone table's Owner email column instead of the Owner name, and the dependency types reference lists the Other type that the register already uses. |
 | 1.5.3 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.5.2 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, trimmed SKILL.md under 15,000 characters by moving detail into references/ or tightening wording, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |

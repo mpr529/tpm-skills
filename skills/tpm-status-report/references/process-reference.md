@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.4.7
+**Version:** 1.5.0
 
 ---
 
@@ -96,6 +96,8 @@ Key events this week: [bullet list of what happened — completions, decisions, 
 Decisions needed from stakeholders: [list any open asks]
 Prior week RAG: [paste or summarize]
 ```
+
+**After the draft:** the agent runs the trace check (Task 1, `trace_check.md`): it saves the pasted inputs once to `inputs.md`, lists every RAG rationale, highlight and milestone row with the input fact it rests on, and a second reader with a fresh context reports each one that is unsupported, wrong or stale (copied from last week). The agent fixes those, re-checks the changed rows once, and gives the counts in a delivery note. Where the host has no sub-agents, it checks its own draft and says the check was a self-check only.
 
 ### 2. Assign and validate RAG status
 
@@ -192,6 +194,8 @@ Full status report to summarize:
 [paste the full status report]
 ```
 
+**After the draft:** the same trace check runs over every sentence of the summary, against the full report (Task 5, `trace_check.md`).
+
 ### 6. Identify health trends across multiple reporting periods
 
 **When:** Monthly or at phase transitions, to spot patterns across weekly reports.
@@ -219,7 +223,7 @@ Status reports (oldest first):
 | Failure mode | Signs | Corrective action |
 | --- | --- | --- |
 | **RAG assigned by feel, not criteria** | Amber status with no named Epic or issue driving it; status seems optimistic relative to milestone data | Apply RAG criteria tables explicitly; if in doubt, assign the more conservative status |
-| **Status report is a copy-paste of last week's** | Milestone dates, Epic percentages, and highlights unchanged week-over-week | Pull fresh data from JIRA and Monday.com before drafting; treat each report as a new document |
+| **Status report is a copy-paste of last week's** | Milestone dates, Epic percentages, and highlights unchanged week-over-week | Pull fresh data from JIRA and Monday.com before drafting; treat each report as a new document. The trace check reports a row that repeats last week where this week's inputs differ as stale |
 | **JIRA and Monday.com data not reconciled** | Engineering workstreams say Green in JIRA but Monday.com shows blocked QA tasks | Cross-reference both sources before finalizing; surface any discrepancies in the report |
 | **Issues section duplicates the RAID log** | Full risk descriptions copied into the status report | Summarize in one sentence and link to the RAID log entry; the status report is a pointer, not a source of truth |
 | **Report distributed late** | Status reports arriving Thursday/Friday for a Monday sync | Set a hard distribution SLA (e.g. by EOD Tuesday for a Monday sync); use the AI draft templates to compress authoring time |
@@ -247,6 +251,7 @@ Status reports (oldest first):
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.0 | 2026-12-04 | TPM Skills Repository | Tasks 1 and 5 save the inputs once and run a trace check: a fresh-context second reader reports each RAG rationale, highlight, milestone row and summary sentence that is unsupported, wrong or stale, with a self-check fallback; task steps move to references/task_steps.md. |
 | 1.4.7 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.4.6 | 2026-12-02 | TPM Skills Repository | The routing list sends a RAID summary to paste into this report to tpm-raid-log |
 | 1.4.5 | 2026-11-25 | TPM Skills Repository | Trigger phrase "write status report" becomes "status report" so the evaluator no longer reads the bare word status as a shadowed built-in command (TR2); the old phrase moves into Task detection. |

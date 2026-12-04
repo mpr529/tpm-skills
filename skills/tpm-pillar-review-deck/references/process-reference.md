@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.7.6
+**Version:** 1.8.0
 
 ---
 
@@ -61,6 +61,11 @@ The appendix starts with the TPMO Initiatives carrying the pillar's Jira label (
 2. It writes one `review.json` (`review_json.md`).
 3. `scripts/build_requests.ts` validates the file and writes ordered batch files of Slides API requests.
 4. The agent copies the template with Drive `copy_file`, sends the batches, fills the speaker notes with a notes-only update, and views every slide's thumbnail.
+5. `scripts/check_deck.ts` reads the deck the notes step saved and flags any `{{TOKEN}}` or template placeholder (such as `[L2 capability]`) the build left behind, which used to be checked by eye on the thumbnails. It counts the key topic prompts the TPM is meant to fill rather than flagging them.
+
+### Why the long sources go to sub-agents
+
+A prep meeting transcript runs to tens of KB, a pillar often holds several prep meetings, and reading the board deck means a page read and a large thumbnail per slide. Read by the main agent, those sources filled its context before the deck was built. Now one read-only sub-agent reads each meeting in full and answers with candidate rows, each resting on quoted passages with their transcript timestamps and the deck slides they relate to, and one reads the board deck and answers with a tile table (area, month, tile, gate, status color). The quotes are required so the nuance of the deep dive reaches the draft, not a paraphrase of it. After the TPM picks the key topics and the agent drafts them, a fresh sub-agent checks each drafted field against the passages it cites (`source_agents.md`), the same second-reader pattern `tpm-initiative-review-deck` uses for its drafts. Where a host has no sub-agents, the main agent reads one source at a time and writes each answer to a file before the next, and runs the trace check itself, which is weaker because the writer is also the reader.
 
 ### Updating a deck in place
 
@@ -103,6 +108,8 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 - **Board items matched by name only.** The board deck names capabilities in its own words. Confirm every match to an L2 with the TPM before comparing dates.
 - **Repeating the board's status.** The board column says what the board was told; the Now column must come from Jira or a prep meeting. When the two disagree, that is the row's point.
 - **Items that quietly leave the roadmap.** Compare with last month's slides in the board deck's appendix. An item the board heard about that is now gone needs a Redirect row.
+- **Leftover template text.** A `{{TOKEN}}` or a placeholder row that a batch missed is easy to overlook on a thumbnail. `check_deck.ts` names the slide and element; fix `review.json` and update the deck in place.
+- **A key topic drafted from memory of a transcript.** The draft must rest on the quoted passages, and the trace check reads each cited passage again. A field it cannot support goes back to its prompt.
 - **Walls of text.** A card that runs past about nine one-line phrases is two topics or a pre-read. Cut it rather than shrink the font.
 
 - **Long L2 names in the appendix.** A name longer than one line wraps, and every status below it then sits next to the wrong L2. The builder rejects names over 32 characters; write the short name the team uses.
@@ -135,6 +142,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.8.0 | 2026-12-04 | TPM Skills Repository | Prep meetings and the board deck are read by sub-agents: one read-only sub-agent per prep meeting returns candidate key topics with timestamped quotes and the deck slides they relate to, and one reads the BoD deck and returns a tile table (area, month, tile, gate, status color). A fresh-context trace check reviews each drafted key topic field against its cited timestamps before the TPM approves it; the main agent fixes or empties what it reports and re-checks changed fields once; without sub-agents the main agent reads one source at a time and runs the check itself. New check_deck.ts flags leftover {{TOKENS}} and template placeholders such as [L2 capability] in the deck the notes step reads (and after an update), replacing the check by eye. The Slides flow now has one sub-agent send every batch in order and check the thumbnails. SKILL.md is shorter: each step's detail, the full quality rules and troubleshooting moved to references/step_details.md and the new references/source_agents.md. |
 | 1.7.6 | 2026-12-03 | TPM Skills Repository | Write CLI output with process.stdout.write instead of console.log; output is byte-identical |
 | 1.7.5 | 2026-11-27 | TPM Skills Repository | Replace validate-then-cast spots in scripts with type guards and assertion functions; same accepted inputs and error messages |
 | 1.7.4 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |

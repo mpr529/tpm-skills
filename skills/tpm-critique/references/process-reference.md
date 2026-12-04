@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.1.9
+**Version:** 1.2.0
 
 ---
 
@@ -54,10 +54,11 @@ Each review contains:
 | **What's Working** | Bulleted list of specific strengths (references actual content, not generalities) |
 | **What Needs Improvement** | Bulleted list of gaps, risks, or weaknesses (direct and specific) |
 | **Specific Suggested Edits** | Numbered list of concrete, actionable changes (quotes or references exact sections) |
+| **Flags** | A table, one row per issue: a short theme name, `material` or `minor`, and a 3 to 20 word phrase copied exactly from the artifact. The agent checks every quote against the artifact with `scripts/check_flags.ts` and builds the synthesis table from these rows |
 
 ### Part 2: Cross-persona synthesis table
 
-A table mapping issue themes to the personas that flagged them. See `references/tpm_critique_references.md` for the full format, signal legend, and priority derivation rules.
+A table mapping issue themes to the personas that flagged them. The agent groups the reviews' Flags rows into themes, and the script fills each persona's cell (🔴 material, 🟡 minor, ✅ not flagged, — not completed) and the priority by rule, so the table is mechanical once the grouping is set. See `references/tpm_critique_references.md` for the full format, signal legend, and priority derivation rules.
 
 ### Part 3: Prioritized action list
 
@@ -67,11 +68,13 @@ A numbered list, highest priority first. Each item states the specific action, w
 
 ## Canonical reference
 
-Persona prompt templates, the rating scale, artifact calibrations, synthesis format, and action list format are maintained in one source:
+Each piece is maintained in one place:
 
-> **`tpm_critique_references.md`**
+- the five persona prompt templates, one file each: `persona_engineering_manager.md`, `persona_product_manager.md`, `persona_ux_designer.md`, `persona_vp_sponsor.md`, `persona_technical_program_manager.md`;
+- the artifact type calibrations: `artifact_calibrations.md`;
+- the rating scale, the reviewer brief, the Flags check, and the synthesis and action list formats: `tpm_critique_references.md`.
 
-When using prompts manually, copy them from the canonical reference to ensure you are using the latest version. Do not maintain separate copies.
+The split keeps each reviewer's context small: in the agent skill, each persona sub-agent reads only its own prompt file, its calibration block and the artifact file, and the main agent reads only `tpm_critique_references.md` and the calibration headings, so the artifact and the templates are never pasted into five prompts. When using prompts manually, copy them from these files to ensure you are using the latest version. Do not maintain separate copies.
 
 ---
 
@@ -87,7 +90,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact where technical credibility or engineering scope is visible.
 
-**Prompt:** Copy the Engineering Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block: artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Engineering Manager prompt template from `references/persona_engineering_manager.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block: artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -95,7 +98,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact where business value, customer impact, or product strategy is relevant.
 
-**Prompt:** Copy the Product Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block: artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Product Manager prompt template from `references/persona_product_manager.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block: artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -103,7 +106,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact that will be read by non-technical stakeholders, or where user impact needs to be visible.
 
-**Prompt:** Copy the UX Designer prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block: artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the UX Designer prompt template from `references/persona_ux_designer.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block: artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -111,7 +114,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any artifact to leadership, seeking approval, or communicating program status upward.
 
-**Prompt:** Copy the VP / Project Sponsor prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block: artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the VP / Project Sponsor prompt template from `references/persona_vp_sponsor.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block: artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -119,7 +122,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 **When:** Before sending any program artifact where operational rigor, ownership clarity, or execution readiness needs a second set of TPM eyes, especially status reports, program plans, and RAID logs.
 
-**Prompt:** Copy the Technical Program Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block: artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Technical Program Manager prompt template from `references/persona_technical_program_manager.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block: artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -135,12 +138,13 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 | Failure mode | Signs | Corrective action |
 | --- | --- | --- |
-| **Generic feedback** | Suggested edits say "be clearer" or "add more detail" without referencing specific content | Update the persona prompt template in `references/tpm_critique_references.md` to include: "Every suggested edit must quote or reference a specific section of the artifact" |
+| **Generic feedback** | Suggested edits say "be clearer" or "add more detail" without referencing specific content | Update the persona prompt template in its `references/persona_*.md` file to include: "Every suggested edit must quote or reference a specific section of the artifact" |
 | **Inflated scores** | Every persona gives a 90+ with minimal critique | A 90+ should require genuine substance through that persona's lens, but don't force critique where it doesn't exist. A solid working draft with clear intent and some gaps should land in the 80s, not the 70s. |
 | **Synthesis restates individual reviews** | Synthesis table rows are just the same bullet points from each review with no cross-cutting theme identified | Re-run synthesis with explicit instruction: "Identify themes that span multiple reviews: do not re-list individual bullet points" |
 | **Action list ordered by persona** | EM items appear first, then PM, then UX, then VP, not by impact | Re-run action list generation and emphasize: "Order strictly by impact and urgency, not by which persona raised it" |
 | **Persona bleed** | All five personas produce nearly identical feedback | Persona prompts may be insufficiently differentiated; verify each prompt's role statement and tone calibration are specific to that persona |
 | **Context ignored** | Reviews don't reference the stated audience or purpose when provided | Move context to the top of the persona prompt above the artifact, not below it |
+| **Invented quote** | A Flags quote, or an edit's quoted phrase, does not appear in the artifact | `check_flags.ts` reports it `NOT FOUND`; ask that reviewer once to quote the artifact exactly or drop the row, and leave a flag still not found out of the synthesis |
 | **Overly long synthesis** | Synthesis table has 12+ rows duplicating every bullet from every review | Consolidate related items; aim for 4–8 high-signal themes that represent the most important cross-cutting patterns |
 
 ---
@@ -158,6 +162,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.0 | 2026-12-04 | TPM Skills Repository | Each persona sub-agent reads its own prompt file, its calibration block and the artifact file instead of receiving them pasted; a pasted artifact is written once to a work folder. Every review ends with a Flags table, and the new scripts/check_flags.ts checks each review is usable, that every quoted phrase is in the artifact, and builds the synthesis table with priorities from the Flags. The 38 KB reference is split into per-persona prompt files and artifact_calibrations.md; SKILL.md is shorter. |
 | 1.1.9 | 2026-12-02 | TPM Skills Repository | Reword the General calibration sentence in the five persona sections as a reason |
 | 1.1.8 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
 | 1.1.7 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, reworded trigger phrases and the description in the third person, trimmed SKILL.md under 15,000 characters by moving detail into references/ or tightening wording, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |

@@ -43,7 +43,7 @@
 | Section | Required | Content |
 | --- | --- | --- |
 | `### {Full Name}` | Yes | Markdown H3 with assignee display name |
-| **Intro helper** | Yes | Exactly one paragraph under the name; wording in [`SKILL.md` § Output format](../SKILL.md#output-format). |
+| **Intro helper** | Yes | Exactly one paragraph under the name; wording in `classification.md#output-format`. |
 | **In progress** | Yes | Bulleted list of links + short annotations; or `*none*` if empty **and** other sections have rows |
 | **Past due** | Yes | Same; deduped so an item never appears here if already listed under In progress with an overdue note |
 | **Upcoming** | Yes | Same |

@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+
+import {
+  EMPTY_MARKERS,
+  issuesOf,
+  plainText,
+  rawItems,
+  readTicket,
+  sectionLines,
+  ticketLink,
+} from '../scripts/elevated_risks.ts';
+import { readJsonFile } from '../scripts/sheet_rows.ts';
+import { section, Skill } from './skill-smoke.ts';
+
+const SKILL = new Skill(import.meta.filename);
+const RULES = section({
+  text: SKILL.read('references/moving_a_raid_log.md'),
+  title: 'Elevated risks in Jira',
+});
+const HERE = import.meta.dirname;
+const SCRIPT = join(HERE, '..', 'scripts', 'elevated_risks.ts');
+const ISSUES = join(HERE, 'fixtures', 'jira_issues.json');
+const BY_KEY = new Map(
+  issuesOf(readJsonFile(ISSUES, 'issues')).map((issue) => [
+    String(issue['key']),
+    readTicket(issue, undefined),
+  ])
+);
+
+function ticket(key: string) {
+  const found = BY_KEY.get(key);
+  assert.ok(found, `${key} not in the fixture`);
+  return found;
+}
+
+describe('finding the section', () => {
+  test('a wiki heading, a panel or a Markdown heading starts it', () => {
+    assert.deepEqual(sectionLines('h2. Elevated Risks & Issues\n* a\nh2. Next\n* b'), ['* a']);
+    assert.deepEqual(sectionLines('{panel:title=Elevated Risks}\nx\n{panel}\ny'), ['x']);
+    assert.deepEqual(sectionLines('## Elevated Risks\n- a\n## Next'), ['- a']);
+    assert.equal(sectionLines('h2. Blockers\n* a'), null);
+    assert.ok(RULES.includes('`h1.` to `h6.`') && RULES.includes('{panel:title=Elevated Risks…}'));
+  });
+
+  test('a ticket without the heading has no section', () => {
+    assert.equal(ticket('TPMO-9001').has_section, false);
+    assert.deepEqual(ticket('TPMO-9001').items, []);
+  });
+});
+
+describe('items', () => {
+  test('bullets are items and a wrapped line joins the bullet above', () => {
+    assert.deepEqual(rawItems([' * one', '   wrapped', '** two']), ['one wrapped', 'two']);
+    assert.deepEqual(ticket('TPMO-9002').items, [
+      'Vendor support load may exceed the two agreed hours (Rising Concern), which would delay failover tests',
+      'Jordan Avery flagged that backups are untested',
+    ]);
+  });
+
+  test('with no bullets each line is an item, and *bold* is text', () => {
+    assert.deepEqual(ticket('TPMO-9004').items, [
+      'Audit logs may not cover exports',
+      'Bold note that is text, not a bullet',
+    ]);
+    assert.ok(RULES.includes('A line starting `*bold*` is text, not a bullet'));
+  });
+
+  test('markup is dropped and a mention becomes a name, never an email', () => {
+    assert.equal(
+      plainText('[~jordan.avery] said {color:#de350b}*now*{color}'),
+      'Jordan Avery said now'
+    );
+    assert.equal(plainText('[~accountid:5b10ac8d82e05b22cc7d4ef5] said'), 'a Jira user said');
+    assert.ok(RULES.includes('`[~jordan.avery]` becomes Jordan Avery'));
+  });
+
+  test('empty markers mean no risks', () => {
+    assert.deepEqual(ticket('TPMO-9003').items, []);
+    assert.equal(ticket('TPMO-9003').has_section, true);
+    for (const marker of EMPTY_MARKERS) {
+      assert.ok(RULES.includes(`\`${marker}\``), marker);
+      assert.deepEqual(
+        readTicket(
+          { key: 'X-1', fields: { description: `h2. Elevated Risks\n${marker}` } },
+          undefined
+        ).items,
+        []
+      );
+    }
+  });
+
+  test('lines Heads Up sent and link-only items are set apart', () => {
+    assert.deepEqual(ticket('TPMO-9002').sent_by_heads_up, ['R-0042']);
+    assert.deepEqual(ticket('TPMO-9002').link_only, [
+      '[Risk register|https://docs.example.com/register]',
+    ]);
+    assert.ok(RULES.includes('`?risk=`'));
+  });
+
+  test('the Markdown section ends at the next heading', () => {
+    assert.deepEqual(ticket('TPMO-9006').items, ['Data residency review may block the EU launch']);
+  });
+});
+
+describe('links and output', () => {
+  test('the ticket link comes from self, then JIRA_BASE_URL, then none', () => {
+    const issue = { key: 'TPMO-1', self: 'https://jira.example.com/rest/api/2/issue/1' };
+    assert.equal(ticketLink(issue, undefined), 'https://jira.example.com/browse/TPMO-1');
+    assert.equal(
+      ticketLink({ key: 'TPMO-1' }, 'https://jira.example.com/'),
+      'https://jira.example.com/browse/TPMO-1'
+    );
+    assert.equal(ticketLink({ key: 'TPMO-1' }, undefined), null);
+    assert.ok(RULES.includes('`JIRA_BASE_URL`') && RULES.includes('Never ask for a URL'));
+  });
+
+  test('prints valid JSON with the item count', () => {
+    const result = spawnSync(process.execPath, [SCRIPT, '--issues', ISSUES], {
+      encoding: 'utf8',
+      env: { ...process.env, JIRA_BASE_URL: '' },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const parsed: unknown = JSON.parse(result.stdout);
+    assert.ok(typeof parsed === 'object' && parsed !== null && 'summary' in parsed);
+    assert.deepEqual(parsed.summary, {
+      total_items: 5,
+      tickets_with_items: ['TPMO-9002', 'TPMO-9004', 'TPMO-9006'],
+    });
+  });
+
+  test('bad input exits 2', () => {
+    const run = (...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args]).status;
+    assert.equal(run(), 2);
+    assert.equal(run('--issues', join(HERE, 'fixtures', 'ledgers.json')), 2);
+    assert.equal(run('--issues', join(HERE, 'fixtures', 'missing.json')), 2);
+  });
+});

@@ -378,9 +378,11 @@ const PIN_CLOCK =
       'globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };'
   );
 
-// Recorded from the JavaScript builder before the TypeScript port (only the usage line now names
-// the .ts script); the port must match it byte for byte, including what it prints.
-test('CLI output matches the golden files recorded before the TypeScript port', (t) => {
+// Recorded from the JavaScript builder before the TypeScript port, then re-recorded once when the
+// builder began compacting batches and writing order.json (compact_requests.test.ts proves the
+// compacted batches draw the same slides). The builder must match them byte for byte, including
+// what it prints.
+test('CLI output matches the golden files', (t) => {
   const runs = readJson(
     join(GOLDEN, 'cli.json'),
     isArrayOf(

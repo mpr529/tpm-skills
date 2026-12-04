@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { compactRequests } from './compact_requests.ts';
 import { createDeck } from './slides_api.ts';
 import type { Deck, Plan, Slide, TableCell } from './slides_api.ts';
 
@@ -869,6 +870,19 @@ export function buildDeck(
   return { deck, warnings };
 }
 
+// Batches can be sent in any order (for example by several sub-agents at once), and Slides adds
+// each new slide at the end. order.json then puts the slides in plan order: moving the slide for
+// position i to index i, one at a time, is valid whatever order they arrived in.
+export const ORDER_FILE = 'order.json';
+
+export function orderRequests(
+  slideIds: string[]
+): { updateSlidesPosition: { slideObjectIds: string[]; insertionIndex: number } }[] {
+  return slideIds.map((id, i) => ({
+    updateSlidesPosition: { slideObjectIds: [id], insertionIndex: i },
+  }));
+}
+
 export function writeBatches({
   groups,
   outDir,
@@ -877,14 +891,25 @@ export function writeBatches({
   groups: Group[];
   outDir: string;
   assets?: Assets;
-}): Plan & { warnings: string[] } {
+}): Plan & { warnings: string[]; order: string } {
   const { deck, warnings: layoutWarnings } = buildDeck(groups, assets);
   const lint = deck.lint();
   if (lint.errors.length) {
     throw Object.assign(new Error('the builder produced an invalid deck'), { errors: lint.errors });
   }
   const warnings = [...layoutWarnings, ...lint.warnings];
-  return deck.writeBatches(outDir, { title: deckTitle(), extra: { warnings } });
+  deck.slides.forEach((slide) => {
+    slide.requests = compactRequests(slide.requests);
+  });
+  const plan = deck.writeBatches(outDir, {
+    title: deckTitle(),
+    extra: { warnings, order: ORDER_FILE },
+  });
+  writeFileSync(
+    join(outDir, ORDER_FILE),
+    `${JSON.stringify(orderRequests(deck.slides.map((slide) => slide.id)))}\n`
+  );
+  return plan;
 }
 
 export function parseArgs(argv: string[]): ParsedArgs {
@@ -976,7 +1001,7 @@ function main(): void {
     return;
   }
   result.warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
-  process.stdout.write(`wrote ${result.slideCount} batch files and plan.json\n`);
+  process.stdout.write(`wrote ${result.slideCount} batch files, plan.json and order.json\n`);
   result.slides.forEach((s) =>
     process.stdout.write(
       `  ${s.n}. ${s.label}  (${s.batch}, ${s.requests} requests, ${s.bytes} bytes)\n`

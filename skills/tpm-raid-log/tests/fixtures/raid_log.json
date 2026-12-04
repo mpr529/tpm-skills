@@ -1,0 +1,131 @@
+{
+  "program": "Atlas",
+  "risks": [
+    {
+      "id": "R-001",
+      "title": "Platform sprint freeze blocks the Q1 API integration",
+      "category": "Dependency",
+      "probability": "High",
+      "impact": "High",
+      "priority": "P1",
+      "owner": "Pat Example",
+      "mitigation": "Pat agrees a two-engineer loan with the Platform lead by 12/10",
+      "target_date": "2026-12-15",
+      "status": "Open",
+      "last_updated": "2026-12-01",
+      "escalation": "No"
+    },
+    {
+      "id": "R-002",
+      "title": "Load test environment not sized for peak volume",
+      "category": "Technical",
+      "probability": "Medium",
+      "impact": "High",
+      "priority": "P1",
+      "owner": "Sam Sample",
+      "mitigation": "Sam books the shared perf cluster for the week of 1/11",
+      "target_date": "2027-01-15",
+      "status": "In progress",
+      "last_updated": "2026-11-30",
+      "escalation": "No"
+    },
+    {
+      "id": "R-003",
+      "title": "Key reviewer on leave during the security review",
+      "category": "Resource",
+      "probability": "High",
+      "impact": "High",
+      "priority": "P1",
+      "owner": "",
+      "mitigation": "",
+      "target_date": "TBD",
+      "status": "Open",
+      "last_updated": "2026-11-10",
+      "escalation": "No"
+    },
+    {
+      "id": "R-004",
+      "title": "Vendor SDK deprecation lands before cutover",
+      "category": "Technical",
+      "probability": "Low",
+      "impact": "Low",
+      "priority": "P3",
+      "owner": "Lee Placeholder",
+      "mitigation": "Lee pins the SDK version and tracks the vendor notice",
+      "target_date": "2026-10-01",
+      "status": "Resolved",
+      "last_updated": "2026-10-01",
+      "escalation": "No"
+    }
+  ],
+  "issues": [
+    {
+      "id": "I-001",
+      "title": "Upstream API contract changed without notice",
+      "category": "Dependency",
+      "impact": "High",
+      "priority": "P1",
+      "owner": "Pat Example",
+      "resolution": "",
+      "target_date": "2026-12-08",
+      "status": "Open",
+      "last_updated": "2026-12-03",
+      "escalation": "Yes",
+      "date_materialized": "2026-12-02",
+      "from_risk": "R-004"
+    },
+    {
+      "id": "I-002",
+      "title": "Test tenant unavailable for two days",
+      "category": "Technical",
+      "impact": "Medium",
+      "priority": "P1",
+      "owner": "Sam Sample",
+      "resolution": "",
+      "target_date": "2026-12-09",
+      "status": "Open",
+      "last_updated": "2026-12-03",
+      "escalation": "No",
+      "date_materialized": "2026-12-03"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-001",
+      "title": "We assume legal review completes by 11/30",
+      "owner": "Lee Placeholder",
+      "validation_method": "Lee confirms the sign-off date with legal",
+      "validation_date": "2026-11-30",
+      "status": "Unvalidated"
+    },
+    {
+      "id": "A-002",
+      "title": "We assume infra capacity is available by 1/15",
+      "owner": "Sam Sample",
+      "validation_method": "Capacity review in the 12/14 infra sync",
+      "validation_date": "2027-01-15",
+      "status": "Unvalidated"
+    },
+    {
+      "id": "A-003",
+      "title": "We assume the beta cohort is 20 tenants",
+      "owner": "Pat Example",
+      "validation_method": "Count from the beta sign-up list",
+      "validation_date": "2026-11-01",
+      "status": "Confirmed"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "Decided to phase the rollout by region",
+      "context": "A single cutover risked the December freeze",
+      "options": ["Single cutover", "Phased by region"],
+      "rationale": "Phasing keeps each window inside one weekend",
+      "made_by": "Pat Example",
+      "date": "2026-11-20",
+      "implications": "Two extra cutover weekends",
+      "revisit_trigger": "Region one cutover takes longer than one weekend"
+    }
+  ]
+}

@@ -4,6 +4,8 @@ Repo: `Workiva/wk-ai-product-lifecycle`, branch `context-branch`, folder `projec
 
 Use the `gh` CLI. The GitHub MCP may return 401 in some hosts.
 
+In Step 2 of [SKILL.md](../SKILL.md#instructions) the PDLC reader sub-agent (brief in `fact_sheet.md`) runs these commands and returns a fact sheet; the main agent uses them only to check a fact against the file it names, searching the raw file rather than reading it whole.
+
 ```bash
 gh api "repos/Workiva/wk-ai-product-lifecycle/contents/projects?ref=context-branch" --jq '.[].name'
 
