@@ -13,24 +13,37 @@ import * as sr from '../scripts/slides_requests.ts';
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 const read = (rel: string): unknown => JSON.parse(readFileSync(join(FIXTURES, rel), 'utf8'));
 
+const review = (args: Parameters<typeof sr.mergeInputs>[0]): sr.ReviewData => {
+  const data = sr.mergeInputs(args);
+  sr.assertReviewData(data, (errors) => assert.fail(errors.join('\n')));
+  return data;
+};
+
 const DECKS: [string, () => sr.ReviewData][] = [
-  ['basic', () => sr.mergeInputs(read('golden/extract_jira/default.json'), read('authored.json'))],
+  [
+    'basic',
+    () =>
+      review({
+        extract: read('golden/extract_jira/default.json'),
+        authored: read('authored.json'),
+      }),
+  ],
   [
     'heads-up',
     () =>
-      sr.mergeInputs(
-        read('golden/extract_jira/default.json'),
-        read('authored_heads_up.json'),
-        read('golden/heads_up/default.json')
-      ),
+      review({
+        extract: read('golden/extract_jira/default.json'),
+        authored: read('authored_heads_up.json'),
+        headsUp: read('golden/heads_up/default.json'),
+      }),
   ],
   [
     'asks',
     () => {
-      const d = sr.mergeInputs(
-        read('golden/extract_jira/default.json'),
-        read('authored_asks.json')
-      );
+      const d = review({
+        extract: read('golden/extract_jira/default.json'),
+        authored: read('authored_asks.json'),
+      });
       d.asks = read('golden/extract_asks/full.json') as sr.Asks;
       return d;
     },
