@@ -30,7 +30,7 @@ function assertNoProblems(problems: string[], hint: string): void {
 }
 
 // ---------------------------------------------------------------------------
-// Skill tables print compact. Padded Markdown tables read as whitespace padding
+// Skill and AGENTS.md tables print compact. Padded Markdown tables read as whitespace padding
 // to SkillSpector (`P9`, `MP2`), the opposite of what most repos want.
 // ---------------------------------------------------------------------------
 
@@ -55,10 +55,11 @@ test('oxfmt prints skill tables compact', () => {
   assert.deepEqual(override.options, { proseWrap: 'never', printWidth: 1 });
 });
 
-test('no skill markdown has a padded table', () => {
+test('no skill markdown or AGENTS.md has a padded table', () => {
   const files = globSync('skills/**/*.md', { cwd: root })
     .filter((file) => !file.split('/').includes('vendor'))
     .sort();
+  files.push('AGENTS.md');
   assert.ok(files.length > 0);
   const found: string[] = [];
   for (const file of files) {
