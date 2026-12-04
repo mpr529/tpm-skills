@@ -1031,6 +1031,26 @@ test('moves are limited to what fits under the group table', () => {
   assert.equal(generate.movesThatFit(['A', 'B']), 3);
   assert.equal(generate.movesThatFit(['A', 'B', 'C', 'D', 'E']), 1);
   assert.ok(generate.movesThatFit(['A', 'B', 'C', 'D', 'E', 'F']) < 1);
+  const six = groupedData((d) => {
+    const all = d.capabilities.map((c) => c.key);
+    d.review_groups = all.slice(0, 6).map((k, i) => ({
+      label: `Group ${i + 1}`,
+      description: '',
+      keys: i === 5 ? all.slice(5) : [k],
+    }));
+    d.group_status = Object.fromEntries(
+      d.review_groups.map((g) => [g.label, { landing: '–', watch: '–' }])
+    );
+    d.moves = [];
+  });
+  assert.ok(
+    generate
+      .validate(six)
+      .some((e) =>
+        /6 group rows fill the status slide and leave no room for the Moved table/.test(e)
+      ),
+    'no moves still draws one Moved row, so six groups are refused'
+  );
   const errors = generate.validate(fiveGroups(2));
   assert.ok(
     errors.some((e) =>

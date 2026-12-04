@@ -84,6 +84,27 @@ describe('trace items on the example authored file', () => {
     );
   });
 
+  test('a group_status line is tied to the capabilities in its group, and groups are kept', () => {
+    const extract = read(EXTRACT) as { capabilities: { key: string }[] };
+    const [a, b, c] = extract.capabilities.map((x) => x.key);
+    const grouped = {
+      ...extract,
+      groups: [{ jira_label: 'oe-a', label: 'Platform: core', description: '', keys: [a, b] }],
+    };
+    const built = buildTrace(grouped, {
+      group_status: {
+        'Platform: core': { landing: 'Tokens landed', watch: ['Sizing'] },
+        Other: { landing: '–', watch: 'Owner not named' },
+      },
+    });
+    const items = built['items'] as Item[];
+    assert.deepEqual(at(items, 'group_status.Platform: core.landing').keys, [a, b].sort());
+    assert.deepEqual(at(items, 'group_status.Platform: core.watch[0]').keys, [a, b].sort());
+    assert.ok(at(items, 'group_status.Other.watch').keys.includes(c ?? ''));
+    assert.ok(!at(items, 'group_status.Other.watch').keys.includes(a ?? ''));
+    assert.deepEqual(built['groups'], grouped.groups);
+  });
+
   test('facts hold the initiative and every capability, by key', () => {
     const facts = buildTrace(read(EXTRACT), read(AUTHORED))['facts'] as Record<
       string,

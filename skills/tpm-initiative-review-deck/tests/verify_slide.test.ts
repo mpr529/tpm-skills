@@ -165,6 +165,17 @@ describe('verify_slide finds copy mistakes', () => {
     assert.ok(problems(batch, page).some((p) => p === 'fonts not set by the batch: Arial'));
   });
 
+  test('a second insert into the same text lands at its insertionIndex', () => {
+    const batch = [
+      { createSlide: { objectId: 'p1' } },
+      { createShape: { objectId: 'p1-01' } },
+      { insertText: { objectId: 'p1-01', text: 'world' } },
+      { insertText: { objectId: 'p1-01', text: 'hello ' } },
+      { insertText: { objectId: 'p1-01', text: '!', insertionIndex: 11 } },
+    ] as unknown as SlidesRequest[];
+    assert.equal(expectedFrom(batch).texts.get('p1-01'), 'hello world!');
+  });
+
   test('another slide read by mistake', () => {
     const [a, b] = batches();
     assert.ok(a && b);

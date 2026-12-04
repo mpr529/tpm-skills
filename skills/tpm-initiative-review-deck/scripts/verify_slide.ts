@@ -49,8 +49,11 @@ export function expectedFrom(requests: unknown[]): Expected {
     else if (name === 'createShape' || name === 'createTable' || name === 'createImage') {
       out.elements.add(String(body['objectId']));
     } else if (name === 'insertText') {
+      // Slides inserts at insertionIndex, which defaults to 0 (the start of the text).
       const key = textKey(String(body['objectId']), body['cellLocation']);
-      out.texts.set(key, (out.texts.get(key) ?? '') + String(body['text'] ?? ''));
+      const before = out.texts.get(key) ?? '';
+      const at = Math.min(Math.max(Number(body['insertionIndex'] ?? 0) || 0, 0), before.length);
+      out.texts.set(key, before.slice(0, at) + String(body['text'] ?? '') + before.slice(at));
     } else if (name === 'updateTextStyle') {
       const style = body['style'];
       if (isDict(style) && typeof style['fontFamily'] === 'string')

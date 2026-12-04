@@ -8,7 +8,7 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file is the second-r
 node <skill-dir>/scripts/trace_items.ts --extract "$WORK/extract.json" --authored "$WORK/review.json" [--asks "$WORK/asks.json"] [--heads-up "$WORK/heads_up.json"] [--prior "$WORK/prior_rows.json"] --out "$WORK/trace.json"
 ```
 
-`--prior` is the output of `prior_review.ts` saved to a file, when Step 5 found a previous deck. `trace.json` holds every sentence a reader sees (`items`, each with an `id`, its `path` in `review.json`, its `text` and the Jira `keys` it is about) and the facts it may draw on: the initiative and every capability by key (`facts`), `signals`, and the asks, Heads Up and prior rows when given. Bracketed placeholders for the leads and fixed labels are not items.
+`--prior` is the output of `prior_review.ts` saved to a file, when Step 5 found a previous deck. `trace.json` holds every sentence a reader sees (`items`, each with an `id`, its `path` in `review.json`, its `text` and the Jira `keys` it is about) and the facts it may draw on: the initiative and every capability by key (`facts`), `signals`, the L1's `groups` when it has them (a `group_status` line is tied to its group's capabilities), and the asks, Heads Up and prior rows when given. Bracketed placeholders for the leads and fixed labels are not items.
 
 ## Start the checker
 
@@ -27,5 +27,5 @@ Start one sub-agent (Claude Code: the Agent tool, general-purpose; Cursor: the T
 
 - For each finding, open the field at `path` in `review.json` and fix it from the source the finding names, or delete the sentence. A `why` entry or a theme that cannot be sourced is left out, and a capability that then has no `why` gets the bracketed placeholder for the leads.
 - Do not argue a finding away. When the finding is wrong (the fact is in the source it names), keep the text and list it in the delivery note as "trace check: kept <path>, <reason>".
-- When there were findings, run `trace_items.ts` again and send the checker only the changed items (their ids). Stop after that second pass; list anything still reported in the delivery note.
+- When there were findings, run `trace_items.ts` again and send the checker only the changed items, named by `path`, with their ids from the new `trace.json`: ids are positions and shift when a sentence is deleted or split. Stop after that second pass; list anything still reported in the delivery note.
 - Report in the delivery note how many items were checked and how many were fixed, deleted or kept.

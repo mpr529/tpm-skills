@@ -771,11 +771,15 @@ function validate(data: ReviewData): string[] {
     // The group table also has a row for Other when some capabilities are in no group.
     const roomFor = movesThatFit(rowLabels);
     const moveCount = Array.isArray(data.moves) ? data.moves.length : 0;
-    if (moveCount > roomFor)
+    // The Moved table always draws at least one row ("Nothing moved in this window"), so no
+    // room at all is an error even with no moves.
+    if (roomFor === 0)
       err(
-        roomFor
-          ? `moves has ${moveCount} entries, but under ${rowLabels.length} group rows the status slide has room for ${roomFor}; keep the most important and put the rest in the Slipped line`
-          : `${rowLabels.length} group rows fill the status slide and leave no room for the Moved table; the L1 defines too many groups for one slide`
+        `${rowLabels.length} group rows fill the status slide and leave no room for the Moved table; the L1 defines too many groups for one slide`
+      );
+    else if (moveCount > roomFor)
+      err(
+        `moves has ${moveCount} entries, but under ${rowLabels.length} group rows the status slide has room for ${roomFor}; keep the most important and put the rest in the Slipped line`
       );
     const gs = data.group_status;
     if (!gs || typeof gs !== 'object' || Array.isArray(gs))

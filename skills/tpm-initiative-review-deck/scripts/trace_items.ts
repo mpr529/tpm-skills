@@ -6,7 +6,7 @@
  *   trace_items.ts --extract extract.json --authored review.json [--asks asks.json]
  *                  [--heads-up heads_up.json] [--prior prior_rows.json] --out trace.json
  *
- * Writes {"initiative", "signals", "items": [{"id", "path", "text", "keys"}], "facts": {KEY: record},
+ * Writes {"initiative", "signals", "groups"?, "items": [{"id", "path", "text", "keys"}], "facts": {KEY: record},
  * "asks"?, "heads_up"?, "prior_rows"?}. An item is one string in the authored file that a reader
  * sees: `path` is where it sits (for example `why.TPMO-9101.text`), `keys` the Jira keys it is
  * about, from the text itself, its `why` or `key` entry, its theme `refs`, or a bare number that
@@ -38,6 +38,7 @@ const SKIP = new Set([
   'outcome',
 ]);
 const PLACEHOLDER = /^\s*\[[^\]]*\]\s*$/;
+const OTHER_GROUP = 'Other';
 
 type Dict = Record<string, unknown>;
 const isDict = (v: unknown): v is Dict => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -121,6 +122,30 @@ export function buildTrace(
     if (isDict(c) && typeof c['key'] === 'string') records.set(c['key'], c);
   }
   const items = itemsOf(authored);
+  // A group_status line names no key; it is about the capabilities in its group, which the L1
+  // sets in extract.groups. Capabilities in no group form the Other row.
+  const groups = Array.isArray(extract['groups']) ? (extract['groups'] as unknown[]) : [];
+  const members = new Map<string, string[]>();
+  for (const g of groups) {
+    if (isDict(g) && typeof g['label'] === 'string' && Array.isArray(g['keys']))
+      members.set(
+        g['label'],
+        g['keys'].filter((k): k is string => typeof k === 'string')
+      );
+  }
+  const initiativeKey = isDict(initiative) ? initiative['key'] : undefined;
+  if (members.size) {
+    const grouped = new Set([...members.values()].flat());
+    members.set(
+      OTHER_GROUP,
+      [...records.keys()].filter((k) => k !== initiativeKey && !grouped.has(k))
+    );
+  }
+  for (const item of items) {
+    for (const [label, keys] of members) {
+      if (item.path.startsWith(`group_status.${label}.`)) item.keys = [...item.keys, ...keys];
+    }
+  }
   // A short list after a key ("TPMO-9101, 9103") or a bare number ("staffing for 9101") names a
   // ticket of this deck when the number matches one.
   const byNumber = new Map<string, string>();
@@ -141,6 +166,7 @@ export function buildTrace(
     generated: extract['generated'],
     baseline_date: extract['baseline_date'],
     signals: extract['signals'],
+    ...(groups.length ? { groups } : {}),
     items,
     facts,
   };

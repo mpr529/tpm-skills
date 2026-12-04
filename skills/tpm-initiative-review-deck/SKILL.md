@@ -89,7 +89,7 @@ For a deck whose leads say it is ready. Asking is the go-ahead, with no second c
 
 - **The Atlassian, Drive or Slides MCP is missing, or a Jira call fails:** stop and tell the user; there is no PPTX fallback. Do not build a deck from `tests/fixtures/` or data left over from an earlier run.
 - **The key or the folder is missing:** ask for both in one message and stop until they answer (Step 1).
-- **A sub-agent reports a `verify_slide` problem or a bad thumbnail:** fix the data, rebuild, delete that slide and resend it ([slides_flow.md](references/slides_flow.md#main-agent) step 5); never patch elements.
+- **A sub-agent reports a `verify_slide` problem or a bad thumbnail:** for a copy mistake, delete the slide and resend the unchanged batch; for a wrong batch, fix the data and rebuild, and stop if any other batch changes ([slides_flow.md](references/slides_flow.md#main-agent) step 5); never patch elements.
 - **`failed` in the Jira result lists an issue** (for example "Jira authentication failed"): fetch just those keys again in smaller batches and pass every result file to the extractor in Step 6.
 - **A script exits non-zero** (`extract_jira.ts` 2 or 3, `extract_asks.ts` 2, `heads_up.ts` 2, `slides_requests.ts` 1): the fix is in [Step 6](references/step_details.md#step-6-extract-the-jira-facts) and [Step 8](references/step_details.md#step-8-build-the-slides-requests) of the step details. For a failed asks or Heads Up part, continue without it and say so.
 - **`finalize_deck.ts` exits 4:** the file is not an initiative review deck; stop.
