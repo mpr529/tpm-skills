@@ -37,3 +37,11 @@ export const KT_PLACEHOLDERS: { list: string } & Record<KtFieldToken, string> = 
   KT_OPTIONS: '[Options considered, recommended option first]',
   KT_ASK: '[The decision or support needed from senior leadership]',
 };
+
+export function isTemplatePage(id: string): boolean {
+  return TEMPLATE_PAGES.includes(id);
+}
+
+export function keyTopicPrompts(): ReadonlySet<string> {
+  return new Set(Object.values(KT_PLACEHOLDERS));
+}

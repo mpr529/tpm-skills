@@ -19,7 +19,7 @@
  */
 import { readFileSync } from 'node:fs';
 
-import { KT_PLACEHOLDERS, TEMPLATE_PAGES } from './deck_constants.ts';
+import { isTemplatePage, keyTopicPrompts } from './deck_constants.ts';
 
 const USAGE = 'usage: node scripts/check_deck.ts --deck <read_presentation result>';
 const EXIT_INPUT = 2;
@@ -38,7 +38,7 @@ const isDict = (v: unknown): v is Dict => !!v && typeof v === 'object' && !Array
 const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 /** The builder's own key topic prompts, which stay until the TPM writes the field. */
-export const PROMPTS: ReadonlySet<string> = new Set(Object.values(KT_PLACEHOLDERS));
+export const PROMPTS: ReadonlySet<string> = keyTopicPrompts();
 
 export interface Finding {
   slide: string;
@@ -116,7 +116,7 @@ export function slidesOf(value: unknown): unknown[] | null {
   return null;
 }
 
-const skillPage = (id: string): boolean => TEMPLATE_PAGES.includes(id) || BUILT_COPY.test(id);
+const skillPage = (id: string): boolean => isTemplatePage(id) || BUILT_COPY.test(id);
 const isPrompt = (s: string): boolean => PROMPTS.has(s) || KT_PROMPT.test(s);
 
 export function checkDeck(slides: unknown[]): Result {
