@@ -19,6 +19,8 @@ const ENTRY_POINTS = [
   'heads_up.ts',
   'prior_review.ts',
   'slides_requests.ts',
+  'trace_items.ts',
+  'verify_slide.ts',
 ];
 
 /** The user's shell, not this test runner: no inherited NODE_OPTIONS or test-runner context. */
@@ -79,6 +81,17 @@ function runScripts(skillDir: string, cwd: string) {
     ]),
     node([script('prior_review.ts'), fixture('prior_deck.json')]),
     node([
+      script('trace_items.ts'),
+      '--extract',
+      extract,
+      '--authored',
+      fixture('authored.json'),
+      '--out',
+      join(cwd, 'trace.json'),
+    ]),
+    // A real check needs a slide read back from Google Slides; --help still loads the module.
+    node([script('verify_slide.ts'), '--help']),
+    node([
       script('finalize_deck.ts'),
       '--deck',
       fixture('review_deck.json'),
@@ -109,7 +122,7 @@ function hostProject({
 }
 
 test('every entry point in scripts/ is run here', () => {
-  const imported = ['cli.ts', 'dates.ts', 'slides_api.ts'];
+  const imported = ['cli.ts', 'compact_requests.ts', 'dates.ts', 'slides_api.ts'];
   const shipped = readdirSync(join(SKILL, 'scripts')).filter((f) => f.endsWith('.ts'));
   assert.deepEqual(shipped.filter((f) => !imported.includes(f)).sort(), ENTRY_POINTS);
 });
