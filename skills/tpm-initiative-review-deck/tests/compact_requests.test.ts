@@ -139,7 +139,12 @@ describe('compactRequests on the example decks', () => {
 });
 
 describe('compactRequests rules', () => {
-  const fill = (row: number, col: number, hex: string, rows = 1, cols = 1): SlidesRequest =>
+  const fill = (
+    row: number,
+    col: number,
+    hex: string,
+    { rows = 1, cols = 1 }: { rows?: number; cols?: number } = {}
+  ): SlidesRequest =>
     ({
       updateTableCellProperties: {
         objectId: 't',

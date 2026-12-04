@@ -1075,8 +1075,9 @@ function fiveGroups(moves: number) {
       keys.map((_, i) => [`Group ${i + 1}`, { landing: '–', watch: 'Two lines' }])
     );
     d.moves = (d.moves.length ? d.moves : []).slice(0, 1);
+    const first = defined(d.moves[0]);
     while (d.moves.length < moves)
-      d.moves.push({ ...d.moves[0]!, epic: `${d.moves[0]!.epic} ${d.moves.length}` });
+      d.moves.push({ ...first, epic: `${first.epic} ${d.moves.length}` });
   });
 }
 
