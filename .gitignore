@@ -5,3 +5,5 @@ node_modules/
 .tpm-skills-manifest.json
 .agents/
 skill-evaluator-reports/
+.claude/worktrees/
+.claude/settings.local.json
