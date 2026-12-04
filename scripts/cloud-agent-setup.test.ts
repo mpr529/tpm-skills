@@ -1054,9 +1054,9 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
 
   test('ensure_wk_cli runs the wk-backend installer with the gh token in its environment only', (t) => {
     const dir = tempDir(t, 'wk-install-');
-    const run = runShell(
+    const run = runShell({
       dir,
-      [
+      body: [
         'cloud_agent_vm() { return 0; }',
         'gh() { echo "gh $*" >> "$CALLS"; echo gho_test_token; }',
         'curl() {',
@@ -1066,8 +1066,8 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
         '  printf \'%s\\n\' \'echo "installer token=$HOMEBREW_GITHUB_API_TOKEN args=$#" >> "$CALLS"\' > "$out"',
         '}',
         'ensure_wk_cli',
-      ].join('\n')
-    );
+      ].join('\n'),
+    });
     assert.equal(run.status, 0, run.stderr);
     assert.match(
       run.calls,
