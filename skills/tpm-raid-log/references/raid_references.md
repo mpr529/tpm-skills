@@ -46,7 +46,7 @@ Derive priority from Probability × Impact. Never assign priority by gut feel.
 | ID | Yes | `R-001`, `R-002`, … |
 | Title | Yes | One sentence, ≤15 words |
 | Description | Yes | What is the risk and why does it matter to this program? |
-| Category | Yes | Schedule · Scope · Resource · Technical · Dependencies · Compliance |
+| Category | Yes | Schedule · Scope · Resource · Technical · Dependency · Compliance |
 | Probability | Yes | Low · Medium · High |
 | Impact | Yes | Low · Medium · High |
 | Priority | Yes | P1 · P2 · P3 (derived from matrix above — never manually overridden) |
@@ -75,7 +75,7 @@ Same schema as Risk, with these differences:
 | Owner | Yes | Named individual responsible for validation |
 | Validation method | Yes | How and when will this be confirmed or disproven? |
 | Validation date | Yes | Target date for confirmation |
-| Status | Yes | Unvalidated · Confirmed · Rejected |
+| Status | Yes | Unvalidated · Confirmed · Invalidated |
 | Notes | No | If Invalidated: describe impact and link to resulting Risk or Issue entry |
 
 ### Decision entry
