@@ -989,6 +989,77 @@ test('a heading that wraps gets a taller row, and the Moved table still clears i
   assert.ok(inch(moved.y + moved.h) <= 6.9);
 });
 
+// Five groups, one capability each, as on a real L1 whose status slide overflowed: Slides drew
+// the group rows at 0.58 in and the Moved rows at 0.44 in, so only one move fits below them.
+function fiveGroups(moves: number) {
+  return groupedData((d) => {
+    const all = d.capabilities.map((c) => c.key);
+    const keys = all.slice(0, 5);
+    d.review_groups = keys.map((k, i) => ({
+      label: `Group ${i + 1}`,
+      description: '',
+      keys: i === 4 ? all.slice(4) : [k],
+    }));
+    d.group_status = Object.fromEntries(
+      keys.map((_, i) => [`Group ${i + 1}`, { landing: '–', watch: 'Two lines' }])
+    );
+    d.moves = (d.moves.length ? d.moves : []).slice(0, 1);
+    while (d.moves.length < moves)
+      d.moves.push({ ...d.moves[0]!, epic: `${d.moves[0]!.epic} ${d.moves.length}` });
+  });
+}
+
+test('the status slide plans its tables at the heights Slides draws', () => {
+  const data = fiveGroups(1);
+  assert.deepEqual(generate.validate(data), []);
+  const { deck } = generate.buildDeck(data);
+  const status = deck.slides.find((sl) =>
+    sl.requests.some((r) => r.insertText && /^Landing$/.test(r.insertText.text))
+  );
+  const inch = (emu: number) => emu / (914400 * deck.ptScale);
+  const [group, moved] = status!.elements.filter((el) => el.kind === 'table') as [
+    SlideElement,
+    SlideElement,
+  ];
+  assert.ok(Math.abs(inch(group.h) - (0.53 + 5 * 0.58)) < 0.01, 'header 0.53 in, rows 0.58 in');
+  assert.ok(Math.abs(inch(moved.h) - (0.42 + 0.44)) < 0.01, 'Moved header 0.42 in, rows 0.44 in');
+  assert.ok(inch(moved.y) - inch(group.y + group.h) >= 0.45, 'heading fits between the tables');
+  assert.ok(inch(moved.y + moved.h) <= 6.86, 'Moved table stays above the footer');
+});
+
+test('moves are limited to what fits under the group table', () => {
+  assert.equal(generate.movesThatFit(['A', 'B']), 3);
+  assert.equal(generate.movesThatFit(['A', 'B', 'C', 'D', 'E']), 1);
+  assert.ok(generate.movesThatFit(['A', 'B', 'C', 'D', 'E', 'F']) < 1);
+  const six = groupedData((d) => {
+    const all = d.capabilities.map((c) => c.key);
+    d.review_groups = all.slice(0, 6).map((k, i) => ({
+      label: `Group ${i + 1}`,
+      description: '',
+      keys: i === 5 ? all.slice(5) : [k],
+    }));
+    d.group_status = Object.fromEntries(
+      d.review_groups.map((g) => [g.label, { landing: '–', watch: '–' }])
+    );
+    d.moves = [];
+  });
+  assert.ok(
+    generate
+      .validate(six)
+      .some((e) =>
+        /6 group rows fill the status slide and leave no room for the Moved table/.test(e)
+      ),
+    'no moves still draws one Moved row, so six groups are refused'
+  );
+  const errors = generate.validate(fiveGroups(2));
+  assert.ok(
+    errors.some((e) =>
+      /moves has 2 entries, but under 5 group rows the status slide has room for 1/.test(e)
+    ),
+    errors.join('\n')
+  );
+});
+
 test('group_status is checked against the review groups', () => {
   const missing = groupedData((d) => {
     delete d.group_status!['Contributing'];
