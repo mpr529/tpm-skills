@@ -255,9 +255,8 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 - The dependency cooldown is 7 days in two places: `minimumReleaseAge` in `renovate.json` and
   `minimumReleaseAge` (10080 minutes) in `.pnpmfile.mjs`. Push back on a shorter window, a Renovate `packageRule` that sets
   another age, or a `minimumReleaseAge` in `pnpm-workspace.yaml` (the plugin overwrites it).
-  `.cursor/` setup installs pnpm from Artifactory only; Node (nodejs.org) and the pinned `wk`
-  (wk-backend; Renovate bumps `WK_VERSION` and `WK_SHA256` together, so push back on a change to
-  one without the other) are the only outside downloads. Push back on a new one unless the PR says
+  `.cursor/` setup installs pnpm from Artifactory only; Node (nodejs.org) and `wk`
+  (wk-backend's installer script, unpinned by design) are the only outside downloads. Push back on a new one unless the PR says
   Artifactory has no route for it.
 - `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a release tag
   and its commit), SkillSpector (a release wheel checked against its SHA-256), Gitleaks (a
