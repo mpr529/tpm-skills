@@ -23,7 +23,6 @@ const read = (path: string): string => readFileSync(join(repoRoot, path), 'utf8'
 const prompt = read('automations/prose-pass/PROMPT.md');
 const readme = read('automations/prose-pass/README.md');
 const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
-const agents = read('AGENTS.md');
 const review = read('REVIEW.md');
 const flat = prompt.replace(/\s+/g, ' ');
 
@@ -1212,15 +1211,15 @@ test('every checkout, reset, commit, and push skips git hooks, in prose and in c
   assert.doesNotMatch(prompt, /HUSKY|git hook install|core\.hooksPath=(?!\/dev\/null)/);
 });
 
-test('REVIEW.md and AGENTS.md say the run executes no repo code, skips hooks, and leaves checks to CI', () => {
+test('REVIEW.md and the README say the run executes no repo code, skips hooks, and leaves checks to CI', () => {
   const reviewEntry =
     review.slice(review.indexOf('- `automations/prose-pass/` holds')).split('\n\n')[0] ?? '';
-  const agentsEntry =
-    agents
+  const readmeEntry =
+    section(readme, 'In short')
       .split('\n')
       .find((line) => line.includes('The monthly prose pass in `automations/prose-pass/`')) ?? '';
-  assert.ok(reviewEntry && agentsEntry);
-  for (const entry of [reviewEntry.replace(/\s+/g, ' '), agentsEntry]) {
+  assert.ok(reviewEntry && readmeEntry);
+  for (const entry of [reviewEntry.replace(/\s+/g, ' '), readmeEntry]) {
     for (const required of [
       'runs no code from the checkout',
       'no install, tests, `ci`, format, `bump:skill`, SkillEvaluator, or `preserved.ts`',
@@ -1237,7 +1236,7 @@ test('REVIEW.md and AGENTS.md say the run executes no repo code, skips hooks, an
         'skips git hooks (`-c core.hooksPath=/dev/null`, plus `--no-verify` on commit and push)'
       )
   );
-  assert.ok(agentsEntry.includes('skips git hooks'));
+  assert.ok(readmeEntry.includes('skips git hooks'));
   assert.ok(
     reviewEntry
       .replace(/\s+/g, ' ')

@@ -2,6 +2,10 @@
 
 A monthly pass that runs pstack's `/unslop` and `/technical-writing` skills over the repo's human-facing prose and opens one draft PR with the edits. It uses the skills that cloud agents already have installed from the pstack plugin, edits wording only, and tells #pmo-app-alerts when it opens a PR or fails.
 
+## In short
+
+The monthly prose pass in `automations/prose-pass/` runs pstack's `/unslop` and `/technical-writing` over `README.md`, `CONTRIBUTING.md`, and each `process-reference.md`, never `AGENTS.md`, `REVIEW.md`, a `SKILL.md` body, or `references/` (agents and reviewers read those as instructions), and opens one draft PR. It runs no code from the checkout (no install, tests, `ci`, format, `bump:skill`, SkillEvaluator, or `preserved.ts`) and skips git hooks, because the VM holds the git, gh, and Slack logins; CI checks the draft PR. Its own counts check is a small script the prompt writes to `/tmp` from git and system tools: it fails an edit that changes a command, number, link, heading, table shape, guard or meaning word (modal, condition, order word, spelled-out number) or their order, or the paragraph and sentence counts, or moves the word count by more than about 10%. `preserved.ts` is its tested twin, for reviewers, and neither reads meaning, so a person reads the word-level diff in the PR. Its tests run in `pnpm run test:node`. Change the prompt and bump its `promptVersion` together.
+
 ## Setup
 
 The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.

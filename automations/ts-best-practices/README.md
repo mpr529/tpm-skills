@@ -4,6 +4,10 @@ A monthly pass that runs pstack's `/typescript-best-practices` skill over every 
 
 While the repo has no `.ts` or `.tsx` file the run ends `clean` with nothing opened or posted, so the schedule can be on before the first TypeScript file lands and that file gets checked without anyone remembering to turn it on.
 
+## In short
+
+The scheduled pstack automation `automations/ts-best-practices/` (`/typescript-best-practices`, the 11th) opens one draft PR from the installed pstack skill, never a vendored copy. Its prompt allows edits only to code under `skills/` and `templates/` (never `.github/`, `scripts/`, `aviary.yaml`, or any credential or permissions change), and it runs no code from the checkout (CI checks the draft PR), and its test (`tests/prompt.test.ts`) runs in `pnpm run test:node`; change a prompt and bump its `promptVersion` together, and keep the README's paste-in stub and cron in step.
+
 ## Setup
 
 The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.

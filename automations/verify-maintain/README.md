@@ -4,6 +4,10 @@ A scheduled Cursor automation keeps the tests for the repo's skills honest. Ever
 
 This is the tpm-skills counterpart of the `verify-maintain` automation in Workiva/tpm-utility-apps. That repo has an app per verification skill; this one has a skill per test suite, so the rotation walks `skills/*` and the method is written into [`PROMPT.md`](PROMPT.md) instead of vendored.
 
+## In short
+
+The weekday upkeep automation in `automations/verify-maintain/` re-reads one skill's docs against its tests each run and opens one PR when it finds a gap. Tests come first. The same PR also fixes drift, harness bugs (the skill's own `tests/` and the shared template `templates/skill/tests/`, with every skill's `skill-smoke.ts` copy re-synced), and skill bugs in that skill's docs and scripts, each with a test that failed first; a change under the skill outside `tests/` bumps its version, by hand. The run executes no code from the checkout (no install, test, validator, `bump:skill`, or formatter) and skips git hooks; it opens a draft PR whose first commit mutates the doc so CI must fail on the new tests, and whose final commit must pass CI. It never edits the repo `scripts/`, anything under `.github/`, or InfoSec-owned files: bugs there are reported, not fixed. Its prompt (with its inline rotation script) and tests run in `pnpm run test:node`; change the prompt and bump its `promptVersion` together.
+
 ## Files
 
 | File                   | Purpose                                                                                                                                                                       |

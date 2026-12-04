@@ -4,6 +4,10 @@ A weekly review of every skill under `skills/` with no API key. It reads all the
 
 This is a keyless stand-in for SkillEvaluator's Tier 2 (overlap and duplication, which needs an embeddings key) plus a rubric review. It does not run SkillEvaluator Tier 1: `checks / skill-evaluator` runs it on every pull request, so the automation's fix PR is gated by CI like any other, and its prompt tells it to follow the `AGENTS.md` wording rules so a fix keeps that gate green. It is the "scheduled Cursor automation" option from the skill evaluation write-up: agent-written reviews, not scored evaluations, and not a replacement for Tier 3 (running an agent on test tasks).
 
+## In short
+
+The weekly Skill Review Cursor automation (`automations/skill-review/`: `PROMPT.md`, `README.md`, `tests/prompt.test.ts`; shared checks in `automations/prompt_checks.ts`) installs and runs no third-party tool and no code from the checkout in the agent session, SkillEvaluator included (its fix PR gets `checks / skill-evaluator` and every other check from CI), reviews every skill for overlap and against a short rubric, and opens one draft PR of low-risk fixes with the findings in its body. Its test is TypeScript (`node:test`, `node --test automations/*/tests/*.test.ts` through `pnpm run test:node`, Node's built-in type stripping, no build step), with no Python test. Change it by editing `PROMPT.md`: bump the title's `promptVersion`, keep the README's paste-in stub and the `tests/prompt.test.ts` anchors in step, and keep the credential bans. A prompt change goes live on merge. Do not touch `aviary.yaml`.
+
 ## Setup
 
 The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.
