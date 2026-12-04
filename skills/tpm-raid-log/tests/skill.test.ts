@@ -142,6 +142,54 @@ describe('entry schema', () => {
       }
     }
   });
+
+  test('task 1 risk categories are schema categories', () => {
+    const task1 = section(SKILL.read(), 'Task 1: Generate Initial RAID Log');
+    const spanned = /spanning (.+?) categories/.exec(task1)?.[1] ?? '';
+    const named = spanned.split(/,\s*(?:and\s+)?|\s+and\s+/).map((name) => name.trim());
+    const schema = (field('Risk entry', 'Category')['Acceptable values / format'] ?? '')
+      .split('·')
+      .map((value) => value.trim());
+    assert.equal(named.length, 5, 'task 1 names five risk categories');
+    for (const name of named) {
+      assert.ok(schema.includes(name), `${name} is not a Risk category`);
+    }
+  });
+
+  test('assumption statuses are the ones the schema and triage use', () => {
+    const statuses = (field('Assumption entry', 'Status')['Acceptable values / format'] ?? '')
+      .split('·')
+      .map((value) => value.trim());
+    assert.deepEqual(statuses, ['Unvalidated', 'Confirmed', 'Invalidated']);
+    const triage = section(SKILL.read(), 'Task 2: Triage Existing RAID Log');
+    assert.ok(triage.includes('remain Unvalidated'));
+  });
+});
+
+describe('quality rules', () => {
+  test('quality rules are numbered one to eight', () => {
+    const numbers = numberedItems(section(SKILL.read(), 'Quality rules'));
+    assert.deepEqual(numbers, [1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+});
+
+describe('process reference', () => {
+  test('generate prompt asks for the risk and assumption counts task 1 uses', () => {
+    const task1 = section(SKILL.read(), 'Task 1: Generate Initial RAID Log');
+    const processRef = SKILL.read('references/process-reference.md');
+    const prompt = section(processRef, '1. Generate initial RAID log', 3);
+    const risks = /Generate (\d+–\d+) Risks/.exec(task1)?.[1];
+    const assumptions = /Generate (\d+–\d+) Assumptions/.exec(task1)?.[1];
+    assert.ok(risks && assumptions, 'task 1 states its risk and assumption counts');
+    assert.ok(
+      prompt.includes(`identify ${risks} likely risks`),
+      `the generate prompt must ask for ${risks} risks`
+    );
+    assert.ok(
+      prompt.includes(`identify ${assumptions} assumptions`),
+      `the generate prompt must ask for ${assumptions} assumptions`
+    );
+  });
 });
 
 describe('escalation', () => {

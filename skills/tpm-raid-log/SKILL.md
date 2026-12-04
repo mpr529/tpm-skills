@@ -80,7 +80,6 @@ Apply these rules to every output you produce:
 2. Every open item has a **concrete target date** — never "TBD"
 3. Priority is **derived** from Probability × Impact — never assigned by gut feel
 4. Decision entries capture **rationale and options considered**, not just the choice
-5. Invalidated assumptions are **immediately converted** to a Risk or Issue
 6. P1 items with no mitigation plan are **automatically escalation-flagged**
 7. Mitigations describe **specific actions** — "monitor closely" is not acceptable
 8. The escalation flag is `Yes` **only** on items that meet at least one escalation criterion in `references/raid_references.md` — never as a general priority marker
