@@ -17,7 +17,8 @@
  * counted under `left_out`). A key in the scope with no live ledger is reported under `no_ledger`
  * by its state; for several initiatives or company-wide, everything in the Jira cache with no
  * ledger is listed. An open risk whose `last_updated` is blank or not a date cannot be checked for
- * update due, so it sorts last in its group and its ID is listed under `undated`. People are shown
+ * update due, so it sorts last in its group and its ID is listed under `undated`, also under
+ * `--only update-due` (which hides it from `risks`), where the other `--only` filters still apply. People are shown
  * by name, never email.
  *
  * Prints one JSON object. Exit codes: 0 answered, 2 bad input.
@@ -323,6 +324,10 @@ export function query({
   }
   const matched = kept.filter((r) => passes(r, options.only)).sort(compareRisks);
   const open = matched.filter((r) => r.open);
+  const withoutDueFilter = options.only.filter((f) => f !== 'update-due');
+  const undated = kept
+    .filter((r) => r.open && passes(r, withoutDueFilter) && chicagoDate(r.last_updated) === null)
+    .map((r) => r.id);
   return {
     scope: describeScope(scope),
     today,
@@ -340,7 +345,7 @@ export function query({
     shown: Math.min(options.limit, matched.length),
     risks: matched.slice(0, options.limit).map(({ open: _o, last_updated: _l, ...rest }) => rest),
     no_ledger: noLedger({ scope, ledgers: byKey, cache: cacheByKey }),
-    undated: open.filter((r) => chicagoDate(r.last_updated) === null).map((r) => r.id),
+    undated,
     ...(scope.kind === 'risk' ? { not_on_risks_tab: missingIds(scope.keys, risks) } : {}),
   };
 }
