@@ -44,6 +44,17 @@ function field(heading: string, name: string): Record<string, string> {
   return row;
 }
 
+/** The names in the first match of `pattern`, split on commas and a closing "and". */
+function listBefore(text: string, pattern: RegExp): string[] {
+  const listed = pattern.exec(text)?.[1] ?? '';
+  return listed.split(/,\s*(?:and\s+)?|\s+and\s+/).map((name) => name.trim());
+}
+
+function task1Categories(): string[] {
+  const task1 = section(SKILL.read(), 'Task 1: Generate Initial RAID Log');
+  return listBefore(task1, /spanning (.+?) categories/);
+}
+
 registerPackageSmoke(SKILL);
 
 describe('priority matrix', () => {
@@ -144,9 +155,7 @@ describe('entry schema', () => {
   });
 
   test('task 1 risk categories are schema categories', () => {
-    const task1 = section(SKILL.read(), 'Task 1: Generate Initial RAID Log');
-    const spanned = /spanning (.+?) categories/.exec(task1)?.[1] ?? '';
-    const named = spanned.split(/,\s*(?:and\s+)?|\s+and\s+/).map((name) => name.trim());
+    const named = task1Categories();
     const schema = (field('Risk entry', 'Category')['Acceptable values / format'] ?? '')
       .split('·')
       .map((value) => value.trim());
@@ -161,8 +170,14 @@ describe('entry schema', () => {
       .split('·')
       .map((value) => value.trim());
     assert.deepEqual(statuses, ['Unvalidated', 'Confirmed', 'Invalidated']);
+    const [unvalidated, , invalidated] = statuses;
     const triage = section(SKILL.read(), 'Task 2: Triage Existing RAID Log');
-    assert.ok(triage.includes('remain Unvalidated'));
+    assert.ok(triage.includes(`remain ${unvalidated}`), `triage checks ${unvalidated} assumptions`);
+    const rules = section(SKILL.read(), 'Quality rules');
+    assert.ok(
+      rules.includes(`${invalidated} assumptions are **immediately converted**`),
+      `quality rule 5 converts ${invalidated} assumptions`
+    );
   });
 });
 
@@ -188,6 +203,16 @@ describe('process reference', () => {
     assert.ok(
       prompt.includes(`identify ${assumptions} assumptions`),
       `the generate prompt must ask for ${assumptions} assumptions`
+    );
+  });
+
+  test('generate prompt asks for the risk categories task 1 uses', () => {
+    const processRef = SKILL.read('references/process-reference.md');
+    const prompt = section(processRef, '1. Generate initial RAID log', 3);
+    const lower = (names: string[]) => names.map((name) => name.toLowerCase());
+    assert.deepEqual(
+      lower(listBefore(prompt, /likely risks across (.+?) categories/)),
+      lower(task1Categories())
     );
   });
 });
