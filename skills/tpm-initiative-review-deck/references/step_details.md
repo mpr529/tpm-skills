@@ -89,6 +89,18 @@ Tell the user the deck title (`title` in `$WORK/slides/plan.json`, `<KEY> Initia
 
 Give the Google Slides link, one line per slide from the checklist (verified, thumbnail viewed, anything fixed), the order check result, the trace check counts (items checked; fixed, deleted, kept; and whether it ran in a sub-agent or in this context), the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, whether Heads Up was read (open risks, how many raised to L1, and any not shown), stale status updates, each `extract_jira: warning:` line, each `extract_asks: warning:` line, with an asks slide each flag shown and its meaning (`flag_meanings` in `asks.json`) and the labelled tickets missing from the list, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link clears the yellow and the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
 
+## Checking the slide order
+
+Step 9 of the Main agent steps in `slides_flow.md`, after the starting slide is deleted.
+
+One `read_presentation` with `fields` `["slides.objectId"]`, saved unchanged to `$WORK/order_read.json`, then `node <skill-dir>/scripts/check_order.ts --plan "$WORK/slides/plan.json" --deck "$WORK/order_read.json"`. Exit 0 means the deck holds exactly the slides in the plan, in plan order; put its line in the checklist. On exit 3, act on each line it prints, then read and check once more:
+
+- **`is where slide N belongs`:** send `order.json` again, unchanged (or the trimmed list from step 6); it is safe to send again.
+- **`missing slide`:** a slide step 5 gave up on; report it, and do not send `order.json` with its entry.
+- **`extra slide`:** a starting slide step 8 missed is deleted as in step 8; any other extra slide is not from this run, so report it and leave it.
+
+If the second check still fails, report its lines. Exit 2 means the read was not saved as returned: read again.
+
 ## Finalize
 
 For a deck whose leads say it is ready ("finalize the deck", "run cleanup"). The deck marks every open item with a pale yellow fill and a purple `TO DO` tag. Finalize clears all of it in one pass; the leads do not clear anything by hand. Asking for it is the go-ahead: no second confirmation. It edits only the deck the user named, and only with the requests `finalize_deck.ts` writes.

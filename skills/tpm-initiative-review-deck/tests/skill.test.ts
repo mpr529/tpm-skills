@@ -43,7 +43,14 @@ describe('the final slide order is checked', () => {
     const check = main.indexOf('**Check the order.**');
     assert.ok(check > main.indexOf('**Delete the starting slides.**'), 'order check comes last');
     assert.ok(check > main.indexOf('**Order the slides.**'));
-    const step = main.slice(check, main.indexOf('**Report**'));
+    assert.match(
+      main.slice(check, main.indexOf('**Report**')),
+      /"Checking the slide order" in `step_details\.md`/
+    );
+    const step = section({
+      text: SKILL.read('references/step_details.md'),
+      title: 'Checking the slide order',
+    });
     assert.match(step, /`read_presentation` with `fields` `\["slides\.objectId"\]`/);
     assert.match(
       step,
