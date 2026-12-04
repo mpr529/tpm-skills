@@ -244,6 +244,8 @@ ensure_pnpm() {
 ensure_node
 cloud_path
 cloud_wk_login
+# Print the wk build wk-backend served, so a failed Cloud Agent run shows which build it was.
+wk --version
 # In CI the gh token is the job's GH_TOKEN; wk login was its only user, so
 # dependency lifecycle scripts in `pnpm install` never see it.
 unset GH_TOKEN

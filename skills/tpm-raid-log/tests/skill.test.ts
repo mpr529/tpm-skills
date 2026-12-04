@@ -61,6 +61,17 @@ function field(heading: string, name: string): Record<string, string> {
   return row;
 }
 
+/** The names in the first match of `pattern`, split on commas and a closing "and". */
+function listBefore(text: string, pattern: RegExp): string[] {
+  const listed = pattern.exec(text)?.[1] ?? '';
+  return listed.split(/,\s*(?:and\s+)?|\s+and\s+/).map((name) => name.trim());
+}
+
+function task1Categories(): string[] {
+  const task1 = section({ text: SKILL.read(), title: 'Task 1: Generate Initial RAID Log' });
+  return listBefore(task1, /spanning (.+?) categories/);
+}
+
 registerPackageSmoke(SKILL);
 
 describe('priority matrix', () => {
@@ -158,6 +169,68 @@ describe('entry schema', () => {
         assert.ok(['Yes', 'No'].includes(row['Required'] ?? ''), heading);
       }
     }
+  });
+
+  test('task 1 risk categories are schema categories', () => {
+    const named = task1Categories();
+    const schema = (field('Risk entry', 'Category')['Acceptable values / format'] ?? '')
+      .split('·')
+      .map((value) => value.trim());
+    assert.equal(named.length, 5, 'task 1 names five risk categories');
+    for (const name of named) {
+      assert.ok(schema.includes(name), `${name} is not a Risk category`);
+    }
+  });
+
+  test('assumption statuses are the ones the schema and triage use', () => {
+    const statuses = (field('Assumption entry', 'Status')['Acceptable values / format'] ?? '')
+      .split('·')
+      .map((value) => value.trim());
+    assert.deepEqual(statuses, ['Unvalidated', 'Confirmed', 'Invalidated']);
+    const [unvalidated, , invalidated] = statuses;
+    const triage = section({ text: SKILL.read(), title: 'Task 2: Triage Existing RAID Log' });
+    assert.ok(triage.includes(`remain ${unvalidated}`), `triage checks ${unvalidated} assumptions`);
+    const rules = section({ text: SKILL.read(), title: 'Quality rules' });
+    assert.ok(
+      rules.includes(`${invalidated} assumptions are **immediately converted**`),
+      `quality rule 5 converts ${invalidated} assumptions`
+    );
+  });
+});
+
+describe('quality rules', () => {
+  test('quality rules are numbered one to eight', () => {
+    const numbers = numberedItems(section({ text: SKILL.read(), title: 'Quality rules' }));
+    assert.deepEqual(numbers, [1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+});
+
+describe('process reference', () => {
+  test('generate prompt asks for the risk and assumption counts task 1 uses', () => {
+    const task1 = section({ text: SKILL.read(), title: 'Task 1: Generate Initial RAID Log' });
+    const processRef = SKILL.read('references/process-reference.md');
+    const prompt = section({ text: processRef, title: '1. Generate initial RAID log', level: 3 });
+    const risks = /Generate (\d+–\d+) Risks/.exec(task1)?.[1];
+    const assumptions = /Generate (\d+–\d+) Assumptions/.exec(task1)?.[1];
+    assert.ok(risks && assumptions, 'task 1 states its risk and assumption counts');
+    assert.ok(
+      prompt.includes(`identify ${risks} likely risks`),
+      `the generate prompt must ask for ${risks} risks`
+    );
+    assert.ok(
+      prompt.includes(`identify ${assumptions} assumptions`),
+      `the generate prompt must ask for ${assumptions} assumptions`
+    );
+  });
+
+  test('generate prompt asks for the risk categories task 1 uses', () => {
+    const processRef = SKILL.read('references/process-reference.md');
+    const prompt = section({ text: processRef, title: '1. Generate initial RAID log', level: 3 });
+    const lower = (names: string[]) => names.map((name) => name.toLowerCase());
+    assert.deepEqual(
+      lower(listBefore(prompt, /likely risks across (.+?) categories/)),
+      lower(task1Categories())
+    );
   });
 });
 

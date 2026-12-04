@@ -16,8 +16,7 @@ const config = workiva({
         caughtErrorsIgnorePattern: '^_',
       },
     ],
-    // TPMO-2135 removed every non-null assertion and moved functions with three or more
-    // parameters to one object argument; these keep both from coming back.
+    // Keep non-null assertions and functions with three or more parameters out of the codebase.
     'typescript/no-non-null-assertion': 'error',
     'eslint/max-params': ['error', { max: 3 }],
     'typescript/ban-ts-comment': [
