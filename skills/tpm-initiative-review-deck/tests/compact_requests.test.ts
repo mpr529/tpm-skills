@@ -13,11 +13,13 @@ import * as sr from '../scripts/slides_requests.ts';
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 const read = (rel: string): unknown => JSON.parse(readFileSync(join(FIXTURES, rel), 'utf8'));
 
-const review = (args: Parameters<typeof sr.mergeInputs>[0]): sr.ReviewData => {
-  const data = sr.mergeInputs(args);
+const assertReview = (data: Record<string, unknown>): sr.ReviewData => {
   sr.assertReviewData(data, (errors) => assert.fail(errors.join('\n')));
   return data;
 };
+
+const review = (args: Parameters<typeof sr.mergeInputs>[0]): sr.ReviewData =>
+  assertReview(sr.mergeInputs(args));
 
 const DECKS: [string, () => sr.ReviewData][] = [
   [
@@ -40,12 +42,12 @@ const DECKS: [string, () => sr.ReviewData][] = [
   [
     'asks',
     () => {
-      const d = review({
+      const d = sr.mergeInputs({
         extract: read('golden/extract_jira/default.json'),
         authored: read('authored_asks.json'),
       });
-      d.asks = read('golden/extract_asks/full.json') as sr.Asks;
-      return d;
+      d['asks'] = read('golden/extract_asks/full.json');
+      return assertReview(d);
     },
   ],
 ];
