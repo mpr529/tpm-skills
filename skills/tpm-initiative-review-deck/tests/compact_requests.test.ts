@@ -139,19 +139,14 @@ describe('compactRequests on the example decks', () => {
 });
 
 describe('compactRequests rules', () => {
-  const fill = (
-    row: number,
-    col: number,
-    hex: string,
-    { rows = 1, cols = 1 }: { rows?: number; cols?: number } = {}
-  ): SlidesRequest =>
+  const fill = (row: number, col: number, hex: string): SlidesRequest =>
     ({
       updateTableCellProperties: {
         objectId: 't',
         tableRange: {
           location: { rowIndex: row, columnIndex: col },
-          rowSpan: rows,
-          columnSpan: cols,
+          rowSpan: 1,
+          columnSpan: 1,
         },
         tableCellProperties: {
           tableCellBackgroundFill: { solidFill: { color: { rgbColor: { red: Number(hex) } } } },

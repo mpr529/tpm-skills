@@ -1089,7 +1089,7 @@ test('the status slide plans its tables at the heights Slides draws', () => {
     sl.requests.some((r) => r.insertText && /^Landing$/.test(r.insertText.text))
   );
   const inch = (emu: number) => emu / (914400 * deck.ptScale);
-  const [group, moved] = status!.elements.filter((el) => el.kind === 'table') as [
+  const [group, moved] = defined(status).elements.filter((el) => el.kind === 'table') as [
     SlideElement,
     SlideElement,
   ];
