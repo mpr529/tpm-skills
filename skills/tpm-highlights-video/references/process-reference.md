@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.5.3
+**Version:** 2.5.4
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.5.4 | 2026-12-04 | TPM Skills Repository | Bump hyperframes to 0.9.102. |
 | 2.5.3 | 2026-12-03 | TPM Skills Repository | Bump hyperframes to 0.9.99. |
 | 2.5.2 | 2026-12-02 | TPM Skills Repository | Reword the install guidance to use administrator-rights wording, as 2.4.1 did for the Python assembler. `--install` help and its stop message in assemble.ts now say administrator rights, and the agent asks the user to run a step that needs those rights, or nvm, in their own terminal instead of with `! <command>`, which Cursor does not have and where a password prompt cannot be answered. Purpose no longer repeats the description. |
 | 2.5.1 | 2026-12-02 | TPM Skills Repository | Document the brand font folder as references/brand/fonts/, the one legal font location |
