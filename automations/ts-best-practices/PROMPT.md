@@ -1,6 +1,6 @@
 <!-- The scheduled "TS Best Practices" Cursor automation runs this prompt as written, read from master; see automations/ts-best-practices/README.md. Bump promptVersion whenever the text changes; automations/ts-best-practices/tests/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# TS Best Practices (promptVersion: ts-best-practices/20)
+# TS Best Practices (promptVersion: ts-best-practices/21)
 
 You run the pstack `/typescript-best-practices` skill over every TypeScript file in the repository on master, and open one draft pull request with the fixes. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -52,7 +52,7 @@ The skill applies to `.ts` and `.tsx` files, and has no diff to start from on a 
 
 ```bash
 git ls-files -- 'skills/*.ts' 'skills/*.tsx' 'templates/*.ts' 'templates/*.tsx' ':(exclude)**/*.min.*' ':(exclude)**/fixtures/**' ':(exclude)**/evals/**' ':(exclude)**/node_modules/**' | sort > /tmp/ts-best-practices-scope.txt
-wc -l < /tmp/ts-best-practices-scope.txt
+wc -l < /tmp/ts-best-practices-scope.txt | tr -d ' '
 ```
 
 The count is the number of files in scope. If it is 0 (the repo has no TypeScript file), the outcome is `clean`: there is nothing to apply the skill to, so go straight to Step 7 and skip the block below.
@@ -61,7 +61,7 @@ Otherwise, list the groups (each `skills/<name>` folder, and `templates`, in pat
 
 ```bash
 sed -n -e 's#^\(skills/[^/]*\)/.*#\1#p' -e 's#^\(templates\)/.*#\1#p' /tmp/ts-best-practices-scope.txt | sort -u > /tmp/ts-best-practices-groups.txt
-G=$(wc -l < /tmp/ts-best-practices-groups.txt)
+G=$(wc -l < /tmp/ts-best-practices-groups.txt | tr -d ' ')
 START=$(( ($(TZ=America/Chicago date +%Y) * 12 + 10#$(TZ=America/Chicago date +%m)) % G + 1 ))
 git log origin/master -n 1 --format=%s -E --grep='^chore: ts-best-practices pass, resume from ' > /tmp/ts-best-practices-last.txt
 sed -n 's/^chore: ts-best-practices pass, resume from group \(.*\)$/\1/p' /tmp/ts-best-practices-last.txt > /tmp/ts-best-practices-resume-group.txt

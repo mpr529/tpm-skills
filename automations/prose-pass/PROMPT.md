@@ -1,6 +1,6 @@
 <!-- The scheduled "Prose Pass" Cursor automation runs this prompt as written, read from master; see automations/prose-pass/README.md. Bump promptVersion whenever the text changes; automations/prose-pass/tests/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# Prose Pass (promptVersion: prose-pass/16)
+# Prose Pass (promptVersion: prose-pass/17)
 
 You run the pstack `/unslop` and `/technical-writing` skills over the repository's human-facing prose on master, and open one draft pull request with the edits. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -57,8 +57,8 @@ If it printed `git ls-remote failed` or `no free branch name`, the outcome is `f
 git ls-files -- README.md CONTRIBUTING.md ':(glob)skills/*/references/process-reference.md' templates/skill/references/process-reference.md | sort > /tmp/prose-pass-scope.txt
 rm -f /tmp/prose-pass-batch-*
 xargs wc -w < /tmp/prose-pass-scope.txt | grep -v ' total$' | sort -k2 | awk '{ if (words > 0 && words + $1 > 12000) { batch++; words = 0 } words += $1; print $2 > sprintf("/tmp/prose-pass-batch-%03d", batch) }'
-wc -l < /tmp/prose-pass-scope.txt
-ls /tmp/prose-pass-batch-* | wc -l
+wc -l < /tmp/prose-pass-scope.txt | tr -d ' '
+ls /tmp/prose-pass-batch-* | wc -l | tr -d ' '
 ```
 
 The first count is the number of files in scope, `N`; the second is the number of batches, `T`. The batches hold about 12,000 words each, in path order, so a single file longer than that is a batch of its own. `/tmp/prose-pass-batch-NNN` (three digits, from `000`) lists a batch's files, and its first file is its first line. Batch numbers are recomputed from the current scope on every run, so they can shift when a file is added or removed or its length changes; the first file is what identifies a batch across runs. If the first count is 0, the scope is empty and `T` is 0: the outcome is `clean`. Go straight to Step 7 and skip the rotation below; never evaluate `% T` with `T` at 0, which is a division by zero.
@@ -66,7 +66,7 @@ The first count is the number of files in scope, `N`; the second is the number o
 When `T` is at least 1, resume where the last merged run stopped. Every run that opens a pull request ends with one marker commit (Step 5), and this repository merges with merge commits, so the marker of the last merged run is on master. This block reads only that commit subject, never pull request text, and keeps the file path it names in a file, so it never becomes part of a command. The calendar rotation is the fallback: no marker yet, a `none` marker (the last run covered every batch), or a file that is no longer in scope. A pull request closed unmerged leaves no marker on master, so the next run resumes from the last merged one.
 
 ```bash
-T=$(ls /tmp/prose-pass-batch-* | wc -l)
+T=$(ls /tmp/prose-pass-batch-* | wc -l | tr -d ' ')
 ROTATION=$(( ($(date -u +%Y) * 12 + 10#$(date -u +%m)) % T ))
 START=$ROTATION
 git log origin/master -n 1 --format=%s -E --grep='^chore: prose pass, resume from ' > /tmp/prose-pass-last.txt
@@ -111,8 +111,8 @@ facts() {
   tr 'A-Z' 'a-z' < "$2.plain" | sed -E "s/can['’]t/cannot/g; s/won['’]t/will not/g; s/n['’]t/ not/g" | grep -oE '[a-z]+' | grep -xE "$WORDS" > "$2.meaning"
   grep -vE '^ {0,3}#{1,6} |^\|[ :|-]+\|?$|^<!--.*-->$' "$2.prose" > "$2.units"
   awk '/^[ \t]*$/{p=0; next} {if (!p || /^ *([-*+]|[0-9]+[.)])[ \t]/ || /^\|/) n++; p=1} END{print n+0}' "$2.units" > "$2.paragraphs"
-  sed -E 's/`+[^`]+`+/ CODE /g; s/\[([^]]*)\]\([^)]*\)/\1/g; s#https?://[^ ]*#URL#g; s/\b(e\.g|i\.e|vs|etc|approx|cf)\./\1/g' "$2.units" | grep -oE "[.!?][])\"'*_]*( |$)" | wc -l > "$2.sentences"
-  grep -oE "[A-Za-z0-9][A-Za-z0-9'’-]*" "$2.plain" | wc -l > "$2.words"
+  sed -E 's/`+[^`]+`+/ CODE /g; s/\[([^]]*)\]\([^)]*\)/\1/g; s#https?://[^ ]*#URL#g; s/\b(e\.g|i\.e|vs|etc|approx|cf)\./\1/g' "$2.units" | grep -oE "[.!?][])\"'*_]*( |$)" | wc -l | tr -d ' ' > "$2.sentences"
+  grep -oE "[A-Za-z0-9][A-Za-z0-9'’-]*" "$2.plain" | wc -l | tr -d ' ' > "$2.words"
 }
 facts "$OLD" /tmp/prose-pass-old
 facts "$P" /tmp/prose-pass-new
