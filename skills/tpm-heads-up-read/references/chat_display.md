@@ -8,7 +8,7 @@ Contents: [Labels](#labels) · [Flags](#flags) · [Risk line](#risk-line)
 
 ## Labels
 
-Compute Priority first ([computed_rules.md](computed_rules.md)), then show it, and Impact and Source, with these labels. The same tables are in `tpm-heads-up-write`.
+Compute Priority first (`computed_rules.md`), then show it, and Impact and Source, with these labels. The same tables are in `tpm-heads-up-write`.
 
 <!-- shared-block:heads-up-chat-labels -->
 
@@ -21,7 +21,7 @@ Compute Priority first ([computed_rules.md](computed_rules.md)), then show it, a
 
 | Impact (stored) | In chat (default) | Short on dense lists |
 | --- | --- | --- |
-| Timeline | ⏱️ Timeline & Delivery | ⏱️ Timeline |
+| Timeline | ⏳ Timeline & Delivery | ⏳ Timeline |
 | Customer | 💚 Customer Value | 💚 Value |
 | Cost | 💸 Cost & Liability | 💸 Cost |
 
@@ -29,10 +29,10 @@ Always show a source's name with its emoji, since some emojis are not self-expla
 
 | Source (stored) | In chat |
 | --- | --- |
-| Technical | ⚙️ Technical |
+| Technical | 🔧 Technical |
 | People & Capacity | 👥 People & Capacity |
 | Dependency | 🔗 Dependency |
-| Security & Compliance | 🛡️ Security & Compliance |
+| Security & Compliance | 🔒 Security & Compliance |
 | Decisions & Alignment | ❔ Decisions & Alignment |
 | Customer & Market | 📈 Customer & Market |
 
@@ -53,7 +53,7 @@ First line, then bullets (no table):
 
 `[R-0042](https://example.com/exec?risk=R-0042) · Title · Status · 7d over`
 
-- The risk ID is the markdown link (see [Links](data_model.md#links)); never a bare URL. Add `· 7d over` only when past update due.
+- The risk ID is the markdown link (see `data_model.md#links`); never a bare URL. Add `· 7d over` only when past update due.
 - First bullet, **unlabeled**: priority, then any flags, then impact and source.
 - Then **Owner**, **Description** (one short line, trimmed if long), **Next step** ("none" when blank; **Outcome** on a Closed risk).
 - Lead line: count and scope first; you may use **✋ Raised** in the lead when summarizing L1 visibility.
@@ -62,7 +62,7 @@ Example:
 
 [R-0042](https://example.com/exec?risk=R-0042) · Platform API may slip the March release · Responding · 7d over
 
-- 🔴 High · ✋ Raised · ⏱️ Timeline · 🔗 Dependency
+- 🔴 High · ✋ Raised · ⏳ Timeline · 🔗 Dependency
 - Owner: Jordan Avery
 - Description: Because Platform has not committed the API to Q1, our launch may slip and miss the March release.
 - Next step: Identity confirmed for Sprint 42

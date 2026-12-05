@@ -7,12 +7,12 @@
   "embeddedLanguageFormatting": "off",
   "overrides": [
     {
-      "files": ["skills/**/*.md"],
+      "files": ["skills/**/*.md", "AGENTS.md"],
       "options": { "proseWrap": "never", "printWidth": 1 }
     }
   ],
   "ignorePatterns": [
     "pnpm-lock.yaml",
-    "skills/**/references/vendor/**"
+    "automations/*/PROMPT.md"
   ]
 }

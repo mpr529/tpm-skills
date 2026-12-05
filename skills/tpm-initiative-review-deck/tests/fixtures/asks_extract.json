@@ -1,0 +1,32 @@
+{
+  "initiative": {
+    "key": "TPMO-9001"
+  },
+  "generated": "2026-11-03",
+  "capabilities": [
+    {
+      "key": "TPMO-9101"
+    },
+    {
+      "key": "TPMO-9102"
+    },
+    {
+      "key": "TPMO-9103"
+    },
+    {
+      "key": "TPMO-9104"
+    },
+    {
+      "key": "TPMO-9105"
+    },
+    {
+      "key": "TPMO-9106"
+    },
+    {
+      "key": "TPMO-9107"
+    },
+    {
+      "key": "TPMO-9108"
+    }
+  ]
+}

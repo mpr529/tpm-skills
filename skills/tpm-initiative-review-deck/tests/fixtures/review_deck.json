@@ -1,0 +1,578 @@
+{
+  "content": {
+    "presentationId": "deck-1",
+    "title": "TPMO-1 Initiative Review 2026-11-09",
+    "slides": [
+      {
+        "objectId": "s1",
+        "pageElements": [
+          {
+            "objectId": "footer1",
+            "shape": {
+              "shapeProperties": {},
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "TPMO-1 Initiative Review · Generated 2026-11-09 · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira\n"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "objectId": "intro-note",
+            "shape": {
+              "shapeProperties": {
+                "shapeBackgroundFill": {
+                  "solidFill": {
+                    "color": {
+                      "rgbColor": {
+                        "red": 1.0,
+                        "green": 0.945098039,
+                        "blue": 0.749019608
+                      }
+                    }
+                  }
+                },
+                "outline": {
+                  "dashStyle": "DASH"
+                }
+              },
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "TO DO  Before you send: clear the yellow from each item you confirm.\n"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "objectId": "s2",
+        "pageElements": [
+          {
+            "objectId": "footer2",
+            "shape": {
+              "shapeProperties": {},
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "TPMO-1 Initiative Review · Generated 2026-11-09 · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira\n"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "objectId": "label",
+            "shape": {
+              "shapeProperties": {},
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "Draft from Jira · confirm or delete\n"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "objectId": "empty-box",
+            "shape": {
+              "shapeProperties": {
+                "shapeBackgroundFill": {
+                  "solidFill": {
+                    "color": {
+                      "rgbColor": {
+                        "red": 1.0,
+                        "green": 0.945098039,
+                        "blue": 0.749019608
+                      }
+                    }
+                  }
+                },
+                "outline": {
+                  "dashStyle": "DASH"
+                }
+              },
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "TO DO  [The one or two things that worry you most]\n"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "objectId": "written-box",
+            "shape": {
+              "shapeProperties": {
+                "shapeBackgroundFill": {
+                  "solidFill": {
+                    "color": {
+                      "rgbColor": {
+                        "red": 1.0,
+                        "green": 0.945098039,
+                        "blue": 0.749019608
+                      }
+                    }
+                  }
+                },
+                "outline": {
+                  "dashStyle": "DASH"
+                }
+              },
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "We lack a UX owner for the shell.\n"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "objectId": "confirmed",
+            "shape": {
+              "shapeProperties": {},
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "TO DO  confirm or delete\n• A draft the lead kept\n"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "objectId": "draft",
+            "shape": {
+              "shapeProperties": {
+                "shapeBackgroundFill": {
+                  "solidFill": {
+                    "color": {
+                      "rgbColor": {
+                        "red": 1.0,
+                        "green": 0.945098039,
+                        "blue": 0.749019608
+                      }
+                    }
+                  }
+                }
+              },
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "TO DO  confirm or delete\n• Still yellow, and long enough that the report has to shorten it to seventy\n"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "objectId": "retyped",
+            "shape": {
+              "shapeProperties": {},
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "[Leads: still has brackets]\n"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "objectId": "tbl",
+            "table": {
+              "tableRows": [
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "Type\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {}
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "Likely focus · draft from Jira\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {}
+                    }
+                  ]
+                },
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "Decision\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {}
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "Pick a pilot\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {
+                        "tableCellBackgroundFill": {
+                          "solidFill": {
+                            "color": {
+                              "rgbColor": {
+                                "red": 1.0,
+                                "green": 0.945098039,
+                                "blue": 0.749019608
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "Check-in\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {}
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "Confirmed row\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {}
+                    }
+                  ]
+                },
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "TPMO-9 Capability\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {}
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "AT RISK · EXTERNAL\nVendor is late.\nTO DO  [Not in Heads Up yet: log it there, or delete this reason]\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {
+                        "tableCellBackgroundFill": {
+                          "solidFill": {
+                            "color": {
+                              "rgbColor": {
+                                "red": 1.0,
+                                "green": 0.945098039,
+                                "blue": 0.749019608
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "objectId": "s3",
+        "pageElements": [
+          {
+            "objectId": "footer3",
+            "shape": {
+              "shapeProperties": {},
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "TPMO-1 Initiative Review · Generated 2026-11-09 · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira\n"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "objectId": "q",
+            "shape": {
+              "shapeProperties": {},
+              "text": {
+                "textElements": [
+                  {
+                    "paragraphMarker": {}
+                  },
+                  {
+                    "textRun": {
+                      "content": "Mitigation / question to raise · draft\n"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "objectId": "asks",
+            "table": {
+              "tableRows": [
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "Ask\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {}
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "Talking point · draft\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {}
+                    }
+                  ]
+                },
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "CUBE-11 Cube support\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {}
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "Bring a start date\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {
+                        "tableCellBackgroundFill": {
+                          "solidFill": {
+                            "color": {
+                              "rgbColor": {
+                                "red": 1.0,
+                                "green": 0.945098039,
+                                "blue": 0.749019608
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "[Dependency not written on the list]\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {
+                        "tableCellBackgroundFill": {
+                          "solidFill": {
+                            "color": {
+                              "rgbColor": {
+                                "red": 1.0,
+                                "green": 0.945098039,
+                                "blue": 0.749019608
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "paragraphMarker": {}
+                          },
+                          {
+                            "textRun": {
+                              "content": "–\n"
+                            }
+                          }
+                        ]
+                      },
+                      "tableCellProperties": {}
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

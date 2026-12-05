@@ -1,0 +1,184 @@
+{
+  "issues": [
+    {
+      "key": "A-1",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "summary": "A-1 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": [
+          "com.atlassian.greenhopper.service.sprint.Sprint@1[activatedDate=2026-09-30T15:00:00.000Z,autoStartStop=false,completeDate=2026-10-14T15:00:00.000Z,endDate=2026-10-14T15:00:00.000Z,goal=<null>,id=48761,incompleteIssuesDestinationId=<null>,name=9/30/26 - 10/14/26,rapidViewId=23123,sequence=48761,startDate=2026-09-30T15:00:00.000Z,state=CLOSED,synced=false]",
+          "com.atlassian.greenhopper.service.sprint.Sprint@3be2764[activatedDate=2026-10-14T15:02:27.177Z,autoStartStop=false,completeDate=<null>,endDate=2026-10-28T15:40:00.000Z,goal=Ship export, CSV writer\nHarden prod, id=7 in text,id=49124,incompleteIssuesDestinationId=<null>,name=Cube 10/14/26 - 10/28/26,rapidViewId=23122,sequence=49124,startDate=2026-10-14T15:40:00.000Z,state=ACTIVE,synced=false]"
+        ]
+      }
+    },
+    {
+      "key": "A-2",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "New",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "summary": "A-2 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": [
+          "com.atlassian.greenhopper.service.sprint.Sprint@3be2764[activatedDate=2026-10-14T15:02:27.177Z,autoStartStop=false,completeDate=<null>,endDate=2026-10-28T15:40:00.000Z,goal=Ship export, CSV writer\nHarden prod, id=7 in text,id=49124,incompleteIssuesDestinationId=<null>,name=Cube 10/14/26 - 10/28/26,rapidViewId=23122,sequence=49124,startDate=2026-10-14T15:40:00.000Z,state=ACTIVE,synced=false]",
+          "com.atlassian.greenhopper.service.sprint.Sprint@3be2764[activatedDate=2026-10-14T15:02:27.177Z,autoStartStop=false,completeDate=<null>,endDate=2026-10-28T15:40:00.000Z,goal=Ship export,id=7,name=Bogus,rapidViewId=1, CSV writer\nHarden prod, id=7 in text,id=49130,incompleteIssuesDestinationId=<null>,name=Cube 10/14/26 - 10/28/26,rapidViewId=23122,sequence=49130,startDate=2026-10-14T15:40:00.000Z,state=FUTURE,synced=false]"
+        ]
+      }
+    },
+    {
+      "key": "A-3",
+      "fields": {
+        "issuetype": {
+          "name": "Story"
+        },
+        "status": {
+          "name": "Indeterminate",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "summary": "A-3 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": [
+          {
+            "id": 5,
+            "name": "Cloud S5",
+            "state": "active",
+            "boardId": 9,
+            "goal": null,
+            "startDate": "2026-11-02T09:00:00.000Z",
+            "endDate": "2026-11-16T09:00:00.000Z",
+            "completeDate": null
+          }
+        ]
+      }
+    },
+    {
+      "key": "A-4",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "New",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "summary": "A-4 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": [
+          {
+            "name": "No id",
+            "state": "future"
+          }
+        ]
+      }
+    },
+    {
+      "key": "A-5",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "New",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "summary": "A-5 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": null
+      }
+    },
+    {
+      "key": "A-6",
+      "fields": {
+        "issuetype": {
+          "name": "Bug"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "summary": "A-6 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": [
+          {
+            "id": "77",
+            "name": "Rapid",
+            "state": "closed",
+            "rapidViewId": 31,
+            "goal": "  Close the gap  "
+          }
+        ]
+      }
+    },
+    {
+      "key": "A-7",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "Indeterminate",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "summary": "A-7 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": [
+          "com.atlassian.greenhopper.service.sprint.Sprint@3be2764[activatedDate=2026-10-14T15:02:27.177Z,autoStartStop=false,completeDate=<null>,endDate=2026-10-28T15:40:00.000Z,goal=Ship export, CSV writer\nHarden prod, id=7 in text,id=900,incompleteIssuesDestinationId=<null>,name=Cube · Ω 🚀 sprint,rapidViewId=23122,sequence=900,startDate=2026-10-14T15:40:00.000Z,state=ACTIVE,synced=false]",
+          {
+            "id": 6,
+            "name": "No state"
+          }
+        ]
+      }
+    },
+    {
+      "key": "A-8",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "New",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "summary": "A-8 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": []
+      }
+    }
+  ]
+}

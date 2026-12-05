@@ -1,0 +1,164 @@
+{
+  "pillar": "Sustainability",
+  "review_date": "2026-11-04",
+  "previous_review_date": "2026-10-07",
+  "jira_as_of": "2026-11-03",
+  "quarter": "Q4",
+  "leads": {
+    "pm": "Avery Lee",
+    "eng": "Jordan Park",
+    "ux": "Sam Rivera",
+    "tpm": "Casey Morgan"
+  },
+  "leadership": "P&T leadership team",
+  "milestones": [
+    {
+      "l2": "CSRD report builder",
+      "key": "TPMO-1101",
+      "gate": "GA",
+      "date": "2026-10-21",
+      "remarks": "General availability for all CSRD customers.",
+      "evidence": "42 tenants enabled in week 1; 3 support tickets, none P1. Two customers called out faster tagging."
+    },
+    {
+      "l2": "Supplier emissions intake",
+      "key": "TPMO-1102",
+      "gate": "Customer Zero",
+      "date": "2026-10-28",
+      "remarks": "Customer Zero with the internal ESG team.",
+      "evidence": ""
+    }
+  ],
+  "previous_actions": [
+    {
+      "action": "Confirm the EAP customer list for supplier emissions intake",
+      "owner": "Avery Lee",
+      "due": "Oct 21",
+      "status": "Done"
+    },
+    {
+      "action": "Size the double-materiality rework",
+      "owner": "Jordan Park",
+      "due": "Oct 28",
+      "status": "In progress"
+    }
+  ],
+  "key_topics": [
+    {
+      "title": "ISSB disclosures EAP needs a data partner",
+      "horizon": "Decide by Dec 1 to keep a January EAP",
+      "owner": "Avery Lee",
+      "related": "ISSB filers on the regulatory reporting launch",
+      "context": "EAP needs an unlicensed partner's emissions factors\nNo license by Dec 1: January EAP slips to Q2\nTwo committed customers would wait",
+      "options": "",
+      "ask": "Approve the partner license spend\nOr accept a Q2 EAP and tell both customers now",
+      "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns"
+    }
+  ],
+  "groups": [
+    {
+      "name": "Regulatory reporting",
+      "l2s": [
+        "TPMO-1101",
+        "TPMO-1103",
+        "TPMO-1104"
+      ]
+    },
+    {
+      "name": "Carbon accounting",
+      "l2s": [
+        "TPMO-1102",
+        "TPMO-1106"
+      ]
+    }
+  ],
+  "product_reviews": [
+    {
+      "l2": "CSRD report builder",
+      "gate": "GA readiness",
+      "presenter": "Avery Lee",
+      "outcome": "Go for GA on Oct 21.",
+      "date": "2026-10-14"
+    }
+  ],
+  "demo_candidates": [
+    {
+      "l2": "CSRD report builder",
+      "milestone": "GA",
+      "presenter": "Avery Lee",
+      "why": "First CSRD release with automated tagging.",
+      "ready": "Now"
+    }
+  ],
+  "initiatives": [
+    {
+      "key": "TPMO-1001",
+      "name": "Regulatory reporting",
+      "tagline": "Every major sustainability framework in one workflow.",
+      "vision": "Customers file CSRD, ISSB, and SEC climate disclosures from a single governed data set.",
+      "pm": "Avery Lee",
+      "eng": "Jordan Park",
+      "uxd": "Sam Rivera",
+      "tpm": "Casey Morgan",
+      "north_star": "Disclosures filed on Workiva",
+      "capabilities": [
+        {
+          "key": "TPMO-1101",
+          "name": "CSRD report builder",
+          "status": "GA Oct 21",
+          "health": "done"
+        },
+        {
+          "key": "TPMO-1103",
+          "name": "ISSB disclosures",
+          "status": "EAP Jan 2027",
+          "health": "at_risk"
+        }
+      ]
+    },
+    {
+      "key": "TPMO-1002",
+      "name": "Emissions data",
+      "tagline": "",
+      "vision": "",
+      "pm": "Avery Lee",
+      "eng": "Jordan Park",
+      "uxd": "",
+      "tpm": "Casey Morgan",
+      "north_star": "",
+      "capabilities": [
+        {
+          "key": "TPMO-1102",
+          "name": "Supplier emissions intake",
+          "status": "C0 Oct 28",
+          "health": "on_track"
+        }
+      ]
+    },
+    {
+      "key": "TPMO-1003",
+      "name": "Customer voice",
+      "tagline": "Platform L1. Only Sustainability L2s are listed.",
+      "vision": "Customers tell Workiva what to improve, and the right team hears it.",
+      "pm": "Riley Chen",
+      "eng": "Morgan Blake",
+      "uxd": "Sam Rivera",
+      "tpm": "Casey Morgan",
+      "north_star": "Feedback tied to a shipped change",
+      "capabilities": [
+        {
+          "key": "TPMO-1101",
+          "name": "CSRD report builder",
+          "status": "GA Oct 21",
+          "health": "done"
+        },
+        {
+          "key": "TPMO-1104",
+          "name": "Accessibility paydown",
+          "status": "Discovery",
+          "health": "not_in_delivery"
+        }
+      ]
+    }
+  ]
+}

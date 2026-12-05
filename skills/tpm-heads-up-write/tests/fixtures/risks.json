@@ -1,0 +1,12 @@
+{
+  "range": "Risks!A1:J7",
+  "values": [
+    ["risk_id", "tracker_key", "l1_key", "title", "description", "owners", "next_step_or_outcome", "status", "last_updated", "deleted_on"],
+    ["R-0042", "TPMO-9002", "TPMO-9001", "Platform API may slip the March release", "Because Platform has not committed the API to Q1, our launch may slip.", "jordan.avery@example.com", "Ask Platform for a date", "Responding", "2026-11-20T15:00:00.000Z"],
+    ["R-0043", "TPMO-9002", "TPMO-9001", "Custom roles may not survive the migration", "Because the schema changes, roles may be dropped.", "", "", "Open", "2026-11-21T15:00:00.000Z"],
+    ["R-0044", "TPMO-9002", "TPMO-9001", "Old duplicate risk", "Deleted by its owner.", "", "", "Open", "2026-11-01T15:00:00.000Z", "2026-11-02T15:00:00.000Z"],
+    ["R-0050", "TPMO-9003", "TPMO-9001", "Vendor support load", "Because the vendor cuts support hours, tickets may wait.", "", "", "Monitoring", "2026-11-22T15:00:00.000Z"],
+    ["R-0060", "TPMO-9001", "TPMO-9001", "No north star metric", "Because there is no metric, scope may drift.", "", "", "Open", "2026-11-22T15:00:00.000Z"],
+    []
+  ]
+}

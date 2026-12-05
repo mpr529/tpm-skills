@@ -1,0 +1,378 @@
+{
+  "total": 7,
+  "successful": 7,
+  "failed": [],
+  "results": [
+    {
+      "success": true,
+      "data": {
+        "key": "TPMO-9200",
+        "self": "https://jira.example.com/rest/api/2/issue/9200",
+        "fields": {
+          "summary": " Leap Year Readiness ",
+          "issuetype": {
+            "name": "Initiative"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": null,
+          "customfield_24320": "[2/29/28] Leap day check-in.",
+          "customfield_37121": {
+            "value": "At Risk (Yellow)"
+          },
+          "description": "h2. Elevated Risks & Issues\r\n* Month-end close overlaps the cutover.\r\nh2. Product Lead\r\n\r\n[~pat.morgan]\r\nh2. TPM Lead\r\n\r\n[~riley.park]\r\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9201",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9202",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9203",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9204",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9205",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "inwardIssue": {
+                "key": "TPMO-9206",
+                "fields": {
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "TPMO-9201",
+        "self": "https://jira.example.com/rest/api/2/issue/9201",
+        "fields": {
+          "summary": "Leap day ledger",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_24320": "[2/29/28] Ledger dates need confirmation.",
+          "customfield_37121": {
+            "value": "At Risk (Yellow)"
+          },
+          "customfield_39720": {
+            "displayName": "Morgan Diaz"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": "2028-02-29",
+          "customfield_39725": null,
+          "description": "h2. GA Date\nMar 31, 2028\nh2. Customer Zero Date\n\n02/29/2028\n",
+          "issuelinks": []
+        },
+        "changelog": {
+          "histories": [
+            {
+              "created": "2028-02-29T09:00:00.000+0000",
+              "items": [
+                {
+                  "field": "GA Target",
+                  "fromString": "28/Feb/28",
+                  "toString": "29/Feb/28"
+                },
+                {
+                  "field": "Health",
+                  "fromString": "On Track (Green)",
+                  "toString": "At Risk (Yellow)"
+                }
+              ]
+            },
+            {
+              "created": "2028-02-28T23:00:00.000+0000",
+              "items": [
+                {
+                  "field": "GA Target",
+                  "fromString": "31/Jan/28",
+                  "toString": "28/Feb/28"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "TPMO-9202",
+        "self": "https://jira.example.com/rest/api/2/issue/9202",
+        "fields": {
+          "summary": "Not a leap year",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_24320": "[2/29/27] Typo in the year.",
+          "customfield_37121": {
+            "value": "On Track (Green)"
+          },
+          "customfield_39720": {
+            "displayName": "Morgan Diaz"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": null,
+          "customfield_39725": null,
+          "description": "h2. EAP Date\n02/29/2028\nh2. GA Date\n2/29/2027\nh2. Customer Zero Date\n\n2/29/2027\nh2. Elevated Risks & Issues\n* Year-end freeze.\n",
+          "issuelinks": []
+        },
+        "changelog": {
+          "histories": [
+            {
+              "created": "2028-03-01T00:00:00.000+0000",
+              "items": [
+                {
+                  "field": "Target end date",
+                  "fromString": "2028-03-31",
+                  "toString": "2028-04-30"
+                },
+                {
+                  "field": "GA Target",
+                  "fromString": "31/Apr/28",
+                  "toString": "30/Apr/28"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "TPMO-9203",
+        "self": "https://jira.example.com/rest/api/2/issue/9203",
+        "fields": {
+          "summary": "Year end",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_24320": "[12/31/27] Provisional dates.",
+          "customfield_37121": {
+            "value": "Critical (Red)"
+          },
+          "customfield_39720": {
+            "displayName": "Morgan Diaz"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": "2027-12-31",
+          "customfield_39725": "2028-01-01",
+          "description": "h2. Customer Zero Date\n\nQ4 2027\n",
+          "issuelinks": []
+        },
+        "changelog": {
+          "histories": [
+            {
+              "created": "2028-03-13T10:00:00.000+0000",
+              "items": [
+                {
+                  "field": "status",
+                  "fromString": "To Do",
+                  "toString": "In Progress"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "TPMO-9204",
+        "self": "https://jira.example.com/rest/api/2/issue/9204",
+        "fields": {
+          "summary": "Month end",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_24320": "[1/31/28] Last update of January.",
+          "customfield_37121": {
+            "value": "On Track (Green)"
+          },
+          "customfield_39720": {
+            "displayName": "Morgan Diaz"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": "2028-02-30",
+          "customfield_39725": "2028-03-31T10:00:00.000+0000",
+          "description": "h2. EAP Date\nFeb 29, 2028\n",
+          "issuelinks": []
+        },
+        "changelog": {
+          "histories": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "TPMO-9205",
+        "self": "https://jira.example.com/rest/api/2/issue/9205",
+        "fields": {
+          "summary": "Spring quarter",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "Not Started"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_24320": "",
+          "customfield_37121": null,
+          "customfield_39720": {
+            "displayName": "Alex Rivera"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": "2028-04-30",
+          "customfield_39725": {
+            "value": "2028-06-30"
+          },
+          "description": "h2. Customer Zero Date\n\n2028-q2\n",
+          "issuelinks": []
+        },
+        "changelog": {
+          "histories": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "TPMO-9206",
+        "self": "https://jira.example.com/rest/api/2/issue/9206",
+        "fields": {
+          "summary": "Shipped before the leap day",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "Done"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_24320": "[02/28/2028] Done.",
+          "customfield_37121": {
+            "value": "On Track (Green)"
+          },
+          "customfield_39720": {
+            "displayName": "Morgan Diaz"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": "2028-01-31",
+          "customfield_39725": "2028-02-28",
+          "description": "",
+          "issuelinks": []
+        },
+        "changelog": {
+          "histories": []
+        }
+      }
+    }
+  ]
+}

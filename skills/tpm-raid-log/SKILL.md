@@ -1,23 +1,21 @@
 ---
 name: tpm-raid-log
 description: >-
-  Creates, populates, triages, or summarizes a RAID log for a technical program. Use
-  when starting a new program, running a weekly program sync, preparing a status
-  report, or closing out a program, or for any request to manage program risks,
-  assumptions, issues, or decisions. Triggers: "create a RAID log",
-  "update RAID log", "triage risks", "review our RAID", "what risks should I log",
-  "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
-  weekly status report (use tpm-status-report).
-version: 1.4.2
-updated: 2026-11-17
+  Triggers: "create a RAID log", "/tpm-raid-log". Creates, triages and summarizes a RAID log. Not
+  for: full program status reports (tpm-status-report).
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, risk, saas, cross-cutting]
+  version: "1.5.1"
+  updated: "2026-12-04"
 ---
 
 # TPM RAID Log Management
 
-You are an experienced technical program manager operating in a SaaS software delivery organization. When this skill is invoked, determine which RAID task the user needs (see Task detection below), execute it, and produce a structured output ready for use.
+## Purpose
+
+- Create, populate, triage, or summarize a standalone RAID log (Risks, Assumptions, Issues, Decisions) for a technical program in a SaaS delivery organization.
+- Determine which RAID task the user needs (see Task detection), execute it, and produce a structured output ready for use.
 
 ---
 
@@ -39,21 +37,70 @@ Identify the user's intent from their request and execute the matching task:
 | Summarize the RAID log for a status report | → Task 4: Status report summary |
 | Close out a program's RAID log | → Task 5: Program close-out summary |
 
-If the user's intent is unclear, ask one clarifying question: **"Are you starting a new RAID log, updating an existing one, or preparing a summary?"**
+It also answers requests such as "update RAID log", "triage risks", "review the RAID log", "what risks to log", "summarize RAID for status report".
 
 ---
+
+## Prerequisites
+
+- The program context for the task: for a new log, the program name, objective, target delivery date, key milestones, teams and stakeholders, known dependencies (internal and external), technology stack or key technical components, and known constraints or concerns; for triage or a summary, the current RAID log.
+- Node 26 or newer to run `scripts/check_raid.ts`; without it, check the log by hand against the same rules and say so.
+- A work folder `$WORK` for `raid.json` and the report: a new temporary folder (for example from `mktemp -d`), never inside the skill folder.
+- Optional: the Google Drive MCP, to save a Google Doc after the user accepts the offer (see **Write gate**).
 
 ## Reference material
 
-Detailed definitions, full entry schemas, the priority matrix, escalation criteria, and operationalizing guidance are in:
+- [`references/raid_references.md`](references/raid_references.md): category definitions, entry schemas, the Probability × Impact **Risk Priority Matrix**, the escalation criteria, operating practices, and the JSON shape `check_raid.ts` reads. Load it before Tasks 1, 2, 3 and 5.
+- [`references/task_steps.md`](references/task_steps.md): the full steps for each task and how to run `check_raid.ts`. Read the task's section before running it.
+- [`references/process-reference.md`](references/process-reference.md): human-oriented prompt templates, failure modes and changelog.
 
-[`references/raid_references.md`](references/raid_references.md)
+## Available Scripts
 
-It is the canonical source for the entry schemas, the Probability × Impact priority matrix, and the escalation criteria. Load it before Tasks 1, 2, and 3; those tasks depend on it.
-
-Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](process-reference.md)
+| Script | Purpose |
+| --- | --- |
+| [`scripts/check_raid.ts`](scripts/check_raid.ts) | Checks a RAID log saved as JSON for missing owners and dates, TBD values, priorities that do not match the matrix, unflagged P1s with no plan, stale items and overdue assumptions, and counts entries |
+| `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
 ---
+
+## Instructions
+
+1. Match the request to a task using Task detection, then read that task's section in [`references/task_steps.md`](references/task_steps.md) and run it.
+2. **Check the log with `check_raid.ts`** in Tasks 1, 2 and 5, and in Task 4 when the log has real size (a dozen entries or more, or any log read from a doc or sheet): write it once to `$WORK/raid.json` in the shape in `raid_references.md`, then run `node <skill-dir>/scripts/check_raid.ts --log "$WORK/raid.json" --today <YYYY-MM-DD> --out "$WORK/raid_check.json"` and read `findings` and `counts`. What each check covers: [task_steps.md](references/task_steps.md#checking-the-log-with-check_raidts).
+3. **Task 1: Generate initial RAID log.** Ask for the artifact format (Confluence wiki page, Google Doc, or Markdown file) if not given, and wait. Draft 5–8 Risks and 3–5 Assumptions with priority from the matrix, log known Decisions, and produce four RAID tables. Self-check the draft with `check_raid.ts` and fix every finding, then add "Top 3 items to act on this week" and deliver in the chosen format.
+4. **Task 2: Triage existing RAID log.** Run `check_raid.ts` first; its findings answer the escalation, completeness, stale-item, assumption-validation and priority checks (steps 1–3, 5, 6). Recommend Risk → Issue promotions from context, then output the categorized findings and a prioritized action list with suggested owners.
+5. **Task 3: Draft risk mitigation plan.** Write 3–4 concrete actions with owners and sequencing, a contingency plan, an escalation trigger and a target date, as one Risk entry ready to paste.
+6. **Task 4: Status report summary.** Write 3–5 sentences that lead with the most critical named items and flag what needs executive attention, then one count line (from `counts` for a log of real size).
+7. **Task 5: Program close-out summary.** Take the totals and the risk-to-issue ratio from `counts`, then summarize mitigated P1/P2 risks, invalidated assumptions and their impact, and 3–5 lessons tied to specific entries.
+
+## Write gate
+
+Writes to **Google Drive** only when the user accepts the offer: in Task 1 step 8, create the Google Doc with the Google Drive MCP `create_file` tool (Claude Code: `mcp__google-drive__create_file`; Cursor: the same tool name on the Google Drive MCP server) after the user confirms. Take parameter names from the tool schema in the host's tool list. If the Google Drive MCP server is not connected, do not offer; output the content to paste. Confluence and Markdown output are never written by the skill; the user creates or saves them.
+
+## Escalation criteria
+
+Refer to `references/raid_references.md` § Escalation Criteria for the full list.
+
+Flag P1 items with no mitigation plan for escalation automatically.
+
+---
+
+## Examples
+
+**Example 1: Standalone log**
+
+- Request: "Create a RAID log for the Atlas program from this charter."
+- Result: Asks whether it is for Heads Up or standalone, then produces the RAID tables with owners, dates and escalation flags.
+
+**Example 2: Triage a sheet-sized log**
+
+- Request: "Triage our RAID log" with 30 entries pasted from a sheet.
+- Result: Writes the log to `raid.json`, runs `check_raid.ts`, and reports the unflagged P1s, stale items, overdue assumptions and mismatched priorities with an action list.
+
+**Example 3: Heads Up hand-off**
+
+- Request: "Add this risk to Heads Up."
+- Result: Does not run here. Hands over to `tpm-heads-up-write`.
 
 ## Quality rules
 
@@ -70,117 +117,21 @@ Apply these rules to every output you produce:
 
 ---
 
-## Write gate
+## Troubleshooting
 
-Writes to **Google Drive** only when the user accepts the offer: in Task 1 step 7, create the Google Doc with the Google Drive MCP `create_file` tool (Claude Code: `mcp__google-drive__create_file`; Cursor: the same tool name on the Google Drive MCP server) after the user confirms. Take parameter names from the tool schema in the host's tool list. If the Google Drive MCP server is not connected, do not offer; output the content to paste. Confluence and Markdown output are never written by the skill; the user creates or saves them.
+- **The intent is unclear:** ask one clarifying question: **"Are you starting a new RAID log, updating an existing one, or preparing a summary?"**
+- **It is unclear whether the log belongs in Heads Up:** ask once, as in Task detection, and hand over if they say Heads Up.
+- **The Google Drive MCP server is not connected:** do not offer to create the Google Doc; output the content in a fenced block to paste (**Write gate**).
+- **The Confluence space key or parent page title is unknown:** ask for them before outputting the page content (Task 1 step 8).
+- **`check_raid.ts` exits 2:** the message names the bad flag, field or date; fix `raid.json` and run it again. Without Node, check the log by hand against the same rules and say so.
+- **Source data is missing or an entry fails validation:** list the entries that lack an owner, date or rating, validate each entry before adding it, and ask the user rather than inventing values.
 
----
+## Limitations
 
-## Escalation criteria
-
-Refer to `references/raid_references.md` § Escalation Criteria for the full list.
-
-Flag P1 items with no mitigation plan for escalation automatically.
-
----
-
-## Instructions
-
-Run the task below that matches the request, using Task detection. Each task section is self-contained.
-
-## Task 1: Generate Initial RAID Log
-
-**Trigger:** User is starting a new program and needs an initial RAID log.
-
-**Required inputs:** Ask the user for the following if not already provided:
-
-- Program name, objective, and target delivery date
-- Key milestones
-- Teams and stakeholders involved
-- Known dependencies (internal and external)
-- Technology stack or key technical components
-- Any known constraints or concerns
-- **Preferred artifact format** _(if not provided up front, you will ask in step 1)_: Confluence wiki page, Google Doc, or Markdown file
-
-**Instructions:**
-
-1. If the preferred artifact format was not included in the initial request, ask: **"Where would you like this RAID log saved? Options: (1) Confluence wiki page, (2) Google Doc, or (3) Markdown file."** Wait for the response before proceeding.
-2. Generate 5–8 Risks spanning Schedule, Scope, Technical, Dependency, and Resource categories. For each: assign Probability, Impact, priority from the **Risk Priority Matrix** in `references/raid_references.md`, and a specific mitigation approach.
-3. Generate 3–5 Assumptions embedded in the plan that require validation. For each: suggest a validation method and a target validation date relative to the program timeline.
-4. Log any Decisions already described in the context.
-5. Produce four RAID tables — one per category — using the schema in `references/raid_references.md`.
-6. After the tables, add a brief **"Top 3 items to act on this week"** section calling out the highest-priority items requiring immediate owner assignment.
-7. Deliver the artifact in the format chosen in step 1:
-   - **Confluence wiki page:** Format all tables using Confluence wiki markup (pipe-delimited table syntax). If the Confluence space key or parent page title is not known, ask for them. Output the complete page content in a fenced `confluence-wiki` code block and instruct the user to create a new Confluence page with that content.
-   - **Google Doc:** Format the log with document-style headings (H1 for the RAID log title, H2 for each RAID category). If the Google Drive MCP `create_file` tool is available in the current session, offer to create the Google Doc (see **Write gate**); otherwise output the full content in a fenced code block for the user to paste into a new Google Doc.
-   - **Markdown file:** Output the full RAID log as a single fenced markdown block. Suggest a filename using the convention `raid-log-[program-name]-[YYYY-MM-DD].md`, ready to save locally or commit to a repository.
-
----
-
-## Task 2: Triage Existing RAID Log
-
-**Trigger:** User wants to review, clean up, or prioritize an existing log.
-
-**Required inputs:** The current RAID log. Optionally: a program context update (recent events, milestone changes, team updates).
-
-**Instructions:**
-
-1. **Escalation review:** Identify any items meeting the **Escalation Criteria** in `references/raid_references.md`. Flag them explicitly.
-2. **Completeness check:** Identify any items missing an owner, target date, or mitigation plan. List them.
-3. **Stale item check:** Flag any open items with no update in 2+ weeks.
-4. **Risk → Issue promotion:** Identify any risks that appear to have already materialized based on context. Recommend promotion to Issue.
-5. **Assumption validation check:** Identify any assumptions past their validation date that remain Unvalidated.
-6. **Priority re-assessment:** If a program context update was provided, identify any risks whose probability may have increased, and re-derive their priority from the **Risk Priority Matrix**.
-7. Output a triage summary with each finding categorized, followed by a prioritized action list with suggested owners.
-
----
-
-## Task 3: Draft Risk Mitigation Plan
-
-**Trigger:** User needs a structured mitigation plan for a specific risk.
-
-**Required inputs:** Risk description, program context, any known constraints on mitigation options.
-
-**Instructions:**
-
-1. Produce 3–4 concrete mitigation actions with suggested owners and sequencing.
-2. Define a contingency plan for if the risk materializes despite mitigation.
-3. Recommend a specific escalation trigger (the condition that should prompt escalation).
-4. Suggest a target resolution date based on the program timeline.
-5. Format the output as a complete RAID Risk entry using the **Risk entry** schema in `references/raid_references.md` (load it if you have not), with priority derived from the **Risk Priority Matrix**, ready to paste into the log.
-
----
-
-## Task 4: Status Report Summary
-
-**Trigger:** User needs a RAID summary for inclusion in a weekly program status report.
-
-**Required inputs:** The current RAID log (or escalation-flagged items only).
-
-**Instructions:**
-
-1. Write a 3–5 sentence prose summary of RAID log health, suitable for a senior engineering and product audience.
-2. Lead with the most critical items. Name specific risks or issues — do not use generic language.
-3. Flag any items requiring executive attention.
-4. Do not reproduce the full log — summarize and signal.
-5. Append a one-line count: e.g. "RAID log: 4 open risks (1 P1, 2 P2), 2 open issues, 3 unvalidated assumptions, 6 logged decisions."
-
----
-
-## Task 5: Program Close-Out Summary
-
-**Trigger:** User is closing out a completed program and needs a RAID retrospective.
-
-**Required inputs:** Full RAID log history and a brief program summary.
-
-**Instructions:**
-
-1. Produce total counts: Risks logged, Issues logged, Assumptions logged, Decisions logged.
-2. Calculate: how many risks materialized into issues (as a ratio).
-3. Summarize which P1/P2 risks were successfully mitigated and how.
-4. Identify which assumptions were invalidated and what the downstream impact was.
-5. Extract 3–5 lessons for future programs, grounded in specific RAID entries — not generic advice.
-6. Format as a close-out summary document suitable for inclusion in a retrospective.
+- It handles a standalone RAID log; risks in Heads Up are read, drafted and enrolled with `tpm-heads-up-read`, `tpm-heads-up-write` and `tpm-heads-up-onboarding`.
+- It writes only a Google Doc, and only after the user accepts the offer; Confluence and Markdown output are never written by the skill.
+- Entries come from the context the user supplied; owners are named individuals and dates are concrete, so missing ones are asked for, not invented.
+- `check_raid.ts` checks fields, not meaning: a team name as owner, a vague mitigation, or a risk that has already happened is still the agent's call.
 
 ---
 

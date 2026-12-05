@@ -1,0 +1,12 @@
+{
+  "range": "Ledgers!A1:H7",
+  "values": [
+    ["ledger_key", "ledger_type", "name", "assignee_name", "assignee_email", "l1_key", "link_state", "jira_status"],
+    ["TPMO-9001", "L1", "Customer Trust", "Jordan Avery", "jordan.avery@example.com", "TPMO-9001", "", "In Progress"],
+    ["TPMO-9002", "L2", "Disaster Recovery", "Sam Rivera", "sam.rivera@example.com", "TPMO-9001", "Linked", "In Progress"],
+    ["TPMO-9003", "L2", "Least Privilege", "Elena Fischer", "elena.fischer@example.com", "TPMO-9001", "Linked", "In Progress"],
+    ["TPMO-9099", "L2", "Retired capability", "Tom Becker", "tom.becker@example.com", "TPMO-9001", "Archived", "Done"],
+    ["TPMO-9100", "L1", "Second initiative", "Riley Park", "riley.park@example.com", "TPMO-9100", "", "To Do"],
+    ["DEMO-24", "L1", "Demo initiative", "Demo Owner", "demo.owner@example.com", "DEMO-24", "", "To Do"]
+  ]
+}

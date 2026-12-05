@@ -1,0 +1,156 @@
+{
+  "total": 8,
+  "successful": 8,
+  "failed": [],
+  "results": [
+    {
+      "success": true,
+      "data": {
+        "key": "AUTH-1",
+        "self": "https://jira.example.com/rest/api/2/issue/AUTH-1",
+        "fields": {
+          "summary": "AUTH-1 work",
+          "labels": [],
+          "status": {
+            "name": "In Progress",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "issuelinks": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "AUTH-2",
+        "self": "https://jira.example.com/rest/api/2/issue/AUTH-2",
+        "fields": {
+          "summary": "AUTH-2 work",
+          "labels": [],
+          "status": {
+            "name": "To Do",
+            "statusCategory": {
+              "key": "new"
+            }
+          },
+          "issuelinks": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "AUTH-4",
+        "self": "https://jira.example.com/rest/api/2/issue/AUTH-4",
+        "fields": {
+          "summary": "AUTH-4 work",
+          "labels": [],
+          "status": {
+            "name": "To Do",
+            "statusCategory": {
+              "key": "new"
+            }
+          },
+          "issuelinks": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "AUTH-5",
+        "self": "https://jira.example.com/rest/api/2/issue/AUTH-5",
+        "fields": {
+          "summary": "Token refresh for batch jobs",
+          "labels": [],
+          "status": {
+            "name": "In Progress",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "issuelinks": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "CUBE-7",
+        "self": "https://jira.example.com/rest/api/2/issue/CUBE-7",
+        "fields": {
+          "summary": "CUBE-7 work",
+          "labels": [],
+          "status": {
+            "name": "In Progress",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "issuelinks": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "CUBE-8",
+        "self": "https://jira.example.com/rest/api/2/issue/CUBE-8",
+        "fields": {
+          "summary": "CUBE-8 work",
+          "labels": [],
+          "status": {
+            "name": "Closed",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "issuelinks": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "FR-1",
+        "self": "https://jira.example.com/rest/api/2/issue/FR-1",
+        "fields": {
+          "summary": "FR-1 work",
+          "labels": [],
+          "status": {
+            "name": "Backlog",
+            "statusCategory": {
+              "key": "new"
+            }
+          },
+          "issuelinks": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "key": "TPMO-9105",
+        "self": "https://jira.example.com/rest/api/2/issue/TPMO-9105",
+        "fields": {
+          "summary": "TPMO-9105 work",
+          "labels": [],
+          "status": {
+            "name": "In Progress",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "issuelinks": []
+        }
+      }
+    },
+    {
+      "success": false,
+      "error": "Issue does not exist",
+      "data": null
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Monday board launch report — reference material
 
-> Supporting reference for `tpm-monday-board-launch-report` agent skill. Loaded on demand when detailed definitions or the output schema are needed. Quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules); prompt templates and failure modes live in [`../process-reference.md`](../process-reference.md).
+> Supporting reference for `tpm-monday-board-launch-report` agent skill. Loaded on demand when detailed definitions or the output schema are needed. Quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules); prompt templates and failure modes live in `process-reference.md`.
 
 ## Contents
 
@@ -15,9 +15,9 @@
 | --- | --- |
 | **Parent item** | A row on the main launch board. May own a timeline/owner/status on the parent, or act only as a **container** for subitems. |
 | **Subitem** | A task row stored on the **subitems board** linked from the parent; has its own Owner, Status, and often a **Target completion date** (or timeline) column set. |
-| **Container parent** | A parent that has **one or more subitems**. For reporting, the parent row is **not** listed as work; only its subitems are evaluated (unless the parent is Done—see hierarchy rules). |
+| **Container parent** | A parent that has **one or more subitems**. For reporting, the parent row is **not** listed as work; only its subitems are evaluated (unless the parent has a terminal status—see hierarchy rules). |
 | **Leaf parent** | A parent with **zero** subitems. The parent row itself is evaluated for status and dates. |
-| **Terminal status** | A status label meaning **no further action** on that row for this report (e.g. Done, Abandoned, Duplicate on parents; Done, Won't do on subitems—**exact strings vary by board**; always read column settings from `get_board_info`). |
+| **Terminal status** | A status label meaning **no further action** on that row for this report (e.g. Done, Abandoned, Duplicate on parents; Done, Won't do on subitems—**exact strings vary by board**; always read column settings from `get_board_info`). A terminal **parent** also removes all of its subitems from the report. |
 | **In progress (parent)** | The board's **active execution** label on the **parent** status column (often `In Progress` or `Working On It`—**confirm per board**). |
 | **In progress (subitem)** | The subitem status meaning active execution (often `Working on it`—**confirm per board**). |
 | **Past due** | Parent: parsed **timeline end date** is **strictly before** the reporting **today** date. Subitem: **target date** (or timeline end if present) is strictly before **today**. Terminal rows excluded. |
@@ -43,7 +43,7 @@
 | Section | Required | Content |
 | --- | --- | --- |
 | `### {Full Name}` | Yes | Markdown H3 with assignee display name |
-| **Intro helper** | Yes | Exactly one paragraph under the name; wording in [`SKILL.md` § Output format](../SKILL.md#output-format). |
+| **Intro helper** | Yes | Exactly one paragraph under the name; wording in `classification.md#output-format`. |
 | **In progress** | Yes | Bulleted list of links + short annotations; or `*none*` if empty **and** other sections have rows |
 | **Past due** | Yes | Same; deduped so an item never appears here if already listed under In progress with an overdue note |
 | **Upcoming** | Yes | Same |

@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   run:
-    uses: Workiva/gha-renovate/.github/workflows/renovate.yaml@v1.4.1
+    uses: Workiva/gha-renovate/.github/workflows/renovate.yaml@v1.4.3
     permissions:
       contents: read
       id-token: write
@@ -21,6 +21,6 @@ jobs:
         ^pnpm run renovate:lockfile$
         ^pnpm run format$
         ^pnpm run sync:nvmrc$
-        ^pnpm run vendor$
         ^pnpm run bump:hyperframes-skill$
+        ^pnpm run bump:setup-deps-skills$
         ^pnpm run bump:oxfmt-skills$

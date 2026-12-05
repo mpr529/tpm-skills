@@ -1,0 +1,25 @@
+{
+  "issues": [
+    {
+      "key": "B-1",
+      "fields": {
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "summary": "B-1 summary",
+        "customfield_13721": null,
+        "customfield_10214": null,
+        "customfield_12020": null
+      }
+    },
+    {
+      "key": "B-2"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "title": "Q3: 100% done, Sam's <take> & more — café",
+  "date": "2026-09-10",
+  "theme": "dark",
+  "music": true,
+  "clips": [
+    {
+      "file": "a.mp4",
+      "created_by": "Dana Reyes",
+      "about": "New tenant onboarding flow, first-run experience",
+      "pill": "Tenant onboarding flow"
+    },
+    {
+      "file": "b.mov",
+      "created_by": "Priya Rao",
+      "about": "Export queue & live progress"
+    },
+    {
+      "file": "clips/c.mp4",
+      "created_by": "Sam O'Neil",
+      "about": "Audit trail <history>",
+      "in": 1.0,
+      "out": 3.0625
+    }
+  ]
+}

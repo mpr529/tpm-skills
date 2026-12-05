@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Shared options only; each project that extends this picks its own files.
+  "files": [],
+  "compilerOptions": {
+    // Every project here is Node code run straight from source: `.ts` import
+    // specifiers and erasable-only syntax, so `node x.ts` needs no build step.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
+  }
+}

@@ -7,6 +7,8 @@ on:
       - reopened
       - ready_for_review
       - synchronize
+    branches:
+      - '**'
 
 permissions:
   contents: read
@@ -31,11 +33,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/python@v3.0.9
-        with:
-          package-manager: uv
-
-      - uses: astral-sh/setup-uv@v10.4.0
+      # create-jira-pr-ticket.ts is TypeScript that Node runs with type stripping and
+      # imports only Node built-ins, so this step installs nothing.
+      - uses: Workiva/gha-ts/setup-node@v1.10.0
 
       - name: Assign PR; create TPMO ticket and prepend key when not draft
         env:
@@ -45,8 +45,4 @@ jobs:
           PR_IS_DRAFT: ${{ github.event.pull_request.draft }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
           JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
-          UV_INDEX_PYPI_PROD_USERNAME: ${{ env.ARTIFACTORY_PRO_USER }}
-          UV_INDEX_PYPI_PROD_PASSWORD: ${{ env.ARTIFACTORY_PRO_PASS }}
-        run: |
-          uv sync --frozen --project .github
-          uv run --project .github python .github/scripts/create_jira_pr_ticket.py
+        run: node .github/scripts/create-jira-pr-ticket.ts

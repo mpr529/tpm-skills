@@ -1,9 +1,9 @@
 # Bugbot rules — tpm-skills
 
 The Workiva TPM skills library: one folder per skill under `skills/<name>/` (`SKILL.md`,
-`process-reference.md`, optional `references/`, `scripts/`, and `test/`), repo tooling under
-`scripts/` (validators, vendoring, packaging), and GitHub helpers under `.github/scripts/` (Python:
-the Jira PR ticket job). Authors are mostly Technical Program Managers.
+`references/process-reference.md`, optional other `references/` files, `scripts/`, and `tests/`), repo tooling under
+`scripts/` (validators, packaging, release), and GitHub helpers under `.github/scripts/`
+(TypeScript: the Jira PR ticket job). Authors are mostly Technical Program Managers.
 Explain each finding in one or two plain sentences and suggest the fix.
 
 The top priority is **sensitive data reaching a log**. GitHub Actions output, `::warning::` /
@@ -14,10 +14,9 @@ run in TPMs' own terminals, chats, and Slack channels.
 
 Logging sinks in this repo:
 
-- Python (`.github/scripts/`, `scripts/`, `skills/*/scripts/`, `skills/*/references/*.py`): `print`
-  (stdout or stderr), `logging`, `_die(...)` / `sys.exit(message)`, and raised exception messages.
-- Node (`scripts/*.mjs`, `skills/*/scripts/*.js`, `skills/*/references/*.mjs`): `console.*`,
-  `process.stdout` / `process.stderr`, and thrown error messages.
+- Node (`scripts/*.ts`, `.github/scripts/*.ts`, `skills/*/scripts/*.ts`,
+  `skills/*/references/*.js`): `console.*`, `process.stdout` / `process.stderr`, and thrown error
+  messages.
 - Workflows: any `run:` output, `::warning::` / `::error::` / `::notice::` annotations, and
   `$GITHUB_STEP_SUMMARY`.
 - Skill instructions: anything a `SKILL.md` or reference tells an agent to print, paste into chat,
@@ -32,10 +31,10 @@ instead:
 2. An `Authorization` header, a `Bearer ` / `Basic ` string, or a `headers` dict that carries one.
 3. A whole HTTP request or response body (`response.text`, `response.json()`, a GraphQL `errors`
    payload that echoes the query variables).
-4. A raw `requests` exception: `str(exc)` and f-string `{exc}` quote the request URL, which carries
-   Jira user-search queries (usernames, work emails) and the Jira host. Use
-   `describe_request_error(exc)` in `.github/scripts/create_jira_pr_ticket.py`, which keeps the
-   status line and drops the URL.
+4. A raw request error: `error.message`, `String(error)` and `${error}` of an `HttpError` quote the
+   request URL, which carries Jira user-search queries (usernames, work emails) and the Jira host.
+   Use `describeRequestError(error)` in `.github/scripts/create-jira-pr-ticket.ts`, which keeps the
+   status line and drops the URL; it is the only function there that formats a request error.
 5. An email address or other personal data, including commit author emails and Jira or Slack
    profile fields. Report a count ("2 commit emails") or the GitHub login instead.
 6. A skill instruction that tells the agent to `echo` / print a token, include it in a shared
@@ -44,9 +43,9 @@ instead:
 
 Patterns already in the repo to point at:
 
-- `describe_request_error` and `report_unresolved_assignee` in
-  `.github/scripts/create_jira_pr_ticket.py`, which reports how many Jira user searches ran, not the
-  emails it searched for.
+- `describeRequestError` and `reportUnresolvedAssignee` in
+  `.github/scripts/create-jira-pr-ticket.ts`; the second reports how many Jira user searches ran,
+  not the emails it searched for.
 
 ## Blocking: secrets in the diff
 
@@ -79,42 +78,45 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 ## Non-blocking
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` with no test in the matching
-  suite (`scripts/test_*.py`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/*.test.ts`, `skills/*/tests/`, `.github/scripts/*.test.ts`).
 - A vague `description` or `Triggers:` list that another skill could claim, even when the validator
   is green.
 - A heavy table or schema in `SKILL.md` that belongs in `references/`, or runtime content outside the
   skill folder.
-- A `package.json` `version` bump in a feature PR (Rosie bumps it after merge).
+- A comment the diff adds that narrates what the next line does, says where code came from, or
+  argues why the change is correct. A comment is for a constraint or non-obvious reason the code
+  cannot show ([AGENTS.md — Code comments](../AGENTS.md#code-comments)). Tool-read markers
+  (shebangs, `hygiene-ignore:`, `shared-block:`, lint and type pragmas) are not comments to flag.
 
 ## Do not flag
 
-| Pattern                                                                  | Why                                           |
-| ------------------------------------------------------------------------ | --------------------------------------------- |
-| Format-only Oxfmt churn                                                  | CI format gate                                |
-| Validator pairing / README-row / changelog-table / marketplace listing   | `pnpm validate:skills`                        |
-| `Triggers:` format (quoted phrases, period, no duplicates across skills) | `pnpm validate:skills`                        |
-| Missing version bump or `updated` date on a changed skill                | `pnpm validate:skills`                        |
-| Changelog header, row order, dates, or author values                     | `pnpm validate:skills`                        |
-| Unsigned commits or Rosie “all commits reviewed”                         | Other bots own those                          |
-| Knip “unused” husky/oxfmt without reading `knip.jsonc`                   | Intentional ignores                           |
-| Vendored GSAP under `skills/tpm-highlights-video/references/vendor/`     | The one allowlisted bundle; oxlint ignores it |
-| `hygiene-ignore: <reason>` on a line that documents a hygiene rule       | `pnpm validate:skills` skips it by design     |
-| Absence of `CLAUDE.md`                                                   | This repo’s only agent guide is `AGENTS.md`   |
-| `.github/scripts/.env.example`                                           | Documentation of env var names, not a leak    |
-| Executable code under `skills/tpm-highlights-video/references/`          | Known exception to the `scripts/` rule        |
-| Parenthesized `with (...)` in Python                                     | CPython 3.9 parses it; see `ruff.toml`        |
+| Pattern                                                                                            | Why                                         |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Format-only Oxfmt churn                                                                            | CI format gate                              |
+| Validator pairing / README-row / changelog-table / marketplace listing                             | `pnpm validate:skills`                      |
+| `Triggers:` format (first in the description, quoted phrases, period, no duplicates across skills) | `pnpm validate:skills`                      |
+| Missing version bump or `updated` date on a changed skill                                          | `pnpm validate:skills`                      |
+| A root `package.json` `version` change in a feature PR                                             | `pnpm validate:skills` in PR CI             |
+| Changelog header, row order, dates, or author values                                               | `pnpm validate:skills`                      |
+| Unsigned commits or Rosie “all commits reviewed”                                                   | Other bots own those                        |
+| Knip “unused” husky/oxfmt without reading `knip.jsonc`                                             | Intentional ignores                         |
+| `hygiene-ignore: <reason>` on a line that documents a hygiene rule                                 | `pnpm validate:skills` skips it by design   |
+| Absence of `CLAUDE.md`                                                                             | This repo’s only agent guide is `AGENTS.md` |
+| `.github/scripts/.env.example`                                                                     | Documentation of env var names, not a leak  |
+| Executable code under `skills/tpm-highlights-video/references/`                                    | Known exception to the `scripts/` rule      |
 
 ## Secret inventory
 
-GitHub secrets the workflows use (`scripts/test_repo_scripts.py` fails when a workflow adds one that
+GitHub secrets the workflows use (`scripts/bugbot.test.ts` fails when a workflow adds one that
 is not listed here):
 
 - `ENG_OPS_JIRA_TOKEN`, `JIRA_API_TOKEN`, `JIRA_BASE_URL`
 - `GITHUB_TOKEN`
 
 Other credentials scripts and skills read from the environment: `ARTIFACTORY_PRO_USER` /
-`ARTIFACTORY_PRO_PASS` (passed to uv as `UV_INDEX_PYPI_PROD_USERNAME` / `UV_INDEX_PYPI_PROD_PASSWORD`),
-`GH_TOKEN`, and the Atlassian, Monday, and Slack MCP credentials skills rely on.
+`ARTIFACTORY_PRO_PASS` (in CI, passed to the uv that runs zizmor as `UV_INDEX_PYPI_PROD_USERNAME`
+/ `UV_INDEX_PYPI_PROD_PASSWORD`), `GH_TOKEN`, and the Atlassian, Monday, and Slack MCP credentials
+skills rely on.
 
 ## Using Bugbot here
 

@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "strict": true,
+    "outDir": "node_modules/.cache/tsc/automations"
+  },
+  "include": [
+    "automations/**/*.ts",
+    "scripts/frontmatter.ts",
+    "scripts/json-file.ts",
+    "scripts/test-json.ts"
+  ]
+}

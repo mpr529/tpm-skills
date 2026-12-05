@@ -59,8 +59,8 @@ TypeScript Migration (Optimize & Elevate UX) 27.2% · KTLO 25.6% · Agentic Grou
 
 - **TPMO-1259 Agentic Group Reporting (SEC, ESEF, A&I, CM)** — TPM Ashley Guttormson.
   - TPMO-375 Benchmarking Insights Agent (GA Nov 16); TPMO-316 Report Gen Agent 8-K (GA Dec 7); TPMO-925 Tie-Outs Agent (EAP Dec 31); TPMO-382 Roll-Forward & Prep 10Q/K (In progress); TPMO-417 Audit Disclosure Checklist Agent (EAP Dec 7); TPMO-1365 FASB Data for Benchmarking (EAP Mar 31 2027).
-- **TPMO-28 Agentic Multi-Entity Reporting** — TPM Brock Bell. 18 L2s; milestones: TPMO-1600 Agentic Reporting Foundation (EAP Jun 30 2027), TPMO-1023 Reporting Obligations for MER (API release Nov 16), TPMO-1511 MER Project Rollforward (EAP Mar 31 2027). Full list in Jira.
-- **TPMO-80 Agentic Regulatory Compliance & Intelligence** — TPM Chad Conte. 22 L2s; milestones: TPMO-412 Finland 2026 (GA Oct 1), TPMO-388 AI XBRL Tagging 8-K Cover (GA Nov 23), TPMO-156 2026 Annual Reg Content Updates (GA Dec 31). Full list in Jira.
+- **TPMO-28 Agentic Multi-Entity Reporting** — TPM Brock Bell. 18 L2s; milestones: TPMO-1600 Agentic Reporting Foundation (EAP Jun 30 2027), TPMO-1023 Reporting Obligations for MER (API release Nov 16), TPMO-1511 MER Project Rollforward (EAP Mar 31 2027). Full list in the Nov 20 deck (Source link above).
+- **TPMO-80 Agentic Regulatory Compliance & Intelligence** — TPM Chad Conte. 22 L2s; milestones: TPMO-412 Finland 2026 (GA Oct 1), TPMO-388 AI XBRL Tagging 8-K Cover (GA Nov 23), TPMO-156 2026 Annual Reg Content Updates (GA Dec 31). Full list in the Nov 20 deck (Source link above).
 - **TPMO-230 Agentic Management/Performance Reporting** — TPM Ashley Guttormson. Four L2s, all GA Mar 31 2027 except the first:
   - TPMO-1506 Variance Analysis (GA Jun 30 2027)
   - TPMO-402 Earnings Script Drafting

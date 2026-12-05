@@ -1,0 +1,20 @@
+{
+  "title": "Wdata / Cube sprint review",
+  "slideCount": 1,
+  "pageEmu": {
+    "w": 9144000,
+    "h": 5143500
+  },
+  "warnings": [],
+  "slides": [
+    {
+      "n": 1,
+      "objectId": "sprint01",
+      "label": "Wdata / Cube sprint review",
+      "batch": "batch-01.json",
+      "requests": 125,
+      "bytes": 27403,
+      "notes": "Optional speaker notes. Put the ticket keys behind each result here, not on the slide."
+    }
+  ]
+}

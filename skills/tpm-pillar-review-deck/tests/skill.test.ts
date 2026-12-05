@@ -1,0 +1,135 @@
+/**
+ * Tests for the tpm-pillar-review-deck skill. `registerPackageSmoke` checks the package; each
+ * `describe` block below pins a rule the skill defines, so a doc edit that drops one fails here.
+ */
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { numberedItems, registerPackageSmoke, section, Skill, tableHeader } from './skill-smoke.ts';
+
+const SKILL = new Skill(import.meta.filename);
+
+registerPackageSmoke(SKILL);
+
+const agents = (): string => SKILL.read('references/source_agents.md');
+const steps = (): string => SKILL.read('references/step_details.md');
+const instructions = (): string => section({ text: SKILL.read(), title: 'Instructions' });
+
+describe('source sub-agents', () => {
+  test('SKILL.md sends prep meetings and the board deck to sub-agents, with a fallback', () => {
+    const text = instructions();
+    assert.match(text, /one read-only sub-agent per meeting/);
+    assert.match(text, /timestamped quotes/);
+    assert.match(text, /sub-agent reads the board deck and returns a tile table/);
+    assert.match(text, /\[trace check\]\(references\/source_agents\.md#key-topic-trace-check\)/);
+    const prereqs = section({ text: SKILL.read(), title: 'Prerequisites' });
+    assert.match(prereqs, /Claude Code: Agent tool; Cursor: Task tool/);
+    assert.match(prereqs, /without them, the main agent does the same reading/);
+  });
+
+  test('every brief names both hosts and has a no-sub-agent fallback', () => {
+    const text = agents();
+    assert.match(text, /Claude Code: the Agent tool/);
+    assert.match(text, /Cursor: the Task tool/);
+    assert.match(text, /\*\*No sub-agents\.\*\* Where the host cannot start one/);
+    assert.match(
+      section({ text, title: 'Key topic trace check' }),
+      /\*\*No sub-agents\.\*\* Run the same check yourself/
+    );
+    assert.match(text, /Sub-agents are read-only/);
+  });
+
+  test('the meeting reader returns candidates resting on timestamped quotes and deck slides', () => {
+    const brief = section({ text: agents(), title: 'Meeting reader' });
+    assert.match(brief, /Read each transcript in full/);
+    assert.match(brief, /`\[hh:mm:ss\]` timestamp/);
+    assert.match(brief, /A candidate without a quote is not a candidate/);
+    assert.match(brief, /`notes only`/);
+    assert.match(
+      brief,
+      /\| # \| Working title \| Why leadership now \| Related L2 \| Suggested owner \| Sources \| Disagreement \|/
+    );
+    assert.match(brief, /## Status facts/);
+  });
+
+  test('the board deck reader returns the tile table', () => {
+    const brief = section({ text: agents(), title: 'Board deck reader' });
+    assert.match(brief, /\| Slide \| Area \| Month \| Tile \| Gate \| Status color \|/);
+    assert.match(brief, /green On Track, amber At Risk, red Critical/);
+    assert.match(brief, /## Last month/);
+    assert.match(brief, /do not match tiles to Jira/);
+  });
+
+  test('the trace check reads each cited passage and reports in a fixed JSON shape', () => {
+    const check = section({ text: agents(), title: 'Key topic trace check' });
+    for (const problem of ['unsupported', 'wrong', 'overstated', 'stale', 'quoted']) {
+      assert.match(check, new RegExp(`\\*\\*${problem}\\*\\*`), problem);
+    }
+    assert.match(check, /"problem": "unsupported\|wrong\|overstated\|stale\|quoted"/);
+    assert.match(check, /`context`, `options`, and `ask`/);
+    assert.match(check, /send the checker only the changed fields once more/);
+    assert.match(check, /set it to `""` so its slide keeps the bracketed prompt/);
+  });
+
+  test('Step 9 drafts from the quotes and runs the trace check before approval', () => {
+    const step9 = section({ text: steps(), title: 'Step 9' });
+    assert.match(step9, /Do not read the transcripts here as well/);
+    assert.match(step9, /only from the quoted passages/);
+    const stages = [
+      'Merge the answers',
+      'The TPM picks',
+      'Run the key topic trace check',
+      'Show each draft',
+    ];
+    const at = stages.map((s) => step9.indexOf(s));
+    assert.ok(
+      at.every((i) => i >= 0),
+      'Step 9 is missing a stage'
+    );
+    assert.deepEqual(
+      [...at].sort((a, b) => a - b),
+      at,
+      'Step 9 stages are out of order'
+    );
+  });
+});
+
+describe('leftover check', () => {
+  test('Step 11 and the update both run check_deck.ts on the deck read back', () => {
+    const text = steps();
+    assert.match(
+      section({ text, title: 'Step 11' }),
+      /node <skill-dir>\/scripts\/check_deck\.ts --deck deck-after\.json/
+    );
+    assert.match(
+      section({ text, title: 'Update an existing deck' }),
+      /check_deck\.ts --deck deck-after\.json/
+    );
+    assert.match(instructions(), /check_deck\.ts --deck deck-after\.json/);
+    assert.ok(section({ text, title: 'Step 11' }).includes('taken before its batch went in'));
+  });
+});
+
+describe('quality rules', () => {
+  test('the step details give the full text of every short rule, numbered the same way', () => {
+    const short = numberedItems(section({ text: SKILL.read(), title: 'Quality rules' }));
+    const full = numberedItems(section({ text: steps(), title: 'Quality rule details' }));
+    assert.deepEqual(full, short);
+    assert.equal(short.length, 15);
+  });
+
+  test('rule 15 is the leftover check', () => {
+    assert.match(
+      section({ text: SKILL.read(), title: 'Quality rules' }),
+      /^15\. .*check_deck\.ts/m
+    );
+  });
+});
+
+describe('available scripts', () => {
+  test('the table lists check_deck.ts', () => {
+    const scripts = section({ text: SKILL.read(), title: 'Available Scripts' });
+    assert.deepEqual(tableHeader(scripts, 'Script', 'Purpose'), ['Script', 'Purpose']);
+    assert.match(scripts, /scripts\/check_deck\.ts/);
+  });
+});

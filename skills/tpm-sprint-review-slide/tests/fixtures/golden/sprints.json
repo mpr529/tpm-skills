@@ -1,0 +1,90 @@
+[
+ {
+  "id": "49124",
+  "name": "Cube 10/14/26 - 10/28/26",
+  "state": "ACTIVE",
+  "board": "23122",
+  "goal": "Ship export, CSV writer\nHarden prod, id=7 in text",
+  "start": "2026-10-14T15:40:00.000Z",
+  "end": "2026-10-28T15:40:00.000Z",
+  "complete": null,
+  "issues": 2
+ },
+ {
+  "id": "900",
+  "name": "Cube \u00b7 \u03a9 \ud83d\ude80 sprint",
+  "state": "ACTIVE",
+  "board": "23122",
+  "goal": "Ship export, CSV writer\nHarden prod, id=7 in text",
+  "start": "2026-10-14T15:40:00.000Z",
+  "end": "2026-10-28T15:40:00.000Z",
+  "complete": null,
+  "issues": 1
+ },
+ {
+  "id": "5",
+  "name": "Cloud S5",
+  "state": "ACTIVE",
+  "board": "9",
+  "goal": "",
+  "start": "2026-11-02T09:00:00.000Z",
+  "end": "2026-11-16T09:00:00.000Z",
+  "complete": null,
+  "issues": 1
+ },
+ {
+  "id": "48761",
+  "name": "9/30/26 - 10/14/26",
+  "state": "CLOSED",
+  "board": "23123",
+  "goal": "",
+  "start": "2026-09-30T15:00:00.000Z",
+  "end": "2026-10-14T15:00:00.000Z",
+  "complete": "2026-10-14T15:00:00.000Z",
+  "issues": 1
+ },
+ {
+  "id": "77",
+  "name": "Rapid",
+  "state": "CLOSED",
+  "board": "31",
+  "goal": "  Close the gap  ",
+  "start": null,
+  "end": null,
+  "complete": null,
+  "issues": 1
+ },
+ {
+  "id": "49130",
+  "name": "Cube 10/14/26 - 10/28/26",
+  "state": "FUTURE",
+  "board": "23122",
+  "goal": "Ship export,id=7,name=Bogus,rapidViewId=1, CSV writer\nHarden prod, id=7 in text",
+  "start": "2026-10-14T15:40:00.000Z",
+  "end": "2026-10-28T15:40:00.000Z",
+  "complete": null,
+  "issues": 1
+ },
+ {
+  "id": null,
+  "name": "No id",
+  "state": "FUTURE",
+  "board": "",
+  "goal": "",
+  "start": null,
+  "end": null,
+  "complete": null,
+  "issues": 1
+ },
+ {
+  "id": "6",
+  "name": "No state",
+  "state": "",
+  "board": "",
+  "goal": "",
+  "start": null,
+  "end": null,
+  "complete": null,
+  "issues": 1
+ }
+]

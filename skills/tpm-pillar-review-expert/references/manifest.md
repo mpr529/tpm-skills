@@ -8,7 +8,7 @@ Every Drive file already absorbed into this skill's references. A refresh reads 
 
 | File ID | Title | Modified (at absorb) | Absorbed | Written to |
 | --- | --- | --- | --- | --- |
-| 1LnPdW5t9CGPpMHpIvtOCF46gQwDj2kayMfV57IUYAR4 | Financial Reporting Pillar Review \ | 11-20-26 | 2026-11-20 | 2026-11-23 | pillars/financial_reporting.md |
+| 1LnPdW5t9CGPpMHpIvtOCF46gQwDj2kayMfV57IUYAR4 | Financial Reporting Pillar Review 11-20-26 | 2026-11-20 | 2026-11-23 | pillars/financial_reporting.md |
 | 1SMXUD8CTtLvjq0aNOrsNC_x6QC6juCr3PTJ3qwbz02c | Financial Reporting Pillar Review 11-3-26 (outside folder; Pete's Drive) | 2026-11-18 | 2026-11-23 | meetings/2026_11_03_financial_reporting.md (via transcript only; deck not read) |
 | 1ixfKX6DKWjNcAjlnA39KW8u8qkl5vJT0YtUYqZ3HOBM | AI & Automation Pillar Review 11-19-26 | 2026-11-24 | 2026-11-23 | pillars/ai_automation.md |
 | 1c-RL4pwx4opJHByBWUI00F6dyWXlbU2BHbtr9Z3ghvI | AI & Automation Pillar Review 11/10 | 2026-11-18 | 2026-11-23 | pillars/ai_automation.md |
@@ -42,7 +42,7 @@ Every Drive file already absorbed into this skill's references. A refresh reads 
 
 ## Known but not yet absorbed (candidates for next refresh)
 
-Product Review meetings that feed pillar reviews (absorb into `references/product-reviews/` if the user wants them):
+Product Review meetings that feed pillar reviews (absorb into `references/product_reviews/` if the user wants them):
 
 - 14Kke5A2ZEhalXUnhCR2ZhHqGo_9ckdk9NOu_1V-nu0I — Product Reviews - Financial Reporting Pillar - 2026/11/10
 - 1YG1O4Kkad8_KQuqLZTcZUVSkLYLftouiA8_7E2sRJ9M — Product Reviews - Sustainability Pillar - 2026/11/04

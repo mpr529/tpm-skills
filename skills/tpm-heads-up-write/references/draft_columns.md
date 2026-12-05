@@ -2,7 +2,7 @@
 
 Contents: [Headers](#headers) · [Protected cells](#protected-cells) · [draft_id](#draft_id) · [The 19 columns](#the-19-columns) · [Allowed values](#allowed-values) · [Closing and flags](#closing-and-flags)
 
-Every cell is **text**. Write blank cells as empty strings and keep all 19 values in order: never fewer, and never more. Append to the bounded range `Drafts!A:S`, and do not pad a row to the sheet's 23-column width, not even with empty strings; check that every row has length 19 before sending. The inbox's columns are formatted as plain text, which keeps dates (`2026-11-02`), `TRUE`/`FALSE`, numbers, and lines starting `- ` or `1. ` as text. One thing still gets through: a cell that **starts with `=` or `+`** is read as a formula (checked 2026-11-02), so never start a cell with either.
+Every cell is **text**. Write blank cells as empty strings and keep all 19 values in order: never fewer, and never more. Append to the bounded range `Drafts!A:S`, and do not pad a row to the sheet's 23-column width, not even with empty strings; check that every row has length 19 before sending. The inbox's columns are formatted as plain text, which keeps dates (`2026-11-02`), `TRUE`/`FALSE`, numbers, and lines starting `- ` or `1. ` as text. One thing still gets through: a cell that **starts with `=` or `+`** is read as a formula (checked 2026-11-02), so never start a cell with either. The checker also rejects a cell that starts with `@` or with a `-` that has no space after it (`-1`, `-SUM(A1)`), which Sheets may read as a formula too (not checked); a `- ` bullet is fine.
 
 ## Headers
 
@@ -63,7 +63,7 @@ Capitals and extra spaces do not matter for choice values (`major` is read as Ma
 | `status` | `Open` · `Responding` · `Monitoring` · `Closed` |
 | `close_reason` | `Mitigated` · `Avoided` · `Expired` · `Resolved` · `Transferred or escalated` · `Impact accepted (re-baselined)` · `No longer relevant or duplicate` |
 | `materialized` · `raised_to_l1` | `TRUE` or `FALSE`, never "yes", "x" or "1". Blank means no change |
-| `owners` | emails, or "First Last", separated by **commas**. Never "Last, First", because the comma splits it into two people. Free text is fine for people outside the company ("Vendor rep"). To look up emails, see [writing_risks.md](writing_risks.md#owners-looking-people-up) |
+| `owners` | emails, or "First Last", separated by **commas**. Never "Last, First", because the comma splits it into two people. Free text is fine for people outside the company ("Vendor rep"). To look up emails, see `writing_risks.md#owners-looking-people-up` |
 | `links` | one per line as `display text \| https://…` (for example `Roadmap \| https://docs.example.com/roadmap`). Display text at most 40 characters. For a draft built from a document, thread or notes, include a link to that source when one is available: `links` lives on the risk, so it is the durable record of where the risk came from |
 | `title` | at most 80 characters |
 | `description` · `next_step_or_outcome` | plain text, at most 2,000 characters. A line starting `- ` is a bullet, `1. ` a numbered item, `**x**` is bold |

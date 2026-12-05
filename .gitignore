@@ -2,8 +2,8 @@
 node_modules/
 .pnpm-store/
 .DS_Store
-.venv/
-**/__pycache__/
 .tpm-skills-manifest.json
 .agents/
 skill-evaluator-reports/
+.claude/worktrees/
+.claude/settings.local.json
