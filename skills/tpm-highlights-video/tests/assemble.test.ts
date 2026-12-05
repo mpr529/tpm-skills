@@ -53,6 +53,7 @@ import {
   defaultArgs,
   defaultAudio,
   displayDate,
+  escapeHtml,
   execute,
   extractJsonReport,
   ffmpegVersion,
@@ -389,6 +390,15 @@ class ClipFixture {
     rmSync(this.root, { recursive: true, force: true });
   }
 }
+
+test('escapeHtml matches Python html.escape with quote=True', () => {
+  assert.equal(
+    escapeHtml(`Tom & "Jerry's" <b>&amp;</b>`),
+    'Tom &amp; &quot;Jerry&#x27;s&quot; &lt;b&gt;&amp;amp;&lt;/b&gt;'
+  );
+  assert.equal(escapeHtml('plain text'), 'plain text');
+  assert.equal(escapeHtml(42), '42');
+});
 
 describe('media tools', () => {
   let root: string;

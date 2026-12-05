@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.2
+**Version:** 2.6.3
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.3 | 2026-12-05 | TPM Skills Repository | escapeHtml in assemble.ts maps each special character through one lookup table instead of five chained replaceAll calls; output is unchanged |
 | 2.6.2 | 2026-12-04 | TPM Skills Repository | Bump hyperframes to 0.9.104. |
 | 2.6.1 | 2026-12-04 | TPM Skills Repository | Task 2 asks where the existing reel is and passes --output-dir and --output-name on both renders, so a rebuild never writes to the default path. |
 | 2.6.0 | 2026-12-04 | TPM Skills Repository | SKILL.md is shorter: the toolchain install flow moved to references/toolchain_setup.md, the whole interview to references/clip_interview.md, and the manifest, validation, draft review, final render and report detail to references/render_review.md; each step names the file to read. No change to what the reel does. |
