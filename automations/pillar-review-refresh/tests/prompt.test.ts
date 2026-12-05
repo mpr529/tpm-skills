@@ -59,7 +59,13 @@ test('every repo path the prompt names exists', () => {
 
 test('every references/ folder the prompt writes to is snake_case and named by the skill', () => {
   const skill = read(`${SKILL}/SKILL.md`);
-  const folders = [...PROMPT.matchAll(/`references\/([\w-]+)\//g)].map((m) => m[1] ?? '');
+  const folders = [
+    ...new Set(
+      [...PROMPT.matchAll(/`(?:skills\/tpm-pillar-review-expert\/)?references\/([\w-]+)\//g)].map(
+        (m) => m[1] ?? ''
+      )
+    ),
+  ];
   assert.ok(folders.length >= 3, 'expected the meetings, pillars, and product_reviews folders');
   for (const name of folders) {
     assert.doesNotMatch(name, /-/, `references/${name}/ is not snake_case`);
@@ -90,6 +96,14 @@ test('the hard rules keep Drive read only, one draft PR, and the skill folder on
     'Never edit its `tests/`',
     'private personal details',
     'the draft pull request is the approval point',
+    'never force-push, never rebase',
+    'Open and edit it only with the Cursor pull request tool, never with `gh`',
+    'health, leave, compensation, performance reviews, HR matters',
+    "leave out anything about an individual's employment",
+    'Never copy business-confidential detail into the references',
+    'named customer accounts with ARR, renewal, or deal values',
+    'security and compliance findings',
+    'list it under `Review needed` in the pull request body',
   ]) {
     assertIncludes(rules, needle);
   }
@@ -187,9 +201,35 @@ test('the README carries the stub, the UTC schedule, and the rules the prompt ke
     'at most 15 Drive files per run',
     'at most 3 repair pushes',
     'cursor/pillar-review-refresh-*',
+    'Turn off Jira, Confluence, Monday, and Datadog',
+    'allow only search and read',
+    'allow posting a message, nothing else',
+    'leave the schedule off',
+    'reads `PROMPT.md` from master, never from the working tree',
   ]) {
     assertIncludes(readme, needle);
   }
+});
+
+test('a second run on the same day pushes a new branch instead of reusing the first', () => {
+  const step = flat(sliceBetween(PROMPT, '## Step 6', '## Slack'));
+  for (const needle of [
+    '`git ls-remote --heads origin cursor/pillar-review-refresh-<YYYYMMDD>`',
+    '`cursor/pillar-review-refresh-<YYYYMMDD>-<HHMM>`',
+    '`TZ=America/Chicago date +%H%M`',
+  ]) {
+    assertIncludes(step, needle);
+  }
+});
+
+test('Slack posts mention no one and the failure cleanup keeps ignored files', () => {
+  assertIncludes(flat(PROMPT), 'Never @-mention anyone');
+  assertIncludes(flat(PROMPT), '`git clean -fd` (never `-x`)');
+  assert.doesNotMatch(PROMPT, /git clean -[a-z]*x/);
+});
+
+test('step 3 runs only the discovery step of refresh.md', () => {
+  assertIncludes(flat(sliceBetween(PROMPT, '## Step 3', '## Step 4')), '(and only step 2)');
 });
 
 test('files left by the 15-file cap stay discoverable on the next run', () => {
