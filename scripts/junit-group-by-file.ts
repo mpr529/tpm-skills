@@ -17,25 +17,27 @@ const OPEN_TESTSUITES = new RegExp(String.raw`<testsuites${ATTRS}>`);
 const OPEN_TESTCASE = new RegExp(String.raw`^<testcase${ATTRS}\/?>`);
 
 function attribute(openTag: string, name: string): string | undefined {
-  return new RegExp(`\\s${name}="([^"]*)"`).exec(openTag)?.[1];
+  for (const [, key, value] of openTag.matchAll(/\s([^\s=/>]+)="([^"]*)"/g)) {
+    if (key === name) return value;
+  }
+  return undefined;
 }
 
+const ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  '\n': '&#10;',
+};
+const CHARACTERS = Object.fromEntries(Object.entries(ENTITIES).map(([c, e]) => [e, c]));
+
 function unescapeXml(value: string): string {
-  return value
-    .replaceAll('&#10;', '\n')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&amp;', '&');
+  return value.replace(/&(?:amp|lt|gt|quot|#10);/g, (entity) => CHARACTERS[entity] ?? entity);
 }
 
 function escapeXml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('\n', '&#10;');
+  return value.replace(/[&<>"\n]/g, (c) => ENTITIES[c] ?? c);
 }
 
 interface Child {
