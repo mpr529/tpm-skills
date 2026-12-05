@@ -1,8 +1,9 @@
 # Pillar Review - SM (Sustainability) — Nov 23, 2026 (~59 min; Thanksgiving week)
-Notes: https://docs.google.com/document/d/1yMFocms5fGAYxv9Lwi55Tp_bA8S4AuA-BMvEpGV3mfA · Recording: https://drive.google.com/file/d/1LF4NtXo6_mfyQN7Sa_t032cQvhVLtqOT
-Attendees: Annalee Bloomfield (ran it — Jason Erickson out), Chris Wells, Mike Vessella, Deepak, Drew, Chase, Lynn, Julie Mathers. Absent: Jindrich, Jason, Danielle, Jasmine. Annalee spent ~56 min on Integrated Reporting; Chris's NG Carbon update squeezed to the end.
+
+Notes: https://docs.google.com/document/d/1yMFocms5fGAYxv9Lwi55Tp_bA8S4AuA-BMvEpGV3mfA · Recording: https://drive.google.com/file/d/1LF4NtXo6_mfyQN7Sa_t032cQvhVLtqOT Attendees: Annalee Bloomfield (ran it — Jason Erickson out), Chris Wells, Mike Vessella, Deepak, Drew, Chase, Lynn, Julie Mathers. Absent: Jindrich, Jason, Danielle, Jasmine. Annalee spent ~56 min on Integrated Reporting; Chris's NG Carbon update squeezed to the end.
 
 ## Discussion
+
 - Milestones (Chris): NGC Phase 1 fuel-based in C0 → Phase 2 + Scope 3 acceleration launched; GRI updates + roll-forward scripting in Sustainability Explorer; Scope 3 ADM (current Carbon, cleansed Ecoinvent factors — reusable for NGC parity). Little feedback yet (outside reporting cycle).
 - **Annalee: current Carbon now well received in Europe** (esp. corporate) thanks to ADM + bulk custom factors + more aggressive pricing; deals may close; **PwC Norway** (passed a year ago) now wants to enter an RFP jointly after seeing ADM (Scope 3 Cat 1). Feedback: easier than Sphera. Complex industries still a gap.
 - Tasking Agent C0 (awaiting feedback). **ESRS Transition Agent GA** — built in Agent Studio, embedded in Transition Accelerator; Ellie's demo made a European customer want to adopt the program ("makes me want to use the program") — proof fit-for-purpose drives program adoption.
@@ -17,4 +18,5 @@ Attendees: Annalee Bloomfield (ran it — Jason Erickson out), Chris Wells, Mike
 - **NGC (Chris, TL;DR):** **14 carbon engineers** in parallel lanes ("tactical battle plan" in GitHub with tooltips); eng often dev-complete ahead of UX designs. Scope 3 acceleration shows **6 calculation methods** (4 requested + industry verticalization) in proposal state; purchased goods & services actively in dev. Drew requested deck + GitHub link.
 
 ## Actions
+
 Sherry (PMM) — commission European CFO qual research. Annalee & Hillary — implementation time/cost spike. Candace & Max — agentic integrated report generator feasibility. Hillary, Pete, Ross — regulatory tracking roadmap. Group — gap analysis of proposed solutions vs existing projects. Annalee — research competitor 3–4 wk onboarding. Drew — assess agentic importer extension with Brian. Chris — share team taxonomy deck/link with Drew.

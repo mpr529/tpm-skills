@@ -1,9 +1,9 @@
 # Pillar Review - SM (Sustainability) — Nov 4, 2026 (first SM review; ~56 min)
-Notes: https://docs.google.com/document/d/1O7pKsudCjdDr2_HM4OhQAaf_yUAzo_ZV_6A1J8jNUDU · Recording: https://drive.google.com/file/d/1hIDsk_KBKUlHKagh1ESDyC8WnP3_kvnK
-Attendees: Jason Erickson (ran it), Jasmine Zhuang, Chris Wells, Jindrich Liska, Annalee Bloomfield, Danielle Aron, Mike Vessella, Deepak, Drew, Chase (back half), Lynn, Julie Mathers.
-Jason apologized for no pre-read; committed to sending pre-reads **the day before** each biweekly review. Same day as first Sustainability product review. Two horizons: Q4 progress + longer-term direction.
+
+Notes: https://docs.google.com/document/d/1O7pKsudCjdDr2_HM4OhQAaf_yUAzo_ZV_6A1J8jNUDU · Recording: https://drive.google.com/file/d/1hIDsk_KBKUlHKagh1ESDyC8WnP3_kvnK Attendees: Jason Erickson (ran it), Jasmine Zhuang, Chris Wells, Jindrich Liska, Annalee Bloomfield, Danielle Aron, Mike Vessella, Deepak, Drew, Chase (back half), Lynn, Julie Mathers. Jason apologized for no pre-read; committed to sending pre-reads **the day before** each biweekly review. Same day as first Sustainability product review. Two horizons: Q4 progress + longer-term direction.
 
 ## Discussion
+
 - Shipped: UK SRS, Activity Log, Analytics Hub + Drill-to-Detail. **Jason: going forward, check adoption/KPIs/metrics for every shipped item** and cover any delta.
 - Top efforts all on track (big de-risking over prior 1–2 months). NG Carbon C0 fuel-based next week + 17 Phase 2 deliverables kick off. SIP (formerly Report Generator) C0 January. Allocation ~40% NGC, ~20% SIP, ~20% ADM/activity log/agents, <20% KTLO; UniSus led by leads, grows after Q4.
 - **Scope 3 acceleration (Jasmine):** Scope 1+2 alone not sellable — **CA SB 253** extends to Scope 3 next year (5 categories incl. Cat 1); EMEA mature. Cat 1 (purchased goods & services) needed NA + EMEA. Current Carbon supports all but cats 10, 11, 12, 15. MVP proposal by wk of Nov 16; **roadmap selling paused**. Drew: retention plan? Jasmine: **migrate customers once, when Scopes 1/2/3 all available** (CPX preference); NGC is primarily a sales unlock for 2027; first customer-facing date unknown. Deepak: trade-offs? → deprioritize utility integrations & recalculation workflow sequencing.
@@ -16,4 +16,5 @@ Jason apologized for no pre-read; committed to sending pre-reads **the day befor
 - Carbon market launch (CCs, SAs, Lynn, Kevin): **separate working group**, not pillar/product review (Lynn: product review = product quality). Lynn to connect with Annalee; overlap with Lynn's product↔pricing & packaging effort.
 
 ## Actions
+
 Jason — capture KPIs/adoption for shipped items. Chris + Drew — Scope 3 ring-fence resourcing plan + contractor backfill. Jasmine — Scope 3 MVP proposal by wk Nov 16; translation team. Annalee — schedule EMEA ELT session w/ Louisa; invite. Diana — industry prioritization (UKI + Germany). Annalee/Hillary/Pete/Jindrich — integrated reporting session. Lynn — carbon launch planning w/ Annalee.
