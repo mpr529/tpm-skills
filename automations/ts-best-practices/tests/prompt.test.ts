@@ -897,6 +897,8 @@ test('the README and REVIEW.md say the run executes nothing and CI checks the dr
     'A change that makes it run repo code, or that reads PR text, is a finding'
   );
   assertExcludes(review, 'a risk accepted because it is the same code CI runs');
-  const agents = read('AGENTS.md').replace(/\s+/g, ' ');
-  assertIncludes(agents, 'it runs no code from the checkout (CI checks the draft PR)');
+  assertIncludes(
+    section(readme, 'In short').replace(/\s+/g, ' '),
+    'it runs no code from the checkout (CI checks the draft PR)'
+  );
 });

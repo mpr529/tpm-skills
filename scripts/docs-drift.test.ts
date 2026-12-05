@@ -15,6 +15,7 @@ import {
   extractLinks,
   headingSlugs,
   lineIgnored,
+  markdownSection,
   packageScripts,
   parsePipeTable,
   pnpmRunRefs,
@@ -30,7 +31,7 @@ function assertNoProblems(problems: string[], hint: string): void {
 }
 
 // ---------------------------------------------------------------------------
-// Skill tables print compact. Padded Markdown tables read as whitespace padding
+// Skill and AGENTS.md tables print compact. Padded Markdown tables read as whitespace padding
 // to SkillSpector (`P9`, `MP2`), the opposite of what most repos want.
 // ---------------------------------------------------------------------------
 
@@ -55,10 +56,11 @@ test('oxfmt prints skill tables compact', () => {
   assert.deepEqual(override.options, { proseWrap: 'never', printWidth: 1 });
 });
 
-test('no skill markdown has a padded table', () => {
+test('no skill markdown or AGENTS.md has a padded table', () => {
   const files = globSync('skills/**/*.md', { cwd: root })
     .filter((file) => !file.split('/').includes('vendor'))
     .sort();
+  files.push('AGENTS.md');
   assert.ok(files.length > 0);
   const found: string[] = [];
   for (const file of files) {
@@ -232,74 +234,73 @@ test('every skill with TypeScript scripts states the engines.node floor', () => 
 
 // ---------------------------------------------------------------------------
 
-const EXECUTABLE_SKILLS_LEAD_IN = 'Executable skills and how their tests run:';
-const FILE_OR_DIR_SPAN = /^[A-Za-z0-9_./-]+(?:\.(?:ts|js|mjs|json)|\/)$/;
+const EXECUTABLE_SKILLS_HEADING = 'Executable skills';
 
-function executableSkillRows(): Map<string, string> {
-  const after = read('AGENTS.md').split(EXECUTABLE_SKILLS_LEAD_IN)[1] ?? '';
-  const rows = new Map<string, string>();
-  for (const line of after.trim().split('\n')) {
-    if (!line.startsWith('|')) break;
-    const name = line.match(/^\|\s*`(tpm-[a-z0-9-]+)`\s*\|/)?.[1];
-    if (name) rows.set(name, line);
-  }
-  return rows;
+function skillsWithScripts(): string[] {
+  return readdirSync(join(root, 'skills'))
+    .filter((skill) => existsSync(join(root, 'skills', skill, 'scripts')))
+    .sort();
 }
 
-function skillsShipping(file: RegExp): Set<string> {
-  const shipping = new Set<string>();
-  for (const skill of readdirSync(join(root, 'skills'))) {
-    const dir = join(root, 'skills', skill, 'scripts');
-    if (existsSync(dir) && readdirSync(dir).some((name) => file.test(name))) shipping.add(skill);
-  }
-  return shipping;
-}
-
-function symmetricDifference(left: Iterable<string>, right: Iterable<string>): string[] {
-  const a = new Set(left);
-  const b = new Set(right);
-  return [...a, ...b].filter((name) => a.has(name) !== b.has(name)).sort();
-}
-
-test('the AGENTS.md Executable skills table lists every skill that ships scripts', () => {
-  const shipping = skillsShipping(/./);
-  assert.ok(shipping.size > 0);
-  assert.deepEqual(
-    symmetricDifference(executableSkillRows().keys(), shipping),
-    [],
-    'add or remove these skills in the AGENTS.md "Executable skills" table'
+test('every skill with scripts/ has the shape the AGENTS.md Executable skills section describes', () => {
+  const skills = skillsWithScripts();
+  assert.ok(skills.length > 0);
+  const rootReferences = new Set(
+    parseJson(
+      read('tsconfig.json'),
+      hasFields<{ references: { path: string }[] }>({
+        references: isArrayOf(hasFields<{ path: string }>({ path: isString })),
+      }),
+      'tsconfig.json'
+    ).references.map((ref) => ref.path)
   );
-});
-
-test('every file and folder the AGENTS.md Executable skills table names exists', () => {
   const problems: string[] = [];
-  for (const [skill, row] of executableSkillRows()) {
-    for (const [, span = ''] of row.matchAll(/`([^`]+)`/g)) {
-      if (!FILE_OR_DIR_SPAN.test(span)) continue;
-      const base = join(root, 'skills', skill);
-      const candidates = span.startsWith('skills/')
-        ? [join(root, span)]
-        : [
-            join(base, span),
-            join(base, 'scripts', span),
-            join(base, 'tests', span),
-            join(root, span),
-          ];
-      if (!candidates.some((path) => existsSync(path))) {
-        problems.push(`AGENTS.md names \`${span}\` for ${skill}, but it does not exist`);
+  for (const skill of skills) {
+    const dir = `skills/${skill}`;
+    const scripts = readdirSync(join(root, dir, 'scripts'));
+    if (!scripts.some((name) => name.endsWith('.ts')))
+      problems.push(`${dir}/scripts/ has no .ts script`);
+    const pkgPath = join(root, dir, 'scripts', 'package.json');
+    if (
+      !existsSync(pkgPath) ||
+      JSON.stringify(parseJson(readFileSync(pkgPath, 'utf8'), isUnknown, pkgPath)) !==
+        '{"type":"module"}'
+    ) {
+      problems.push(`${dir}/scripts/package.json must hold only {"type": "module"}`);
+    }
+    const tsconfigPath = `${dir}/scripts/tsconfig.json`;
+    if (existsSync(join(root, tsconfigPath))) {
+      const config = parseJson(read(tsconfigPath), isUnknown, tsconfigPath);
+      const expected = {
+        extends: '../../../tsconfig.node.json',
+        compilerOptions: { strict: true, outDir: `../../../node_modules/.cache/tsc/${skill}` },
+        include: ['*.ts'],
+      };
+      if (JSON.stringify(config) !== JSON.stringify(expected)) {
+        problems.push(`${tsconfigPath} differs from the shared shape: ${JSON.stringify(expected)}`);
       }
+    } else {
+      problems.push(`${tsconfigPath} is missing`);
+    }
+    if (!rootReferences.has(`${dir}/scripts`))
+      problems.push(`tsconfig.json does not reference ${dir}/scripts`);
+    if (globSync(`${dir}/tests/*.test.ts`, { cwd: root }).length === 0) {
+      problems.push(`${dir}/tests/ has no *.test.ts`);
     }
   }
-  assertNoProblems(problems, 'Fix the AGENTS.md "Executable skills" table.');
+  assertNoProblems(
+    problems,
+    'Give the skill the shape in AGENTS.md "Executable skills", or update that section.'
+  );
 });
 
-test('the AGENTS.md Executable skills table names slides_api.ts for exactly the skills that ship it', () => {
-  const named = [...executableSkillRows()]
-    .filter(([, row]) => row.includes('slides_api.ts'))
-    .map(([skill]) => skill);
-  assert.deepEqual(
-    symmetricDifference(named, skillsShipping(/^slides_api\.ts$/)),
-    [],
-    'slides_api.ts rows drifted from skills/'
-  );
+test('every skills/ path the AGENTS.md Executable skills section names exists', () => {
+  const section = markdownSection(read('AGENTS.md'), EXECUTABLE_SKILLS_HEADING);
+  assert.ok(section, 'AGENTS.md has no "Executable skills" section');
+  const paths = [...section.matchAll(/`(skills\/[^`]+)`/g)]
+    .map((match) => match[1] ?? '')
+    .filter((path) => !path.includes('*'));
+  assert.ok(paths.length > 0);
+  const missing = paths.filter((path) => !existsSync(join(root, path)));
+  assertNoProblems(missing, 'Fix the path in AGENTS.md "Executable skills".');
 });

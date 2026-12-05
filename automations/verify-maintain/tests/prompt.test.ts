@@ -907,15 +907,14 @@ test('the pasted stub reads the prompt from origin/master only and carries the g
   }
 });
 
-test('AGENTS.md and the README describe the v3 write set, not a tests-only PR', () => {
-  const agents = read('AGENTS.md');
+test('the README describes the v3 write set, not a tests-only PR', () => {
   const paragraph =
-    agents
+    section(readme, 'In short')
       .split('\n')
       .find((line) =>
         line.startsWith('The weekday upkeep automation in `automations/verify-maintain/`')
       ) ?? '';
-  assert.ok(paragraph, 'AGENTS.md lost the upkeep paragraph');
+  assert.ok(paragraph, 'README lost the In short paragraph');
   assert.doesNotMatch(paragraph, /tests-only/i);
   for (const required of [
     'opens one PR when it finds a gap',
@@ -926,7 +925,7 @@ test('AGENTS.md and the README describe the v3 write set, not a tests-only PR', 
     'never edits the repo `scripts/`, anything under `.github/`, or InfoSec-owned files',
     'change the prompt and bump its `promptVersion` together',
   ]) {
-    assert.ok(paragraph.includes(required), `AGENTS.md upkeep paragraph lacks: ${required}`);
+    assert.ok(paragraph.includes(required), `README In short paragraph lacks: ${required}`);
   }
   const why = section(readme, 'Why one skill per run');
   const bullet =
