@@ -121,7 +121,10 @@ test('the SKILL.md lines the run updates exist in the skill', () => {
   for (const line of ['Pillar files', 'Meeting files', 'Meetings covered:']) {
     assert.match(skill, new RegExp(`^${line}`, 'm'), `SKILL.md has no "${line}" line`);
   }
-  assertIncludes(PROMPT, 'the pillar and meeting file lists, and the "Meetings covered" line');
+  assertIncludes(
+    PROMPT,
+    'the pillar and meeting file lists (each kept on its one line, in name order, every name in backticks), and the "Meetings covered" line'
+  );
 });
 
 test('the scope fences bound the diff to the skill folder', () => {
@@ -187,4 +190,23 @@ test('the README carries the stub, the UTC schedule, and the rules the prompt ke
   ]) {
     assertIncludes(readme, needle);
   }
+});
+
+test('files left by the 15-file cap stay discoverable on the next run', () => {
+  const step = flat(sliceBetween(PROMPT, '## Step 4', '## Step 5'));
+  assertIncludes(step, 'Set the snapshot date to today only when nothing is left for the next run');
+  assertIncludes(step, 'set it to the day before the oldest file left');
+  assert.doesNotMatch(step, /set the snapshot date to today, and/);
+});
+
+test('a failed gh run view stops the repair pushes', () => {
+  const step = flat(sliceBetween(PROMPT, '## Step 6', '## Slack'));
+  assertIncludes(
+    step,
+    'If it prints the words "gh run view failed", CI could not be read: make no more pushes'
+  );
+});
+
+test('the SKILL.md file lists keep the one-line shape the skill tests read', () => {
+  assertIncludes(flat(PROMPT), 'each kept on its one line, in name order, every name in backticks');
 });
