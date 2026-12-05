@@ -28,9 +28,9 @@ concurrency:
 jobs:
   # After each merge, rmconsole pushes a commit that changes only `version` in package.json,
   # then a tag on it. The merge commit's own run already checked that tree, so on a bump the
-  # other jobs skip, except `validate` and `ci-extras` on the tag: the release publishes the
-  # `validate` build and checks the Skynet test report `ci-extras` uploads. A failed or skipped
-  # gate leaves `bump-only` empty, which runs every job. Skipped on PRs.
+  # other jobs skip, except `validate` on the tag: the release publishes its build and checks
+  # the Skynet test report it uploads. A failed or skipped gate leaves `bump-only` empty, which
+  # runs every job. Skipped on PRs.
   bump-gate:
     name: checks / bump-gate
     if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref_type == 'tag')
@@ -64,7 +64,7 @@ jobs:
     needs: bump-gate
     if: ${{ !cancelled() && (needs.bump-gate.outputs.bump-only != 'true' || github.ref_type == 'tag') }}
     runs-on: small-al2023
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write
@@ -77,6 +77,18 @@ jobs:
       - uses: Workiva/gha-ts/setup-node@v1.10.0
         with:
           run-install: true
+
+      # TEST_REPORTS_DIR makes both suites add a JUnit reporter beside the spec output. Both run
+      # even if the first fails, so Skynet gets every result.
+      - name: Run the test suites
+        env:
+          TEST_REPORTS_DIR: test-reports
+        run: |
+          mkdir -p "$TEST_REPORTS_DIR"
+          status=0
+          pnpm run test:node || status=1
+          pnpm run test:skills || status=1
+          exit "$status"
 
       - name: Validate skills and marketplace manifest
         env:
@@ -103,6 +115,12 @@ jobs:
         with:
           NPM: workiva-tpm-skills-*.tgz
 
+      - name: Upload test reports to Skynet
+        if: ${{ !cancelled() }}
+        uses: Workiva/gha-upload-test-reports@v2.0.54
+        with:
+          test-reports: test-reports
+
   checks:
     needs: bump-gate
     if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
@@ -114,8 +132,6 @@ jobs:
     with:
       additional-checks: |
         test ! -f package-lock.json
-        pnpm run test:node
-        pnpm run test:skills
 
   # Dedicated job: zizmor ships on PyPI, not npm, so it runs through uvx, and the
   # gha-ts additional-checks PATH (Node's python3, no pip) cannot bootstrap uv.
@@ -189,12 +205,11 @@ jobs:
   ci-extras:
     name: checks / ci-extras
     needs: bump-gate
-    if: ${{ !cancelled() && (needs.bump-gate.outputs.bump-only != 'true' || github.ref_type == 'tag') }}
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -231,9 +246,6 @@ jobs:
             exit 1
           fi
           test ! -e "$out/bad/plan.json"
-
-      - name: Upload Test Artifacts
-        uses: Workiva/gha-upload-test-reports@v2.0.54
 
   marketplace-sync-install:
     name: checks / marketplace-sync-install

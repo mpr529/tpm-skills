@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -11,7 +11,8 @@ const RUN_NODE_TESTS_SCRIPT = join(root, 'scripts/run_skill_node_tests.sh');
 
 function run({ script, cwd, env }: { script: string; cwd: string; env: Record<string, string> }) {
   // Without this, a nested `node --test` reports to this runner instead of printing its results.
-  const { NODE_TEST_CONTEXT: _context, ...inherited } = process.env;
+  // A CI run's TEST_REPORTS_DIR would make the nested run overwrite the real skills report.
+  const { NODE_TEST_CONTEXT: _context, TEST_REPORTS_DIR: _reports, ...inherited } = process.env;
   return spawnSync('bash', [script], { cwd, env: { ...inherited, ...env }, encoding: 'utf8' });
 }
 
@@ -92,6 +93,29 @@ test('run_skill_node_tests runs a skill whose only suite is a .test.ts file', ()
     assert.equal(proc.status, 0, proc.stderr || proc.stdout);
     assert.match(proc.stdout, /==> node --test \(1 file\(s\)\)/);
     assert.ok(proc.stdout.includes('typed suite ran'), proc.stdout);
+    assert.ok(!existsSync(join(dir, 'test-reports')), 'no report without TEST_REPORTS_DIR');
+  });
+});
+
+test('run_skill_node_tests with TEST_REPORTS_DIR writes JUnit and still prints spec', () => {
+  withTempRepo((dir) => {
+    const tests = join(dir, 'skills/tpm-reported/tests');
+    mkdirSync(tests, { recursive: true });
+    writeFileSync(
+      join(tests, 'one.test.ts'),
+      "import test from 'node:test';\ntest('reported suite ran', () => {});\n"
+    );
+    writeFileSync(join(dir, 'package.json'), '{"type": "module"}\n');
+    const proc = run({
+      script: RUN_NODE_TESTS_SCRIPT,
+      cwd: dir,
+      env: { REPO_ROOT: dir, TEST_REPORTS_DIR: 'reports/nested' },
+    });
+    assert.equal(proc.status, 0, proc.stderr || proc.stdout);
+    assert.match(proc.stdout, /✔ reported suite ran/);
+    const xml = readFileSync(join(dir, 'reports/nested/skills.xml'), 'utf8');
+    assert.match(xml, /^<\?xml /);
+    assert.match(xml, /<testcase name="reported suite ran"/);
   });
 });
 
