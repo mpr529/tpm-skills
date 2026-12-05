@@ -213,59 +213,13 @@ test('standalone workflows removed', () => {
   );
 });
 
-test('ci-extras no longer runs release gates', () => {
-  const steps = jobSteps(ci, 'ci-extras');
-  assert.ok(steps.length > 0);
-  for (const step of steps) {
-    assert.doesNotMatch(step.run ?? '', /validate[-_]skills/);
-    assert.ok(!(step.uses ?? '').includes('gha-store-artifacts'));
-  }
-});
-
-test('ci-extras runs alongside checks without an install', () => {
-  assert.equal(job(ci, 'ci-extras').needs, 'bump-gate');
-  const steps = jobSteps(ci, 'ci-extras');
-  for (const step of steps) {
-    assert.ok(!(step.uses ?? '').includes('gha-ts/setup-node'), String(step.uses));
-    assert.doesNotMatch(step.run ?? '', /\b(pnpm|npm) (install|ci)\b/);
-  }
-  const setupNode = steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
-  const smoke = steps.findIndex((step) => (step.run ?? '').includes('slides_requests'));
-  assert.ok(setupNode !== -1 && setupNode < smoke, 'the smoke runs on the .nvmrc Node');
-  assert.deepEqual(steps[setupNode]?.with, {
-    'node-version-file': '.nvmrc',
-    'package-manager-cache': false,
-  });
-});
-
-test('ci-extras smoke runs the TypeScript sprint review scripts', () => {
-  const smoke = jobSteps(ci, 'ci-extras')
-    .map((step) => step.run ?? '')
-    .join('\n');
-  assert.match(smoke, /node \$sprint\/scripts\/sprint_tools\.ts summarize /);
-  assert.match(smoke, /node \$sprint\/scripts\/slides_requests\.ts\b/);
-  assert.doesNotMatch(smoke, /tpm-sprint-review-slide\/scripts\/\w+\.js\b/);
-});
-
-test('ci-extras smoke builds the initiative report and checks invalid data exits non-zero', () => {
-  const smoke = jobSteps(ci, 'ci-extras')
-    .map((step) => step.run ?? '')
-    .join('\n');
-  const builds = [...smoke.matchAll(/node skills\/tpm-initiative-report\/scripts\/(\S+)/g)];
-  assert.deepEqual(
-    builds.map((m) => m[1]),
-    ['slides_requests.ts', 'slides_requests.ts']
+test('ci.yml has no ci-extras job: the Slides smoke runs in test:node', () => {
+  assert.equal(ci.jobs['ci-extras'], undefined);
+  assert.ok(existsSync(join(root, 'scripts/slides-smoke.test.ts')));
+  assert.ok(
+    !JSON.stringify(ci).includes('slides_requests'),
+    'no workflow step runs a skill script'
   );
-  assert.match(smoke, /--out-dir "\$out\/report"/);
-  assert.match(
-    smoke,
-    /for dir in [^;]*\breport\b[^;]*; do test -s "\$out\/\$dir\/plan\.json"; done/
-  );
-  assert.match(
-    smoke,
-    /if node skills\/tpm-initiative-report\/scripts\/slides_requests\.ts \\\n\s+--data "\$out\/bad\.json"/
-  );
-  assert.match(smoke, /test ! -e "\$out\/bad\/plan\.json"/);
 });
 
 test('ci validate job runs release gate with PR env', () => {
@@ -700,7 +654,6 @@ test('ci grants id-token per job only', () => {
   for (const name of ['validate', 'checks', 'workflow-lint', 'skill-evaluator-report']) {
     assert.equal(job(ci, name).permissions?.['id-token'], 'write', name);
   }
-  assert.deepEqual(job(ci, 'ci-extras').permissions, { contents: 'read' });
 });
 
 /** Steps that fetch registry or Artifactory credentials, or upload, over OIDC. */
