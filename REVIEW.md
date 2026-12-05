@@ -101,6 +101,11 @@ In order:
   `test-reports/` to Skynet, failures included (`if: ${{ !cancelled() }}`). Push back on adding a
   suite back to the gha-ts `additional-checks` (it would run twice and report nothing to Skynet) or
   on a reporter flag that changes what a local `pnpm test` prints. `scripts/workflows.test.ts` pins this.
+- `checks / skill-evaluator` writes SkillEvaluator's JUnit (`-r json,markdown,junit`, gathered
+  into `skill-evaluator-reports/junit/`), and `checks / skill-evaluator-report` uploads it to Skynet
+  from the stored artifact. Push back on `id-token: write`, a checkout, or a `run` step in either
+  job's place: the scanners never run beside an OIDC grant, and the upload job runs only
+  `download-artifact` and `gha-upload-test-reports`. `scripts/workflows.test.ts` pins this.
 - `automations/verify-maintain/` holds the weekday `verify-maintain` automation (`0 12 * * 1-5`, the same cron and `cursor/verify-maintain-<skill>-<YYYYMMDD>` branches as tpm-utility-apps; it skips while an earlier `cursor/verify-maintain-*` PR is open, or a `cursor/test-upkeep-*` one from before the rename). A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/tests/*.test.ts`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug

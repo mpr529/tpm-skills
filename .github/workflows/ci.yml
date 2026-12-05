@@ -202,6 +202,31 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # Sends the SkillEvaluator JUnit to Skynet. A job's OIDC grant lasts the whole job, so the upload
+  # runs here, after the scanners in checks / skill-evaluator have exited, and never beside them.
+  # It checks out nothing and runs no repo code. A failed scan still reports.
+  skill-evaluator-report:
+    name: checks / skill-evaluator-report
+    needs: skill-evaluator
+    if: ${{ !cancelled() && needs.skill-evaluator.result != 'skipped' }}
+    runs-on: small-al2023
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: skill-evaluator-reports
+          path: skill-evaluator-reports
+
+      - name: Upload SkillEvaluator results to Skynet
+        uses: Workiva/gha-upload-test-reports@v2.0.54
+        with:
+          name: skill-evaluator
+          test-reports: skill-evaluator-reports/junit
+          test-artifacts: skill-evaluator-reports
+
   ci-extras:
     name: checks / ci-extras
     needs: bump-gate

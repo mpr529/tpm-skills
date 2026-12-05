@@ -19,6 +19,7 @@ import test from 'node:test';
 
 import { parse } from 'yaml';
 
+import { JUNIT_DIR } from './skill-evaluator-gate.ts';
 import { hasFields, isRecordOf, isString, parseJson } from './test-json.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -696,7 +697,7 @@ test('installer retry stops after the last attempt with its status', () => {
 });
 
 test('ci grants id-token per job only', () => {
-  for (const name of ['validate', 'checks', 'workflow-lint']) {
+  for (const name of ['validate', 'checks', 'workflow-lint', 'skill-evaluator-report']) {
     assert.equal(job(ci, name).permissions?.['id-token'], 'write', name);
   }
   assert.deepEqual(job(ci, 'ci-extras').permissions, { contents: 'read' });
@@ -707,6 +708,7 @@ const OIDC_ACTIONS = [
   'Workiva/gha-ts/setup-node@',
   'Workiva/gha-setup-credentials/',
   'Workiva/gha-store-artifacts@',
+  'Workiva/gha-upload-test-reports@',
 ];
 
 test('jobs that use OIDC or call a reusable workflow request id-token: write', () => {
@@ -1162,6 +1164,11 @@ test('every other ci.yml job waits on bump-gate and runs when it is skipped or f
       assert.equal(entry.needs, 'marketplace-sync-install');
       continue;
     }
+    if (name === 'skill-evaluator-report') {
+      // Follows skill-evaluator through `needs`, and skips when it skips.
+      assert.equal(entry.needs, 'skill-evaluator');
+      continue;
+    }
     assert.equal(entry.needs, 'bump-gate', name);
     // `!cancelled()` makes the job run when bump-gate is skipped (PRs) or fails.
     assert.match(entry.if ?? '', /^\$\{\{ !cancelled\(\) && /, name);
@@ -1174,7 +1181,7 @@ test('validate keeps running on a bump tag, which is the build the release publi
   assert.equal(job(ci, 'validate').if, BUMP_TAG_KEEP_IF);
 });
 
-test('validate uploads the only Skynet result, which the release checks on the bump tag', () => {
+test('validate uploads the Skynet result the release checks on the bump tag', () => {
   const uploaders = Object.entries(ci.jobs)
     .filter(([, entry]) =>
       flattenSteps(entry.steps).some((step) =>
@@ -1182,5 +1189,35 @@ test('validate uploads the only Skynet result, which the release checks on the b
       )
     )
     .map(([name, entry]) => [name, entry.if]);
-  assert.deepEqual(uploaders, [['validate', BUMP_TAG_KEEP_IF]]);
+  assert.deepEqual(uploaders, [
+    ['validate', BUMP_TAG_KEEP_IF],
+    ['skill-evaluator-report', "${{ !cancelled() && needs.skill-evaluator.result != 'skipped' }}"],
+  ]);
+});
+
+test('skill-evaluator-report uploads the scan JUnit to Skynet and runs no repo code', () => {
+  const report = job(ci, 'skill-evaluator-report');
+  assert.equal(report.name, 'checks / skill-evaluator-report');
+  assert.equal(report.needs, 'skill-evaluator', 'the upload waits until the scanners have exited');
+  assert.deepEqual(report.permissions, { contents: 'read', 'id-token': 'write' });
+  const steps = jobSteps(ci, 'skill-evaluator-report');
+  assert.deepEqual(
+    steps.map((step) => step.uses?.split('@')[0]),
+    ['actions/download-artifact', 'Workiva/gha-upload-test-reports'],
+    'no checkout and no run step: only the two actions'
+  );
+  const stored = jobSteps(ci, 'skill-evaluator').find((step) =>
+    step.uses?.startsWith('actions/upload-artifact@')
+  );
+  assert.equal(steps[0]?.with?.['name'], stored?.with?.['name']);
+  assert.equal(steps[0]?.with?.['path'], 'skill-evaluator-reports');
+  assert.deepEqual(steps[1]?.with, {
+    name: 'skill-evaluator',
+    'test-reports': `skill-evaluator-reports/${JUNIT_DIR}`,
+    'test-artifacts': 'skill-evaluator-reports',
+  });
+  const gate = jobSteps(ci, 'skill-evaluator').find((step) =>
+    (step.run ?? '').includes('skill-evaluator-gate.ts')
+  );
+  assert.equal(gate?.run, 'node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports');
 });
