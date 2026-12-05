@@ -1,0 +1,48 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+
+const args = process.argv.slice(2);
+const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const OPEN_BRANCH = /^cursor\/(?:verify-maintain|test-upkeep)-([a-z0-9-]+)-\d{8}$/;
+const fail = (message) => {
+  process.stderr.write(`${message}\n`);
+  process.exit(1);
+};
+
+const skills = readdirSync('skills', { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && existsSync(`skills/${entry.name}/SKILL.md`))
+  .map((entry) => entry.name)
+  .sort();
+if (skills.length === 0) fail('No skills under skills/.');
+
+const target = flag('--target');
+if (target) {
+  if (!skills.includes(target)) fail(`--target ${target} is not one of: ${skills.join(', ')}`);
+  console.log(JSON.stringify({ skill: target, index: skills.indexOf(target), count: skills.length, reason: 'target', skipped: [] }));
+  process.exit(0);
+}
+
+const file = flag('--open-branches-file');
+const names = file ? readFileSync(file, 'utf8').split(/\r?\n/).map((line) => line.trim()).filter(Boolean) : [];
+const open = new Set();
+for (const name of names) {
+  const match = OPEN_BRANCH.exec(name);
+  if (!match) fail(`${file} has a branch name that is not a cursor/verify-maintain-* or cursor/test-upkeep-* name: ${JSON.stringify(name.slice(0, 80))}`);
+  open.add(match[1]);
+}
+
+const date = flag('--date') ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const ms = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(`${date}T00:00:00Z`) : Number.NaN;
+if (Number.isNaN(ms)) fail(`--date must be a real YYYY-MM-DD date, got "${date}"`);
+const days = Math.floor(ms / 86400000) + 3;
+const start = (Math.floor(days / 7) * 5 + Math.min(days % 7, 5)) % skills.length;
+const skipped = [];
+for (let step = 0; step < skills.length; step += 1) {
+  const index = (start + step) % skills.length;
+  if (open.has(skills[index])) {
+    skipped.push(skills[index]);
+    continue;
+  }
+  console.log(JSON.stringify({ skill: skills[index], index, count: skills.length, reason: 'rotation', skipped }));
+  process.exit(0);
+}
+fail(`Every skill already has an open upkeep PR: ${skipped.join(', ')}`);

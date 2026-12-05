@@ -1,13 +1,15 @@
 # Consensus reference
 
 > Supporting reference for `tpm-consensus` agent skill.  
-> Load when you need per-agent output schemas, framing presets, aggregation rules, or tool hints. Failure modes are in [`process-reference.md`](../process-reference.md#common-failure-modes).
+> Load when you need key definitions, the run brief, per-agent output schemas, framing presets, aggregation rules, or tool hints. Failure modes are in `process-reference.md#common-failure-modes`.
 
 ## Contents
 
+- Key definitions
 - Recommended tooling (when available)
 - Parse rules (from user message)
 - Framing variants (fixed set)
+- Run brief (each agent)
 - Required structured output (each agent)
 - Normalization before aggregation
 - Aggregation definitions
@@ -15,9 +17,19 @@
 
 ---
 
+## Key definitions
+
+- **Shared context** — One frozen fact block every run receives verbatim; do not vary facts between runs.
+- **Framing variant** — One fixed **role line** per agent index (up to five presets); exact strings under Framing variants below.
+- **Consensus (mode)** — Theme or choice supported by a **strict majority** of completed runs after normalization: more than N/2 (2 of 2, 2 of 3, 3 of 4, 3 of 5).
+- **Split** — A decision-relevant theme or choice with **no strict majority**: ties (2 of 4 against 2 of 4) and positions backed by at least 2 runs but not more than N/2. Not wording noise.
+- **Outlier** — Substantive point from **exactly one** run that is not a position in a split; tag for validation or explicit discard.
+
+---
+
 ## Recommended tooling (when available)
 
-Prefer tools aligned with repository automation expectations:
+These tools are for the main agent. The analysis runs use none (see Run brief).
 
 | Capability | Typical tools |
 | --- | --- |
@@ -57,26 +69,48 @@ Use indices **1…N** in order. For **N=2**, use indices 1 and 2 only; for **N=3
 
 ---
 
+## Run brief (each agent)
+
+Give every run the same brief, with only the framing line changed:
+
+> <framing line for this agent index>
+>
+> Answer the question below from the shared context in this message alone. Never call a tool (no file reads, searches, browsing or MCP servers), and add no facts from outside the shared context. Return only the sections in the schema below, in order, and nothing else.
+>
+> Question: <question, verbatim>
+>
+> Output format: <the user's output format>
+>
+> Shared context: <the shared context block, verbatim>
+>
+> Schema: <the schema below, with the Choice line for this output format>
+
+The shared context is pasted once into each brief; it is short, and pasting keeps every run on the same frozen facts with nothing to look up.
+
+---
+
 ## Required structured output (each agent)
 
 Each parallel (or sequential) run must return **only** these sections, in order:
 
 1. **`## Structured findings`**
+   - **Choice:** the discrete answer, on one line, in the vocabulary for the output format: `Go`, `No-go` or `Conditional` for go/no-go; `1. <option> 2. <option>` (top-1 and top-2) for a ranking; the one option chosen for a recommendation; `n/a` for an open-ended analysis with no discrete choice
    - **Top conclusion** — one sentence
    - **Ranked or ordered list** — as required by the user’s output format (minimum 3 bullets if open-ended analysis)
    - **Key risks or unknowns** — 2–5 bullets
 2. **`## Confidence`** — High / Medium / Low with one sentence why
 3. **`## If wrong`** — One bullet: what evidence would change the answer
 
-This schema makes cross-run diffing mechanical.
+This schema makes cross-run diffing mechanical. A run is usable when it has all three sections and a **Choice:** line.
 
 ---
 
 ## Normalization before aggregation
 
 - Strip near-duplicate bullets (same claim, different wording) into **one theme**; keep a representative phrasing.
-- Map **go/no-go** answers to `{Go, No-go, Conditional}` for mode counting.
-- For **rankings**, compare **top-1** and **top-2** sets; treat order inversion inside top-2 as a **split** if rationales conflict.
+- Count discrete choices from each run's **Choice:** line, not from its prose. **Go/no-go** answers are already `{Go, No-go, Conditional}`; tally them for the mode.
+- For **rankings**, compare **top-1** and **top-2** from the **Choice:** lines; treat order inversion inside top-2 as a **split** if rationales conflict.
+- A **Choice:** of `n/a` adds nothing to the choice count; count its themes only.
 
 ---
 

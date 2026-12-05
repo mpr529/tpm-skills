@@ -1,0 +1,13 @@
+{
+  "range": "Drafts!A1:W7",
+  "values": [
+    ["draft_id", "target", "title", "description", "impact", "source", "severity", "likelihood", "owners", "next_step_or_outcome", "status", "close_reason", "materialized", "raised_to_l1", "links", "proposed_by", "proposed_at", "reason", "withdrawn", "feedback", "resolved_on", "resolved_by", "result"],
+    ["D-20261201-a1b2", "TPMO-9002", "Load test not run above 5k users", "Because the load test has not run, the release may fail at scale.", "Timeline", "Technical", "", "", "", "", "", "", "", "", "", "kaylen.williams-henry@example.com", "2026-12-01", "Wed sync notes", ""],
+    ["D-20261202-c3d4", "R-0042", "", "", "", "", "", "", "sam.rivera@example.com", "Platform confirmed Sprint 42", "", "", "", "", "", "jordan.avery@example.com", "2026-12-02", "Thread with Platform", ""],
+    ["D-20261110-e5f6", "TPMO-9002", "Expired draft", "Old.", "Cost", "Technical", "", "", "", "", "", "", "", "", "", "jordan.avery@example.com", "2026-11-10", "old", ""],
+    ["D-20261203-g7h8", "TPMO-9002", "Withdrawn draft", "Gone.", "Cost", "Technical", "", "", "", "", "", "", "", "", "", "jordan.avery@example.com", "2026-12-03", "x", "TRUE"],
+    ["D-20261203-i9j0", "TPMO-9002", "Accepted draft", "Done.", "Cost", "Technical", "", "", "", "", "", "", "", "", "", "jdoe2@example.com", "2026-12-03", "x", "", "", "2026-12-03", "x", "R-0070"],
+    ["D-20261203-k1l2", "R-0050", "", "", "", "", "Major", "", "", "", "", "", "", "", "", "jordan.avery@example.com", "2026-12-03", "x", ""],
+    ["D-20261203-m3n4", "R-9999", "", "", "", "", "Major", "", "", "", "", "", "", "", "", "jordan.avery@example.com", "2026-12-03", "x", ""]
+  ]
+}

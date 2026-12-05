@@ -1,6 +1,6 @@
 # RAID Log Reference
 
-> Supporting reference for `tpm-raid-log` agent skill. Loaded on demand when detailed definitions, schema, or escalation criteria are needed. Failure modes and prompt templates live in [`../process-reference.md`](../process-reference.md).
+> Supporting reference for the `tpm-raid-log` agent skill ([SKILL.md](../SKILL.md)). Loaded on demand when detailed definitions, schema, escalation criteria or the JSON shape for `check_raid.ts` are needed. Task steps live in `task_steps.md`; failure modes and prompt templates live in `process-reference.md`.
 
 ## Contents
 
@@ -9,6 +9,7 @@
 - Full Entry Schema
 - Escalation Criteria
 - Operationalizing the RAID Log
+- JSON log for check_raid.ts
 
 ---
 
@@ -65,6 +66,7 @@ Same schema as Risk, with these differences:
 - No `Probability` field (it has already materialized)
 - `Mitigation plan` field becomes `Resolution plan`
 - Add `Date materialized` field
+- Optional `Promoted from` field: the Risk ID the issue materialized from, which the close-out ratio counts
 
 ### Assumption entry
 
@@ -122,3 +124,31 @@ Escalate an item (set `Escalation flag: Yes`) when any of the following are true
 | **Closure** | Resolved items are marked `Resolved` with a resolution summary — never deleted. This creates the audit trail for retrospectives. |
 | **Invalidated assumptions** | Immediately converted to a Risk or Issue with a named owner assigned. |
 | **Stale items** | Any open item with no update in 2+ weeks is flagged at the next sync. |
+
+---
+
+## JSON log for check_raid.ts
+
+`scripts/check_raid.ts` reads the log as one JSON object with four lists. Each entry uses the schema fields above in `snake_case`; leave out or leave empty a value the log does not have, and keep "TBD" as written so the check reports it. Dates are `YYYY-MM-DD`.
+
+```json
+{
+  "program": "Atlas",
+  "risks": [{"id": "R-001", "title": "...", "category": "Dependency", "probability": "High", "impact": "High", "priority": "P1", "owner": "Pat Example", "mitigation": "...", "target_date": "2026-12-15", "status": "Open", "last_updated": "2026-12-01", "escalation": "No"}],
+  "issues": [{"id": "I-001", "title": "...", "category": "Dependency", "impact": "High", "priority": "P1", "owner": "Pat Example", "resolution": "...", "target_date": "2026-12-08", "status": "Open", "last_updated": "2026-12-03", "escalation": "Yes", "date_materialized": "2026-12-02", "from_risk": "R-004"}],
+  "assumptions": [{"id": "A-001", "title": "We assume ...", "owner": "Lee Placeholder", "validation_method": "...", "validation_date": "2026-11-30", "status": "Unvalidated", "notes": "", "last_updated": "2026-11-15"}],
+  "decisions": [{"id": "D-001", "title": "Decided to ...", "context": "...", "options": ["A", "B"], "rationale": "...", "made_by": "Pat Example", "date": "2026-11-20", "implications": "...", "revisit_trigger": "..."}]
+}
+```
+
+| JSON field | Schema field |
+| --- | --- |
+| `mitigation` / `resolution` | Mitigation plan (risk) / Resolution plan (issue) |
+| `target_date` | Target resolution date |
+| `last_updated` | Last updated (optional on assumptions; checked for staleness when present) |
+| `escalation` | Escalation flag: `Yes` or `No` |
+| `from_risk` | Promoted from (issues only, optional) |
+| `validation_method`, `validation_date` | Validation method, Validation date |
+| `options`, `made_by`, `revisit_trigger` | Options considered, Made by, Revisit trigger |
+
+The script's copy of the Risk Priority Matrix must match the table above; the skill's tests compare the two. Statuses `Resolved` and `Accepted` close a risk or issue; only `Unvalidated` assumptions are open. An item is stale when its `last_updated` is 14 or more days before `--today`.

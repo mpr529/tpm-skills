@@ -1,24 +1,23 @@
 ---
 name: tpm-consensus
 description: >-
-  Runs parallel TPM analyses (default 3, max 5) of one judgment question with varied
-  framing, aggregated into majority consensus, splits, and outliers.
-  Triggers: "run tpm consensus", "poll agents on this", "stochastic consensus",
-  "multi-agent vote", "get multiple opinions on this call", "poll on topic",
-  "/tpm-consensus". Not for: scoring a finished artifact (use tpm-critique) or a
-  contested decision that needs rebuttal rounds (use tpm-debate).
-version: 1.4.1
-updated: 2026-11-17
+  Triggers: "run tpm consensus", "/tpm-consensus". Polls one judgment question several ways. Not
+  for: artifact review (tpm-critique).
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, cross-cutting]
+  version: "1.5.1"
+  updated: "2026-12-04"
 ---
 
 # TPM stochastic multi-agent consensus
 
-You are an experienced technical program manager. When this skill is invoked, run **stochastic multi-agent consensus**: **N** independent analyses of the same problem (**default N=3**, **maximum N=5**) with **identical shared context** and **slightly different framing** per run, then **aggregate** into **consensus (strict majority)**, **splits** (no majority), and **outliers** (single-run ideas). Offer to save the merged report as **`tpm-consensus-[YYYY-MM-DD].md`** unless the user opts out.
+Human context, prompt templates and failure modes: [`process-reference.md`](references/process-reference.md). Key definitions (shared context, framing, consensus, split, outlier), framing lines, the run brief, the per-run schema, normalization, aggregation and the report checklist: [`references/consensus_references.md`](references/consensus_references.md). Read it before step 3; its framing lines, brief and schema are required inputs to every run.
 
----
+## Purpose
+
+- Run **stochastic multi-agent consensus**: **N** independent analyses of one problem (**default N=3**, **maximum N=5**) with **identical shared context** and **slightly different framing** per run.
+- Aggregate them into **consensus (strict majority)**, **splits** (no majority), and **outliers** (single-run ideas), and offer to save the report as **`tpm-consensus-[YYYY-MM-DD].md`**.
 
 <!-- shared-block:judgment-skill-chooser -->
 
@@ -32,8 +31,6 @@ You are an experienced technical program manager. When this skill is invoked, ru
 
 <!-- /shared-block:judgment-skill-chooser -->
 
----
-
 ## Task detection
 
 | If the user wants to… | Execute |
@@ -41,31 +38,19 @@ You are an experienced technical program manager. When this skill is invoked, ru
 | Poll multiple agents, run consensus, or reduce hallucination on a judgment call | → **Task 1: Full consensus run** |
 | Rank options, pick a path, or strategic analysis with variance across runs | → **Task 1** (set output format to ranking or recommendation as inferred) |
 
-If **N** or the **output format** is ambiguous, ask **one** clarifying question: _"Should I run 2–5 parallel analyses (default 3), and do you want a ranked list, a single recommendation, or a go/no-go with conditions?"_
+It also answers requests such as "poll agents on this", "multi-agent vote", "get multiple opinions on this call", "poll on topic".
 
----
+## Prerequisites
 
-## Reference material
+- **Problem or question** (verbatim or a summary the user approves) and **shared context**: program facts, dates, constraints, excerpts (ask if missing).
+- **N**: **3** if not stated; cap a larger ask at **5** and note it in the header unless the user overrides the cap (Quality rule 1).
+- **Output shape**: ranking, recommendation + caveats, go/no-go, pros/cons (infer or ask once).
+- Sub-agents (Claude Code **Agent**, Cursor **Task**); without them, the sequential fallback in Subagent dispatch applies.
 
-Framing presets, per-agent **required output schema**, normalization and aggregation rules, and the report checklist:
+## Examples
 
-> [`references/consensus_references.md`](references/consensus_references.md)
-
-Load it before spawning runs; the framing lines and output schema in it are required inputs to every run.
-
-Human-oriented process reference, prompt templates, and failure modes: [`process-reference.md`](process-reference.md)
-
----
-
-## Key definitions
-
-- **Shared context** — One frozen fact block every run receives verbatim; do not vary facts between runs.
-- **Framing variant** — One fixed **role line** per agent index (up to five presets); see reference file for exact strings.
-- **Consensus (mode)** — Theme or choice supported by a **strict majority** of completed runs after normalization: more than N/2 (2 of 2, 2 of 3, 3 of 4, 3 of 5).
-- **Split** — A decision-relevant theme or choice with **no strict majority**: ties (2 of 4 against 2 of 4) and positions backed by at least 2 runs but not more than N/2. Not wording noise.
-- **Outlier** — Substantive point from **exactly one** run that is not a position in a split; tag for validation or explicit discard.
-
----
+- "Poll agents: should we ship the Q1 migration with a feature flag or cut over in one weekend?" Asks for shared context if none was given, runs 3 analyses under 3 framings, and reports consensus with agreement such as 2/3, splits with what would resolve them, and outliers with a next step.
+- "Get 8 opinions on whether to delay the launch." Caps the run at 5, notes the cap in the header, and returns the same sections.
 
 ## Quality rules
 
@@ -76,9 +61,7 @@ Human-oriented process reference, prompt templates, and failure modes: [`process
 5. End the merged output with a **metrics line**: `Agents polled: N | Raw ideas: <n> | Deduplicated themes: <m>`.
 6. The executive synthesis names at least one consensus item (or states that none reached a strict majority) and, when any outliers exist, at least one outlier.
 7. Every split names the evidence or decision that would resolve it, and every outlier has a next step: validate, adopt, or reject with a reason.
-8. After the in-chat report, **offer** to write **`tpm-consensus-[YYYY-MM-DD].md`** (default: workspace or project root; use an explicit path if the user provides one). If that file exists, append `-2`, `-3`, and so on; never overwrite a prior report.
-
----
+8. After the in-chat report, **offer** to write **`tpm-consensus-[YYYY-MM-DD].md`** (default: workspace or project root, or the user's path). If that file exists, append `-2`, `-3`, and so on; never overwrite a prior report.
 
 <!-- shared-block:subagent-dispatch -->
 
@@ -94,49 +77,44 @@ Apply these rules to every subagent this skill spawns.
 
 <!-- /shared-block:subagent-dispatch -->
 
-In this skill, the step is the set of N analysis runs.
-
----
+In this skill, the step is the set of N analysis runs. A run is usable when it has the three schema sections and a `Choice:` line.
 
 ## Instructions
 
-Run the task below that matches the request, using Task detection. Each task section is self-contained.
+1. Match the request to a task using Task detection.
+2. Run that task section below; each task section is self-contained.
 
 ## Task 1: Full consensus run
 
-**Trigger:** User asks for consensus, multiple agent opinions, stochastic consensus, polling on a topic, or similar (see frontmatter).
-
-**Required inputs:**
-
-- **Problem or question** (verbatim or user-supplied summary they approve)
-- **Shared context** — program facts, dates, constraints, links, excerpts (ask if missing)
-- **N** — if not stated, use **3**; if the user asks for more than **5**, cap at **5** and note it in the report header unless they override the cap (Quality rule 1)
-- **Output shape** — rankings, recommendation + caveats, go/no-go, pros/cons, etc. (infer or ask once)
-
-**Instructions:**
+**Inputs:** those under Prerequisites.
 
 1. **Parse** the request into problem, N (2–5, or more on an explicit override per Quality rule 1), and output format. Build one **shared context** block; keep it identical for every run.
 2. **Load** `references/consensus_references.md`.
-3. **Spawn N subagents** per **Subagent dispatch**. Each subagent:
-   - Receives the same shared context block.
-   - Receives **one** framing line from the fixed set in the reference file, by agent index **1…N** in order.
-   - Must return **only** the structured sections defined in the reference file (`## Structured findings`, `## Confidence`, `## If wrong`).
-   - Must respect the user's output format inside **Structured findings**.
+3. **Spawn N subagents** per **Subagent dispatch**, each with the run brief from the reference: the same shared context, **one** framing line by agent index **1…N** in order, and the instruction to use no tools and only that context. Each returns **only** `## Structured findings` in the user's output format (starting with a `Choice:` line in the output format's vocabulary), `## Confidence` and `## If wrong`.
 4. **Collect** the usable results. N for counting is the number of completed runs.
-5. **Normalize** — merge synonymous bullets; map discrete choices to a common vocabulary for counting.
-6. **Aggregate** using the rules in the reference file:
-   - List **consensus** items with agreement **x/N** (strict majority only).
-   - List **splits** with each position, its count, and what evidence or decision would resolve them.
-   - List **outliers** with a one-line **next step** (validate, adopt, reject with reason).
-7. **Write the merged report** in chat using this section order: **Title / Header** → **Executive synthesis** (3–6 sentences) → **Consensus** → **Splits** → **Outliers** → **Metrics line** → **Recommended next steps**.
+5. **Normalize**: count discrete choices from the `Choice:` lines; merge synonymous bullets into themes.
+6. **Aggregate** per the reference: **consensus** items with agreement **x/N** (strict majority only); **splits** with each position, its count and what would resolve them; **outliers** with a one-line **next step** (validate, adopt, reject with reason).
+7. **Write the merged report** in chat in this order: **Title / Header** → **Executive synthesis** (3–6 sentences) → **Consensus** → **Splits** → **Outliers** → **Metrics line** → **Recommended next steps**.
 8. **Offer** to save the full document as **`tpm-consensus-[YYYY-MM-DD].md`**; if the user accepts, write that file.
 
----
+## Troubleshooting
+
+- **N or the output format is unclear:** ask **one** question: _"Should I run 2–5 parallel analyses (default 3), and do you want a ranked list, a single recommendation, or a go/no-go with conditions?"_
+- **A run errors, times out, or returns an invalid answer** (a missing section or `Choice:` line): retry it once, then continue without it and report requested and completed N (Subagent dispatch rule 3, Quality rule 4).
+- **Fewer than 2 runs complete:** report which runs failed and stop (Subagent dispatch rule 4).
+- **No parallel subagents:** run each framing in turn and mark the header "Mode: sequential fallback" (Subagent dispatch rule 5).
+
+## Limitations
+
+- At most 5 runs unless the user explicitly overrides the cap.
+- Every run sees the same frozen context and uses no tools; framing varies the angle, never the facts.
+- Agreement measures how stable an answer is, not whether it is correct; a split or outlier needs human validation.
+- One judgment question per run; use `tpm-critique` to score an artifact and `tpm-debate` for a decision that needs rebuttal rounds.
 
 ## Related skills
 
-- **`tpm-debate`** — when consensus returns a split, escalate to multi-round adversarial debate on the contested dimension; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
-- **`tpm-critique`** — score a finished artifact through five reviewer personas instead of polling a question; see [`../tpm-critique/SKILL.md`](../tpm-critique/SKILL.md)
-- **`tpm-status-report`** — use consensus to stress-test RAG narrative or exec summary claims before distribution; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
-- **`tpm-raid-log`** — promote splits to Decisions or Issues, outliers to Risks; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
-- **`tpm-program-plan`** — apply consensus to milestone ordering, dependency calls, or scope trade-offs; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- [`tpm-debate`](../tpm-debate/SKILL.md): when consensus returns a split, debate the contested dimension over rounds
+- [`tpm-critique`](../tpm-critique/SKILL.md): score a finished artifact instead of polling a question
+- [`tpm-status-report`](../tpm-status-report/SKILL.md): stress-test RAG narrative or exec summary claims
+- [`tpm-raid-log`](../tpm-raid-log/SKILL.md): promote splits to Decisions or Issues, outliers to Risks
+- [`tpm-program-plan`](../tpm-program-plan/SKILL.md): apply consensus to milestones, dependencies or scope trade-offs

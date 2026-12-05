@@ -1,0 +1,71 @@
+{
+  "team": "Wdata / Cube",
+  "sprint": {
+    "name": "Cube 10/14/26 - 10/28/26",
+    "dates": "Oct 14 – Oct 28, 2026",
+    "id": 49124
+  },
+  "anchor": {
+    "level": "L1",
+    "key": "TPMO-1270",
+    "title": "Analytics Repositories",
+    "description": "One place to land, prepare, and model customer data."
+  },
+  "goals": [
+    {
+      "goal": "Productionize the Wdata Catalog list and describe APIs for BDH",
+      "result": "List API shipped; describe endpoint in code review.",
+      "status": "partial",
+      "done": 1,
+      "total": 2,
+      "l2": {
+        "key": "TPMO-1401",
+        "name": "Builder Data Hub"
+      },
+      "l1": {
+        "key": "TPMO-1270",
+        "name": "Analytics Repositories"
+      }
+    },
+    {
+      "goal": "Ship the BDH fast follows: upload size messaging, data source block, nav rename",
+      "result": "All three shipped.",
+      "status": "met",
+      "done": 3,
+      "total": 3,
+      "l2": {
+        "key": "TPMO-1402",
+        "name": "Semantic Layer"
+      },
+      "l1": {
+        "key": "TPMO-1270",
+        "name": "Analytics Repositories"
+      }
+    },
+    {
+      "goal": "Register catalog tables in custom-models and attach them to a cube",
+      "result": "Not started; blocked on the describe endpoint. Moves to next sprint.",
+      "status": "missed",
+      "done": 0,
+      "total": 3,
+      "l2": {
+        "key": "TPMO-1401",
+        "name": "Builder Data Hub"
+      },
+      "l1": {
+        "key": "TPMO-1270",
+        "name": "Analytics Repositories"
+      }
+    },
+    {
+      "goal": "Keep the lights on: rotate the catalog service credentials",
+      "result": "Done ahead of the deadline.",
+      "status": "met",
+      "done": 2,
+      "total": 2,
+      "l2": null
+    }
+  ],
+  "jira_self": "https://jira.example.com/rest/api/2/issue/10042",
+  "logo_url": "https://assets.example/logo.png"
+}

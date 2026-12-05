@@ -1,0 +1,110 @@
+{
+  "items": [
+    {
+      "id": "2001",
+      "name": "Payments workstream",
+      "url": "https://northwind.example.com/boards/1001/pulses/2001",
+      "column_values": [
+        { "id": "status", "text": "Not Started" },
+        { "id": "person", "text": "Gus Hart" },
+        { "id": "timeline", "text": "2026-11-01 - 2026-12-31" }
+      ],
+      "subitems": [
+        {
+          "id": "3001",
+          "name": "Wire webhooks",
+          "url": "https://northwind.example.com/boards/1002/pulses/3001",
+          "column_values": [
+            { "id": "status_sub", "text": "Working on it" },
+            { "id": "person_sub", "text": "Ana Diaz" },
+            { "id": "date0", "text": "2026-12-01", "value": "{\"date\":\"2026-12-01\"}" }
+          ]
+        },
+        {
+          "id": "3002",
+          "name": "Draft runbook",
+          "url": "https://northwind.example.com/boards/1002/pulses/3002",
+          "column_values": [
+            { "id": "status_sub", "text": "Stuck" },
+            { "id": "person_sub", "text": "Ana Diaz, Bo Chen" },
+            { "id": "date0", "text": "2026-12-03" }
+          ]
+        },
+        {
+          "id": "3003",
+          "name": "Load test",
+          "url": "https://northwind.example.com/boards/1002/pulses/3003",
+          "column_values": [
+            { "id": "status_sub", "text": "Stuck" },
+            { "id": "person_sub", "text": "Bo Chen" },
+            { "id": "date0", "text": "2026-12-10" }
+          ]
+        },
+        {
+          "id": "3004",
+          "name": "Old spike",
+          "url": "https://northwind.example.com/boards/1002/pulses/3004",
+          "column_values": [
+            { "id": "status_sub", "text": "Done" },
+            { "id": "person_sub", "text": "Bo Chen" },
+            { "id": "date0", "text": "2026-11-02" }
+          ]
+        },
+        {
+          "id": "3005",
+          "name": "QA sign-off",
+          "url": "https://northwind.example.com/boards/1002/pulses/3005",
+          "column_values": [
+            { "id": "status_sub", "text": "Won’t do" },
+            { "id": "person_sub", "text": "Bo Chen" },
+            { "id": "date0", "text": "2026-11-30" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2002",
+      "name": "Legacy import",
+      "url": "https://northwind.example.com/boards/1001/pulses/2002",
+      "column_values": [
+        { "id": "status", "text": "Abandoned" },
+        { "id": "person", "text": "Cy Evans" }
+      ],
+      "subitems": [
+        {
+          "id": "3006",
+          "name": "Map fields",
+          "url": "https://northwind.example.com/boards/1002/pulses/3006",
+          "column_values": [
+            { "id": "status_sub", "text": "Working on it" },
+            { "id": "person_sub", "text": "Cy Evans" },
+            { "id": "date0", "text": "2026-11-15" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2003",
+      "name": "Duplicate of payments",
+      "url": "https://northwind.example.com/boards/1001/pulses/2003",
+      "column_values": [
+        { "id": "status", "text": "Duplicate" },
+        { "id": "person", "text": "Cy Evans" }
+      ],
+      "subitems": [
+        {
+          "id": "3007",
+          "name": "Wire webhooks",
+          "url": "https://northwind.example.com/boards/1002/pulses/3007",
+          "column_values": [
+            { "id": "status_sub", "text": "Working on it" },
+            { "id": "person_sub", "text": "Cy Evans" },
+            { "id": "date0", "text": "2026-12-08" }
+          ]
+        }
+      ]
+    }
+  ],
+  "has_more": true,
+  "nextCursor": "cursor-page-2"
+}

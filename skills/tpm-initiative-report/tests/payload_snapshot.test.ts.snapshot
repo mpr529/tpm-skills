@@ -1,0 +1,663 @@
+exports[`the payload for the curated and live data fixtures matches the approved snapshot 1`] = `
+== plan.json
+{
+  "title": "TPMO Initiative Report (November 2026)",
+  "slideCount": 9,
+  "pageEmu": {
+    "w": 9144000,
+    "h": 5143500
+  },
+  "warnings": [],
+  "order": "order.json",
+  "slides": [
+    {
+      "n": 1,
+      "objectId": "report01",
+      "label": "Cover",
+      "batch": "batch-01.json",
+      "requests": 18,
+      "bytes": 3657
+    },
+    {
+      "n": 2,
+      "objectId": "report02",
+      "label": "Summary: Example Compliance — Invented initiatives for the payload snapshot",
+      "batch": "batch-02.json",
+      "requests": 57,
+      "bytes": 12471
+    },
+    {
+      "n": 3,
+      "objectId": "report03",
+      "label": "Summary: Example Experience — A second group with a different accent",
+      "batch": "batch-03.json",
+      "requests": 39,
+      "bytes": 8693
+    },
+    {
+      "n": 4,
+      "objectId": "report04",
+      "label": "Section: Example Compliance",
+      "batch": "batch-04.json",
+      "requests": 15,
+      "bytes": 2987
+    },
+    {
+      "n": 5,
+      "objectId": "report05",
+      "label": "Detail: Example Controls Platform",
+      "batch": "batch-05.json",
+      "requests": 143,
+      "bytes": 30114
+    },
+    {
+      "n": 6,
+      "objectId": "report06",
+      "label": "Detail: Example Single-Epic Initiative",
+      "batch": "batch-06.json",
+      "requests": 57,
+      "bytes": 12831
+    },
+    {
+      "n": 7,
+      "objectId": "report07",
+      "label": "Detail: Example Long Epic List",
+      "batch": "batch-07.json",
+      "requests": 107,
+      "bytes": 23052
+    },
+    {
+      "n": 8,
+      "objectId": "report08",
+      "label": "Section: Example Experience",
+      "batch": "batch-08.json",
+      "requests": 15,
+      "bytes": 2997
+    },
+    {
+      "n": 9,
+      "objectId": "report09",
+      "label": "Detail: Example Split-Key Initiative",
+      "batch": "batch-09.json",
+      "requests": 114,
+      "bytes": 25195
+    }
+  ]
+}
+== batch-01.json
+{"createSlide":{"objectId":"report01","slideLayoutReference":{"predefinedLayout":"BLANK"}}}
+{"updatePageProperties":{"objectId":"report01","pageProperties":{"pageBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}}},"fields":"pageBackgroundFill.solidFill.color"}}
+{"createImage":{"objectId":"report01-01","url":"https://assets.example/cover_light_1.png","elementProperties":{"pageObjectId":"report01","size":{"width":{"magnitude":9157719,"unit":"EMU"},"height":{"magnitude":5158506,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":-6860,"translateY":-6860,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report01-01","description":"cover_light_1"}}
+{"createImage":{"objectId":"report01-02","url":"https://assets.example/triangle-steel.png","elementProperties":{"pageObjectId":"report01","size":{"width":{"magnitude":198932,"unit":"EMU"},"height":{"magnitude":164633,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":274389,"translateY":171493,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report01-02","description":"triangle-steel"}}
+{"createImage":{"objectId":"report01-03","url":"https://assets.example/workiva-logo-steel.png","elementProperties":{"pageObjectId":"report01","size":{"width":{"magnitude":1566759,"unit":"EMU"},"height":{"magnitude":685971,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":562497,"translateY":493899,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report01-03","description":"workiva-logo-steel"}}
+{"createShape":{"objectId":"report01-04","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report01","size":{"width":{"magnitude":5327666,"unit":"EMU"},"height":{"magnitude":585339,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":471057,"translateY":1394820,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report01-04","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report01-04","text":"TPMO Initiative Report"}}
+{"updateTextStyle":{"objectId":"report01-04","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":28.51,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report01-05","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report01","size":{"width":{"magnitude":6013638,"unit":"EMU"},"height":{"magnitude":400127,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":471057,"translateY":2080792,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report01-05","text":"2026 Active Initiatives — Program Status Overview"}}
+{"updateTextStyle":{"objectId":"report01-05","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":12,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createShape":{"objectId":"report01-06","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report01","size":{"width":{"magnitude":3612737,"unit":"EMU"},"height":{"magnitude":331530,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":471057,"translateY":2698166,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report01-06","text":"November 2026"}}
+{"updateTextStyle":{"objectId":"report01-06","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":9,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+== batch-02.json
+{"createSlide":{"objectId":"report02","slideLayoutReference":{"predefinedLayout":"BLANK"}}}
+{"updatePageProperties":{"objectId":"report02","pageProperties":{"pageBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}}},"fields":"pageBackgroundFill.solidFill.color"}}
+{"createShape":{"objectId":"report02-01","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report02","size":{"width":{"magnitude":9144000,"unit":"EMU"},"height":{"magnitude":123475,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":0,"translateY":0,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report02-01","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createImage":{"objectId":"report02-02","url":"https://assets.example/workiva-logo-steel.png","elementProperties":{"pageObjectId":"report02","size":{"width":{"magnitude":657847,"unit":"EMU"},"height":{"magnitude":288108,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":8246063,"translateY":4733203,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report02-02","description":"workiva-logo-steel"}}
+{"createShape":{"objectId":"report02-03","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report02","size":{"width":{"magnitude":41158,"unit":"EMU"},"height":{"magnitude":294968,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":452741,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report02-03","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report02-04","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report02","size":{"width":{"magnitude":8586031,"unit":"EMU"},"height":{"magnitude":468724,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":388740,"translateY":365863,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report02-04","text":"Example Compliance — Invented initiatives for the payload snapshot"}}
+{"updateTextStyle":{"objectId":"report02-04","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":21.01,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createTable":{"objectId":"report02-05","rows":4,"columns":4,"elementProperties":{"pageObjectId":"report02","size":{"width":{"magnitude":8506046,"unit":"EMU"},"height":{"magnitude":1481697,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":967220,"unit":"EMU"}}}}
+{"updateTableColumnProperties":{"objectId":"report02-05","columnIndices":[0],"tableColumnProperties":{"columnWidth":{"magnitude":2400900,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"report02-05","columnIndices":[1],"tableColumnProperties":{"columnWidth":{"magnitude":3772843,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"report02-05","columnIndices":[2],"tableColumnProperties":{"columnWidth":{"magnitude":1063256,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"report02-05","columnIndices":[3],"tableColumnProperties":{"columnWidth":{"magnitude":1269047,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableRowProperties":{"objectId":"report02-05","rowIndices":[0],"tableRowProperties":{"minRowHeight":{"magnitude":288108,"unit":"EMU"}},"fields":"minRowHeight"}}
+{"updateTableRowProperties":{"objectId":"report02-05","rowIndices":[1,2,3],"tableRowProperties":{"minRowHeight":{"magnitude":397863,"unit":"EMU"}},"fields":"minRowHeight"}}
+{"updateTableBorderProperties":{"objectId":"report02-05","borderPosition":"ALL","tableBorderProperties":{"tableBorderFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}},"weight":{"magnitude":2.25,"unit":"PT"},"dashStyle":"SOLID"},"fields":"tableBorderFill.solidFill.color,weight,dashStyle"}}
+{"updateTableCellProperties":{"objectId":"report02-05","tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"contentAlignment":"MIDDLE"},"fields":"tableCellBackgroundFill.solidFill.color,contentAlignment"}}
+{"updateTableCellProperties":{"objectId":"report02-05","tableRange":{"location":{"rowIndex":0,"columnIndex":0},"rowSpan":1,"columnSpan":4},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":0,"columnIndex":0},"text":"Initiative"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":0,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":0,"columnIndex":1},"text":"Summary"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":0,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":0,"columnIndex":2},"text":"Status"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":0,"columnIndex":2},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":0,"columnIndex":3},"text":"Owner"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":0,"columnIndex":3},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":1,"columnIndex":0},"text":"Example Controls Platform"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":1,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":1,"columnIndex":1},"text":"Invented summary for the snapshot test: shared platform work on evidence collection, control testing, review workflows, and the reporting layer."}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":1,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTableCellProperties":{"objectId":"report02-05","tableRange":{"location":{"rowIndex":1,"columnIndex":2},"rowSpan":3,"columnSpan":1},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.91,"green":0.588,"blue":0.102}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":1,"columnIndex":2},"text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":1,"columnIndex":2},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":1,"columnIndex":2},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":1,"columnIndex":3},"text":"Pat Morgan"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":1,"columnIndex":3},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":2,"columnIndex":0},"text":"Example Single-Epic Initiative"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":2,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":2,"columnIndex":1},"text":"Invented summary for an initiative with one epic, so the detail slide prints a one-row table."}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":2,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":2,"columnIndex":2},"text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":2,"columnIndex":2},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":2,"columnIndex":2},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":2,"columnIndex":3},"text":"Dana Cho"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":2,"columnIndex":3},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":3,"columnIndex":0},"text":"Example Long Epic List"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":3,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":3,"columnIndex":1},"text":"Invented summary for an initiative with eleven epics and a status update, so the epic table and the status box both fill."}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":3,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":3,"columnIndex":2},"text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":3,"columnIndex":2},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":3,"columnIndex":2},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report02-05","cellLocation":{"rowIndex":3,"columnIndex":3},"text":"Riley Park"}}
+{"updateTextStyle":{"objectId":"report02-05","cellLocation":{"rowIndex":3,"columnIndex":3},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+== batch-03.json
+{"createSlide":{"objectId":"report03","slideLayoutReference":{"predefinedLayout":"BLANK"}}}
+{"updatePageProperties":{"objectId":"report03","pageProperties":{"pageBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}}},"fields":"pageBackgroundFill.solidFill.color"}}
+{"createShape":{"objectId":"report03-01","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report03","size":{"width":{"magnitude":9144000,"unit":"EMU"},"height":{"magnitude":123475,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":0,"translateY":0,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report03-01","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createImage":{"objectId":"report03-02","url":"https://assets.example/workiva-logo-steel.png","elementProperties":{"pageObjectId":"report03","size":{"width":{"magnitude":657847,"unit":"EMU"},"height":{"magnitude":288108,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":8246063,"translateY":4733203,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report03-02","description":"workiva-logo-steel"}}
+{"createShape":{"objectId":"report03-03","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report03","size":{"width":{"magnitude":41158,"unit":"EMU"},"height":{"magnitude":294968,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":452741,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report03-03","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.549,"green":0.298,"blue":0.741}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report03-04","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report03","size":{"width":{"magnitude":8586031,"unit":"EMU"},"height":{"magnitude":468724,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":388740,"translateY":365863,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report03-04","text":"Example Experience — A second group with a different accent"}}
+{"updateTextStyle":{"objectId":"report03-04","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":21.01,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createTable":{"objectId":"report03-05","rows":2,"columns":4,"elementProperties":{"pageObjectId":"report03","size":{"width":{"magnitude":8506046,"unit":"EMU"},"height":{"magnitude":685971,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":967220,"unit":"EMU"}}}}
+{"updateTableColumnProperties":{"objectId":"report03-05","columnIndices":[0],"tableColumnProperties":{"columnWidth":{"magnitude":2400900,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"report03-05","columnIndices":[1],"tableColumnProperties":{"columnWidth":{"magnitude":3772843,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"report03-05","columnIndices":[2],"tableColumnProperties":{"columnWidth":{"magnitude":1063256,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"report03-05","columnIndices":[3],"tableColumnProperties":{"columnWidth":{"magnitude":1269047,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableRowProperties":{"objectId":"report03-05","rowIndices":[0],"tableRowProperties":{"minRowHeight":{"magnitude":288108,"unit":"EMU"}},"fields":"minRowHeight"}}
+{"updateTableRowProperties":{"objectId":"report03-05","rowIndices":[1],"tableRowProperties":{"minRowHeight":{"magnitude":397863,"unit":"EMU"}},"fields":"minRowHeight"}}
+{"updateTableBorderProperties":{"objectId":"report03-05","borderPosition":"ALL","tableBorderProperties":{"tableBorderFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}},"weight":{"magnitude":2.25,"unit":"PT"},"dashStyle":"SOLID"},"fields":"tableBorderFill.solidFill.color,weight,dashStyle"}}
+{"updateTableCellProperties":{"objectId":"report03-05","tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"contentAlignment":"MIDDLE"},"fields":"tableCellBackgroundFill.solidFill.color,contentAlignment"}}
+{"updateTableCellProperties":{"objectId":"report03-05","tableRange":{"location":{"rowIndex":0,"columnIndex":0},"rowSpan":1,"columnSpan":4},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.549,"green":0.298,"blue":0.741}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report03-05","cellLocation":{"rowIndex":0,"columnIndex":0},"text":"Initiative"}}
+{"updateTextStyle":{"objectId":"report03-05","cellLocation":{"rowIndex":0,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"insertText":{"objectId":"report03-05","cellLocation":{"rowIndex":0,"columnIndex":1},"text":"Summary"}}
+{"updateTextStyle":{"objectId":"report03-05","cellLocation":{"rowIndex":0,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"insertText":{"objectId":"report03-05","cellLocation":{"rowIndex":0,"columnIndex":2},"text":"Status"}}
+{"updateTextStyle":{"objectId":"report03-05","cellLocation":{"rowIndex":0,"columnIndex":2},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"insertText":{"objectId":"report03-05","cellLocation":{"rowIndex":0,"columnIndex":3},"text":"Owner"}}
+{"updateTextStyle":{"objectId":"report03-05","cellLocation":{"rowIndex":0,"columnIndex":3},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"insertText":{"objectId":"report03-05","cellLocation":{"rowIndex":1,"columnIndex":0},"text":"Example Split-Key Initiative"}}
+{"updateTextStyle":{"objectId":"report03-05","cellLocation":{"rowIndex":1,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report03-05","cellLocation":{"rowIndex":1,"columnIndex":1},"text":"Invented summary for an initiative whose status and epics come from two different Jira keys (detailsKey and epicsKey)."}}
+{"updateTextStyle":{"objectId":"report03-05","cellLocation":{"rowIndex":1,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTableCellProperties":{"objectId":"report03-05","tableRange":{"location":{"rowIndex":1,"columnIndex":2},"rowSpan":1,"columnSpan":1},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.91,"green":0.588,"blue":0.102}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report03-05","cellLocation":{"rowIndex":1,"columnIndex":2},"text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report03-05","cellLocation":{"rowIndex":1,"columnIndex":2},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report03-05","cellLocation":{"rowIndex":1,"columnIndex":2},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report03-05","cellLocation":{"rowIndex":1,"columnIndex":3},"text":"Sam Ortiz"}}
+{"updateTextStyle":{"objectId":"report03-05","cellLocation":{"rowIndex":1,"columnIndex":3},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+== batch-04.json
+{"createSlide":{"objectId":"report04","slideLayoutReference":{"predefinedLayout":"BLANK"}}}
+{"updatePageProperties":{"objectId":"report04","pageProperties":{"pageBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}}},"fields":"pageBackgroundFill.solidFill.color"}}
+{"createImage":{"objectId":"report04-01","url":"https://assets.example/triangle-white.png","elementProperties":{"pageObjectId":"report04","size":{"width":{"magnitude":198932,"unit":"EMU"},"height":{"magnitude":164633,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":274389,"translateY":171493,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report04-01","description":"triangle-white"}}
+{"createImage":{"objectId":"report04-02","url":"https://assets.example/section_blue.png","elementProperties":{"pageObjectId":"report04","size":{"width":{"magnitude":9157719,"unit":"EMU"},"height":{"magnitude":5158506,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":-6860,"translateY":-6860,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report04-02","description":"section_blue"}}
+{"createShape":{"objectId":"report04-03","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report04","size":{"width":{"magnitude":8586031,"unit":"EMU"},"height":{"magnitude":1463383,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":278985,"translateY":1326223,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report04-03","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report04-03","text":"Example Compliance"}}
+{"updateTextStyle":{"objectId":"report04-03","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":33.01,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report04-04","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report04","size":{"width":{"magnitude":8586031,"unit":"EMU"},"height":{"magnitude":434426,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":278985,"translateY":2766763,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report04-04","text":"Invented initiatives for the payload snapshot"}}
+{"updateTextStyle":{"objectId":"report04-04","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":13.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createImage":{"objectId":"report04-05","url":"https://assets.example/workiva-logo-white.png","elementProperties":{"pageObjectId":"report04","size":{"width":{"magnitude":657847,"unit":"EMU"},"height":{"magnitude":288108,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":8246063,"translateY":4733203,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report04-05","description":"workiva-logo-white"}}
+== batch-05.json
+{"createSlide":{"objectId":"report05","slideLayoutReference":{"predefinedLayout":"BLANK"}}}
+{"updatePageProperties":{"objectId":"report05","pageProperties":{"pageBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}}},"fields":"pageBackgroundFill.solidFill.color"}}
+{"createShape":{"objectId":"report05-01","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":9144000,"unit":"EMU"},"height":{"magnitude":123475,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":0,"translateY":0,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report05-01","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createImage":{"objectId":"report05-02","url":"https://assets.example/workiva-logo-steel.png","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":657847,"unit":"EMU"},"height":{"magnitude":288108,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":8246063,"translateY":4733203,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report05-02","description":"workiva-logo-steel"}}
+{"createShape":{"objectId":"report05-03","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":8403151,"unit":"EMU"},"height":{"magnitude":603655,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":178353,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report05-03","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report05-04","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":5691231,"unit":"EMU"},"height":{"magnitude":695095,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":429898,"translateY":132633,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report05-04","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report05-04","text":"Example Controls Platform"}}
+{"updateTextStyle":{"objectId":"report05-04","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":15,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report05-05","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":1303346,"unit":"EMU"},"height":{"magnitude":205791,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6990050,"translateY":288108,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report05-05","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.91,"green":0.588,"blue":0.102}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report05-06","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":1486226,"unit":"EMU"},"height":{"magnitude":297231,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6898610,"translateY":242388,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report05-06","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report05-06","text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report05-06","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-06","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"report05-07","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":2720975,"unit":"EMU"},"height":{"magnitude":242354,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6006847,"translateY":489338,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report05-07","text":"Owner: Pat Morgan   |   TPMO-161"}}
+{"updateTextStyle":{"objectId":"report05-07","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.38,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateParagraphStyle":{"objectId":"report05-07","textRange":{"type":"ALL"},"style":{"alignment":"END"},"fields":"alignment"}}
+{"createShape":{"objectId":"report05-08","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":3704246,"unit":"EMU"},"height":{"magnitude":2920704,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":871184,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report05-08","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report05-09","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":283512,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":894061,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report05-09","text":"OVERVIEW"}}
+{"updateTextStyle":{"objectId":"report05-09","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.75,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"green":0.455,"blue":0.91}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report05-10","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":2614281,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":1086133,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report05-10","text":"Invented overview for the snapshot test. It stands in for a curated paragraph long enough to wrap across several lines on the section slide, so the layout code that sizes the overview box runs the way it does on a real deck."}}
+{"updateTextStyle":{"objectId":"report05-10","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createShape":{"objectId":"report05-11","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":3704246,"unit":"EMU"},"height":{"magnitude":728664,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":3874204,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report05-11","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report05-12","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":283512,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":3897082,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report05-12","text":"STATUS UPDATE"}}
+{"updateTextStyle":{"objectId":"report05-12","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.75,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"green":0.455,"blue":0.91}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report05-13","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":422241,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":4089154,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report05-13","text":"No Status Update in Jira."}}
+{"updateTextStyle":{"objectId":"report05-13","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createShape":{"objectId":"report05-14","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":4575430,"unit":"EMU"},"height":{"magnitude":246950,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4198146,"translateY":871184,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report05-14","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.984,"green":0.678,"blue":0.09}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report05-15","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":4566238,"unit":"EMU"},"height":{"magnitude":338390,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4202742,"translateY":825464,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report05-15","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report05-15","text":"EPICS  (18)"}}
+{"updateTextStyle":{"objectId":"report05-15","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createTable":{"objectId":"report05-16","rows":18,"columns":2,"elementProperties":{"pageObjectId":"report05","size":{"width":{"magnitude":4575430,"unit":"EMU"},"height":{"magnitude":3247398,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4198146,"translateY":1130481,"unit":"EMU"}}}}
+{"updateTableColumnProperties":{"objectId":"report05-16","columnIndices":[0],"tableColumnProperties":{"columnWidth":{"magnitude":3546473,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"report05-16","columnIndices":[1],"tableColumnProperties":{"columnWidth":{"magnitude":1028957,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableRowProperties":{"objectId":"report05-16","rowIndices":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17],"tableRowProperties":{"minRowHeight":{"magnitude":180411,"unit":"EMU"}},"fields":"minRowHeight"}}
+{"updateTableBorderProperties":{"objectId":"report05-16","borderPosition":"ALL","tableBorderProperties":{"tableBorderFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}},"weight":{"magnitude":2.25,"unit":"PT"},"dashStyle":"SOLID"},"fields":"tableBorderFill.solidFill.color,weight,dashStyle"}}
+{"updateTableCellProperties":{"objectId":"report05-16","tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"contentAlignment":"MIDDLE"},"fields":"tableCellBackgroundFill.solidFill.color,contentAlignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":0,"columnIndex":0},"text":"Business-Aligned Universe (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":0,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTableCellProperties":{"objectId":"report05-16","tableRange":{"location":{"rowIndex":0,"columnIndex":1},"rowSpan":1,"columnSpan":1},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.91,"green":0.588,"blue":0.102}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":0,"columnIndex":1},"text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":0,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":0,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":1,"columnIndex":0},"text":"Audit Readiness - Evidence Analyzer for Population (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":1,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTableCellProperties":{"objectId":"report05-16","tableRange":{"location":{"rowIndex":1,"columnIndex":1},"rowSpan":17,"columnSpan":1},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.6,"green":0.6,"blue":0.6}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":1,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":1,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":1,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":2,"columnIndex":0},"text":"Assurance Testing (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":2,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":2,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":2,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":2,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":3,"columnIndex":0},"text":"Audit Readiness (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":3,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":3,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":3,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":3,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":4,"columnIndex":0},"text":"Review Testing - Quality Assurance Review (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":4,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":4,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":4,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":4,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":5,"columnIndex":0},"text":"Flowchart Creator v2 (All)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":5,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":5,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":5,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":5,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":6,"columnIndex":0},"text":"Walkthroughs - Video File Processing (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":6,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":6,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":6,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":6,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":7,"columnIndex":0},"text":"Remediation (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":7,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":7,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":7,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":7,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":8,"columnIndex":0},"text":"Insight / Oversight (All)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":8,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":8,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":8,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":8,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":9,"columnIndex":0},"text":"Excel Testing Add-In (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":9,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":9,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":9,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":9,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":10,"columnIndex":0},"text":"Standardized Project Methodology (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":10,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":10,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":10,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":10,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":11,"columnIndex":0},"text":"Digital Auditor & Reviewer (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":11,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":11,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":11,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":11,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":12,"columnIndex":0},"text":"Integrated Reporting & Analysis (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":12,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":12,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":12,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":12,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":13,"columnIndex":0},"text":"Process Documentation (Narratives & Flowcharts)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":13,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":13,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":13,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":13,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":14,"columnIndex":0},"text":"Rollforward"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":14,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":14,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":14,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":14,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":15,"columnIndex":0},"text":"Core Platform/Architecture"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":15,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":15,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":15,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":15,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":16,"columnIndex":0},"text":"Assessments (CM/AM)"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":16,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":16,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":16,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":16,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":17,"columnIndex":0},"text":"GRC Onboarding"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":17,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report05-16","cellLocation":{"rowIndex":17,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":17,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report05-16","cellLocation":{"rowIndex":17,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+== batch-06.json
+{"createSlide":{"objectId":"report06","slideLayoutReference":{"predefinedLayout":"BLANK"}}}
+{"updatePageProperties":{"objectId":"report06","pageProperties":{"pageBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}}},"fields":"pageBackgroundFill.solidFill.color"}}
+{"createShape":{"objectId":"report06-01","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":9144000,"unit":"EMU"},"height":{"magnitude":123475,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":0,"translateY":0,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report06-01","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createImage":{"objectId":"report06-02","url":"https://assets.example/workiva-logo-steel.png","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":657847,"unit":"EMU"},"height":{"magnitude":288108,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":8246063,"translateY":4733203,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report06-02","description":"workiva-logo-steel"}}
+{"createShape":{"objectId":"report06-03","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":8403151,"unit":"EMU"},"height":{"magnitude":603655,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":178353,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report06-03","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report06-04","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":5691231,"unit":"EMU"},"height":{"magnitude":695095,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":429898,"translateY":132633,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report06-04","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report06-04","text":"Example Single-Epic Initiative"}}
+{"updateTextStyle":{"objectId":"report06-04","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":15,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report06-05","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":1303346,"unit":"EMU"},"height":{"magnitude":205791,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6990050,"translateY":288108,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report06-05","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.91,"green":0.588,"blue":0.102}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report06-06","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":1486226,"unit":"EMU"},"height":{"magnitude":297231,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6898610,"translateY":242388,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report06-06","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report06-06","text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report06-06","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report06-06","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"report06-07","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":2720975,"unit":"EMU"},"height":{"magnitude":242354,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6006847,"translateY":489338,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report06-07","text":"Owner: Dana Cho   |   TPMO-192"}}
+{"updateTextStyle":{"objectId":"report06-07","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.38,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateParagraphStyle":{"objectId":"report06-07","textRange":{"type":"ALL"},"style":{"alignment":"END"},"fields":"alignment"}}
+{"createShape":{"objectId":"report06-08","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":3704246,"unit":"EMU"},"height":{"magnitude":2510123,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":871184,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report06-08","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report06-09","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":283512,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":894061,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report06-09","text":"OVERVIEW"}}
+{"updateTextStyle":{"objectId":"report06-09","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.75,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"green":0.455,"blue":0.91}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report06-10","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":2203699,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":1086133,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report06-10","text":"Invented overview for an initiative with a single epic and no status update in the live data."}}
+{"updateTextStyle":{"objectId":"report06-10","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createShape":{"objectId":"report06-11","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":3704246,"unit":"EMU"},"height":{"magnitude":1139246,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":3463623,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report06-11","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report06-12","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":283512,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":3486500,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report06-12","text":"STATUS UPDATE"}}
+{"updateTextStyle":{"objectId":"report06-12","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.75,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"green":0.455,"blue":0.91}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report06-13","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":832822,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":3678572,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report06-13","text":"No Status Update in Jira."}}
+{"updateTextStyle":{"objectId":"report06-13","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createShape":{"objectId":"report06-14","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":4575430,"unit":"EMU"},"height":{"magnitude":246950,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4198146,"translateY":871184,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report06-14","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.984,"green":0.678,"blue":0.09}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report06-15","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":4566238,"unit":"EMU"},"height":{"magnitude":338390,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4202742,"translateY":825464,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report06-15","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report06-15","text":"EPICS  (1)"}}
+{"updateTextStyle":{"objectId":"report06-15","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createTable":{"objectId":"report06-16","rows":1,"columns":2,"elementProperties":{"pageObjectId":"report06","size":{"width":{"magnitude":4575430,"unit":"EMU"},"height":{"magnitude":397863,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4198146,"translateY":1152432,"unit":"EMU"}}}}
+{"updateTableColumnProperties":{"objectId":"report06-16","columnIndices":[0],"tableColumnProperties":{"columnWidth":{"magnitude":3546473,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"report06-16","columnIndices":[1],"tableColumnProperties":{"columnWidth":{"magnitude":1028957,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableRowProperties":{"objectId":"report06-16","rowIndices":[0],"tableRowProperties":{"minRowHeight":{"magnitude":397863,"unit":"EMU"}},"fields":"minRowHeight"}}
+{"updateTableBorderProperties":{"objectId":"report06-16","borderPosition":"ALL","tableBorderProperties":{"tableBorderFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}},"weight":{"magnitude":2.25,"unit":"PT"},"dashStyle":"SOLID"},"fields":"tableBorderFill.solidFill.color,weight,dashStyle"}}
+{"updateTableCellProperties":{"objectId":"report06-16","tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"contentAlignment":"MIDDLE"},"fields":"tableCellBackgroundFill.solidFill.color,contentAlignment"}}
+{"insertText":{"objectId":"report06-16","cellLocation":{"rowIndex":0,"columnIndex":0},"text":"Graph Maintenance"}}
+{"updateTextStyle":{"objectId":"report06-16","cellLocation":{"rowIndex":0,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTableCellProperties":{"objectId":"report06-16","tableRange":{"location":{"rowIndex":0,"columnIndex":1},"rowSpan":1,"columnSpan":1},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.6,"green":0.6,"blue":0.6}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report06-16","cellLocation":{"rowIndex":0,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report06-16","cellLocation":{"rowIndex":0,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report06-16","cellLocation":{"rowIndex":0,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+== batch-07.json
+{"createSlide":{"objectId":"report07","slideLayoutReference":{"predefinedLayout":"BLANK"}}}
+{"updatePageProperties":{"objectId":"report07","pageProperties":{"pageBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}}},"fields":"pageBackgroundFill.solidFill.color"}}
+{"createShape":{"objectId":"report07-01","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":9144000,"unit":"EMU"},"height":{"magnitude":123475,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":0,"translateY":0,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report07-01","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createImage":{"objectId":"report07-02","url":"https://assets.example/workiva-logo-steel.png","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":657847,"unit":"EMU"},"height":{"magnitude":288108,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":8246063,"translateY":4733203,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report07-02","description":"workiva-logo-steel"}}
+{"createShape":{"objectId":"report07-03","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":8403151,"unit":"EMU"},"height":{"magnitude":603655,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":178353,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report07-03","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report07-04","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":5691231,"unit":"EMU"},"height":{"magnitude":695095,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":429898,"translateY":132633,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report07-04","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report07-04","text":"Example Long Epic List"}}
+{"updateTextStyle":{"objectId":"report07-04","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":15,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report07-05","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":1303346,"unit":"EMU"},"height":{"magnitude":205791,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6990050,"translateY":288108,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report07-05","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.91,"green":0.588,"blue":0.102}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report07-06","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":1486226,"unit":"EMU"},"height":{"magnitude":297231,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6898610,"translateY":242388,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report07-06","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report07-06","text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report07-06","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-06","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"report07-07","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":2720975,"unit":"EMU"},"height":{"magnitude":242354,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6006847,"translateY":489338,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report07-07","text":"Owner: Riley Park   |   TPMO-39"}}
+{"updateTextStyle":{"objectId":"report07-07","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.38,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateParagraphStyle":{"objectId":"report07-07","textRange":{"type":"ALL"},"style":{"alignment":"END"},"fields":"alignment"}}
+{"createShape":{"objectId":"report07-08","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":3704246,"unit":"EMU"},"height":{"magnitude":1442528,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":871184,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report07-08","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report07-09","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":283512,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":894061,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report07-09","text":"OVERVIEW"}}
+{"updateTextStyle":{"objectId":"report07-09","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.75,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"green":0.455,"blue":0.91}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report07-10","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":1136105,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":1086133,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report07-10","text":"Invented overview for the snapshot test. This initiative has a status update in the live data and enough epics that the builder has to fit the table to the slide, which is the layout path most likely to shift."}}
+{"updateTextStyle":{"objectId":"report07-10","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createShape":{"objectId":"report07-11","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":3704246,"unit":"EMU"},"height":{"magnitude":2206840,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":2396029,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report07-11","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report07-12","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":283512,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":2418906,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report07-12","text":"STATUS UPDATE"}}
+{"updateTextStyle":{"objectId":"report07-12","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.75,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"green":0.455,"blue":0.91}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report07-13","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":1900417,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":2610978,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report07-13","text":"RME MM Customer Implementation (GA) went live on 3/31/2026. Upcoming Target Deliveries: RMS UM Need to Sell — October 1. RMS UM Need to Implement — Jan 4, 2027. RMS UM Need to Sell is currently yellow. The team has been focused on finalizing the feature list. Planning for 10/1 to be finalized after sizing occurs the week of April 27."}}
+{"updateTextStyle":{"objectId":"report07-13","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createShape":{"objectId":"report07-14","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":4575430,"unit":"EMU"},"height":{"magnitude":246950,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4198146,"translateY":871184,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report07-14","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.984,"green":0.678,"blue":0.09}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report07-15","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":4566238,"unit":"EMU"},"height":{"magnitude":338390,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4202742,"translateY":825464,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report07-15","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report07-15","text":"EPICS  (11)"}}
+{"updateTextStyle":{"objectId":"report07-15","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createTable":{"objectId":"report07-16","rows":11,"columns":2,"elementProperties":{"pageObjectId":"report07","size":{"width":{"magnitude":4575430,"unit":"EMU"},"height":{"magnitude":3237102,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4198146,"translateY":1138713,"unit":"EMU"}}}}
+{"updateTableColumnProperties":{"objectId":"report07-16","columnIndices":[0],"tableColumnProperties":{"columnWidth":{"magnitude":3546473,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"report07-16","columnIndices":[1],"tableColumnProperties":{"columnWidth":{"magnitude":1028957,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableRowProperties":{"objectId":"report07-16","rowIndices":[0,1,2,3,4,5,6,7,8,9,10],"tableRowProperties":{"minRowHeight":{"magnitude":294282,"unit":"EMU"}},"fields":"minRowHeight"}}
+{"updateTableBorderProperties":{"objectId":"report07-16","borderPosition":"ALL","tableBorderProperties":{"tableBorderFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}},"weight":{"magnitude":2.25,"unit":"PT"},"dashStyle":"SOLID"},"fields":"tableBorderFill.solidFill.color,weight,dashStyle"}}
+{"updateTableCellProperties":{"objectId":"report07-16","tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"contentAlignment":"MIDDLE"},"fields":"tableCellBackgroundFill.solidFill.color,contentAlignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":0,"columnIndex":0},"text":"Risk Management Production Readiness"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":0,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTableCellProperties":{"objectId":"report07-16","tableRange":{"location":{"rowIndex":0,"columnIndex":1},"rowSpan":11,"columnSpan":1},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.6,"green":0.6,"blue":0.6}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":0,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":0,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":0,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":1,"columnIndex":0},"text":"Enhanced Risk Response"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":1,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":1,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":1,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":1,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":2,"columnIndex":0},"text":"Interviews"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":2,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":2,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":2,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":2,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":3,"columnIndex":0},"text":"Emerging Risk"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":3,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":3,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":3,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":3,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":4,"columnIndex":0},"text":"Location-Aligned Risk Register"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":4,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":4,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":4,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":4,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":5,"columnIndex":0},"text":"Enhanced Risk Methodology"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":5,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":5,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":5,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":5,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":6,"columnIndex":0},"text":"Intelligent Risk Insights"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":6,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":6,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":6,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":6,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":7,"columnIndex":0},"text":"Risk Owner Engagement"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":7,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":7,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":7,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":7,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":8,"columnIndex":0},"text":"Integrated Reporting & Analysis"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":8,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":8,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":8,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":8,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":9,"columnIndex":0},"text":"Risk Scenario Analyzer"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":9,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":9,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":9,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":9,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":10,"columnIndex":0},"text":"Risk Disclosure Generator"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":10,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report07-16","cellLocation":{"rowIndex":10,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":10,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report07-16","cellLocation":{"rowIndex":10,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+== batch-08.json
+{"createSlide":{"objectId":"report08","slideLayoutReference":{"predefinedLayout":"BLANK"}}}
+{"updatePageProperties":{"objectId":"report08","pageProperties":{"pageBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.549,"green":0.298,"blue":0.741}}}}},"fields":"pageBackgroundFill.solidFill.color"}}
+{"createImage":{"objectId":"report08-01","url":"https://assets.example/triangle-white.png","elementProperties":{"pageObjectId":"report08","size":{"width":{"magnitude":198932,"unit":"EMU"},"height":{"magnitude":164633,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":274389,"translateY":171493,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report08-01","description":"triangle-white"}}
+{"createImage":{"objectId":"report08-02","url":"https://assets.example/section_purple.png","elementProperties":{"pageObjectId":"report08","size":{"width":{"magnitude":9157719,"unit":"EMU"},"height":{"magnitude":5158506,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":-6860,"translateY":-6860,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report08-02","description":"section_purple"}}
+{"createShape":{"objectId":"report08-03","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report08","size":{"width":{"magnitude":8586031,"unit":"EMU"},"height":{"magnitude":1463383,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":278985,"translateY":1326223,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report08-03","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report08-03","text":"Example Experience"}}
+{"updateTextStyle":{"objectId":"report08-03","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":33.01,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report08-04","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report08","size":{"width":{"magnitude":8586031,"unit":"EMU"},"height":{"magnitude":434426,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":278985,"translateY":2766763,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report08-04","text":"A second group with a different accent"}}
+{"updateTextStyle":{"objectId":"report08-04","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":13.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createImage":{"objectId":"report08-05","url":"https://assets.example/workiva-logo-white.png","elementProperties":{"pageObjectId":"report08","size":{"width":{"magnitude":657847,"unit":"EMU"},"height":{"magnitude":288108,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":8246063,"translateY":4733203,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report08-05","description":"workiva-logo-white"}}
+== batch-09.json
+{"createSlide":{"objectId":"report09","slideLayoutReference":{"predefinedLayout":"BLANK"}}}
+{"updatePageProperties":{"objectId":"report09","pageProperties":{"pageBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}}},"fields":"pageBackgroundFill.solidFill.color"}}
+{"createShape":{"objectId":"report09-01","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":9144000,"unit":"EMU"},"height":{"magnitude":123475,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":0,"translateY":0,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report09-01","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"green":0.455,"blue":0.91}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createImage":{"objectId":"report09-02","url":"https://assets.example/workiva-logo-steel.png","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":657847,"unit":"EMU"},"height":{"magnitude":288108,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":8246063,"translateY":4733203,"unit":"EMU"}}}}
+{"updatePageElementAltText":{"objectId":"report09-02","description":"workiva-logo-steel"}}
+{"createShape":{"objectId":"report09-03","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":8403151,"unit":"EMU"},"height":{"magnitude":603655,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":178353,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report09-03","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.549,"green":0.298,"blue":0.741}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report09-04","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":5691231,"unit":"EMU"},"height":{"magnitude":695095,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":429898,"translateY":132633,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report09-04","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report09-04","text":"Example Split-Key Initiative"}}
+{"updateTextStyle":{"objectId":"report09-04","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":15,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report09-05","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":1303346,"unit":"EMU"},"height":{"magnitude":205791,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6990050,"translateY":288108,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report09-05","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.91,"green":0.588,"blue":0.102}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report09-06","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":1486226,"unit":"EMU"},"height":{"magnitude":297231,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6898610,"translateY":242388,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report09-06","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report09-06","text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report09-06","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-06","textRange":{"type":"ALL"},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"createShape":{"objectId":"report09-07","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":2720975,"unit":"EMU"},"height":{"magnitude":242354,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":6006847,"translateY":489338,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report09-07","text":"Owner: Sam Ortiz   |   PRG-165 / TPMO-47"}}
+{"updateTextStyle":{"objectId":"report09-07","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.38,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateParagraphStyle":{"objectId":"report09-07","textRange":{"type":"ALL"},"style":{"alignment":"END"},"fields":"alignment"}}
+{"createShape":{"objectId":"report09-08","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":3704246,"unit":"EMU"},"height":{"magnitude":880433,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":871184,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report09-08","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report09-09","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":283512,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":894061,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report09-09","text":"OVERVIEW"}}
+{"updateTextStyle":{"objectId":"report09-09","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.75,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.549,"green":0.298,"blue":0.741}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report09-10","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":574009,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":1086133,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report09-10","text":"Invented overview for the snapshot test. The status and status update come from the details key and the epic list from the epics key, so both lookups in buildGroups run."}}
+{"updateTextStyle":{"objectId":"report09-10","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createShape":{"objectId":"report09-11","shapeType":"RECTANGLE","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":3704246,"unit":"EMU"},"height":{"magnitude":2768935,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":370425,"translateY":1833933,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report09-11","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report09-12","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":283512,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":1856810,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report09-12","text":"STATUS UPDATE"}}
+{"updateTextStyle":{"objectId":"report09-12","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":6.75,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"green":0.455,"blue":0.91}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createShape":{"objectId":"report09-13","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":3640176,"unit":"EMU"},"height":{"magnitude":2462512,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":402459,"translateY":2048882,"unit":"EMU"}}}}
+{"insertText":{"objectId":"report09-13","text":"May 6, 2026: Recent wins include continued hardening of the Font Management System proxy across internal environments and outlining a migration plan with its associated legal, financial, and customer success risks. The Translations team is continuing its work to stand up the backend code for the UX implementation and deploy to Production environments behind a feature flag. Ops group is working to finalize the proposed migration plan with a timeline for optimized cost savings. SteerCo meeting will be held on 5/12, and the target date for an E2E test blitz with internal stakeholders is 6/5."}}
+{"updateTextStyle":{"objectId":"report09-13","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":7.5,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"createShape":{"objectId":"report09-14","shapeType":"ROUND_RECTANGLE","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":4575430,"unit":"EMU"},"height":{"magnitude":246950,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4198146,"translateY":871184,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report09-14","shapeProperties":{"shapeBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.984,"green":0.678,"blue":0.09}}}},"outline":{"propertyState":"NOT_RENDERED"}},"fields":"shapeBackgroundFill.solidFill.color,outline.propertyState"}}
+{"createShape":{"objectId":"report09-15","shapeType":"TEXT_BOX","elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":4566238,"unit":"EMU"},"height":{"magnitude":338390,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4202742,"translateY":825464,"unit":"EMU"}}}}
+{"updateShapeProperties":{"objectId":"report09-15","shapeProperties":{"contentAlignment":"MIDDLE"},"fields":"contentAlignment"}}
+{"insertText":{"objectId":"report09-15","text":"EPICS  (12)"}}
+{"updateTextStyle":{"objectId":"report09-15","textRange":{"type":"ALL"},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":8.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"createTable":{"objectId":"report09-16","rows":12,"columns":2,"elementProperties":{"pageObjectId":"report09","size":{"width":{"magnitude":4575430,"unit":"EMU"},"height":{"magnitude":3218580,"unit":"EMU"}},"transform":{"scaleX":1,"scaleY":1,"translateX":4198146,"translateY":1138713,"unit":"EMU"}}}}
+{"updateTableColumnProperties":{"objectId":"report09-16","columnIndices":[0],"tableColumnProperties":{"columnWidth":{"magnitude":3546473,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableColumnProperties":{"objectId":"report09-16","columnIndices":[1],"tableColumnProperties":{"columnWidth":{"magnitude":1028957,"unit":"EMU"}},"fields":"columnWidth"}}
+{"updateTableRowProperties":{"objectId":"report09-16","rowIndices":[0,1,2,3,4,5,6,7,8,9,10,11],"tableRowProperties":{"minRowHeight":{"magnitude":268215,"unit":"EMU"}},"fields":"minRowHeight"}}
+{"updateTableBorderProperties":{"objectId":"report09-16","borderPosition":"ALL","tableBorderProperties":{"tableBorderFill":{"solidFill":{"color":{"rgbColor":{"red":0.988,"green":0.957,"blue":0.91}}}},"weight":{"magnitude":2.25,"unit":"PT"},"dashStyle":"SOLID"},"fields":"tableBorderFill.solidFill.color,weight,dashStyle"}}
+{"updateTableCellProperties":{"objectId":"report09-16","tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":1,"green":1,"blue":1}}}},"contentAlignment":"MIDDLE"},"fields":"tableCellBackgroundFill.solidFill.color,contentAlignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":0,"columnIndex":0},"text":"Font 3.0 - M1: OTF->TTF conversion in font-management-system"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":0,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTableCellProperties":{"objectId":"report09-16","tableRange":{"location":{"rowIndex":0,"columnIndex":1},"rowSpan":7,"columnSpan":1},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.239,"green":0.667,"blue":0.42}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":0,"columnIndex":1},"text":"Closed"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":0,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":0,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":1,"columnIndex":0},"text":"FMS (Phase 1.1.2) Internal FMS Proxy to wFont"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":1,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":1,"columnIndex":1},"text":"Closed"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":1,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":1,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":2,"columnIndex":0},"text":"FMS (Phase 1.1.3) External FMS Proxy to wFont"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":2,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":2,"columnIndex":1},"text":"Closed"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":2,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":2,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":3,"columnIndex":0},"text":"FMS (Phase 1.1.4) All teams using Font Management Service"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":3,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":3,"columnIndex":1},"text":"Closed"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":3,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":3,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":4,"columnIndex":0},"text":"FMS (Phase 1.2.1) Preparation"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":4,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":4,"columnIndex":1},"text":"Closed"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":4,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":4,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":5,"columnIndex":0},"text":"Font Management Service 1.0"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":5,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":5,"columnIndex":1},"text":"Closed"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":5,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":5,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":6,"columnIndex":0},"text":"FMS (Milestone 1.1.1) Repo + AWS Resource Creation"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":6,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":6,"columnIndex":1},"text":"Closed"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":6,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":6,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":7,"columnIndex":0},"text":"BYOF (Capability)"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":7,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTableCellProperties":{"objectId":"report09-16","tableRange":{"location":{"rowIndex":7,"columnIndex":1},"rowSpan":4,"columnSpan":1},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.91,"green":0.588,"blue":0.102}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":7,"columnIndex":1},"text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":7,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":7,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":8,"columnIndex":0},"text":"FMS Admin UX (Frontend Admin CRUD Operations)"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":8,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":8,"columnIndex":1},"text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":8,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":8,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":9,"columnIndex":0},"text":"FMS (Phase 1.2.3) Font Component (X API)"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":9,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":9,"columnIndex":1},"text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":9,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":9,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":10,"columnIndex":0},"text":"FMS (Phase 1.2.2) Storage Component"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":10,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":10,"columnIndex":1},"text":"In Progress"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":10,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":10,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":11,"columnIndex":0},"text":"FMS (Phase 1.2.4) Replication (mgmnt of font logic)"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":11,"columnIndex":0},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.25,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":0.2,"green":0.2,"blue":0.2}}}},"fields":"fontFamily,fontSize,foregroundColor"}}
+{"updateTableCellProperties":{"objectId":"report09-16","tableRange":{"location":{"rowIndex":11,"columnIndex":1},"rowSpan":1,"columnSpan":1},"tableCellProperties":{"tableCellBackgroundFill":{"solidFill":{"color":{"rgbColor":{"red":0.6,"green":0.6,"blue":0.6}}}}},"fields":"tableCellBackgroundFill.solidFill.color"}}
+{"insertText":{"objectId":"report09-16","cellLocation":{"rowIndex":11,"columnIndex":1},"text":"Open"}}
+{"updateTextStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":11,"columnIndex":1},"style":{"fontFamily":"Roboto","fontSize":{"magnitude":5.63,"unit":"PT"},"foregroundColor":{"opaqueColor":{"rgbColor":{"red":1,"green":1,"blue":1}}},"bold":true},"fields":"fontFamily,fontSize,foregroundColor,bold"}}
+{"updateParagraphStyle":{"objectId":"report09-16","cellLocation":{"rowIndex":11,"columnIndex":1},"style":{"alignment":"CENTER"},"fields":"alignment"}}
+== order.json
+[{"updateSlidesPosition":{"slideObjectIds":["report01"],"insertionIndex":0}},{"updateSlidesPosition":{"slideObjectIds":["report02"],"insertionIndex":1}},{"updateSlidesPosition":{"slideObjectIds":["report03"],"insertionIndex":2}},{"updateSlidesPosition":{"slideObjectIds":["report04"],"insertionIndex":3}},{"updateSlidesPosition":{"slideObjectIds":["report05"],"insertionIndex":4}},{"updateSlidesPosition":{"slideObjectIds":["report06"],"insertionIndex":5}},{"updateSlidesPosition":{"slideObjectIds":["report07"],"insertionIndex":6}},{"updateSlidesPosition":{"slideObjectIds":["report08"],"insertionIndex":7}},{"updateSlidesPosition":{"slideObjectIds":["report09"],"insertionIndex":8}}]
+`;

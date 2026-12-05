@@ -8,7 +8,7 @@ Source: https://docs.google.com/presentation/d/1-UJexuJr98jRC-w0pk1N2c7NiiJ70nxO
 
 ### TPMO-1444 Customer Trust & Assurance (owner Zach Cullen; Product Clay Stanley; Eng Nick van der Merwe)
 
-- **TPMO-1262 FedRAMP Vulnerability Management — AT RISK** (Colby Natale; eng Eric Anders, product Tim Jensen). GA **12/7/2026**. Vendor **Right Skale**: process changes (PM to give ETAs per workstream; devs stop reassigning tickets to Workiva, create blocker tickets instead). Workstreams 2 & 3 behind; Workiva-side blockers being resolved. Internal groups (Eng, BT, BTR, PlatOps) foresee no issues by Dec 7.
+- **TPMO-1262 FedRAMP Vulnerability Management — AT RISK** (Colby Natale; eng Eric Anders, product Tim Jensen). GA **12/7/2026**. Vendor **Right Scale**: process changes (PM to give ETAs per workstream; devs stop reassigning tickets to Workiva, create blocker tickets instead). Workstreams 2 & 3 behind; Workiva-side blockers being resolved. Internal groups (Eng, BT, BTR, PlatOps) foresee no issues by Dec 7.
 - TPMO-345 Platform Disaster Recovery — on track (Zach Cullen; eng Jordi Polo Carres). Q4: per-datastore restoration SOPs (4 of 5; DocumentDB in progress), activation & comms automation (w/ Crisis Comms, SSE), per-system restoration standard (Principal+ Nov 18; AI skills to generate compliant procedures). EAP/GA 12/31.
 - TPMO-346 Human Least Privilege AWS Prod / AWS & K8s PAM — on track (eng Jason Bennett, product Steven Osborne). Rescope admin roles (InfoSec, O11Y done; 5 remaining); move Okta→role mapping into AWS Identity Center; **AWS accounts with active root users 9 → 1**; 5 entitlement-reduction standards agreed.
 - TPMO-1793/1794/1795 (Human LP Dev, System LP Prod/Dev), TPMO-873 Multi-cloud human LP (GCP, Azure, Snowflake) — not started.

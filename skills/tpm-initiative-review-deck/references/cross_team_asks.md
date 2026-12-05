@@ -1,6 +1,6 @@
 # Cross-team asks
 
-The optional Cross-team asks slide is a pre-read: the asks between pillars that touch this initiative, and the ones that are slipping or no longer committed. The agent instructions are in [SKILL.md](../SKILL.md); the slide layout is in [deck_contract.md](deck_contract.md); how to write the talking points is in [authoring_guide.md](authoring_guide.md#ask_points-and-ask_short).
+The optional Cross-team asks slide is a pre-read: the asks between pillars that touch this initiative, and the ones that are slipping or no longer committed. The agent instructions are in [SKILL.md](../SKILL.md); the slide layout is in `deck_contract.md`; how to write the talking points is in `authoring_guide.md#ask_points-and-ask_short`.
 
 ## Sources
 
@@ -8,13 +8,13 @@ The optional Cross-team asks slide is a pre-read: the asks between pillars that 
 | --- | --- | --- |
 | P&T Pillar to Pillar Asks List, `Asks` tab (`11qE_BugVS6ao2hIgr6GsItBhmIJwr4o7SHCq-uDUzd8`, or the sheet the user names) | Google Sheets MCP `get_values` (Claude Code: `mcp__google-sheets__get_values`; Cursor: `get_values` on the Google Sheets MCP server), range `Asks` | Every ask, its status, need-by date, teams and dependency ticket |
 | Each dependency ticket on a matching row | `jira_batch_get_issues` (Claude Code: `mcp__atlassian__jira_batch_get_issues`; Cursor: the same name on the Atlassian MCP server; `summary`, `status`, `labels`, `issuelinks`) | Whether the work has started or is done |
-| Issues with the pillar's ask label, when the user names one (for example `df-ask`) | `jira_search_issues` (Claude Code: `mcp__atlassian__jira_search_issues`; Cursor: the same name) with the JQL `extract_asks.py --list-tickets` prints | Asks tracked in Jira but missing from the list |
+| Issues with the pillar's ask label, when the user names one (for example `df-ask`) | `jira_search_issues` (Claude Code: `mcp__atlassian__jira_search_issues`; Cursor: the same name) with the JQL `extract_asks.ts --list-tickets` prints | Asks tracked in Jira but missing from the list |
 
 Columns are found by their header name, so the tab can gain or reorder columns. The tab, Jira and the label are only read; nothing is written to the list or to Jira. There is no default label: labels are set per pillar, so ask the user.
 
 ## Which asks touch the initiative
 
-`extract_asks.py` needs the initiative's pillar (`--pillar`; inferred from the list when every row the initiative asked names the same asking pillar) and, optionally, the teams that work on it (`--teams`). A row is:
+`extract_asks.ts` needs the initiative's pillar (`--pillar`; inferred from the list when every row the initiative asked names the same asking pillar) and, optionally, the teams that work on it (`--teams`). A row is:
 
 - **We need** when the asking pillar is the initiative's pillar and the row names the initiative or one of its L2s.
 - **Asked of us** when its dependency ticket is the initiative or one of its L2s; or the dependent pillar is the initiative's pillar and the row names one of its L2s or one of the `--teams` (a Dependent Team cell matches when any part, split on a comma, slash, or semicolon, is one of those teams); or the row names one of its L2s and another pillar asked for it.
@@ -23,7 +23,7 @@ The dependency ticket is the first Jira key in the cell, so a browse link or a n
 
 ## Flags
 
-Each flag is a fixed rule. The red and orange flags mark an ask as slipping or no longer committed (`needs_point`), so the slide needs a talking point for it. The rest are list hygiene for the delivery note.
+Each flag is a fixed rule, and an ask shows every flag whose rule it meets: a committed ask past its need-by date whose ticket is still in To Do shows both PAST NEED-BY and NOT STARTED. The red and orange flags mark an ask as slipping or no longer committed (`needs_point`), so the slide needs a talking point for it. The rest are list hygiene for the delivery note.
 
 | Flag | Color | Rule |
 | --- | --- | --- |

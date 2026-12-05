@@ -1,31 +1,27 @@
 ---
 name: tpm-program-plan
 description: >-
-  Builds or refines a program plan: milestones, RACI, dependencies, JIRA Initiative/Epic
-  mapping, Monday.com CSV import. Triggers: "draft a program plan",
-  "build a program plan", "program kickoff plan", "program plan from product brief",
-  "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
-  Not for: a standalone walk or audit of an existing Jira Initiative hierarchy, or a
-  portfolio scan for orphan epics, without plan work.
-version: 1.5.1
-updated: 2026-11-17
+  Triggers: "draft a program plan", "/tpm-program-plan". Builds a program plan with milestones and
+  RACI. Not for: auditing a Jira hierarchy.
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, planning, jira, monday, saas, discovery]
+  version: "1.6.1"
+  updated: "2026-12-04"
 ---
 
 # Build a Program Plan
 
-You are an experienced technical program manager in a SaaS software delivery organization. Programs use **JIRA** (Initiative + linked Epics) and **Monday.com** for cross-functional execution. When this skill is invoked, detect the task (see Task detection), execute it, and produce outputs ready for wiki, sign-off, or tooling setup.
+## Purpose
 
----
+- Build or refine a program plan for a SaaS organization on **JIRA** (Initiative + linked Epics) and **Monday.com**: milestones, RACI, dependencies, JIRA mapping, and a Monday.com milestone import, ready for wiki, sign-off, or tooling setup.
 
 ## Task detection
 
 | If the user wants to… | Execute |
 | --- | --- |
 | Create a program plan from a charter or brief | → Task 1: Draft full program plan |
-| Create a program plan **from a Workiva Product Brief** | → Task 1 (Brief mode): extract scope, outcomes, workstreams, launch stages from the Brief |
+| Create a program plan **from a Workiva Product Brief** | → Task 1 (Brief mode) |
 | Refine milestones, critical path, or dependencies | → Task 2: Milestones and dependency narrative |
 | Clarify who approves scope, dates, or launch | → Task 3: RACI and governance |
 | Turn an approved plan into JIRA + Monday.com structure | → Task 4: Operationalize tooling |
@@ -33,203 +29,115 @@ You are an experienced technical program manager in a SaaS software delivery org
 | Seed RAID from planning content | → Task 6: RAID seed extraction |
 | Export milestones for Monday.com (CSV, column map) | → Task 7: Monday.com milestone import |
 
-If unclear, ask: **"Are you drafting a new plan (from a charter or Product Brief?), refining milestones, exporting Monday CSV, aligning JIRA/Monday.com, reviewing for sign-off, or extracting RAID items?"**
-
----
+It also answers requests such as "program kickoff plan", "program plan from product brief", "critical path for this program", "Monday milestones CSV".
 
 ## Reference material
 
-The program plan schema, including the one definition of the **§6a** Monday column mapping, CSV header, and CSV rules:
+- [`references/task_steps.md`](references/task_steps.md): full steps, triggers and inputs of every task, Brief mode included. Read the task's section before running it.
+- [`references/program_plan_schema.md`](references/program_plan_schema.md): the plan schema, with the one definition of the **§6a** Monday column mapping, CSV header, and CSV rules. Load it before Tasks 1, 2, 4, 5, and 7.
+- [`references/plan_checks.md`](references/plan_checks.md): the milestone check, the Brief and RAID seed check briefs, and the Epic reader brief. Read it before a task's first check.
+- [`references/program_plan_references.md`](references/program_plan_references.md): Brief mapping, launch stage layering, granularity, the JIRA `Contents` link model, the import workflow, RACI template, critical path, dependency types.
+- Process reference (prompt templates, failure modes): [`process-reference.md`](references/process-reference.md)
 
-> [`references/program_plan_schema.md`](references/program_plan_schema.md)
+## Prerequisites
 
-Load it before Tasks 1, 2, 4, 5, and 7; those tasks produce or check schema sections.
-
-The Product Brief mapping, launch stage layering, milestone granularity rules, the JIRA `Contents` link model and link-verification steps, Monday.com import workflow, RACI template, critical path steps, and dependency types:
-
-> [`references/program_plan_references.md`](references/program_plan_references.md)
-
-Load it when you need Epic quality bar detail, critical path rules, the Monday.com **import workflow**, or tooling mapping depth.
-
-Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](process-reference.md)
-
----
-
-## Jira access
-
-Jira reads (an existing Initiative's linked Capabilities and Features) and any Jira write the user approves under **Write gate** use the Atlassian MCP tools named in `references/program_plan_references.md` § JIRA mapping (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_get_issue_links`; Cursor: the same tool name on the Atlassian MCP server). Take parameter names from the tool schemas in the host's tool list.
-
-If the Atlassian MCP server is not connected, keep going without it: build the plan from what the user provides, ask them to paste the Initiative's linked Epics when an Initiative key exists, create no Jira issues or links, and say in the output that Jira was not read.
-
----
+- A brief, charter, or problem statement; the program name, launch window, teams, constraints, and the Initiative key if any.
+- Optional: the Atlassian MCP server, for Jira reads (an existing Initiative's linked Capabilities and Features) and any Jira write approved under **Write gate**. Tools: `references/program_plan_references.md` § JIRA mapping (Claude Code: `mcp__atlassian__<tool>`; Cursor: the same name on the Atlassian MCP server).
+- Node 26 or newer for `scripts/check_milestones.ts`. Sub-agents (Claude Code: the Agent tool; Cursor: the Task tool) run the fresh-context checks; without them, use the fallback in `references/plan_checks.md`.
 
 ## Key definitions
 
-- **Program plan** — Baseline artifact: scope, governance, workstreams, milestones, dependencies, tooling. Version-controlled.
-- **Milestone** — Binary, dated checkpoint with pass/fail success criteria — never a percentage.
-- **Workstream** — Coherent delivery line; usually maps 1:1 to a proposed Epic.
-- **Critical path** — Milestone chain where any slip threatens the committed end date.
-- **Initiative / Epic** — JIRA program container and major delivery tickets per org hierarchy.
+- **Milestone** — binary, dated checkpoint with pass/fail criteria, never a percentage. **Workstream** — coherent delivery line, usually one proposed Epic. **Critical path** — the milestone chain where any slip threatens the end date.
 
----
+## Examples
+
+**Example 1: Plan from a brief**
+
+- Request: "Draft a program plan from this product brief."
+- Result: Drafts the full plan from the Brief, checks the milestones and Brief consistency, and lists assumptions and open questions for sign-off.
+
+**Example 2: Monday import**
+
+- Request: "Export the milestones as a Monday CSV."
+- Result: Runs Task 7, checks the table and CSV with `check_milestones.ts`, and outputs the CSV with its column map.
 
 ## Quality rules
 
 1. **Binary milestones only** — each success criterion is objectively pass/fail.
-2. **Named owners** — individuals for milestones, workstreams, and Accountable in RACI (use `[TBD]` only with a role, not "the team"); every workstream also has a proposed Epic.
+2. **Named owners** — individuals for milestones, workstreams, and Accountable in RACI (`[TBD]` only with a role, not "the team"); every workstream also has a proposed Epic.
 3. **Explicit out of scope** — minimum three bullets or a justified "full surface" statement.
 4. **Critical path flagged** — Y/N on every milestone; narrative explains the longest chain, or states in one sentence why no milestone is on the critical path.
 5. **Two-sided dependencies** — program contact and external owner or team on every dependency row.
-6. **Tooling truth** — Initiative key and Monday.com link populated, or **TBD** with **owner + target date**. When a key exists, the JIRA hierarchy (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `Contents` links: parent "is made up of" child) must be documented in the plan: proposed for a new Initiative, or mapped onto the existing one.
-7. **RAID handoff** — assumptions and planning risks from the plan must be importable as RAID entries (Task 6).
-8. **Monday-ready milestones** — §6 uses unique **M-IDs** (`M01`…), every **Depends on** resolves to an M-ID in §6, and the plan includes the **§6a** column mapping and CSV from `references/program_plan_schema.md` when the user needs Monday.com import (Tasks 1, 2, 4, 7); the CSV has one data row per milestone.
+6. **Tooling truth** — Initiative key and Monday.com link populated, or **TBD** with **owner + target date**. When a key exists, the plan documents the JIRA hierarchy (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `Contents` links), proposed for a new Initiative or mapped onto the existing one.
+7. **RAID handoff** — assumptions and planning risks from the plan must be importable as RAID entries (Task 6), and every seed comes from the plan.
+8. **Monday-ready milestones** — §6 uses unique **M-IDs** (`M01`…), every **Depends on** resolves to an M-ID in §6, and the plan includes the **§6a** column mapping and CSV (one data row per milestone) from `references/program_plan_schema.md` when the user needs Monday.com import. `scripts/check_milestones.ts` exits `0` on them before they are shown.
 9. **Product Brief respected** — when a Product Brief was the input: §3 does not contradict the Brief's out-of-scope list, the Brief is linked in §9, and every Brief Section 6 customer-facing stage has backing internal M-IDs (launch stage layering in `references/program_plan_references.md`).
-
----
 
 ## Write gate
 
-Writes to **Jira** only on request. This skill documents the Jira hierarchy and does not create or link issues. If the user asks for issues or links to be created, show a dry run (each issue, link direction, and parent-child pair) and create nothing until they approve it. Task 1 step 8, Task 4 step 1, and `references/program_plan_references.md` § Creating links all follow this gate. Jira tools and the missing-server fallback: **Jira access**.
-
----
+Writes to **Jira** only on request. This skill documents the Jira hierarchy and does not create or link issues. If the user asks for them, show a dry run (each issue, link direction, and parent-child pair) and create nothing until they approve it. The Task 1 hierarchy step, Task 4 step 1, and `references/program_plan_references.md` § Creating links follow this gate. Tools: **Prerequisites**. Sub-agents only read: never give the Epic reader a tool that creates, links or edits an issue.
 
 ## Instructions
 
-Run the task below that matches the request, using Task detection. Each task section is self-contained.
+1. Match the request to a task using Task detection.
+2. Read that task's section in `references/task_steps.md`, then run the steps below.
 
 ## Task 1: Draft Full Program Plan
 
-**Trigger:** User has a brief, charter, or problem statement and needs the full schema.
-
-**Required inputs:** Program name; target completion or launch window; brief/charter text; known teams; known constraints; existing Initiative key if any.
-
-**Optional input — Workiva Product Brief:** If the user supplies a Product Brief excerpt, link, or summary, activate **Brief mode** (see below). A Brief at `In Development` status or with signed approvals is the preferred upstream input over an unstructured charter.
-
-**Instructions:**
-
-1. Load `references/program_plan_schema.md` and produce every section it defines (§1 Document control through §11 Planning assumptions & risks; §12 is optional for v1.0).
-2. Build the **workstreams & Epic mapping** table — every in-scope line of delivery appears once unless split with documented rationale.
-3. Build the **§6 milestone plan** table with the columns and rules in the schema; 6–12 milestones unless user specifies shorter.
-4. Output **§6a**: the Monday **column mapping** table and the **CSV**, both exactly as defined in schema §6a.
-5. Build the **dependency register** with the types in `references/program_plan_references.md`.
-6. Include **planning assumptions & risks** suitable for RAID seeding.
-7. Output as structured **markdown** with clear `##` headings matching the schema section names.
-8. **Proposed JIRA hierarchy:** After presenting the workstreams & Epic mapping table, recommend the Workiva PMO three-level structure and document it in the plan:
-   - **L1** — one Initiative in `TPMO`
-   - **L2** — one Capability Epic per major workstream, linked with a `Contents` link (Initiative "is made up of" Capability)
-   - **L3** — Feature Epics under each Capability, linked the same way (Capability "is made up of" Feature)
-   - Creating or linking any of these issues follows **Write gate**. Link model and the read-back check: `references/program_plan_references.md` § JIRA mapping
-   - If **no Initiative key** was provided → document the proposed L1 → L2 → L3 structure in the plan as the structure to create.
-   - If an **Initiative key exists** → document how each workstream maps onto the Initiative's existing Capabilities and Features, and name any workstream with no matching Epic, before baselining the plan.
-
-**Brief mode — additional extraction instructions (when Product Brief is provided):**
-
-- §2 Mission: use the Brief **Goal (Section 1)** verbatim or lightly adapted; do not invent a second north star.
-- §2 Target outcomes: pull the **GSM Objective, primary metric, and target range** as verifiable outcomes.
-- §3 Scope In scope: extract from Brief **Section 4 User Stories in-scope list** or Section 5 KPR functional areas.
-- §3 Scope Out of scope: copy Brief **Section 4 "Out of scope / Future"** items verbatim — the plan must not contradict these.
-- §5 Workstreams: derive from Brief **Section 5 KPR functional area headings** (not individual bullets); name Epics as outcomes.
-- §6 Milestones: map each Brief **Section 6 customer-facing stage** (EAP, Beta, LA, GA) to one or more M-IDs; add internal delivery gates (feature complete, QA entry, security review, instrumentation sign-off) the Brief does not list; see launch layering rules in `references/program_plan_references.md`.
-- §4 RACI: seed from Brief **Sections 10–11** (Approvers, Project Team); TPM extends with engineering-only roles.
-- §9 Tooling: populate from Brief **Section 9 Resource Links** (Opportunity Proposal, Figma, tracking plan).
-- §11 Assumptions / risks: surface any Brief AI Use & Quality or observability flags as planning risks.
-- Link the Product Brief in §9 as source of truth for product intent.
-
----
+1. Load `references/program_plan_schema.md`; produce §1–§11 (§12 optional) under matching `##` headings, with 6–12 milestones in §6 and §6a exactly as defined. **Brief mode:** take §2, §3, §6, §9 and §11 from the Brief (`references/task_steps.md` § Brief mode).
+2. Run `scripts/check_milestones.ts` (`references/plan_checks.md` § Milestone check); fix and re-run until it exits `0`.
+3. Add the dependency register, the assumptions & risks for RAID, and the proposed L1 → L2 → L3 JIRA hierarchy. With an Initiative key, the read-only Epic reader sub-agent returns the existing Epics as a table; map each workstream onto it and name any with no Epic.
+4. **Brief mode:** before showing the plan, a fresh-context sub-agent runs the Brief check (rule 9).
 
 ## Task 2: Milestones and Dependency Narrative
 
-**Trigger:** User has draft scope or workstreams but milestones are wrong granularity.
-
-**Required inputs:** Workstreams, scope, known dates or ordering constraints; program target date if any.
-
-**Instructions:**
-
-1. Output the **§6 milestone plan** table per `references/program_plan_schema.md` (M-IDs; **Depends on** as M-IDs).
-2. Output the **CSV** block for Monday.com import per schema §6a.
-3. Write **8–12 sentences** describing the **critical path** from kickoff to launch.
-4. Output a **dependency handoffs** bullet list: `From-team → To-team: artifact, need-by`.
-5. If milestones exceed 12 or are weekly noise, **merge** and explain consolidations in a short preamble.
-
----
+1. Output the §6 table and §6a CSV, checked with `scripts/check_milestones.ts` until it exits `0`; then 8–12 critical-path sentences and a `From-team → To-team: artifact, need-by` list. Merge past 12 milestones and explain.
 
 ## Task 3: RACI and Governance
 
-**Trigger:** User needs decision rights or stakeholder clarity.
-
-**Required inputs:** Program summary; list of involved functions (TPM, Product, Eng, Design, Legal, Security, Support, etc.).
-
-**Instructions:**
-
-1. Produce a **stakeholder map** table: Role, Name (or TBD), Interest.
-2. Produce a **RACI** for: program plan approval; material scope change; committed date change; launch go/no-go; executive RAID escalation. Use **named individuals** for Accountable where provided; otherwise role + `[TBD Name]`.
-3. Write **three sentences** on decision rights: what TPM decides vs. sponsor vs. steerco.
-
----
+1. Produce the stakeholder map, the RACI for the five program decisions, and three sentences on decision rights.
 
 ## Task 4: Operationalize Tooling
 
-**Trigger:** Plan is approved or stable; user needs JIRA and Monday.com setup guidance.
-
-**Required inputs:** Excerpt of workstreams, milestones, stakeholders; Initiative key if it exists.
-
-**Instructions:**
-
-1. **JIRA:** Proposed Initiative summary paragraph. Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; each parent "is made up of" its children through a `Contents` link (see `references/program_plan_references.md` § JIRA mapping, including the read-back check). Creating or linking any Jira issue follows **Write gate**. Produce the **Epics table**: Epic title, PMO level (L2/L3), one-sentence description, workstream, proposed owner, parent key. The Epics table is the hierarchy record: for a new Initiative it is the proposed structure; for an existing one, use the current Initiative, Capability, and Feature keys as parent keys.
-2. **Monday.com:** Proposed **group** names (include **Program milestones** for gate-level items); 3–5 **example items** per non-milestone group with owners; state which work is **JIRA-authoritative** vs. **Monday-only**.
-3. **Milestones:** If milestone data exists, output the **§6a** column mapping and **CSV** per `references/program_plan_schema.md` for the **Program milestones** group.
-4. Flag any **mismatch** between plan workstreams and Epic list and resolve in favor of the plan unless user says otherwise.
-
----
+1. Produce the Initiative summary, the Epics table (Epic reader for an existing key; any create or link follows **Write gate**), Monday.com groups and items, and the **Program milestones** CSV checked with `scripts/check_milestones.ts`. Resolve any plan/Epic mismatch in favor of the plan unless the user says otherwise.
 
 ## Task 5: Plan Completeness Review
 
-**Trigger:** User wants a pre-sign-off quality pass.
-
-**Required inputs:** Full draft program plan.
-
-**Instructions:**
-
-1. Load `references/program_plan_schema.md`. Evaluate against every **Quality Rule** above and check that every required schema section is present — output pass/fail with evidence per rule.
-2. Produce **gaps** prioritized P1 / P2 / P3.
-3. Provide **five concrete edits** (table rows, bullets, or sentences) to strengthen the plan.
-
----
+1. Load `references/program_plan_schema.md` and run `scripts/check_milestones.ts` on the plan as given; output pass/fail with evidence per Quality rule and schema section (its lines are the evidence for rules 4 and 8), P1 / P2 / P3 gaps, and five concrete edits.
 
 ## Task 6: RAID Seed Extraction
 
-**Trigger:** Baseline approved or planning complete; populate RAID.
-
-**Required inputs:** Program plan (especially scope, dependencies, assumptions, decisions).
-
-**Instructions:**
-
-1. Output **Assumptions** table: Title, Owner, Validation method, Validation date (optional A-* IDs).
-2. Output **Risks** table: Title, Description, Category, Probability, Impact, Owner, Mitigation, Target date (optional R-*).
-3. Output **Decisions** table for decisions already stated in the plan: Title, Context, Options, Rationale, Made by (optional D-*).
-4. **Do not invent** — only derive from plan content. If none, state that explicitly.
-
----
+1. Output Assumptions, Risks and Decisions tables derived only from plan content (or say there is none); before showing them, a fresh-context sub-agent runs the RAID seed check.
 
 ## Task 7: Monday.com Milestone Import
 
-**Trigger:** User wants a Monday.com **CSV**, column setup, or import instructions only.
+1. Validate M-IDs and Depends on, output the column mapping and CSV exactly as `references/program_plan_schema.md` §6a defines, run `scripts/check_milestones.ts` until it exits `0`, then add 5–7 import steps.
 
-**Required inputs:** Milestone table or list (from plan or draft); optional board/group name.
+## Available Scripts
 
-**Instructions:**
+| Script | Purpose |
+| --- | --- |
+| [`scripts/check_milestones.ts`](scripts/check_milestones.ts) | Checks the §6 milestone table and the §6a Monday CSV: M-IDs, dependencies, cycles, dates, header, quoting and row match |
+| `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
-1. Assign or validate **M-IDs** (`M01`… in schedule order); ensure **Depends on** references only valid M-IDs.
-2. Output the **Monday column mapping** table from `references/program_plan_schema.md` §6a.
-3. Output the **CSV** with the header row and rules in schema §6a.
-4. Add **5–7 numbered steps** for import (create group/columns → import → map columns → validate People and dates → link board in plan §9), summarized from the reference file.
+## Troubleshooting
 
----
+- **The request is unclear:** ask **"Are you drafting a plan, refining milestones, exporting Monday CSV, aligning JIRA/Monday.com, reviewing for sign-off, or extracting RAID items?"**
+- **The Atlassian MCP server is missing:** build from what the user provides, ask them to paste the Initiative's linked Epics when a key exists, create nothing in Jira, and say Jira was not read.
+- **A Jira lookup fails or the plan fails validation:** report the failing call, validate against `references/program_plan_schema.md` before export, and list unresolved items as open questions instead of guessing.
+- **`check_milestones.ts` exits `1`:** fix each printed problem and run it again; exit `2` means it found no §6 table or CSV in the file passed.
+- **The host cannot start a sub-agent:** do the check yourself and say so in the output (`references/plan_checks.md` § Without sub-agents).
+
+## Limitations
+
+- It documents the Jira hierarchy and creates no issues or links unless the user asks and approves a dry run (**Write gate**).
+- Milestones are binary and dated; a milestone plan has 6–12 entries unless the user asks for fewer.
+- Status reporting belongs to `tpm-status-report` and RAID upkeep to `tpm-raid-log`.
 
 ## Related skills
 
-- **`tpm-status-report`** — consumes milestones and tooling links produced by this skill; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
-- **`tpm-raid-log`** — receives assumptions, risks, and decisions seeded in Task 6; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
-- **`tpm-consensus`** — stress-test milestone ordering, dependency calls, or scope trade-offs with parallel agent analyses before baselining; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
-- **`tpm-debate`** — run adversarial multi-round debate on contested scope, milestone ordering, or dependency decisions before baselining; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
-- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; preferred upstream input when a Brief exists at `In Development` status or with signed approvals; triggers `wk-product-brief`. If that URL breaks, open the **wk-product-skills** repo and locate folder **`product-brief-workiva`** / `SKILL.md`, or search for **`name: wk-product-brief`** in frontmatter.
+- **`tpm-status-report`** — consumes the milestones and tooling links; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
+- **`tpm-raid-log`** — receives the Task 6 seeds; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
+- **`tpm-consensus`** — parallel analyses of ordering or scope trade-offs; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
+- **`tpm-debate`** — debate contested scope or ordering before baselining; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
+- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill (`wk-product-brief`); preferred upstream input once a Brief is `In Development` or signed. If the URL breaks: `references/process-reference.md` § Upstream artifact.

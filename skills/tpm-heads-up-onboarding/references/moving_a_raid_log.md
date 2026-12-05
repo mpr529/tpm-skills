@@ -6,7 +6,7 @@ This applies to any existing risk list: a RAID log, a spreadsheet, a doc, meetin
 
 ## Before you start
 
-1. **The initiative is enrolled.** If not, give path B in [onboarding_paths.md](onboarding_paths.md) first. A capability ledger is needed only for items the source places on that capability (path C).
+1. **The initiative is enrolled.** If not, give path B in `onboarding_paths.md` first. A capability ledger is needed only for items the source places on that capability (path C).
 2. **The user can see the result.** Drafts show to the person they are drafted for and to the ledger's Jira assignee or its initiative's assignee. The user can accept their own drafts one at a time. If they are neither assignee, name the assignee, who also sees the drafts and is the only one with Bulk accept.
 3. **The source is readable.** A Google Doc, a sheet, a pasted table or a file. If the agent cannot read it, ask the user to paste it.
 4. **Check what is already there.** `tpm-heads-up-write` reads each ledger and matches risks that are already on it, so a repeat import does not duplicate them.
@@ -32,16 +32,17 @@ Each item that is not already a risk statement needs one written from the source
 
 ## Elevated risks in Jira
 
-Many TPMO tickets already list risks in an **Elevated Risks & Issues** section of the description, mostly capability (L2) tickets; the L1 template has no such heading. Those are a ready-made source for a first import.
+Many TPMO tickets already list risks in an **Elevated Risks & Issues** section of the description, mostly capability (L2) tickets; the L1 template has no such heading. Those are a ready-made source for a first import. `scripts/elevated_risks.ts` applies the rules below to the saved tickets (how to run it: `script_steps.md`).
 
 **Which tickets.** The initiative's own ticket, and each capability whose `l1_keys` in `Jira cache`, split on commas, include the initiative key exactly. Leave out capabilities Done in Jira. Read them with `jira_batch_get_issues`, asking only for `summary` and `description`, a few dozen keys per call.
 
-**Finding the section.** A heading line (`h1.` to `h6.`) whose text starts with "Elevated Risks", usually `h2. Elevated Risks & Issues`, or a `{panel:title=Elevated Risks…}` block. The section runs from the line after the heading to the next heading line, `{panel` or the end of the description. No such heading means no elevated risks on that ticket.
+**Finding the section.** A heading line (`h1.` to `h6.`) whose text starts with "Elevated Risks", usually `h2. Elevated Risks & Issues`, or a `{panel:title=Elevated Risks…}` block. The section runs from the line after the heading to the next heading line, `{panel` or the end of the description. No such heading means no elevated risks on that ticket. When the connector returns Markdown, a Markdown heading (`## Elevated Risks & Issues`) starts the section the same way, and the next Markdown heading ends it.
 
 **What counts as an item.** Each bullet is one item: a line that starts, after optional spaces, with `*`, `-` or `#` (repeated for depth, such as `**`) and then a space, as in ` * Vendor support load…`. A wrapped line that does not start that way belongs to the bullet above it. With no bullets at all, each non-blank line is one item. A line starting `*bold*` is text, not a bullet. Keep the item's words; drop Jira markup such as `*bold*` and `{color}` tags, and show a `[~username]` mention as a name (`[~jordan.avery]` becomes Jordan Avery), never an email. Leave out:
 
 - **Empty markers.** A section that is blank or holds only `-`, `None`, `N/A`, `NA`, `TBD`, `None at this time` or `None recorded` has no risks.
-- **Lines Heads Up sent.** A line whose link contains `?risk=` was written by **Jira Sync ▾ → Send risks** and is already a risk in Heads Up. Do not import it; name its Risk ID if the link shows one.
+- **Lines Heads Up sent.** A line whose link goes to `APP_URL?risk=` (`APP_URL` from `heads_up_config.md`) was written by **Jira Sync ▾ → Send risks** and is already a risk in Heads Up. Do not import it; name its Risk ID if the link shows one. A `?risk=` link to any other site is an ordinary item.
+- **Unreadable description.** When Jira returns a description that is not text (an Atlassian Document Format object), the ticket cannot be checked. Say so for that ticket; never report it as having no elevated risks.
 - **Link only.** An item that is only a link to a risk register kept elsewhere is not a risk. Offer to read that register as a RAID log instead.
 - **Not a risk.** Pasted overview text or status notes. Leave them out and say so.
 
@@ -64,4 +65,4 @@ Many TPMO tickets already list risks in an **Elevated Risks & Issues** section o
 
 ## What to tell the user
 
-In a few lines: how many items and for which ledgers; what you are leaving out and why (assumptions, action items, closed items); then the five items in [Finishing](onboarding_paths.md#finishing). Link each ledger.
+In a few lines: how many items and for which ledgers; what you are leaving out and why (assumptions, action items, closed items); then the five items in the Finishing section of `onboarding_paths.md`. Link each ledger.

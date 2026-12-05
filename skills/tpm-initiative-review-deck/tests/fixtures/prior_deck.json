@@ -1,0 +1,368 @@
+{
+  "content": {
+    "slides": [
+      {
+        "objectId": "review06",
+        "pageElements": [
+          {
+            "shape": {
+              "text": {
+                "textElements": [
+                  {
+                    "textRun": {
+                      "content": "Concerns, asks and FYIs"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "table": {
+              "tableRows": [
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Type"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "x"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "y"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "z"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "objectId": "review08",
+        "pageElements": [
+          {
+            "shape": {
+              "text": {
+                "textElements": [
+                  {
+                    "textRun": {
+                      "content": "Where will your focus be in the next 2 weeks?"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "table": {
+              "tableRows": [
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Type"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "When"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Likely focus · draft from Jira"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Who"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Decision"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "This week"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "TPMO-9101 confirm the start date"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Alex Rivera"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Check-in"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "11/10"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "TPMO-9108 schedule the\nsecurity review  [Carried over]"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Sam Chen"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Decision"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "No date"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "TPMO-9103 confirm QA sign-off  [carried over 3x]"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "–"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Customer"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "\n"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "\n"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "\n"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tableCells": [
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "Delivery"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "text": {
+                        "textElements": [
+                          {
+                            "textRun": {
+                              "content": "12/1"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

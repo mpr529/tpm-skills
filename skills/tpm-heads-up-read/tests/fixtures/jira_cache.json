@@ -1,0 +1,16 @@
+{
+  "range": "'Jira cache'!A1:F11",
+  "values": [
+    ["key", "type", "name", "status_category", "assignee_name", "l1_keys"],
+    ["TPMO-9001", "Initiative", "Customer Trust", "In Progress", "Jordan Avery", ""],
+    ["TPMO-9002", "Capability", "Disaster Recovery", "In Progress", "Sam Rivera", "TPMO-9001"],
+    ["TPMO-9003", "Capability", "Least Privilege", "In Progress", "Elena Fischer", "TPMO-9001"],
+    ["TPMO-9004", "Capability", "Audit Trail", "In Progress", "Dana Cho", "TPMO-9001"],
+    ["TPMO-9005", "Capability", "Legacy Export", "Done", "Dana Cho", "TPMO-9001"],
+    ["TPMO-9010", "Initiative", "Not enrolled initiative", "To Do", "Pat Morgan", ""],
+    ["TPMO-9011", "Capability", "Orphan capability", "To Do", "Pat Morgan", "TPMO-9010"],
+    ["TPMO-9099", "Capability", "Retired capability", "Done", "Tom Becker", "TPMO-9001"],
+    ["TPMO-9100", "Initiative", "Second initiative", "To Do", "Riley Park", ""],
+    ["DEMO-24", "Initiative", "Demo initiative", "To Do", "Demo Owner", ""]
+  ]
+}

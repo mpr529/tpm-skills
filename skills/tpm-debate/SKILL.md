@@ -1,27 +1,23 @@
 ---
 name: tpm-debate
 description: >-
-  Runs a multi-round TPM persona debate (default 3 personas for 3 rounds, up to 5
-  personas), parallel per round, then a neutral synthesis. Sequential fallback
-  included for non-parallel environments.
-  Triggers: "tpm debate", "agent debate", "multi-round debate", "spawn a chat room",
-  "debate this decision with rebuttals", "/tpm-debate". Not for: scoring a finished
-  artifact before you send it (use tpm-critique) or a one-shot poll on a judgment
-  question (use tpm-consensus).
-version: 1.2.2
-updated: 2026-11-17
+  Triggers: "tpm debate", "/tpm-debate". Runs a multi-round persona debate on a decision. Not for:
+  reviewing an artifact (tpm-critique).
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
+  version: "1.3.1"
+  updated: "2026-12-04"
 ---
 
 # TPM multi-agent debate
 
-You are an experienced technical program manager. When this skill is invoked, run a **shared-room debate**: **N** personas (**default 3**, **minimum 2**, **maximum 5**) discuss the same **topic** for **R** rounds (**default 3**). **All personas in a round respond in parallel** (or in the sequential fallback), each reading the **transcript through the previous round**. Optional **user steering** goes between rounds. A **synthesizer** then merges the thread into a structured answer.
+Human context and failure modes: [`process-reference.md`](references/process-reference.md). Definitions, personas, transcript rules, sequential fallback, synthesis sections: [`references/debate_references.md`](references/debate_references.md). Transcript files, checks and sub-agent briefs: [`references/transcript_flow.md`](references/transcript_flow.md).
 
-**Why this works:** Same model family with **different optimization targets** exposes different failure modes. **Disagreement across rounds** surfaces genuine judgment calls; **convergence** (when it happens) is more meaningful than a single monologue.
+## Purpose
 
----
+- Run a **shared-room debate**: **N** personas (**default 3**, **minimum 2**, **maximum 5**) argue one **topic** for **R** rounds (**default 3**), each round reading the **transcript through the previous round**, with optional **user steering** between rounds; a neutral **synthesizer** then merges the thread.
+- Personas with **different optimization targets** expose different failure modes, and **disagreement that survives rounds** marks a real judgment call.
 
 <!-- shared-block:judgment-skill-chooser -->
 
@@ -35,8 +31,6 @@ You are an experienced technical program manager. When this skill is invoked, ru
 
 <!-- /shared-block:judgment-skill-chooser -->
 
----
-
 ## Task detection
 
 | If the user wants to… | Execute |
@@ -44,44 +38,30 @@ You are an experienced technical program manager. When this skill is invoked, ru
 | Multi-round agent debate, "spawn a room," adversarial deliberation before a decision | → **Task 1: Full debate** |
 | Combine tpm-consensus-style framing with **rebuttal rounds** | → **Task 1** (set rounds > 1) |
 
-If **N** or **R** is missing, use the defaults (**N=3**, **R=3**). Ask **one** clarifying question only if the **topic** itself is missing. If the user wants a draft reviewed before sending, suggest `tpm-critique` instead.
+It also answers requests such as "debate this decision with rebuttals".
 
----
+## Prerequisites
 
-## Reference material
+- **Topic** (verbatim or a summary the user approves); **N**, default **3**, maximum **5** (the persona table has five rows; cap a larger ask at 5 and say so); **R**, default **3**; **interactive** steering, off unless asked.
+- Sub-agents (Claude Code **Agent**, Cursor **Task**) and a shell for the transcript files; without sub-agents, the sequential fallback applies.
+- `<skill-dir>` is this skill's folder; give sub-agents its absolute path in every brief.
 
-Persona table, transcript rules (including the sequential fallback), and synthesizer sections:
+## Examples
 
-[`references/debate_references.md`](references/debate_references.md)
-
-Human-oriented copy-paste prompts, wiki context, and failure modes:
-
-[`process-reference.md`](process-reference.md)
-
----
-
-## Key definitions
-
-- **Room** — One debate: single transcript, one topic, shared rules.
-- **Round** — All personas speak once each, from the same transcript snapshot (everything through the previous round plus steering).
-- **Steering** — User text between rounds to narrow scope or add facts (interactive mode).
-- **Synthesizer** — Final neutral pass: agreements, disagreements, recommendation, open questions, interesting moments.
-
----
+- "Debate this decision: build the export service in-house or buy a vendor tool." Runs 3 personas for 3 rounds, then a synthesis of agreements, open disagreements and a recommended next step, and offers to save `tpm-debate-[YYYY-MM-DD].md`.
+- "Debate whether this draft memo is ready to send." Suggests `tpm-critique` for scoring a finished draft instead.
 
 ## Quality rules
 
 1. **Never fabricate program facts** not supplied by the user or steering text.
-2. **Preserve real disagreement** in the synthesis; do not collapse contested points into vague consensus.
+2. **Preserve real disagreement**; never collapse contested points into vague consensus.
 3. **Keep transcript canonical** — every persona in round _k_ sees the identical history: rounds `< k` and any steering, never another persona's round-_k_ output.
 4. **Confirm cost above the defaults.** If N or R is above 3, state the subagent call count before starting (`N × R` persona calls + 1 synthesis call, e.g. `5 × 5 + 1 = 26`) and wait for the user to confirm.
-5. **State the run in the synthesis header** — N, R, and whether steering was applied; for each steering block, the round it followed and its text.
-6. **Name the persona behind every position** — each agreement and each disagreement lists the persona labels that held it, not "some agents."
-7. **Make open questions answerable** — each open question names what would answer it: a spike, a data point, or a decision-holder.
-8. **Make interesting moments specific** — each one cites the round and persona label(s) and names what happened: a position reversal, an agreement between personas that disagreed earlier, or a rebuttal that another persona answered. "There was debate" does not count.
-9. After the merged answer, give a **short** summary of **agreements vs disagreements**, **highlight moments**, and **offer** to save **`tpm-debate-[YYYY-MM-DD].md`** (path the user chooses, or project root). If that file exists, append `-2`, `-3`, and so on; never overwrite a prior synthesis.
-
----
+5. **The synthesis header states** N, R, whether steering was applied, and each steering block's round and text.
+6. **Name the persona behind every position**: persona labels, not "some agents."
+7. **Each open question names what would answer it**: a spike, a data point, or a decision-holder.
+8. **Each interesting moment cites** its round, persona label(s) and what happened (a reversal, a late agreement, an answered rebuttal); "there was debate" does not count.
+9. After the synthesis, give a **short** summary of agreements vs disagreements and highlight moments, and **offer** to save **`tpm-debate-[YYYY-MM-DD].md`** (the user's path, or project root); if it exists, append `-2`, `-3`, and so on; never overwrite a prior synthesis.
 
 <!-- shared-block:subagent-dispatch -->
 
@@ -97,45 +77,44 @@ Apply these rules to every subagent this skill spawns.
 
 <!-- /shared-block:subagent-dispatch -->
 
-In this skill, each round is one step, and the synthesizer is a step with one subagent. When a persona does not complete a round, add `[Label] did not respond in round k` to the transcript in its place.
-
----
+In this skill, each round is one step and the synthesizer is a step with one subagent. A persona's result is usable when its turn file starts with `## Round <k>: <Label>` and has 100 to 800 words; the synthesis, when it has the six section headings (checks in `references/transcript_flow.md`). A persona that does not complete a round gets the turn `[Label] did not respond in round k`.
 
 ## Instructions
 
-Run the task below that matches the request, using Task detection. Each task section is self-contained.
+1. Match the request to a task using Task detection.
+2. Run that task section below; each task section is self-contained.
 
 ## Task 1: Full debate
 
-**Trigger:** User asks for tpm debate, agent debate, a multi-round debate, spawn a chat room, `/tpm-debate`, or similar (see frontmatter).
+**Inputs:** those under Prerequisites. Read `references/transcript_flow.md` before step 2: it holds the commands and briefs for steps 2 to 6.
 
-**Required inputs:**
+1. **Parse** topic, N, R and the interactive flag; above the defaults, apply Quality rule 4 first.
+2. **Set up.** Take the first **N** personas from `references/debate_references.md`, make the work folder, and write `transcript.md` with the topic verbatim.
+3. **Each round 1…R:** spawn **N** persona subagents per **Subagent dispatch**. Each reads `transcript.md` and writes its turn to `round-<k>/<agent_id>.md`, answering one status line. Check the turn files, then append the round to `transcript.md` in persona table order with `cat`. Do not read the turns.
+4. **Interactive only:** after each round before **R**, show its turns, ask once for steering (blank skips), and append a non-empty answer as a `user_steering` block.
+5. **Synthesize** with one subagent that reads `transcript.md` and writes `synthesis.md` in the six sections.
+6. Read `synthesis.md` once, give it in chat per **Quality rules**, and **offer** to save `tpm-debate-[YYYY-MM-DD].md` by copying the file.
 
-- **Topic / problem** (verbatim or user-approved summary)
-- **N** — default **3**; maximum **5** (the persona table has five rows). If the user asks for more than 5, cap at 5 and say so.
-- **R** — default **3**
-- **Interactive** — default off; enable if user explicitly asks for steering between rounds
+**Inline fallback:** where sub-agents cannot read or write files, paste the transcript snapshot into each brief instead (`references/transcript_flow.md`). **Sequential fallback:** use the same N and R as a parallel run, and follow **Sequential fallback pattern** in `references/debate_references.md`.
 
-**Instructions:**
+## Troubleshooting
 
-1. **Parse** topic, N, R, interactive flag. If N or R is above the default, apply Quality rule 4 before continuing.
-2. **Load** `references/debate_references.md` and take the first **N** personas in table order.
-3. For each round **1…R**:
-   - Spawn **N** persona subagents per **Subagent dispatch**.
-   - Each receives the **transcript snapshot** (rounds before this one plus steering) and its **persona line**.
-   - After every persona in the round has returned, append all round outputs to the transcript per the **Transcript rules** in the reference file.
-4. If **interactive**, after each round before **R**, ask once for optional steering (blank to skip) and append to transcript if non-empty.
-5. Run the **synthesizer** as one subagent with the full transcript, using the section structure in `references/debate_references.md`.
-6. Output in chat following **Quality rules**, and **offer** to save `tpm-debate-[YYYY-MM-DD].md`.
+- **N or R is missing:** use the defaults (**N=3**, **R=3**); ask **one** question only if the **topic** is missing.
+- **A turn file fails the check:** retry once, then write its `did not respond` turn and continue (Subagent dispatch rules 3 and 4); name the gap in the synthesis.
+- **A sub-agent cannot read or write files:** use the inline fallback for the rest of the run.
+- **No parallel subagents:** follow **Sequential fallback pattern** with the same N and R.
+- **The user wants a draft reviewed before sending:** suggest `tpm-critique`.
 
-**Sequential fallback:** use the same N and R as a parallel run, and follow **Sequential fallback pattern** in `references/debate_references.md`.
+## Limitations
 
----
+- 2 to 5 personas; cost is `N × R + 1` subagent calls, confirmed above the defaults (Quality rule 4).
+- Personas share one model family and only the user's facts; the synthesis is a structured argument, not evidence.
+- One topic per room; pre-send review belongs to `tpm-critique`, one-shot polling to `tpm-consensus`.
 
 ## Related skills
 
-- **`tpm-consensus`** — one-shot stochastic polling without multi-round rebuttal; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
-- **`tpm-critique`** — score a finished artifact through five reviewer personas; prefer it over a debate for pre-send review; see [`../tpm-critique/SKILL.md`](../tpm-critique/SKILL.md)
-- **`tpm-raid-log`** — promote splits to Decisions or Risks; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
-- **`tpm-status-report`** — stress-test exec narrative after debate; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
-- **`tpm-program-plan`** — apply debate output to milestones, dependencies, or scope trades; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- [`tpm-consensus`](../tpm-consensus/SKILL.md): one-shot polling, no rebuttal rounds
+- [`tpm-critique`](../tpm-critique/SKILL.md): score a finished artifact before sending
+- [`tpm-raid-log`](../tpm-raid-log/SKILL.md): promote splits to Decisions or Risks
+- [`tpm-status-report`](../tpm-status-report/SKILL.md): stress-test an exec narrative
+- [`tpm-program-plan`](../tpm-program-plan/SKILL.md): apply the outcome to milestones, dependencies or scope

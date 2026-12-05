@@ -1,6 +1,6 @@
 # Program plan schema
 
-Supporting reference for [`../SKILL.md`](../SKILL.md). This is the canonical program plan schema, including the one definition of the §6a Monday.com CSV. Load it before drafting, reviewing, or exporting a plan. Human context and prompt templates: [`../process-reference.md`](../process-reference.md).
+Supporting reference for [`../SKILL.md`](../SKILL.md). This is the canonical program plan schema, including the one definition of the §6a Monday.com CSV. Load it before drafting, reviewing, or exporting a plan. Human context and prompt templates: `process-reference.md`.
 
 The program plan must include **all** sections below. Optional subsections are marked.
 
@@ -49,7 +49,7 @@ The program plan must include **all** sections below. Optional subsections are m
 ## 4. Stakeholders & governance
 
 - **Stakeholder map** — Role, name, interest (table)
-- **RACI** — For: program plan approval, scope change approval, milestone acceptance, go/no-go launch, RAID escalation to exec (use the RACI template in [`program_plan_references.md`](program_plan_references.md))
+- **RACI** — For: program plan approval, scope change approval, milestone acceptance, go/no-go launch, RAID escalation to exec (use the RACI template in `program_plan_references.md`)
 - **Decision rights** — Who can approve date slip, scope add, or resource trade-off at each tier
 
 ## 5. Workstreams & Epic mapping
@@ -96,7 +96,7 @@ Maintain this alongside §6 so milestones can be **imported or pasted** into Mon
 | Name | Name (item title) | Milestone | Primary item name; required; keep concise |
 | M-ID | Text | M-ID | e.g. `M04`; use for filters, formulas, and joins to the status report |
 | Target date | Date | Target date | Use **Date** for single-day gates, or **Timeline** (single-day span) if the org standard requires it |
-| Owner email | People | Owner | Use work email; Monday matches users on import when the column is mapped to People; else assign manually |
+| Owner email | People | Owner email (optional) | Use work email; Monday matches users on import when the column is mapped to People; else assign manually |
 | Success criteria | Text or Long Text | Success criteria | Paste binary criteria verbatim |
 | Depends on | Text | Depends on | Comma-separated M-IDs; optionally upgrade to an **Item link** column later |
 | Critical path | Text | Critical path | `Y` or `N` |
@@ -119,7 +119,7 @@ Rules:
 - `Status` is `Not started` unless the plan or user marks a milestone otherwise.
 - Wrap any field that contains a comma in double quotes; double any embedded double quote.
 
-After import: attach the board link in §9 Tooling; verify **People** and **Date** columns parsed correctly. The step-by-step import workflow and re-baseline rules are in [`program_plan_references.md`](program_plan_references.md) § Monday.com milestone import.
+After import: attach the board link in §9 Tooling; verify **People** and **Date** columns parsed correctly. The step-by-step import workflow and re-baseline rules are in `program_plan_references.md` § Monday.com milestone import.
 
 ## 7. Dependency register
 

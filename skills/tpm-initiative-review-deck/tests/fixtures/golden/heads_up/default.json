@@ -1,0 +1,205 @@
+{
+  "l1_key": "TPMO-9001",
+  "enrolled": true,
+  "l1_link": "https://app.example.com/exec?l1=TPMO-9001",
+  "counts": {
+    "open": 11,
+    "raised": 1,
+    "materialized": 1,
+    "high": 3
+  },
+  "l1_view": [
+    {
+      "id": "R-0102",
+      "key": "TPMO-9101",
+      "title": "Vendor API date unconfirmed",
+      "status": "Responding",
+      "priority": "Medium",
+      "materialized": false,
+      "raised": true,
+      "next_step": "Ask the vendor for a date",
+      "update_due": false,
+      "last_updated": "2026-11-14T15:00:00.000Z",
+      "link": "https://app.example.com/exec?risk=R-0102"
+    },
+    {
+      "id": "R-0101",
+      "key": "TPMO-9001",
+      "title": "No north star metric",
+      "status": "Responding",
+      "priority": "High",
+      "materialized": false,
+      "raised": false,
+      "next_step": "Leadership is defining a metric",
+      "update_due": true,
+      "last_updated": "2026-11-10T15:00:00.000Z",
+      "link": "https://app.example.com/exec?risk=R-0101"
+    },
+    {
+      "id": "R-0111",
+      "key": "TPMO-9001",
+      "title": "Initiative-level item 11",
+      "status": "Open",
+      "priority": "Low",
+      "materialized": false,
+      "raised": false,
+      "next_step": "",
+      "update_due": false,
+      "last_updated": "2026-11-10T15:00:00.000Z",
+      "link": "https://app.example.com/exec?risk=R-0111"
+    },
+    {
+      "id": "R-0112",
+      "key": "TPMO-9001",
+      "title": "Initiative-level item 12",
+      "status": "Open",
+      "priority": "Low",
+      "materialized": false,
+      "raised": false,
+      "next_step": "",
+      "update_due": false,
+      "last_updated": "2026-11-10T15:00:00.000Z",
+      "link": "https://app.example.com/exec?risk=R-0112"
+    },
+    {
+      "id": "R-0113",
+      "key": "TPMO-9001",
+      "title": "Initiative-level item 13",
+      "status": "Open",
+      "priority": "Low",
+      "materialized": false,
+      "raised": false,
+      "next_step": "",
+      "update_due": false,
+      "last_updated": "2026-11-10T15:00:00.000Z",
+      "link": "https://app.example.com/exec?risk=R-0113"
+    }
+  ],
+  "l1_more": 2,
+  "by_l2": {
+    "TPMO-9102": {
+      "open": 1,
+      "high": 1,
+      "raised": 0,
+      "link": "https://app.example.com/exec?l2=TPMO-9102"
+    },
+    "TPMO-9101": {
+      "open": 4,
+      "high": 1,
+      "raised": 1,
+      "link": "https://app.example.com/exec?l2=TPMO-9101"
+    }
+  },
+  "open_risks": [
+    {
+      "id": "R-0104",
+      "key": "TPMO-9102",
+      "title": "Load test not run above 5k users",
+      "status": "Monitoring",
+      "priority": "High",
+      "raised": false,
+      "update_due": true,
+      "link": "https://app.example.com/exec?risk=R-0104"
+    },
+    {
+      "id": "R-0102",
+      "key": "TPMO-9101",
+      "title": "Vendor API date unconfirmed",
+      "status": "Responding",
+      "priority": "Medium",
+      "raised": true,
+      "update_due": false,
+      "link": "https://app.example.com/exec?risk=R-0102"
+    },
+    {
+      "id": "R-0110",
+      "key": "TPMO-9101",
+      "title": "Second High on one capability",
+      "status": "Open",
+      "priority": "High",
+      "raised": false,
+      "update_due": true,
+      "link": "https://app.example.com/exec?risk=R-0110"
+    },
+    {
+      "id": "R-0101",
+      "key": "TPMO-9001",
+      "title": "No north star metric",
+      "status": "Responding",
+      "priority": "High",
+      "raised": false,
+      "update_due": true,
+      "link": "https://app.example.com/exec?risk=R-0101"
+    },
+    {
+      "id": "R-0103",
+      "key": "TPMO-9101",
+      "title": "Docs may lag the release",
+      "status": "Open",
+      "priority": "Low",
+      "raised": false,
+      "update_due": false,
+      "link": "https://app.example.com/exec?risk=R-0103"
+    },
+    {
+      "id": "R-0111",
+      "key": "TPMO-9001",
+      "title": "Initiative-level item 11",
+      "status": "Open",
+      "priority": "Low",
+      "raised": false,
+      "update_due": false,
+      "link": "https://app.example.com/exec?risk=R-0111"
+    },
+    {
+      "id": "R-0112",
+      "key": "TPMO-9001",
+      "title": "Initiative-level item 12",
+      "status": "Open",
+      "priority": "Low",
+      "raised": false,
+      "update_due": false,
+      "link": "https://app.example.com/exec?risk=R-0112"
+    },
+    {
+      "id": "R-0113",
+      "key": "TPMO-9001",
+      "title": "Initiative-level item 13",
+      "status": "Open",
+      "priority": "Low",
+      "raised": false,
+      "update_due": false,
+      "link": "https://app.example.com/exec?risk=R-0113"
+    },
+    {
+      "id": "R-0114",
+      "key": "TPMO-9001",
+      "title": "Initiative-level item 14",
+      "status": "Open",
+      "priority": "Low",
+      "raised": false,
+      "update_due": false,
+      "link": "https://app.example.com/exec?risk=R-0114"
+    },
+    {
+      "id": "R-0115",
+      "key": "TPMO-9001",
+      "title": "Initiative-level item 15",
+      "status": "Open",
+      "priority": "Low",
+      "raised": false,
+      "update_due": false,
+      "link": "https://app.example.com/exec?risk=R-0115"
+    },
+    {
+      "id": "R-0108",
+      "key": "TPMO-9101",
+      "title": "Severity not set yet",
+      "status": "Open",
+      "priority": "Unrated",
+      "raised": false,
+      "update_due": true,
+      "link": "https://app.example.com/exec?risk=R-0108"
+    }
+  ]
+}

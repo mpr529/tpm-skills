@@ -1,0 +1,12 @@
+{
+  "total": 5,
+  "successful": 5,
+  "failed": 0,
+  "results": [
+    {"success": true, "item_id": "TPMO-9001", "data": {"key": "TPMO-9001", "self": "https://jira.example.com/rest/api/2/issue/10001", "fields": {"summary": "Customer Trust", "description": "h2. Overview\nThe initiative.\nh2. Status\nOn track."}}},
+    {"success": true, "item_id": "TPMO-9002", "data": {"key": "TPMO-9002", "self": "https://jira.example.com/rest/api/2/issue/10002", "fields": {"summary": "Disaster Recovery", "description": "h2. Engineering Lead\n[~sam.rivera]\nh2. Elevated Risks & Issues\n * Vendor support load may exceed the *two* agreed hours (Rising Concern),\n   which would delay failover tests\n * [~jordan.avery] flagged that {color:#de350b}backups{color} are untested\n * [R-0042: API slip|https://script.example.com/exec?risk=R-0042]\n * [Risk register|https://docs.example.com/register]\n * None\nh2. Blockers\n * Not part of the section"}}},
+    {"success": true, "item_id": "TPMO-9003", "data": {"key": "TPMO-9003", "fields": {"summary": "Least Privilege", "description": "h2. Elevated Risks & Issues\nN/A\nh2. Next"}}},
+    {"success": true, "item_id": "TPMO-9004", "data": {"key": "TPMO-9004", "fields": {"summary": "Audit Trail", "description": "{panel:title=Elevated Risks}\nAudit logs may not cover exports\n*Bold note* that is text, not a bullet\n{panel}\nh2. Other\n- not this"}}},
+    {"success": true, "item_id": "TPMO-9006", "data": {"key": "TPMO-9006", "fields": {"summary": "Markdown ticket", "description": "## Elevated Risks & Issues\n- Data residency review may block the EU launch\n# Numbered heading ends it\n- not this"}}}
+  ]
+}

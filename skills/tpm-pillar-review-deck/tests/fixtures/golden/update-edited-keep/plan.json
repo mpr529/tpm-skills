@@ -1,0 +1,144 @@
+{
+  "mode": "update",
+  "title": "Sustainability Pillar Review 11-4-26",
+  "presentationId": "deck-1",
+  "requiredRevisionId": "rev-9",
+  "slides": [
+    {
+      "number": 1,
+      "objectId": "s01_pg",
+      "label": "Title"
+    },
+    {
+      "number": 2,
+      "objectId": "s02_pg",
+      "label": "Agenda"
+    },
+    {
+      "number": 3,
+      "objectId": "s03_pg",
+      "label": "Shipped since last review"
+    },
+    {
+      "number": 4,
+      "objectId": "bd_pg",
+      "label": "Board roadmap check"
+    },
+    {
+      "number": 5,
+      "objectId": "sl_pg",
+      "label": "Key efforts by solution"
+    },
+    {
+      "number": 6,
+      "objectId": "s04_pg",
+      "label": "Last review's actions"
+    },
+    {
+      "number": 7,
+      "objectId": "kt1_pg",
+      "label": "Key topic 1"
+    },
+    {
+      "number": 8,
+      "objectId": "kt2_pg",
+      "label": "Key topic 2"
+    },
+    {
+      "number": 9,
+      "objectId": "kt3_pg",
+      "label": "Key topic 3"
+    },
+    {
+      "number": 10,
+      "objectId": "s10_pg",
+      "label": "Product reviews"
+    },
+    {
+      "number": 11,
+      "objectId": "dm_pg",
+      "label": "Demo candidates"
+    },
+    {
+      "number": 12,
+      "objectId": "s11_pg",
+      "label": "Today's actions"
+    },
+    {
+      "number": 13,
+      "objectId": "s12_pg",
+      "label": "Appendix divider"
+    },
+    {
+      "number": 14,
+      "objectId": "l1_01_pg",
+      "label": "Appendix: TPMO-1001"
+    },
+    {
+      "number": 15,
+      "objectId": "l1_02_pg",
+      "label": "Appendix: TPMO-1002"
+    },
+    {
+      "number": 16,
+      "objectId": "l1_03_pg",
+      "label": "Appendix: TPMO-1003"
+    }
+  ],
+  "keyTopics": [
+    {
+      "slide": "kt1_pg",
+      "title": "ISSB disclosures EAP needs a data partner",
+      "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns",
+      "prompts": [
+        "options"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "Regulatory reporting",
+      "board": [
+        "CSRD report builder",
+        "ISSB disclosures"
+      ],
+      "keyEfforts": [
+        "Double materiality rework"
+      ],
+      "notShown": []
+    },
+    {
+      "name": "Carbon accounting",
+      "board": [],
+      "keyEfforts": [
+        "Supplier emissions intake"
+      ],
+      "notShown": [
+        "TPMO-1106"
+      ]
+    }
+  ],
+  "asks": null,
+  "changes": [],
+  "kept": [
+    {
+      "ref": "s10_su",
+      "slide": 10,
+      "where": "Product reviews, subtitle",
+      "deck": "Two reviews since the last session.",
+      "review": "Since Oct 7, 2026: the gate, the decision, the outcome."
+    },
+    {
+      "ref": "bd_tb:2:2",
+      "slide": 4,
+      "where": "Board roadmap check, row 2, Board says",
+      "deck": "Edited by hand.",
+      "review": "EAP · Jan\nOn Track"
+    }
+  ],
+  "skipped": [],
+  "unusedKeep": [
+    "s03_tb:1:1"
+  ],
+  "batches": []
+}

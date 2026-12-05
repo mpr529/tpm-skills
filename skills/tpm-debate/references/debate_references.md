@@ -1,7 +1,16 @@
 # TPM Debate reference
 
 > Supporting reference for `tpm-debate` agent skill.  
-> Load when you need persona text, transcript rules, or synthesizer sections. Failure modes are in [`process-reference.md`](../process-reference.md#common-failure-modes).
+> Load when you need key definitions, persona text, transcript rules, or synthesizer sections. How the transcript moves between files is in `transcript_flow.md`. Failure modes are in `process-reference.md#common-failure-modes`.
+
+---
+
+## Key definitions
+
+- **Room**: one debate, with a single transcript, one topic and shared rules.
+- **Round**: all personas speak once each, from the same transcript snapshot (everything through the previous round plus steering).
+- **Steering**: user text between rounds that narrows scope or adds facts (interactive mode).
+- **Synthesizer**: the final neutral pass: agreements, disagreements, recommendation, open questions, interesting moments.
 
 ---
 
@@ -23,7 +32,7 @@ Use the first **N** rows in order (default N=3: Systems thinker, Pragmatist, Edg
 
 ## Transcript rules
 
-1. **Single history** — Each persona in round _k_ reads the transcript through round _k_−1 plus steering, never another persona's round-_k_ output. After every persona in round _k_ has spoken, append **all** round-_k_ messages to the transcript, in persona table order, before round _k_+1 begins. This rule is the same for parallel and sequential runs.
+1. **Single history** — Each persona in round _k_ reads the transcript through round _k_−1 plus steering, never another persona's round-_k_ output. After every persona in round _k_ has spoken, append **all** round-_k_ messages to the transcript, in persona table order, before round _k_+1 begins. This rule is the same for parallel and sequential runs. The file flow in `transcript_flow.md` enforces it: each persona reads the transcript file, which gets round _k_ only after the round ends, and writes its turn to its own round file.
 2. **User steering** — If present, insert as a dedicated `user_steering` block with the round index it follows; all agents in later rounds must treat it as authoritative user input (but may still disagree on implications).
 3. **Citation discipline** — Agents reference each other by **label**, not by invented names.
 4. **Length** — Default target 150–400 words per agent per round unless the topic demands more.

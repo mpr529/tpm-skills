@@ -1,0 +1,394 @@
+{
+  "total": 8,
+  "successful": 8,
+  "failed": 0,
+  "results": [
+    {
+      "success": true,
+      "item_id": "TPMO-9101",
+      "data": {
+        "key": "TPMO-9101",
+        "fields": {
+          "summary": "API latency budget",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_37121": {
+            "value": "At Risk (Yellow)"
+          },
+          "customfield_24320": "[11/02/2026]: Engineering capacity is not ready until mid-November. Path to Green: start work by 11/15.",
+          "customfield_39720": {
+            "displayName": "Alex Rivera"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": null,
+          "customfield_39725": "2027-01-31",
+          "description": "h2. Engineering Lead\nSam Ortiz\nh2. UXD Lead\nTBD\nh2. UX Designer\nDana Cho\nh2. TPM Lead\n[~riley.park] / Jo Lane\nh2. Blockers\n-\nh2. Elevated Risks & Issues\n-\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "outwardIssue": {
+                "key": "TPMO-9001"
+              }
+            }
+          ],
+          "updated": "2026-11-02T10:00:00.000+00:00"
+        },
+        "changelog": {
+          "histories": [
+            {
+              "created": "2026-10-28T15:00:00.000+00:00",
+              "items": [
+                {
+                  "field": "GA Date",
+                  "fromString": "31/Dec/26",
+                  "toString": "31/Jan/27"
+                }
+              ]
+            },
+            {
+              "created": "2026-09-01T15:00:00.000+00:00",
+              "items": [
+                {
+                  "field": "GA Date",
+                  "fromString": "30/Nov/26",
+                  "toString": "31/Dec/26"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-9102",
+      "data": {
+        "key": "TPMO-9102",
+        "fields": {
+          "summary": "Legacy cache retirement",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "On Hold"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_37121": {
+            "value": "Critical (Red)"
+          },
+          "customfield_24320": "[10/26/2026]: Requirements are open; closure is on hold.",
+          "customfield_39720": {
+            "displayName": "Sam Chen"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": "2026-08-03",
+          "customfield_39725": "2026-10-30",
+          "description": "h2. Blockers\nOn hold until requirements are written.\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "outwardIssue": {
+                "key": "TPMO-9001"
+              }
+            }
+          ],
+          "updated": "2026-11-02T10:00:00.000+00:00"
+        },
+        "changelog": {
+          "histories": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-9103",
+      "data": {
+        "key": "TPMO-9103",
+        "fields": {
+          "summary": "Dashboard load time",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_37121": {
+            "value": "On Track (Green)"
+          },
+          "customfield_24320": "[11/3/26] On track. Dates provisional until QA signs off.",
+          "customfield_39720": {
+            "displayName": "Alex Rivera"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": "2026-12-15",
+          "customfield_39725": "2026-12-31",
+          "description": "h2. Elevated Risks & Issues\nNone\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "outwardIssue": {
+                "key": "TPMO-9001"
+              }
+            }
+          ],
+          "updated": "2026-11-02T10:00:00.000+00:00"
+        },
+        "changelog": {
+          "histories": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-9104",
+      "data": {
+        "key": "TPMO-9104",
+        "fields": {
+          "summary": "Search index rebuild",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_37121": {
+            "value": "On Track (Green)"
+          },
+          "customfield_24320": "[11/02/2026]: Rebuild is progressing.",
+          "customfield_39720": {
+            "displayName": "Sam Chen"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": null,
+          "customfield_39725": "2026-12-31",
+          "description": "h2. Blockers\nNone\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "outwardIssue": {
+                "key": "TPMO-9001"
+              }
+            }
+          ],
+          "updated": "2026-11-02T10:00:00.000+00:00"
+        },
+        "changelog": {
+          "histories": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-9105",
+      "data": {
+        "key": "TPMO-9105",
+        "fields": {
+          "summary": "Capacity forecasting",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_37121": {
+            "value": "On Track (Green)"
+          },
+          "customfield_24320": "[10/01/2026]: Kickoff done.",
+          "customfield_39720": {
+            "displayName": "Alex Rivera"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": null,
+          "customfield_39725": "2027-03-31",
+          "description": "h2. Elevated Risks & Issues\n * Vendor support load competes with roadmap work.\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "outwardIssue": {
+                "key": "TPMO-9001"
+              }
+            }
+          ],
+          "updated": "2026-11-02T10:00:00.000+00:00"
+        },
+        "changelog": {
+          "histories": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-9106",
+      "data": {
+        "key": "TPMO-9106",
+        "fields": {
+          "summary": "Alert tuning",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "Not Started"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_37121": null,
+          "customfield_24320": "",
+          "customfield_39720": {
+            "displayName": "Sam Chen"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": null,
+          "customfield_39725": "2027-03-31",
+          "description": "",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "outwardIssue": {
+                "key": "TPMO-9001"
+              }
+            }
+          ],
+          "updated": "2026-11-02T10:00:00.000+00:00"
+        },
+        "changelog": {
+          "histories": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-9107",
+      "data": {
+        "key": "TPMO-9107",
+        "fields": {
+          "summary": "Baseline measurement",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "Done"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_37121": {
+            "value": "On Track (Green)"
+          },
+          "customfield_24320": "[09/30/2026] Complete.",
+          "customfield_39720": {
+            "displayName": "Taylor Brooks"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": null,
+          "customfield_39725": null,
+          "description": "",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "outwardIssue": {
+                "key": "TPMO-9001"
+              }
+            }
+          ],
+          "updated": "2026-11-02T10:00:00.000+00:00"
+        },
+        "changelog": {
+          "histories": []
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-9108",
+      "data": {
+        "key": "TPMO-9108",
+        "fields": {
+          "summary": "Runbook automation",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Park"
+          },
+          "customfield_37121": {
+            "value": "At Risk (Yellow)"
+          },
+          "customfield_24320": "[11/02/2026]: Waiting on the security review. EAP has passed.",
+          "customfield_39720": {
+            "displayName": "Alex Rivera"
+          },
+          "customfield_39721": {
+            "displayName": "Pat Morgan"
+          },
+          "customfield_39724": "2026-09-30",
+          "customfield_39725": "2027-01-31",
+          "description": "h2. Blockers\n-\nh2. Elevated Risks & Issues\nSecurity review is not scheduled.\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents"
+              },
+              "outwardIssue": {
+                "key": "TPMO-9001"
+              }
+            }
+          ],
+          "updated": "2026-11-02T10:00:00.000+00:00"
+        },
+        "changelog": {
+          "histories": []
+        }
+      }
+    }
+  ]
+}

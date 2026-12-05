@@ -1,0 +1,333 @@
+[
+  {
+    "name": "new-example",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "Sustainability Pillar Review 11-4-26: 16 slides, 12 batches in <out>\n",
+    "stderr": ""
+  },
+  {
+    "name": "new-asks",
+    "args": [
+      "--data",
+      "tests/fixtures/review_asks.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "Sustainability Pillar Review 11-4-26: 17 slides, 13 batches in <out>\n",
+    "stderr": ""
+  },
+  {
+    "name": "new-no-board",
+    "args": [
+      "--data",
+      "tests/fixtures/review_no_board.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "Sustainability Pillar Review 11-4-26: 14 slides, 10 batches in <out>\n",
+    "stderr": ""
+  },
+  {
+    "name": "update-noop",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--deck",
+      "tests/fixtures/deck_built.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "Sustainability Pillar Review 11-4-26: 0 changes, 0 kept, 0 skipped, 0 batches in <out>\n",
+    "stderr": ""
+  },
+  {
+    "name": "update-edited",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--deck",
+      "tests/fixtures/deck_edited.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "Sustainability Pillar Review 11-4-26: 2 changes, 0 kept, 0 skipped, 3 batches in <out>\n",
+    "stderr": ""
+  },
+  {
+    "name": "update-edited-keep",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--deck",
+      "tests/fixtures/deck_edited.json",
+      "--keep",
+      "bd_tb:2:2,s03_tb:1:1",
+      "--keep",
+      "s10_su",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "Sustainability Pillar Review 11-4-26: 0 changes, 2 kept, 0 skipped, 0 batches in <out>\nbuild_requests: --keep s03_tb:1:1 matched nothing that differs\n",
+    "stderr": ""
+  },
+  {
+    "name": "update-add-copies",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--deck",
+      "tests/fixtures/deck_no_board.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "Sustainability Pillar Review 11-4-26: 58 changes, 0 kept, 2 skipped, 6 batches in <out>\n",
+    "stderr": ""
+  },
+  {
+    "name": "update-add-asks",
+    "args": [
+      "--data",
+      "tests/fixtures/review_asks.json",
+      "--deck",
+      "tests/fixtures/deck_built.json",
+      "--only",
+      "asks,agenda",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "Sustainability Pillar Review 11-4-26: 42 changes, 0 kept, 0 skipped, 4 batches in <out>\n",
+    "stderr": ""
+  },
+  {
+    "name": "update-notes-left-out",
+    "args": [
+      "--data",
+      "tests/fixtures/review_asks.json",
+      "--deck",
+      "tests/fixtures/deck_asks_no_notes.json",
+      "--only",
+      "notes,appendix",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "Sustainability Pillar Review 11-4-26: 0 changes, 0 kept, 11 skipped, 0 batches in <out>\n",
+    "stderr": ""
+  },
+  {
+    "name": "help",
+    "args": [
+      "--help"
+    ],
+    "status": 0,
+    "stdout": "Usage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n",
+    "stderr": ""
+  },
+  {
+    "name": "help-short",
+    "args": [
+      "-h",
+      "--data",
+      "assets/example_review.json"
+    ],
+    "status": 0,
+    "stdout": "Usage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n",
+    "stderr": ""
+  },
+  {
+    "name": "no-args",
+    "args": [],
+    "status": 2,
+    "stdout": "",
+    "stderr": "Usage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
+  },
+  {
+    "name": "missing-out-dir",
+    "args": [
+      "--data",
+      "assets/example_review.json"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "Usage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
+  },
+  {
+    "name": "unknown-arg",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--out-dir",
+      "<out>",
+      "--bogus"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "build_requests: unknown argument: --bogus\nUsage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
+  },
+  {
+    "name": "keep-without-deck",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--keep",
+      "x",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "build_requests: --keep and --only need --deck\nUsage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
+  },
+  {
+    "name": "only-without-deck",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--only",
+      "notes",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "build_requests: --keep and --only need --deck\nUsage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
+  },
+  {
+    "name": "bad-keep-ref",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--deck",
+      "tests/fixtures/deck_built.json",
+      "--keep",
+      "not a ref",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "build_requests: --keep: not a ref from plan.json changes: not a ref\nUsage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
+  },
+  {
+    "name": "keep-no-value",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--out-dir",
+      "<out>",
+      "--keep"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "build_requests: --keep needs a value\nUsage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>\n         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]\n"
+  },
+  {
+    "name": "only-empty",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--deck",
+      "tests/fixtures/deck_built.json",
+      "--only",
+      " , ",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "Sustainability Pillar Review 11-4-26: 0 changes, 0 kept, 0 skipped, 0 batches in <out>\n",
+    "stderr": ""
+  },
+  {
+    "name": "data-missing",
+    "args": [
+      "--data",
+      "tests/fixtures/nope.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "build_requests: cannot read tests/fixtures/nope.json: ENOENT: no such file or directory, open 'tests/fixtures/nope.json'\n"
+  },
+  {
+    "name": "data-not-json",
+    "args": [
+      "--data",
+      "SKILL.md",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "build_requests: cannot read SKILL.md: No number after minus sign in JSON at position 1 (line 1 column 2)\n"
+  },
+  {
+    "name": "data-invalid",
+    "args": [
+      "--data",
+      "tests/fixtures/review_invalid.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "build_requests: review.review_date: expected a YYYY-MM-DD date\nbuild_requests: milestones[1].key: expected a Jira key such as TPMO-123\nbuild_requests: board.items[0].call: one of Ships this month, Redirect, Move up, Hold, Dependency, Add, Shipped, On plan\nbuild_requests: initiatives: expected at least one L1\n"
+  },
+  {
+    "name": "deck-missing",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--deck",
+      "tests/fixtures/nope.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "build_requests: cannot read tests/fixtures/nope.json: ENOENT: no such file or directory, open 'tests/fixtures/nope.json'\n"
+  },
+  {
+    "name": "deck-not-a-snapshot",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--deck",
+      "assets/example_review.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "build_requests: deck: expected the read_presentation result, with slides\n"
+  },
+  {
+    "name": "only-unknown",
+    "args": [
+      "--data",
+      "assets/example_review.json",
+      "--deck",
+      "tests/fixtures/deck_built.json",
+      "--only",
+      "tables",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "build_requests: only: unknown section tables\n"
+  }
+]

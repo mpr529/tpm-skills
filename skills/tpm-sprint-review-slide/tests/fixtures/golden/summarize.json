@@ -1,0 +1,258 @@
+{
+ "tickets": 18,
+ "done": 7,
+ "epics": [
+  {
+   "epic": "C-100",
+   "total": 4,
+   "done": 3,
+   "in_progress": 1,
+   "to_do": 0,
+   "points_total": 8.5,
+   "points_done": 6.0,
+   "pointed": 3,
+   "tickets": [
+    {
+     "key": "C-1",
+     "type": "Task",
+     "status": "Done",
+     "bucket": "done",
+     "points": 5,
+     "summary": "C-1 summary, re-fetched"
+    },
+    {
+     "key": "C-2",
+     "type": "Task",
+     "status": "Indeterminate",
+     "bucket": "in_progress",
+     "points": 2.5,
+     "summary": "C-2 summary"
+    },
+    {
+     "key": "C-3",
+     "type": "Sub-task",
+     "status": "Done",
+     "bucket": "done",
+     "points": 1,
+     "summary": "C-3 summary"
+    },
+    {
+     "key": "C-6",
+     "type": "Story",
+     "status": "Done",
+     "bucket": "done",
+     "points": "3",
+     "summary": "\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80 Ship it \u00b7 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ]
+  },
+  {
+   "epic": "E-1",
+   "total": 4,
+   "done": 2,
+   "in_progress": 1,
+   "to_do": 1,
+   "points_total": 2.0,
+   "points_done": 2.0,
+   "pointed": 1,
+   "tickets": [
+    {
+     "key": "E-1",
+     "type": "Epic",
+     "status": "Indeterminate",
+     "bucket": "in_progress",
+     "points": null,
+     "summary": "E-1 summary"
+    },
+    {
+     "key": "E-2",
+     "type": "Task",
+     "status": "Done",
+     "bucket": "done",
+     "points": null,
+     "summary": "E-2 summary"
+    },
+    {
+     "key": "E-3",
+     "type": "Story",
+     "status": "New",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "E-3 summary"
+    },
+    {
+     "key": "E-4",
+     "type": "Sub-task",
+     "status": "Done",
+     "bucket": "done",
+     "points": 2,
+     "summary": "E-4 summary"
+    }
+   ]
+  },
+  {
+   "epic": "no-epic",
+   "total": 3,
+   "done": 0,
+   "in_progress": 0,
+   "to_do": 3,
+   "points_total": 0.0,
+   "points_done": 0.0,
+   "pointed": 1,
+   "tickets": [
+    {
+     "key": "C-7",
+     "type": "Task",
+     "status": null,
+     "bucket": "to_do",
+     "points": 0,
+     "summary": "C-7 summary"
+    },
+    {
+     "key": "D-1",
+     "type": "",
+     "status": "Backlog",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "No type"
+    },
+    {
+     "key": "C-5",
+     "type": "Bug",
+     "status": "New",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "C-5 summary"
+    }
+   ]
+  },
+  {
+   "epic": "G-100",
+   "total": 2,
+   "done": 1,
+   "in_progress": 0,
+   "to_do": 1,
+   "points_total": 0.0,
+   "points_done": 0.0,
+   "pointed": 0,
+   "tickets": [
+    {
+     "key": "G-1",
+     "type": "Story",
+     "status": "New",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "G-1 summary"
+    },
+    {
+     "key": "G-2",
+     "type": "Sub-task",
+     "status": "Done",
+     "bucket": "done",
+     "points": null,
+     "summary": "G-2 summary"
+    }
+   ]
+  },
+  {
+   "epic": "C-50",
+   "total": 1,
+   "done": 0,
+   "in_progress": 1,
+   "to_do": 0,
+   "points_total": 0.0,
+   "points_done": 0.0,
+   "pointed": 0,
+   "tickets": [
+    {
+     "key": "C-50",
+     "type": "Epic",
+     "status": "Indeterminate",
+     "bucket": "in_progress",
+     "points": null,
+     "summary": "Migrate the export pipeline to the new writer so customers get CSV and XLSX in one pass, w"
+    }
+   ]
+  },
+  {
+   "epic": "F-1",
+   "total": 1,
+   "done": 1,
+   "in_progress": 0,
+   "to_do": 0,
+   "points_total": 0.0,
+   "points_done": 0.0,
+   "pointed": 0,
+   "tickets": [
+    {
+     "key": "F-2",
+     "type": "Task",
+     "status": "Done",
+     "bucket": "done",
+     "points": null,
+     "summary": "F-2 summary"
+    }
+   ]
+  },
+  {
+   "epic": "parent:H-0",
+   "total": 1,
+   "done": 0,
+   "in_progress": 0,
+   "to_do": 1,
+   "points_total": 0.0,
+   "points_done": 0.0,
+   "pointed": 0,
+   "tickets": [
+    {
+     "key": "H-1",
+     "type": "Story",
+     "status": "New",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "H-1 summary"
+    }
+   ]
+  },
+  {
+   "epic": "parent:H-1",
+   "total": 1,
+   "done": 0,
+   "in_progress": 0,
+   "to_do": 1,
+   "points_total": 0.0,
+   "points_done": 0.0,
+   "pointed": 0,
+   "tickets": [
+    {
+     "key": "H-2",
+     "type": "Sub-task",
+     "status": "New",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "H-2 summary"
+    }
+   ]
+  },
+  {
+   "epic": "parent:C-999",
+   "total": 1,
+   "done": 0,
+   "in_progress": 0,
+   "to_do": 1,
+   "points_total": 0.0,
+   "points_done": 0.0,
+   "pointed": 0,
+   "tickets": [
+    {
+     "key": "C-4",
+     "type": "Sub-task",
+     "status": "New",
+     "bucket": "to_do",
+     "points": null,
+     "summary": "C-4 summary"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,109 @@
+[
+  {
+    "name": "sample",
+    "args": [
+      "--data",
+      "tests/fixtures/live_data_sample.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "wrote 32 batch files, plan.json and order.json\n  1. Cover  (batch-01.json, 12 requests, 2414 bytes)\n  2. Summary: GRC — Governance, Risk & Compliance  (batch-02.json, 101 requests, 21776 bytes)\n  3. Summary: Sustainability — Sustainability & Regulatory Reporting  (batch-03.json, 55 requests, 12146 bytes)\n  4. Summary: Platform & Infrastructure — Reliability, Security & Scale  (batch-04.json, 74 requests, 16194 bytes)\n  5. Summary: Product Experience — Platform UX & Core Product  (batch-05.json, 55 requests, 12156 bytes)\n  6. Summary: AI & Intelligence — AI Platform & Intelligent Products  (batch-06.json, 46 requests, 10192 bytes)\n  7. Section: GRC  (batch-07.json, 9 requests, 1717 bytes)\n  8. Detail: GRC Core  (batch-08.json, 141 requests, 29678 bytes)\n  9. Detail: GRC MCP  (batch-09.json, 70 requests, 15478 bytes)\n  10. Detail: Graph GRC  (batch-10.json, 55 requests, 12473 bytes)\n  11. Detail: Next Gen Migration  (batch-11.json, 70 requests, 16034 bytes)\n  12. Detail: Risk Management  (batch-12.json, 105 requests, 22656 bytes)\n  13. Detail: Audit Management  (batch-13.json, 75 requests, 16791 bytes)\n  14. Detail: Controls Management  (batch-14.json, 65 requests, 14876 bytes)\n  15. Detail: Authorization 2.0 GRC  (batch-15.json, 76 requests, 17319 bytes)\n  16. Section: Sustainability  (batch-16.json, 9 requests, 1755 bytes)\n  17. Detail: Regulatory Compliance  (batch-17.json, 76 requests, 16889 bytes)\n  18. Detail: Sustainability AI Report Generator  (batch-18.json, 86 requests, 19373 bytes)\n  19. Detail: Multi-Entity Reporting  (batch-19.json, 70 requests, 16010 bytes)\n  20. Section: Platform & Infrastructure  (batch-20.json, 9 requests, 1763 bytes)\n  21. Detail: Reliable and Seamless Experiences  (batch-21.json, 55 requests, 12699 bytes)\n  22. Detail: New Data Centers — Canada  (batch-22.json, 60 requests, 13844 bytes)\n  23. Detail: Observability Consolidation & Enhancement  (batch-23.json, 55 requests, 13262 bytes)\n  24. Detail: Least Privilege for Infrastructure  (batch-24.json, 55 requests, 13095 bytes)\n  25. Detail: Security Product Initiative  (batch-25.json, 71 requests, 16345 bytes)\n  26. Section: Product Experience  (batch-26.json, 9 requests, 1742 bytes)\n  27. Detail: Panels and Toolbars  (batch-27.json, 55 requests, 12992 bytes)\n  28. Detail: Bring Your Own Font (BYOF)  (batch-28.json, 112 requests, 24921 bytes)\n  29. Detail: Project Meridian  (batch-29.json, 76 requests, 17274 bytes)\n  30. Section: AI & Intelligence  (batch-30.json, 9 requests, 1736 bytes)\n  31. Detail: AI Platform  (batch-31.json, 75 requests, 16890 bytes)\n  32. Detail: Intelligent Finance  (batch-32.json, 76 requests, 17540 bytes)\n",
+    "stderr": "slides_requests: warning — TPMO-161 has no Status Update in the live data\nslides_requests: warning — TPMO-205 has no Status Update in the live data\nslides_requests: warning — TPMO-192 has no Status Update in the live data\nslides_requests: warning — TPMO-80 has no Status Update in the live data\nslides_requests: warning — no --assets file, so the deck has no logos or art\n"
+  },
+  {
+    "name": "sample-with-assets",
+    "args": [
+      "--data",
+      "tests/fixtures/live_data_sample.json",
+      "--out-dir",
+      "<out>",
+      "--assets",
+      "tests/fixtures/assets_sample.json"
+    ],
+    "status": 0,
+    "stdout": "wrote 32 batch files, plan.json and order.json\n  1. Cover  (batch-01.json, 18 requests, 3672 bytes)\n  2. Summary: GRC — Governance, Risk & Compliance  (batch-02.json, 103 requests, 22203 bytes)\n  3. Summary: Sustainability — Sustainability & Regulatory Reporting  (batch-03.json, 57 requests, 12573 bytes)\n  4. Summary: Platform & Infrastructure — Reliability, Security & Scale  (batch-04.json, 76 requests, 16621 bytes)\n  5. Summary: Product Experience — Platform UX & Core Product  (batch-05.json, 57 requests, 12583 bytes)\n  6. Summary: AI & Intelligence — AI Platform & Intelligent Products  (batch-06.json, 48 requests, 10619 bytes)\n  7. Section: GRC  (batch-07.json, 15 requests, 2974 bytes)\n  8. Detail: GRC Core  (batch-08.json, 143 requests, 30105 bytes)\n  9. Detail: GRC MCP  (batch-09.json, 72 requests, 15905 bytes)\n  10. Detail: Graph GRC  (batch-10.json, 57 requests, 12900 bytes)\n  11. Detail: Next Gen Migration  (batch-11.json, 72 requests, 16461 bytes)\n  12. Detail: Risk Management  (batch-12.json, 107 requests, 23083 bytes)\n  13. Detail: Audit Management  (batch-13.json, 77 requests, 17218 bytes)\n  14. Detail: Controls Management  (batch-14.json, 67 requests, 15303 bytes)\n  15. Detail: Authorization 2.0 GRC  (batch-15.json, 78 requests, 17746 bytes)\n  16. Section: Sustainability  (batch-16.json, 15 requests, 3014 bytes)\n  17. Detail: Regulatory Compliance  (batch-17.json, 78 requests, 17316 bytes)\n  18. Detail: Sustainability AI Report Generator  (batch-18.json, 88 requests, 19800 bytes)\n  19. Detail: Multi-Entity Reporting  (batch-19.json, 72 requests, 16437 bytes)\n  20. Section: Platform & Infrastructure  (batch-20.json, 15 requests, 3024 bytes)\n  21. Detail: Reliable and Seamless Experiences  (batch-21.json, 57 requests, 13126 bytes)\n  22. Detail: New Data Centers — Canada  (batch-22.json, 62 requests, 14271 bytes)\n  23. Detail: Observability Consolidation & Enhancement  (batch-23.json, 57 requests, 13689 bytes)\n  24. Detail: Least Privilege for Infrastructure  (batch-24.json, 57 requests, 13522 bytes)\n  25. Detail: Security Product Initiative  (batch-25.json, 73 requests, 16772 bytes)\n  26. Section: Product Experience  (batch-26.json, 15 requests, 3003 bytes)\n  27. Detail: Panels and Toolbars  (batch-27.json, 57 requests, 13419 bytes)\n  28. Detail: Bring Your Own Font (BYOF)  (batch-28.json, 114 requests, 25348 bytes)\n  29. Detail: Project Meridian  (batch-29.json, 78 requests, 17701 bytes)\n  30. Section: AI & Intelligence  (batch-30.json, 15 requests, 2993 bytes)\n  31. Detail: AI Platform  (batch-31.json, 77 requests, 17317 bytes)\n  32. Detail: Intelligent Finance  (batch-32.json, 78 requests, 17967 bytes)\n",
+    "stderr": "slides_requests: warning — TPMO-161 has no Status Update in the live data\nslides_requests: warning — TPMO-205 has no Status Update in the live data\nslides_requests: warning — TPMO-192 has no Status Update in the live data\nslides_requests: warning — TPMO-80 has no Status Update in the live data\n"
+  },
+  {
+    "name": "invalid-data",
+    "args": [
+      "--data",
+      "tests/fixtures/live_data_invalid.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "slides_requests: live data tests/fixtures/live_data_invalid.json is invalid (see references/live_data_format.md):\n  issues[\"TPMO-161\"].status must be a non-empty string\n  issues[\"TPMO-205\"] is missing (GRC MCP)\n  issues[\"TPMO-40\"].statusUpdate must be a string or null\n  issues[\"TPMO-47\"].epics[0] needs non-empty \"name\" and \"status\"\n"
+  },
+  {
+    "name": "invalid-assets",
+    "args": [
+      "--data",
+      "tests/fixtures/live_data_sample.json",
+      "--out-dir",
+      "<out>",
+      "--assets",
+      "tests/fixtures/assets_invalid.json"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "slides_requests: assets file tests/fixtures/assets_invalid.json is invalid:\n  assets[\"workiva-logo-steel.png\"] must be a public https URL\n  assets[\"nope.png\"] is not a known image (use: cover_light_1.png, triangle-steel.png, triangle-white.png, section_blue.png, section_orange.png, section_purple.png, section_green.png, workiva-logo-steel.png, workiva-logo-white.png)\n"
+  },
+  {
+    "name": "missing-data",
+    "args": [
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "slides_requests: missing --data <file>. Usage: node scripts/slides_requests.ts --data <live-data.json> --out-dir <dir> [--assets <urls.json>]\nThe builder reads live Jira data from a JSON file; see references/live_data_format.md for the shape.\n"
+  },
+  {
+    "name": "data-needs-value",
+    "args": [
+      "--data",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "slides_requests: --data needs a value. Usage: node scripts/slides_requests.ts --data <live-data.json> --out-dir <dir> [--assets <urls.json>]\n"
+  },
+  {
+    "name": "missing-out-dir",
+    "args": [
+      "--data",
+      "tests/fixtures/live_data_sample.json"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "slides_requests: missing --out-dir <dir>. Usage: node scripts/slides_requests.ts --data <live-data.json> --out-dir <dir> [--assets <urls.json>]\n"
+  },
+  {
+    "name": "unreadable-data",
+    "args": [
+      "--data",
+      "tests/fixtures/does-not-exist.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "slides_requests: cannot read live data tests/fixtures/does-not-exist.json: ENOENT: no such file or directory, open 'tests/fixtures/does-not-exist.json'\n"
+  },
+  {
+    "name": "out-dir-under-a-file",
+    "args": [
+      "--data",
+      "tests/fixtures/live_data_sample.json",
+      "--out-dir",
+      "<file>/slides"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "slides_requests: warning — TPMO-161 has no Status Update in the live data\nslides_requests: warning — TPMO-205 has no Status Update in the live data\nslides_requests: warning — TPMO-192 has no Status Update in the live data\nslides_requests: warning — TPMO-80 has no Status Update in the live data\nslides_requests: warning — no --assets file, so the deck has no logos or art\nslides_requests: ENOTDIR: not a directory, mkdir '<file>/slides'\n"
+  }
+]

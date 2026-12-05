@@ -1,0 +1,109 @@
+{
+  "bpm": 120,
+  "theme": "dark",
+  "total": 30.688,
+  "segments": [
+    {
+      "kind": "title",
+      "start": 0.0,
+      "dur": 5.0,
+      "index": null
+    },
+    {
+      "kind": "section",
+      "start": 5.0,
+      "dur": 2.5,
+      "index": 0
+    },
+    {
+      "kind": "clip",
+      "start": 7.5,
+      "dur": 6.125,
+      "index": 0
+    },
+    {
+      "kind": "section",
+      "start": 13.625,
+      "dur": 2.5,
+      "index": 1
+    },
+    {
+      "kind": "clip",
+      "start": 16.125,
+      "dur": 5.0,
+      "index": 1
+    },
+    {
+      "kind": "section",
+      "start": 21.125,
+      "dur": 2.5,
+      "index": 2
+    },
+    {
+      "kind": "clip",
+      "start": 23.625,
+      "dur": 2.062,
+      "index": 2
+    },
+    {
+      "kind": "end",
+      "start": 25.688,
+      "dur": 5.0,
+      "index": null
+    }
+  ],
+  "hits": [
+    {
+      "t": 0.95,
+      "kind": "chime"
+    },
+    {
+      "t": 4.7,
+      "kind": "whoosh"
+    },
+    {
+      "t": 5.25,
+      "kind": "tick"
+    },
+    {
+      "t": 7.2,
+      "kind": "whoosh"
+    },
+    {
+      "t": 13.325,
+      "kind": "whoosh"
+    },
+    {
+      "t": 13.875,
+      "kind": "tick"
+    },
+    {
+      "t": 15.825,
+      "kind": "whoosh"
+    },
+    {
+      "t": 20.825,
+      "kind": "whoosh"
+    },
+    {
+      "t": 21.375,
+      "kind": "tick"
+    },
+    {
+      "t": 23.325,
+      "kind": "whoosh"
+    },
+    {
+      "t": 25.388,
+      "kind": "whoosh"
+    },
+    {
+      "t": 26.588,
+      "kind": "thud"
+    },
+    {
+      "t": 27.288,
+      "kind": "chime"
+    }
+  ]
+}

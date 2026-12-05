@@ -1,0 +1,2194 @@
+{
+  "total": 11,
+  "successful": 11,
+  "failed": 0,
+  "results": [
+    {
+      "success": true,
+      "item_id": "TPMO-161",
+      "data": {
+        "key": "TPMO-161",
+        "self": "https://jira.example.com/rest/api/2/issue/9001",
+        "fields": {
+          "summary": "Initiative TPMO-161",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": null,
+          "issuelinks": [
+            {
+              "id": "9002",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9002",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9003",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9003",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9004",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9004",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9005",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9005",
+                "fields": {
+                  "summary": "Audit Readiness - Evidence Analyzer for Population (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9006",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9006",
+                "fields": {
+                  "summary": "Assurance Testing (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9007",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9007",
+                "fields": {
+                  "summary": "Audit Readiness (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9008",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9008",
+                "fields": {
+                  "summary": "Review Testing - Quality Assurance Review (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9009",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9009",
+                "fields": {
+                  "summary": "Flowchart Creator v2 (All)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9010",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9010",
+                "fields": {
+                  "summary": "Walkthroughs - Video File Processing (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9011",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9011",
+                "fields": {
+                  "summary": "Remediation (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9012",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9012",
+                "fields": {
+                  "summary": "Insight / Oversight (All)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9013",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9013",
+                "fields": {
+                  "summary": "Excel Testing Add-In (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9014",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9014",
+                "fields": {
+                  "summary": "Standardized Project Methodology (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9015",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9015",
+                "fields": {
+                  "summary": "Digital Auditor & Reviewer (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9016",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9016",
+                "fields": {
+                  "summary": "Integrated Reporting & Analysis (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9017",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9017",
+                "fields": {
+                  "summary": "Process Documentation (Narratives & Flowcharts)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9018",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9018",
+                "fields": {
+                  "summary": "Rollforward",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9019",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9019",
+                "fields": {
+                  "summary": "Core Platform/Architecture",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9020",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9020",
+                "fields": {
+                  "summary": "Assessments (CM/AM)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9021",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9021",
+                "fields": {
+                  "summary": "GRC Onboarding",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9022",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9022",
+                "fields": {
+                  "summary": "Business-Aligned Universe (CM/AM)",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-205",
+      "data": {
+        "key": "TPMO-205",
+        "self": "https://jira.example.com/rest/api/2/issue/9023",
+        "fields": {
+          "summary": "Initiative TPMO-205",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": null,
+          "issuelinks": [
+            {
+              "id": "9024",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9024",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9025",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9025",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9026",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9026",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9027",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9027",
+                "fields": {
+                  "summary": "External MCP Support",
+                  "status": {
+                    "name": "Not Yet Started"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9028",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9028",
+                "fields": {
+                  "summary": "MCP-Framework",
+                  "status": {
+                    "name": "New"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9029",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9029",
+                "fields": {
+                  "summary": "Agentic Developer Enablement (ADE) - MVP",
+                  "status": {
+                    "name": "New"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9030",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9030",
+                "fields": {
+                  "summary": "MCP-Framework GA Production Readiness",
+                  "status": {
+                    "name": "New"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-192",
+      "data": {
+        "key": "TPMO-192",
+        "self": "https://jira.example.com/rest/api/2/issue/9031",
+        "fields": {
+          "summary": "Initiative TPMO-192",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": null,
+          "issuelinks": [
+            {
+              "id": "9032",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9032",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9033",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9033",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9034",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9034",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9035",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9035",
+                "fields": {
+                  "summary": "Graph Maintenance",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-40",
+      "data": {
+        "key": "TPMO-40",
+        "self": "https://jira.example.com/rest/api/2/issue/9036",
+        "fields": {
+          "summary": "Initiative TPMO-40",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": "We had one customer successfully migrate to Next Gen! At-Risk Stable due to: 1) Short Cohort 1 Roll Forward window — most customers expect to RF by March 31. No customers have elected to upgrade yet. 11 customers are scheduling overview calls & 26 opt-outs. 2) CPX staffing concerns with managing upgrades and non-upgrade customer RF at the same time. Path to Green: 1) CPX creating plans to focus on 5 off-calendar customers for 2026 upgrades and 2) CPX escalating staffing concerns to CPX leadership in CPX Steerco for awareness.",
+          "issuelinks": [
+            {
+              "id": "9037",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9037",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9038",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9038",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9039",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9039",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9040",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9040",
+                "fields": {
+                  "summary": "Migration Tooling: Audit Templates (Q2)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9041",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9041",
+                "fields": {
+                  "summary": "Migration Tooling: Parent / Child Controls (Q4)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9042",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9042",
+                "fields": {
+                  "summary": "Migration Tooling: Business Hierarchy (Q4)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9043",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9043",
+                "fields": {
+                  "summary": "Migration tooling: Cohort 1 tools",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-39",
+      "data": {
+        "key": "TPMO-39",
+        "self": "https://jira.example.com/rest/api/2/issue/9044",
+        "fields": {
+          "summary": "Initiative TPMO-39",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": "RME MM Customer Implementation (GA) went live on 3/31/2026. Upcoming Target Deliveries: RMS UM Need to Sell — October 1. RMS UM Need to Implement — Jan 4, 2027. RMS UM Need to Sell is currently yellow. The team has been focused on finalizing the feature list. Planning for 10/1 to be finalized after sizing occurs the week of April 27.",
+          "issuelinks": [
+            {
+              "id": "9045",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9045",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9046",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9046",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9047",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9047",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9048",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9048",
+                "fields": {
+                  "summary": "Risk Management Production Readiness",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9049",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9049",
+                "fields": {
+                  "summary": "Enhanced Risk Response",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9050",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9050",
+                "fields": {
+                  "summary": "Interviews",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9051",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9051",
+                "fields": {
+                  "summary": "Emerging Risk",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9052",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9052",
+                "fields": {
+                  "summary": "Location-Aligned Risk Register",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9053",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9053",
+                "fields": {
+                  "summary": "Enhanced Risk Methodology",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9054",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9054",
+                "fields": {
+                  "summary": "Intelligent Risk Insights",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9055",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9055",
+                "fields": {
+                  "summary": "Risk Owner Engagement",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9056",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9056",
+                "fields": {
+                  "summary": "Integrated Reporting & Analysis",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9057",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9057",
+                "fields": {
+                  "summary": "Risk Scenario Analyzer",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9058",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9058",
+                "fields": {
+                  "summary": "Risk Disclosure Generator",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-38",
+      "data": {
+        "key": "TPMO-38",
+        "self": "https://jira.example.com/rest/api/2/issue/9059",
+        "fields": {
+          "summary": "Initiative TPMO-38",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": "At Risk - Stable: While current Audit Management is stable, the shift in priority and focus on driving Controls Management Up Market does pose a risk of Audit Management Up Market slipping. Path to Green: Working with Engineering on AM UM Need to Sell items to identify risks to delivery timeline. Target Timeline: AME UM and AMS UM Sales Availability 8/1/26.",
+          "issuelinks": [
+            {
+              "id": "9060",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9060",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9061",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9061",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9062",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9062",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9063",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9063",
+                "fields": {
+                  "summary": "Audit Reporting",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9064",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9064",
+                "fields": {
+                  "summary": "Audit Planning & Resource Management",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9065",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9065",
+                "fields": {
+                  "summary": "Tailored Projects",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9066",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9066",
+                "fields": {
+                  "summary": "Intelligent Planning",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9067",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9067",
+                "fields": {
+                  "summary": "Audit production readiness",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-37",
+      "data": {
+        "key": "TPMO-37",
+        "self": "https://jira.example.com/rest/api/2/issue/9068",
+        "fields": {
+          "summary": "Initiative TPMO-37",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": "At Risk - Stable: Confirmed teams are aware of all asks and every item is documented within Monday. There are 3 items outside our 6/1 delivery date to sales. However, they are all to be completed in June, and as such, the risk is accepted. Path to Green: Working with Engineering to identify any ways to mitigate delayed delivery timelines.",
+          "issuelinks": [
+            {
+              "id": "9069",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9069",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9070",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9070",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9071",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9071",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9072",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9072",
+                "fields": {
+                  "summary": "Control Self Testing",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9073",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9073",
+                "fields": {
+                  "summary": "Business Context (Assessments) CM UM Sell",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9074",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9074",
+                "fields": {
+                  "summary": "Controls Management Production Readiness",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-41",
+      "data": {
+        "key": "TPMO-41",
+        "self": "https://jira.example.com/rest/api/2/issue/9075",
+        "fields": {
+          "summary": "Initiative TPMO-41",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": "Status updated to \"At Risk\" because Custom Roles is at risk of missing the Q2 MVP deadline due to two engineers on parental leave and competing priorities (customer ask + MCPs). Timeline, resourcing options, and workstream acceleration were discussed on May 6th. PBAC (Policy-Based Access Control) discovery is underway. Path to Green: Completion of Softbank short-term fix and a Staff-level engineer returning from parental leave this month will provide additional headcount to accelerate Custom Roles.",
+          "issuelinks": [
+            {
+              "id": "9076",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9076",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9077",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9077",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9078",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9078",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9079",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9079",
+                "fields": {
+                  "summary": "SBG Short-term Effort",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9080",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9080",
+                "fields": {
+                  "summary": "MCP Agentic Framework",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9081",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9081",
+                "fields": {
+                  "summary": "Custom Roles (capability)",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9082",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9082",
+                "fields": {
+                  "summary": "Policy based access controls (PBAC) (capability)",
+                  "status": {
+                    "name": "Not Yet Started"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9083",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9083",
+                "fields": {
+                  "summary": "[placeholder] custom roles unblocked",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-80",
+      "data": {
+        "key": "TPMO-80",
+        "self": "https://jira.example.com/rest/api/2/issue/9084",
+        "fields": {
+          "summary": "Initiative TPMO-80",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": null,
+          "issuelinks": [
+            {
+              "id": "9085",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9085",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9086",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9086",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9087",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9087",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9088",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9088",
+                "fields": {
+                  "summary": "Finland 2026",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9089",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9089",
+                "fields": {
+                  "summary": "Auto Schedule of Investments (Capability)",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9090",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9090",
+                "fields": {
+                  "summary": "2026 Annual Regulatory Content Updates",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9091",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9091",
+                "fields": {
+                  "summary": "Japan XBRL (EDINET Annual & Semi-Annual Reporting)",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9092",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9092",
+                "fields": {
+                  "summary": "Netherlands iXBRL 2025",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-36",
+      "data": {
+        "key": "TPMO-36",
+        "self": "https://jira.example.com/rest/api/2/issue/9093",
+        "fields": {
+          "summary": "Initiative TPMO-36",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": "Engineering kickoff is complete, and collaboration with Data Management and Docs has been initiated to identify cross-team requirements. The team aligned on a Phase 1 EAP scope that is more targeted than the original Feature Brief. The delivery target for the EAP is November, with a subset of functionality demonstrable by Amplify. Path to green: Cross-team collaboration is committed/planned, and Phase 1 EAP scope has been t-shirt sized and aligned to desired timelines.",
+          "issuelinks": [
+            {
+              "id": "9094",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9094",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9095",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9095",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9096",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9096",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9097",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9097",
+                "fields": {
+                  "summary": "Sustainability Benchmarking",
+                  "status": {
+                    "name": "Not Yet Started"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9098",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9098",
+                "fields": {
+                  "summary": "ASRS Intelligence",
+                  "status": {
+                    "name": "Not Yet Started"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9099",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9099",
+                "fields": {
+                  "summary": "AI Accelerated Onboarding",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9100",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9100",
+                "fields": {
+                  "summary": "Intelligent Sustainability: AI Accelerated Narrative Authoring & Editing",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9101",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9101",
+                "fields": {
+                  "summary": "Data Integration, Report Setup & Configuration",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9102",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9102",
+                "fields": {
+                  "summary": "Disclosure Management",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9103",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9103",
+                "fields": {
+                  "summary": "Qualitative Data Management",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-28",
+      "data": {
+        "key": "TPMO-28",
+        "self": "https://jira.example.com/rest/api/2/issue/9104",
+        "fields": {
+          "summary": "Initiative TPMO-28",
+          "status": {
+            "name": "In Progress"
+          },
+          "customfield_24320": "Initiative Update: A decision has been reached around the project architecture wherein one project equals a rollup of scoped entity reports. In addition, user experience leadership is nearing completion on the end-to-end directional vision for Multi-Entity Reporting. Path to Green: Once the directional vision has been solidified, technical planning will continue. Delivery Targets: E360 — In EAP; FSA — EAP Q4, GA TBD; MEMO — EAP July, GA TBD.",
+          "issuelinks": [
+            {
+              "id": "9105",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "EX-9105",
+                "fields": {
+                  "summary": "Parent theme (outward, not an epic of this initiative)",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9106",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9106",
+                "fields": {
+                  "summary": "A story linked straight to the initiative",
+                  "status": {
+                    "name": "Open"
+                  },
+                  "issuetype": {
+                    "name": "Story"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9107",
+              "type": {
+                "name": "Relates",
+                "inward": "relates to",
+                "outward": "relates to"
+              },
+              "inwardIssue": {
+                "key": "EX-9107",
+                "fields": {
+                  "summary": "Related epic from another program",
+                  "status": {
+                    "name": "Done"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9108",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9108",
+                "fields": {
+                  "summary": "Financial Statement Automation (fka Structured Data Hub)",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9109",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9109",
+                "fields": {
+                  "summary": "Projects Oversight",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9110",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9110",
+                "fields": {
+                  "summary": "Entity 360",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            },
+            {
+              "id": "9111",
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "inwardIssue": {
+                "key": "EX-9111",
+                "fields": {
+                  "summary": "Integrated Workflow Management (Scale for MER)",
+                  "status": {
+                    "name": "In Progress"
+                  },
+                  "issuetype": {
+                    "name": "Epic"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
