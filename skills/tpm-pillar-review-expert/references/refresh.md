@@ -8,7 +8,7 @@ Work in a checkout of Workiva/tpm-skills on a new branch cut from `master`, and 
 
 ## 2. Discover candidates (cast a wide net, then dedupe against the manifest)
 
-Use the Google Drive MCP `search_files` tool with `excludeContentSnippets: true`, `pageSize: 100`, and paginate with `nextPageToken` until empty. Replace SNAPSHOT with the manifest's snapshot date in RFC 3339 (e.g. `2026-11-23T00:00:00Z`).
+Use the Drive search tool (`search_files` on the claude.ai Google Drive connector; `search` on servers that have it, passing the same filters as its fields) with `excludeContentSnippets: true`, `pageSize: 100`, and paginate with `nextPageToken` until empty. Replace SNAPSHOT with the manifest's snapshot date in RFC 3339 (e.g. `2026-11-23T00:00:00Z`).
 
 | # | Query | Catches |
 | --- | --- | --- |
