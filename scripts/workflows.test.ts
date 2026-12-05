@@ -766,6 +766,16 @@ test('each test suite runs once, in checks / skills, and uploads JUnit to Skynet
   );
   assert.equal(upload, steps.length - 1, 'the upload is the last step');
   assert.equal(steps[upload]?.if, '${{ !cancelled() }}', 'a failed run uploads its reports too');
+  const group = steps.findIndex(
+    (step) =>
+      step.run ===
+      'node scripts/junit-group-by-file.ts test-reports/node.xml test-reports/skills.xml'
+  );
+  assert.ok(
+    group > tests && group < upload,
+    'Skynet drops cases outside a <testsuite>, so both reports are grouped before the upload'
+  );
+  assert.equal(steps[group]?.if, '${{ !cancelled() }}', 'a failed run is grouped too');
   assert.deepEqual(steps[upload]?.with, { 'test-reports': 'test-reports' });
   assert.ok(read('.gitignore').split('\n').includes('test-reports/'));
 });

@@ -97,8 +97,10 @@ In order:
   pass. Each `tests/skill-smoke.ts` is an identical copy of `templates/skill/tests/skill-smoke.ts`, and each `tests/test-json.ts` and `tests/assert-defined.ts` is an identical copy of the file in `scripts/` (`scripts/test-json.test.ts`); tests read JSON through `parseJson`/`readJson`, not `JSON.parse(...) as T`.
   `pnpm run test:skills` runs every `skills/*/tests/*.test.{js,ts}`.
 - CI runs `test:node` and `test:skills` once each, in `checks / skills`, with `TEST_REPORTS_DIR`
-  set so each adds a JUnit reporter beside the spec output; `gha-upload-test-reports` then sends
-  `test-reports/` to Skynet, failures included (`if: ${{ !cancelled() }}`). Push back on adding a
+  set so each adds a JUnit reporter beside the spec output; `scripts/junit-group-by-file.ts` wraps the
+  cases node:test writes directly under `<testsuites>` in one `<testsuite>` per file (Skynet drops
+  them otherwise), and `gha-upload-test-reports` then sends `test-reports/` to Skynet, failures
+  included (`if: ${{ !cancelled() }}` on both steps). Push back on adding a
   suite back to the gha-ts `additional-checks` (it would run twice and report nothing to Skynet) or
   on a reporter flag that changes what a local `pnpm test` prints. `scripts/workflows.test.ts` pins this.
 - `checks / skill-evaluator` writes SkillEvaluator's JUnit (`-r json,markdown,junit`, gathered

@@ -115,6 +115,12 @@ jobs:
         with:
           NPM: workiva-tpm-skills-*.tgz
 
+      # Skynet counts only cases inside a <testsuite>, and node:test writes a test outside any
+      # describe() directly under <testsuites>.
+      - name: Group top-level JUnit cases by file
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-group-by-file.ts test-reports/node.xml test-reports/skills.xml
+
       - name: Upload test reports to Skynet
         if: ${{ !cancelled() }}
         uses: Workiva/gha-upload-test-reports@v2.0.54
