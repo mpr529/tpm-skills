@@ -250,3 +250,25 @@ test('a failed gh run view stops the repair pushes', () => {
 test('the SKILL.md file lists keep the one-line shape the skill tests read', () => {
   assertIncludes(flat(PROMPT), 'each kept on its one line, in name order, every name in backticks');
 });
+
+test('a fence and the repair step keep the run out of the skill tests', () => {
+  const step = flat(sliceBetween(PROMPT, '## Step 6', '## Slack'));
+  assertIncludes(
+    step,
+    '`git diff --name-only origin/master -- skills/tpm-pillar-review-expert/tests/` must print nothing'
+  );
+  assertIncludes(step, 'and never in its `tests/`: a failing skill test means');
+});
+
+test('every place the skill states the snapshot date is updated together', () => {
+  const step = flat(sliceBetween(PROMPT, '## Step 4', '## Step 5'));
+  assertIncludes(
+    step,
+    'Put that same snapshot date in the `(as of YYYY-MM-DD)` text of the Knowledge base section of `skills/tpm-pillar-review-expert/references/process-reference.md`'
+  );
+  assertIncludes(step, 'update the snapshot date in the Knowledge base heading');
+  assert.match(
+    sliceBetween(read(`${SKILL}/references/process-reference.md`), '## Knowledge base', '## '),
+    /as of \d{4}-\d{2}-\d{2}/
+  );
+});
