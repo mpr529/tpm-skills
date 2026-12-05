@@ -10,34 +10,34 @@ import { relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Node escapes < but not > inside attribute values, so a tag ends at the
-// first > outside quotes.
-const ATTRS = String.raw`(?:\s+[^\s=/>]+(?:="[^"]*")?)*\s*`;
-const TAG = new RegExp(String.raw`<(\/?)([A-Za-z][\w:-]*)${ATTRS}(\/?)>`, 'g');
-const OPEN_TESTSUITES = new RegExp(String.raw`<testsuites${ATTRS}>`);
-const OPEN_TESTCASE = new RegExp(String.raw`^<testcase${ATTRS}\/?>`);
+// first > outside quotes. Each attribute must start after whitespace, so the
+// repetition cannot backtrack over the same characters.
+const TAG = /<(\/?)([A-Za-z][\w:-]*)(?:\s+[^\s=/>]+(?:="[^"]*")?)*\s*(\/?)>/g;
+const OPEN_TESTSUITES = /<testsuites(?:\s+[^\s=/>]+(?:="[^"]*")?)*\s*>/;
+const OPEN_TESTCASE = /^<testcase(?:\s+[^\s=/>]+(?:="[^"]*")?)*\s*\/?>/;
+const ATTRIBUTE = /\s([^\s=/>]+)="([^"]*)"/g;
 
-function attribute(openTag: string, name: string): string | undefined {
-  for (const [, key, value] of openTag.matchAll(/\s([^\s=/>]+)="([^"]*)"/g)) {
-    if (key === name) return value;
-  }
-  return undefined;
+function attributes(openTag: string): Map<string, string> {
+  return new Map([...openTag.matchAll(ATTRIBUTE)].map((m) => [m[1] ?? '', m[2] ?? '']));
 }
 
-const ENTITIES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  '\n': '&#10;',
+const ENTITY_TO_CHAR: Readonly<Record<string, string>> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#10;': '\n',
 };
-const CHARACTERS = Object.fromEntries(Object.entries(ENTITIES).map(([c, e]) => [e, c]));
+const CHAR_TO_ENTITY: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(ENTITY_TO_CHAR).map(([entity, char]) => [char, entity])
+);
 
 function unescapeXml(value: string): string {
-  return value.replace(/&(?:amp|lt|gt|quot|#10);/g, (entity) => CHARACTERS[entity] ?? entity);
+  return value.replace(/&(?:amp|lt|gt|quot|#10);/g, (entity) => ENTITY_TO_CHAR[entity] ?? entity);
 }
 
 function escapeXml(value: string): string {
-  return value.replace(/[&<>"\n]/g, (c) => ENTITIES[c] ?? c);
+  return value.replace(/[&<>"\n]/g, (char) => CHAR_TO_ENTITY[char] ?? char);
 }
 
 interface Child {
@@ -86,7 +86,7 @@ export function groupTopLevelCases(xml: string, repoRoot: string): string {
       continue;
     }
     const openTag = OPEN_TESTCASE.exec(child.xml)?.[0] ?? '';
-    const file = attribute(openTag, 'file');
+    const file = attributes(openTag).get('file');
     const name = file ? relative(repoRoot, unescapeXml(file)) : 'unknown';
     const renamed = child.xml.replace(/\sclassname="[^"]*"/, ` classname="${escapeXml(name)}"`);
     byFile.set(name, [...(byFile.get(name) ?? []), renamed]);
@@ -96,7 +96,7 @@ export function groupTopLevelCases(xml: string, repoRoot: string): string {
     const failures = cases.filter((c) => /<failure\b/.test(c)).length;
     const skipped = cases.filter((c) => /<skipped\b/.test(c)).length;
     const time = cases.reduce(
-      (sum, c) => sum + Number(attribute(OPEN_TESTCASE.exec(c)?.[0] ?? '', 'time') ?? 0),
+      (sum, c) => sum + Number(attributes(OPEN_TESTCASE.exec(c)?.[0] ?? '').get('time') ?? 0),
       0
     );
     return [
