@@ -92,12 +92,20 @@ describe('manifest', () => {
   }
 
   test('every Written to path names a file that exists', () => {
+    const folders = [
+      ...section({ text: BODY, title: 'Knowledge base' }).matchAll(/`references\/([a-z_]+)\//g),
+    ].map((m) => m[1] ?? '');
+    assert.ok(
+      folders.includes('product_reviews'),
+      'Knowledge base no longer names product_reviews/'
+    );
+    const written = new RegExp(`^((?:${folders.join('|')})/[\\w-]+\\.md|process\\.md)`);
     for (const table of parseTables(MANIFEST)) {
       for (const row of table.rows) {
-        const written = clean(row['Written to'] ?? '');
-        const path = written.match(/^((?:pillars|meetings)\/[\w-]+\.md|process\.md)/)?.[1];
+        const cell = clean(row['Written to'] ?? '');
+        const path = written.exec(cell)?.[1];
         if (!path) {
-          assert.match(written, /^\(.*skipped\)$/, `unexpected Written to cell: ${written}`);
+          assert.match(cell, /^\(.*skipped\)$/, `unexpected Written to cell: ${cell}`);
           continue;
         }
         assert.ok(existsSync(SKILL.path(`references/${path}`)), path);
@@ -163,5 +171,18 @@ describe('freshness thresholds', () => {
 describe('user is generic', () => {
   test('SKILL.md never treats one named person as the user', () => {
     assert.doesNotMatch(BODY, /\(the user\)|The user is typically|refer to (?:him|her|them) as/i);
+  });
+});
+
+describe('drive tools', () => {
+  test('Prerequisites and refresh.md accept both Drive search tool names', () => {
+    for (const text of [section({ text: BODY, title: 'Prerequisites' }), REFRESH]) {
+      assert.match(text, /`search_files`/);
+      assert.match(text, /`search` on servers that have it/);
+    }
+    assert.match(
+      section({ text: BODY, title: 'Prerequisites' }),
+      /only when neither search tool is present/
+    );
   });
 });

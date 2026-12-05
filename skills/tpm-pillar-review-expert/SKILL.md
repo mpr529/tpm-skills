@@ -26,7 +26,7 @@ Run this skill for questions about what happened or was decided in a Pillar Revi
 
 ## Prerequisites
 
-- The Google Drive MCP, signed in, with its `search_files` and `read_file_content` tools (Claude Code lists them with an `mcp__<server>__` prefix; Cursor lists the bare names). If the Drive MCP is unavailable, stop and say so: answer from the snapshot only if the user agrees, and label the answer "snapshot as of <manifest date>, not checked against Drive".
+- The Google Drive MCP, signed in, with a Drive search tool (`search_files` on the claude.ai Google Drive connector; `search` on servers that have it) and `read_file_content`. The prefix depends on the host, so match each tool by the name after the last `__`: `mcp__<server>__search_files` in Claude Code, the bare name in Cursor. On a server whose `search` takes structured fields instead of a query string, pass the same title, folder, MIME type and date filters as those fields. Treat Drive as missing only when neither search tool is present. If the Drive MCP is unavailable, stop and say so: answer from the snapshot only if the user agrees, and label the answer "snapshot as of <manifest date>, not checked against Drive".
 - Read access to the Pillar Reviews Drive folder and the Gemini notes. A file the user cannot open is listed as a gap, never guessed at.
 - For a refresh only: a checkout of Workiva/tpm-skills with Node 26 and pnpm, and the GitHub CLI (`gh`) or the GitHub MCP signed in.
 
@@ -65,7 +65,7 @@ Decks and transcripts sometimes disagree (Benchmarking GA was "Nov 23" in the No
 
 1. **Pick the mode.** A question runs the live check (steps 2 to 5). "Refresh the pillar review skill", "learn the new reviews", or a yes to the refresh offer runs the refresh (step 6).
 2. **Read the snapshot date and absorbed IDs** from `references/manifest.md`.
-3. **Search Drive for newer files.** Run queries A and B from `references/refresh.md` step 2 with that date through `search_files` (`excludeContentSnippets: true`). Drop IDs already in the manifest unless modified after their Absorbed date, and resolve a shortcut to `shortcutDetails.targetFileId`.
+3. **Search Drive for newer files.** Run queries A and B from `references/refresh.md` step 2 with that date through the Drive search tool (`excludeContentSnippets: true` on `search_files`). Drop IDs already in the manifest unless modified after their Absorbed date, and resolve a shortcut to `shortcutDetails.targetFileId`.
 4. **Read only the new files the question needs** with `read_file_content`: decks with `includeComments: true`; Gemini notes' Summary, Decisions and Details first, the transcript only for exact quotes. Answer from snapshot plus new material, newer wins on a conflict, following [What to produce](#what-to-produce-for-common-asks).
 5. **Offer a refresh** when unabsorbed material exists, once per conversation, in one line, for example: "There are 5 newer pillar review files (FR Dec 4, SM Dec 7, ...) not yet in the snapshot. Say 'refresh the pillar review skill' to absorb them." Make the offer firmer when the snapshot is more than 3 weeks old or there are more than 8 unabsorbed files; past that, live checks start missing things.
 6. **Refresh:** follow `references/refresh.md` end to end. Discover everything new, distill it into the pillar, meeting and theme files, track which prior actions were closed or dropped, update the manifest and snapshot date, bump the skill version, run the repo checks, then stop at the [Write gate](#write-gate) before the pull request. Tell the user the update reaches other users only after a reviewer merges it.
@@ -126,7 +126,7 @@ Use this to anticipate questions and frame advice.
 
 ## Troubleshooting
 
-- `search_files` or `read_file_content` returns an error or "not found": the user may lack access, or the file moved. Say which file failed, list it as a gap, and answer from what was read; never retry the same call in a loop.
+- The Drive search tool or `read_file_content` returns an error or "not found": the user may lack access, or the file moved. Say which file failed, list it as a gap, and answer from what was read; never retry the same call in a loop.
 - A search returns nothing new: answer from the snapshot and say the live check found nothing newer than the manifest date.
 - A manifest row is invalid (wrong column count, a Modified date after its Absorbed date): treat that file as unabsorbed and re-read it in the next refresh.
 - `pnpm validate:skills` fails during a refresh: fix the finding in the edited references, run it again, and stop before the Write gate until it passes.
