@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, release, communications, slack, announcement, pdlc]
-  version: "1.2.1"
-  updated: "2026-12-04"
+  version: "1.2.2"
+  updated: "2026-12-07"
 ---
 
 # Release announcements and Coming Soon

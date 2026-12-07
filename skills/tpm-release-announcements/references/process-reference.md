@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and the draft-only rule), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 1.2.1
+**Version:** 1.2.2
 
 ---
 
@@ -94,6 +94,7 @@ A Coming Soon is meant to land about a month ahead. When the target is closer th
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.2 | 2026-12-07 | TPM Skills Repository | The PDLC read order now lists release-plan.md, which the fact-sheet reader already reads. |
 | 1.2.1 | 2026-12-04 | TPM Skills Repository | The fallback sources get a full brief of their own, the reader also reads release-plan.md, and the main agent asks which project when the reader returns candidate slugs. |
 | 1.2.0 | 2026-12-04 | TPM Skills Repository | Step 2 hands the PDLC folder (state.yaml can be over 1 MB) to one read-only sub-agent that returns a fact sheet with a file for every fact, runs Jira, Confluence, Drive and Slack as a parallel fan-out when the repo is unavailable, and has the main agent check every date and link against its named file; drafting rules moved to templates.md and SKILL.md is shorter. |
 | 1.1.4 | 2026-11-25 | TPM Skills Repository | Trigger phrase "draft a release announcement" becomes "release announcement" so the evaluator no longer reads the bare word release as a shadowed built-in command (TR2); the old phrase moves into Task detection. |
