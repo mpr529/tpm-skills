@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, monday, launch, reporting]
-  version: "1.3.1"
-  updated: "2026-12-04"
+  version: "1.3.2"
+  updated: "2026-12-07"
 ---
 
 # Monday board launch report (MCP)
@@ -35,6 +35,8 @@ metadata:
 | Different statuses to count as In progress (for example Blocked) | Use the user's status lists for this run; keep every other rule; add a footer that names the change (`--note`) |
 
 It also answers requests such as "board health report", "Monday board status", "backlog by owner", "overdue vs upcoming", "scan Monday board", "what's past due on Monday".
+
+This skill reads the board live through the Monday MCP and reports by assignee. A RAG-rated workstream health section built from a board summary the user supplies goes to `tpm-status-report` (Task 4).
 
 ## Prerequisites
 

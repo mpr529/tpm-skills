@@ -265,3 +265,17 @@ describe('trace check', () => {
     assert.ok(fallback.includes('"trace check: self-check only, no second reader"'));
   });
 });
+
+describe('Monday hand-off', () => {
+  test('a live board read goes to the Monday skill and a supplied summary stays in Task 4', () => {
+    const detection = section({ text: BODY, title: 'Task detection' });
+    assert.match(
+      detection,
+      /a live read of a Monday board, or a per-assignee report of what is in progress, past due or upcoming: use `tpm-monday-board-launch-report`/
+    );
+    assert.match(
+      detection,
+      /A RAG-rated workstream section from a board summary the user supplies stays here as Task 4/
+    );
+  });
+});

@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md). This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
 
-**Version:** 1.3.1 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
+**Version:** 1.3.2 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
 **AI-boost type:** Draft generation · Triage · Summarization
 
@@ -193,6 +193,7 @@ footer so recipients understand the delta.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.2 | 2026-12-07 | TPM Skills Repository | Task detection hands a RAG-rated workstream section from a supplied board summary to tpm-status-report Task 4 |
 | 1.3.1 | 2026-12-04 | TPM Skills Repository | Step 4 marks --parent-timeline, --sub-date and the --sub-* group as optional, as the script does, and names the retry pages folder. Step 5 says a URL warning is fixed by running again with --board-url. |
 | 1.3.0 | 2026-12-04 | TPM Skills Repository | Pages the board into files through one sub-agent and adds classify_board.ts, which applies the hierarchy, section, dedup and assignee rules and writes the grouped report; SKILL.md moves the classification rules to references/classification.md |
 | 1.2.4 | 2026-12-02 | TPM Skills Repository | Straight quotes in SKILL.md and process-reference.md |

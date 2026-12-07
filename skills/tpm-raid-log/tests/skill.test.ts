@@ -278,3 +278,18 @@ describe('task routing', () => {
     assert.ok(instructions.includes("read that task's section in [`references/task_steps.md`]"));
   });
 });
+
+describe('routing out', () => {
+  test('the description hands Heads Up risks to the read skill', () => {
+    const description = SKILL.frontmatter()['description'] ?? '';
+    assert.match(description, /Not for: Heads Up risks \(tpm-heads-up-read\)\.$/);
+    assert.ok(description.length <= 150, `description is ${description.length} characters`);
+  });
+
+  test('task detection hands a full status report to tpm-status-report', () => {
+    assert.match(
+      section({ text: SKILL.read(), title: 'Task detection' }),
+      /A full program status report goes to `tpm-status-report`; Task 4 here writes only the RAID summary/
+    );
+  });
+});
