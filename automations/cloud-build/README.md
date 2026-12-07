@@ -33,7 +33,7 @@ Part C of the prompt turns a fixable finding into a draft pull request on a `cur
 
 ## Rate-limited builds
 
-A build that fails because GitHub rate limited Cursor ("Rate limited by SCM provider" in the dashboard) is not an environment problem, so the run drops it like a SKIPPED build and posts nothing for it. Some of these builds leave no message in the build record: a TERMINAL_FAILURE in under a minute with no log or snapshot. The run drops one of those only when the build before it succeeded; two in a row still alert. If every build in the last 24 hours was dropped, the run alerts that no build has succeeded in that time. Dropped builds are listed in the run transcript, not in Slack.
+A build that fails because GitHub rate limited Cursor ("Rate limited by SCM provider" in the dashboard) is not an environment problem, so the run drops it like a SKIPPED build and posts nothing for it. Some of these builds leave no message in the build record: a TERMINAL_FAILURE in under a minute with no log or snapshot. The run drops one of those only when the build before it succeeded; two in a row still alert. If every build in the last 24 hours was dropped, the run alerts that no build has succeeded in that time, even when an older build succeeded. Dropped builds are listed in the run transcript, not in Slack.
 
 ## Files
 

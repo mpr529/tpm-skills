@@ -166,6 +166,33 @@ test('drops rate-limited builds without posting, but alerts after 24 hours of th
   assert.match(readme, /^## Rate-limited builds$/m);
 });
 
+test('alerts when every build of the last 24 hours was dropped, even if an older build succeeded', () => {
+  const partA = sliceBetween(prompt, '## Part A:', '## Part B:');
+  const steps = partA.split(/\n(?=\d+\. )/);
+  const step2 = steps.find((step) => step.startsWith('2. ')) ?? '';
+  const step3 = steps.find((step) => step.startsWith('3. ')) ?? '';
+  assert.match(step2, /apply the 24-hour rule/);
+  assert.match(step2, /L does not exist or was created more than 24 hours ago/);
+  assert.match(step2, /whatever L's status is: an older SUCCEEDED L never silences it/);
+  assert.match(step2, /skip steps 3 to 7/);
+  assert.match(step3, /^3\. If the 24-hour rule did not fire and there is no terminal build/);
+  assert.match(step3, /If L is SUCCEEDED: Part A has no finding/);
+});
+
+test('stages the changed files before every Part C commit, first push and CI repairs alike', () => {
+  const partC = sliceBetween(prompt, '## Part C:', '## Slack post');
+  const stage = '`git add -- <each changed path from the scope list>`';
+  const commits = [...partC.matchAll(/commit --no-verify -m /g)];
+  assert.equal(commits.length, 2, 'Part C commits in the first push and in the CI repair');
+  for (const commit of commits) {
+    const before = partC.slice(0, commit.index);
+    const lastStage = before.lastIndexOf(stage);
+    const lastCommit = before.lastIndexOf('commit --no-verify -m ');
+    assert.ok(lastStage > lastCommit, 'a Part C commit is not preceded by its own git add');
+    assert.ok(commit.index - lastStage < 200, 'the git add is too far from its commit');
+  }
+});
+
 test('Part C opens one draft fix pull request, only for a fixable cause in the .cursor/ files', () => {
   const partC = sliceBetween(prompt, '## Part C:', '## Slack post');
   assertIncludes(partC, 'Every finding still gets the Slack post.');
