@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.4
+**Version:** 2.6.5
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.5 | 2026-12-07 | TPM Skills Repository | Bump hyperframes to 0.10.0. |
 | 2.6.4 | 2026-12-06 | TPM Skills Repository | escapeHtml in assemble.ts maps each special character through one lookup table instead of five chained replaceAll calls; output is unchanged |
 | 2.6.3 | 2026-12-06 | TPM Skills Repository | Bump hyperframes to 0.9.106. |
 | 2.6.2 | 2026-12-04 | TPM Skills Repository | Bump hyperframes to 0.9.104. |
