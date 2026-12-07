@@ -30,5 +30,15 @@ if [[ "${RUN_SKILL_NODE_TESTS_REQUIRE_SUITES:-}" == "1" ]]; then
   [[ $missing -eq 0 ]] || exit 1
 fi
 
+reporters=()
+if [[ -n "${TEST_REPORTS_DIR:-}" ]]; then
+  mkdir -p "$TEST_REPORTS_DIR"
+  reporters=(
+    --test-reporter=spec --test-reporter-destination=stdout
+    --test-reporter=junit "--test-reporter-destination=$TEST_REPORTS_DIR/skills.xml"
+  )
+fi
+
 echo "==> node --test (${#files[@]} file(s))"
-exec node --test "${files[@]}"
+# bash 3.2 treats an empty "${reporters[@]}" as unbound under set -u.
+exec node --test ${reporters[@]+"${reporters[@]}"} "${files[@]}"

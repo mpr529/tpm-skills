@@ -25,7 +25,7 @@
     "depcheck": "knip",
     "validate:skills": "node scripts/validate-skills.ts --strict-duplicate-triggers && node scripts/validate-marketplace.ts",
     "test": "pnpm run test:node && pnpm run test:skills",
-    "test:node": "REQUIRE_PNPM=1 node --test scripts/*.test.ts automations/*.test.ts automations/*/tests/*.test.ts .github/scripts/*.test.ts",
+    "test:node": "REQUIRE_PNPM=1 node --test ${TEST_REPORTS_DIR:+--test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=$TEST_REPORTS_DIR/node.xml} scripts/*.test.ts automations/*.test.ts automations/*/tests/*.test.ts .github/scripts/*.test.ts",
     "test:skills": "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh",
     "sync:nvmrc": "node scripts/sync-nvmrc.ts",
     "renovate:lockfile": "pnpm install --no-frozen-lockfile",

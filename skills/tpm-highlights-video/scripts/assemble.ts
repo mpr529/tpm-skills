@@ -1834,14 +1834,17 @@ export function wallLayout(count: number): [number, number] {
 
 export const WORDMARK_VIEWBOX = '0 0 97 24';
 
+const HTML_ENTITIES: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#x27;',
+};
+
 /** Python's `html.escape(text, quote=True)`. */
 export function escapeHtml(text: unknown): string {
-  return pyStr(text)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#x27;');
+  return pyStr(text).replace(/[&<>"']/g, (char) => HTML_ENTITIES[char] ?? char);
 }
 
 const e = escapeHtml;
