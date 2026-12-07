@@ -262,6 +262,23 @@ describe('project fact sheet', () => {
     );
   });
 
+  test('the process reference usage guide names every file the reader reads', () => {
+    const guide = section({
+      text: SKILL.read('references/process-reference.md'),
+      title: '1. From a project name',
+      level: 3,
+    });
+    for (const name of [
+      'release notes',
+      'release brief',
+      '`state.yaml`',
+      'product brief',
+      '`release-plan.md`',
+    ]) {
+      assert.ok(guide.includes(name), name);
+    }
+  });
+
   test('the fallback fan-out covers the four sources with read-only tools', () => {
     const fallback = section({ text: FACT_SHEET, title: 'Fallback fan-out' });
     assert.ok(fallback.includes('start four read-only sub-agents at once'));

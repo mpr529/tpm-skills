@@ -51,7 +51,7 @@ The pass/fail checks are in [SKILL.md — Quality rules](../SKILL.md#quality-rul
 
 ### 1. From a project name
 
-Say the project name or paste a PDLC link. A read-only sub-agent finds the slug, reads the release notes, release brief, `state.yaml` and product brief, and returns a short fact sheet in which every fact names its file (`fact_sheet.md`). The main agent never reads `state.yaml` whole, which can be over 1 MB; it checks each date and link against the file the fact names, then drafts. If the PDLC repo or project is unavailable, four read-only sub-agents search Jira, Confluence, Google Drive and Slack at once and return the same fact sheet. Where the host has no sub-agents, the skill reads the sources itself and says so. Answer its channel question.
+Say the project name or paste a PDLC link. A read-only sub-agent finds the slug, reads the release notes, release brief, `state.yaml`, product brief and `release-plan.md` when it exists, and returns a short fact sheet in which every fact names its file (`fact_sheet.md`). The main agent never reads `state.yaml` whole, which can be over 1 MB; it checks each date and link against the file the fact names, then drafts. If the PDLC repo or project is unavailable, four read-only sub-agents search Jira, Confluence, Google Drive and Slack at once and return the same fact sheet. Where the host has no sub-agents, the skill reads the sources itself and says so. Answer its channel question.
 
 > "Draft a release announcement for decommission-ml-ui-client."
 
@@ -94,7 +94,7 @@ A Coming Soon is meant to land about a month ahead. When the target is closer th
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.2.2 | 2026-12-07 | TPM Skills Repository | The PDLC read order now lists release-plan.md, which the fact-sheet reader already reads. |
+| 1.2.2 | 2026-12-07 | TPM Skills Repository | The PDLC read order and the AI usage guide now list release-plan.md, which the fact-sheet reader already reads. |
 | 1.2.1 | 2026-12-04 | TPM Skills Repository | The fallback sources get a full brief of their own, the reader also reads release-plan.md, and the main agent asks which project when the reader returns candidate slugs. |
 | 1.2.0 | 2026-12-04 | TPM Skills Repository | Step 2 hands the PDLC folder (state.yaml can be over 1 MB) to one read-only sub-agent that returns a fact sheet with a file for every fact, runs Jira, Confluence, Drive and Slack as a parallel fan-out when the repo is unavailable, and has the main agent check every date and link against its named file; drafting rules moved to templates.md and SKILL.md is shorter. |
 | 1.1.4 | 2026-11-25 | TPM Skills Repository | Trigger phrase "draft a release announcement" becomes "release announcement" so the evaluator no longer reads the bare word release as a shadowed built-in command (TR2); the old phrase moves into Task detection. |
