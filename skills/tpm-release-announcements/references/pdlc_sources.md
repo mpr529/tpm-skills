@@ -24,6 +24,7 @@ gh api -H "Accept: application/vnd.github.raw" "repos/Workiva/wk-ai-product-life
 | `artifacts/release-brief.md` | Internal enablement: availability by SKU, dates, links (help article, demo, support), questions channel. Its FAQ may be internal-only |
 | `state.yaml` | `summary`, `status_summary`, `current_step`, per-step `release_date`, `references` (briefs, demos, docs), Jira keys |
 | `artifacts/product-brief.md` / `product-brief-draft.md` | Customer-facing "what and why" when no release docs exist yet |
+| `release-plan.md` | Environment dates for a project that rolls out by environment; skip it when the file does not exist |
 
 ## Pitfalls
 
