@@ -19,6 +19,7 @@ import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  JUNIT_DIR,
   POLICY_PATH,
   checkSkill,
   countFindings,
@@ -50,6 +51,9 @@ const findings = [{ severity: fail ? 'high' : 'medium' }];
 const report = { results: [{ validator: mode, status: fail ? 'failed' : 'passed',
   findings, quality: { overall_score: 85.0 } }] };
 fs.writeFileSync(path.join(out, 'skillevaluator-output-1.json'), JSON.stringify(report));
+if (args[args.indexOf('-r') + 1].split(',').includes('junit')) {
+  fs.writeFileSync(path.join(out, 'skillevaluator-output-1.junit.xml'), '<testsuites name="' + mode + '"/>');
+}
 fs.writeFileSync(path.join(process.env.FAKE_LOG_DIR, mode + '-' + name), seen.join('\\n'));
 fs.writeFileSync(path.join(process.env.FAKE_LOG_DIR, 'argv-' + mode + '-' + name), args.join('\\n'));
 console.log('fake run', mode, target);
@@ -208,6 +212,29 @@ describe('gate run', () => {
     assert.ok(checks.includes(join('scripts', 'run.ts')));
     assert.ok(!security.includes(join('scripts', 'run.ts')));
     assert.ok(security.includes(join('references', 'notes.md')));
+  });
+
+  test('every pass writes JUnit, gathered into one folder for Skynet', (t) => {
+    const { done, root, logs } = runGate(t, {
+      FAKE_FAIL_SKILL: 'tpm-two',
+      FAKE_FAIL_PASS: 'security',
+    });
+    assert.equal(done.status, 1, 'a failed pass still leaves its report');
+    for (const name of ['checks-tpm-one', 'security-tpm-one']) {
+      const argv = lines(join(logs, `argv-${name}`));
+      assert.equal(argv[argv.indexOf('-r') + 1], 'json,markdown,junit');
+    }
+    const junit = join(root, 'out', JUNIT_DIR);
+    assert.deepEqual(readdirSync(junit).sort(), [
+      'tpm-one-checks.xml',
+      'tpm-one-security.xml',
+      'tpm-two-checks.xml',
+      'tpm-two-security.xml',
+    ]);
+    assert.equal(
+      readFileSync(join(junit, 'tpm-two-security.xml'), 'utf8'),
+      '<testsuites name="security"/>'
+    );
   });
 
   test('every pass gets the policy overlay and min score', (t) => {

@@ -96,6 +96,18 @@ In order:
   has a test that fails when it breaks, and that a test is not weakened to make a changed doc
   pass. Each `tests/skill-smoke.ts` is an identical copy of `templates/skill/tests/skill-smoke.ts`, and each `tests/test-json.ts` and `tests/assert-defined.ts` is an identical copy of the file in `scripts/` (`scripts/test-json.test.ts`); tests read JSON through `parseJson`/`readJson`, not `JSON.parse(...) as T`.
   `pnpm run test:skills` runs every `skills/*/tests/*.test.{js,ts}`.
+- CI runs `test:node` and `test:skills` once each, in `checks / skills`, with `TEST_REPORTS_DIR`
+  set so each adds a JUnit reporter beside the spec output; `scripts/junit-group-by-file.ts` wraps the
+  cases node:test writes directly under `<testsuites>` in one `<testsuite>` per file (Skynet drops
+  them otherwise), and `gha-upload-test-reports` then sends `test-reports/` to Skynet, failures
+  included (`if: ${{ !cancelled() }}` on both steps). Push back on adding a
+  suite back to the gha-ts `additional-checks` (it would run twice and report nothing to Skynet) or
+  on a reporter flag that changes what a local `pnpm test` prints. `scripts/workflows.test.ts` pins this.
+- `checks / skill-evaluator` writes SkillEvaluator's JUnit (`-r json,markdown,junit`, gathered
+  into `skill-evaluator-reports/junit/`), and `checks / skill-evaluator-report` uploads it to Skynet
+  from the stored artifact. Push back on `id-token: write`, a checkout, or a `run` step in either
+  job's place: the scanners never run beside an OIDC grant, and the upload job runs only
+  `download-artifact` and `gha-upload-test-reports`. `scripts/workflows.test.ts` pins this.
 - `automations/verify-maintain/` holds the weekday `verify-maintain` automation (`0 12 * * 1-5`, the same cron and `cursor/verify-maintain-<skill>-<YYYYMMDD>` branches as tpm-utility-apps; it skips while an earlier `cursor/verify-maintain-*` PR is open, or a `cursor/test-upkeep-*` one from before the rename). A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/tests/*.test.ts`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
@@ -210,10 +222,9 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   runs steps. `scripts/workflows.test.ts` checks all of these, and `scripts/docs-drift.test.ts`
   fails when a `ci.yml` or `jira.yml` job has no row in `.github/workflows/README.md`.
 - `checks / bump-gate` lets rmconsole's `Bump version to N` push and its tag skip CI. On the tag,
-  only `checks / skills` and `checks / ci-extras` run: the release publishes the `checks / skills`
-  build, and its Verify Latest Skynet Result step needs the test report `checks / ci-extras`
-  uploads. Push back on a change that skips either on a tag, or that moves the
-  `gha-upload-test-reports` step to a job that skips on the tag. The verdict comes from
+  only `checks / skills` runs: the release publishes its build, and its Verify Latest Skynet
+  Result step needs the JUnit report `checks / skills` uploads. Push back on a change that skips it
+  on a tag, or that moves the `gha-upload-test-reports` step to a job that skips on the tag. The verdict comes from
   `.github/scripts/ci-bump-only.ts`, which checks the commit's content: one parent, one commit in
   the push, and a diff of nothing but `version` in `package.json`; on a tag the commit must also be
   among the last 50 commits of `origin/master`, or full CI runs. Push back on a gate keyed on the

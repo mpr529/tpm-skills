@@ -52,7 +52,7 @@ export const EXIT_TOOLCHAIN = 2;
 export const EXIT_MANIFEST = 3;
 export const EXIT_RENDER = 4;
 
-export const HYPERFRAMES_VERSION = '0.9.104';
+export const HYPERFRAMES_VERSION = '0.9.106';
 export const NODE_MIN_MAJOR = 26;
 
 const HERE = import.meta.dirname;
@@ -1834,14 +1834,17 @@ export function wallLayout(count: number): [number, number] {
 
 export const WORDMARK_VIEWBOX = '0 0 97 24';
 
+const HTML_ENTITIES: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#x27;',
+};
+
 /** Python's `html.escape(text, quote=True)`. */
 export function escapeHtml(text: unknown): string {
-  return pyStr(text)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#x27;');
+  return pyStr(text).replace(/[&<>"']/g, (char) => HTML_ENTITIES[char] ?? char);
 }
 
 const e = escapeHtml;

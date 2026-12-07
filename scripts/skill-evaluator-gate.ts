@@ -42,7 +42,7 @@ const BASE_ARGS = [
   '--no-llm',
   '-c',
   '-r',
-  'json,markdown',
+  'json,markdown,junit',
 ];
 const SEVERITIES = ['critical', 'high', 'medium', 'low'] as const;
 
@@ -110,6 +110,26 @@ export function stageSkill(skill: string, destination: string): string {
     cpSync(path, target, { preserveTimestamps: true });
   }
   return staged;
+}
+
+/** Where the gate gathers each pass's JUnit report, one file per skill and pass, for Skynet. */
+export const JUNIT_DIR = 'junit';
+
+/** Copies the newest JUnit report in `outDir` to `dest`; a pass that wrote none adds nothing. */
+function collectJunit(outDir: string, dest: string): void {
+  const prefix = 'skillevaluator-output-';
+  const suffix = '.junit.xml';
+  if (!statSync(outDir, { throwIfNoEntry: false })?.isDirectory()) return;
+  const latest = readdirSync(outDir, { withFileTypes: true })
+    .filter(
+      (entry) => entry.isFile() && entry.name.startsWith(prefix) && entry.name.endsWith(suffix)
+    )
+    .map((entry) => entry.name)
+    .sort()
+    .at(-1);
+  if (latest === undefined) return;
+  mkdirSync(dirname(dest), { recursive: true });
+  cpSync(join(outDir, latest), dest);
 }
 
 function readReport(outDir: string): Report {
@@ -241,9 +261,9 @@ export async function checkSkill({
   const results: PassResult[] = [];
   for (const [name, extra] of PASSES) {
     const target = name === 'security' ? stageSkill(skill, stageRoot) : skill;
-    results.push(
-      await runOne({ name, extra, target, outDir: join(skillOut, name), policy, minScore })
-    );
+    const outDir = join(skillOut, name);
+    results.push(await runOne({ name, extra, target, outDir, policy, minScore }));
+    collectJunit(outDir, join(outRoot, JUNIT_DIR, `${basename(skill)}-${name}.xml`));
   }
   return { skill: basename(skill), passes: results };
 }

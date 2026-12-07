@@ -22,7 +22,6 @@ import {
   assertUtcSchedule,
   loadAutomation,
   positionOf,
-  repoHas,
   sliceBetween,
 } from '../../prompt_checks.ts';
 
@@ -43,25 +42,18 @@ const ANCHORS = [
   'post nothing to Slack: Slack gets a message only when this run created a pull request',
 ];
 
-const SKIPPED_DIRS = new Set(['.git', 'node_modules', '.venv', '__pycache__']);
-
 function occurrences(text: string, needle: string): number {
   return text.split(needle).length - 1;
 }
 
-/** Every file path under the repo (relative, forward slashes), without dependency and VCS folders. */
-function walk(dir = repoRoot, prefix = ''): string[] {
-  const paths: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (SKIPPED_DIRS.has(entry.name)) continue;
-    const relative = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
-    if (entry.isDirectory()) {
-      paths.push(...walk(join(dir, entry.name), relative));
-    } else {
-      paths.push(relative);
-    }
-  }
-  return paths;
+/**
+ * Every file git tracks (relative, forward slashes). Tracked, not on disk: a local `.claude/`
+ * folder, such as the app's gitignored `.claude/worktrees/`, ships nothing and must not fail this.
+ */
+function trackedFiles(): string[] {
+  return execFileSync('git', ['ls-files', '-z'], { cwd: repoRoot, encoding: 'utf8' })
+    .split('\0')
+    .filter(Boolean);
 }
 
 /** A step or section of the prompt, from its `## ` heading to the next, whitespace collapsed. */
@@ -79,7 +71,7 @@ test('runs the installed pstack skill and never a copy', () => {
     .filter((name) => name !== '__pycache__')
     .sort();
   assert.deepEqual(folder, ['PROMPT.md', 'README.md', 'tests']);
-  const files = walk();
+  const files = trackedFiles();
   assert.deepEqual(
     files.filter((path) => /^automations\/.*\/SKILL\.md$|^automations\/SKILL\.md$/.test(path)),
     []
@@ -96,7 +88,10 @@ test('runs the installed pstack skill and never a copy', () => {
     files.filter((path) => /^skills\/[^/]*no-comments[^/]*(\/|$)/.test(path)),
     []
   );
-  assert.equal(repoHas('.claude'), false);
+  assert.deepEqual(
+    files.filter((path) => path.startsWith('.claude/')),
+    []
+  );
 });
 
 test('stops quietly before any git command when pstack is missing', () => {
