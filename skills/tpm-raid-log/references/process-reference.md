@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.5.1
+**Version:** 1.5.2
 
 ---
 
@@ -172,6 +172,7 @@ Program summary: [paste]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.2 | 2026-12-07 | TPM Skills Repository | Description hands Heads Up risks to tpm-heads-up-read; Task detection hands a full status report to tpm-status-report |
 | 1.5.1 | 2026-12-04 | TPM Skills Repository | check_raid.ts always runs in Tasks 1, 2 and 5, and in Task 4 for a log of real size. Defines the $WORK folder. |
 | 1.5.0 | 2026-12-04 | TPM Skills Repository | Adds check_raid.ts, which checks a RAID log saved as JSON for missing owners and dates, TBD values, matrix priority mismatches, unflagged P1s, stale items and overdue assumptions and counts entries; triage, the Task 1 self-check and close-out counts use it, and task steps moved to references/task_steps.md. check_raid.ts no longer counts issues with a blank from_risk as promoted from a risk when a risk has a blank id. |
 | 1.4.6 | 2026-12-04 | TPM Skills Repository | The generate prompt asks for 5–8 risks, as Task 1 does, instead of at least 5–8. |

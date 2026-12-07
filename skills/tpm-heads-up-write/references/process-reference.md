@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.2.1
+**Version:** 1.2.2
 
 ---
 
@@ -96,6 +96,7 @@ Try these, then check Heads Up as yourself and as the ledger's owner:
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.2 | 2026-12-07 | TPM Skills Repository | Severity table uses the full Impact names and the shared heads-up-severity-table block |
 | 1.2.1 | 2026-12-04 | TPM Skills Repository | sheet_rows.ts carries the shared keyState helper, kept identical with the other Heads Up skills. |
 | 1.2.0 | 2026-12-04 | TPM Skills Repository | Steps 4 to 7 now run through scripts: a read-only sub-agent saves the Risks and Drafts tabs and scripts/ledger_context.ts prints only the target ledgers' live risks and pending drafts; scripts/validate_rows.ts checks the planned rows (19 text values, allowed values, no leading =, +, @ or - without a space after it, unique draft_id, reason at most 300 characters) before the plan is shown and again before append_values; a fresh-context sub-agent checks each drafted owner, date and severity against its source passage. Writes stay with the main agent behind the user's yes; without sub-agents the main agent runs the scripts itself. SKILL.md is shorter, with detail moved to references/, an Available Scripts table and scripts/package.json. validate_rows.ts also rejects a cell that starts with @ or with a - that has no space after it, as it already did for = and +. |
 | 1.1.1 | 2026-11-25 | TPM Skills Repository | Merged master (version 1.1.0, Heads Up office-hours improvements) into the evaluator cleanup. Includes everything in the 1.0.2 changes: Examples section, process-reference.md in references/, Triggers list first in the description with a short third-person description, version and updated under metadata, Related skills, Purpose, Prerequisites, Troubleshooting and Limitations sections, list-format Instructions, plain emoji in place of U+FE0F ones in the chat display tables, the TPM PMO contact address in `metadata.author`, references linking only SKILL.md, and the tests folder named tests/. No change to what the skill does. |

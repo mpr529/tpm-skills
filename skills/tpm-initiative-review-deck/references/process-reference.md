@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md). Slide order, naming and brand rules: `deck_contract.md`. Builder input: `review_data_format.md`. Writing guidance for each judgment field: `authoring_guide.md`.
 
-**Version:** 1.8.1
+**Version:** 1.8.2
 
 ---
 
@@ -101,6 +101,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](../SKILL
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.8.2 | 2026-12-07 | TPM Skills Repository | Wraps the Slides Tools paragraph in the shared google-slides-tools block |
 | 1.8.1 | 2026-12-04 | TPM Skills Repository | The Slides flow intro no longer says this skill differs from the other Slides skills, and the report step reads correctly. |
 | 1.8.0 | 2026-12-04 | TPM Skills Repository | Large reads leave the main agent's context. A fetch sub-agent saves the Jira batch with changelog, the Asks tab and the Heads Up tabs to files unchanged and answers with each path and any failed keys (Steps 4 and 6), so main no longer retypes an inline result. Finalize runs in one sub-agent that reads the deck with its fill properties, runs finalize_deck.ts, sends cleanup.json once, reads the deck again and runs --strict, then answers with the summary and what is left; without sub-agents main does the same steps. New check_order.ts confirms the finished deck's slide order against plan.json from one read_presentation of the slide ids after order.json is sent and the starting slide is deleted. Without sub-agents the trace check now runs in context, item by item from trace.json, instead of being skipped. SKILL.md is shorter: each step's detail, the full quality rules and troubleshooting moved to references/step_details.md. |
 | 1.7.1 | 2026-12-04 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts, merged with 1.7.0: narrowing, type guards and assertion functions replace casts; functions with three or more parameters, or a boolean flag, take one object argument; validate reads unknown input through assertReviewData; CLI output uses process.stdout.write. No change to the output or to what validate accepts. |

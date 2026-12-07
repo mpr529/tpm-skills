@@ -4,9 +4,13 @@ How the batch files that `scripts/slides_requests.ts` writes become a Google Sli
 
 The batches are sent and checked by sub-agents, a few slides each, so the batch JSON and the thumbnails never enter the main agent's context, and each slide is compared with its batch by `scripts/verify_slide.ts`. Where the host cannot start sub-agents, the main agent does the sub-agent part itself, slide by slide, in the same order.
 
+<!-- shared-block:google-slides-tools -->
+
 **Tools.** Google Drive MCP `create_file`, and the Drive search tool (`search_files` on the claude.ai Google Drive connector, which takes a query string such as `title = '<title>' and mimeType = 'application/vnd.google-apps.presentation'`; `search` on servers that have it). Google Slides MCP `read_presentation`, `read_slide_page`, `read_slide_page_thumbnail`, `update_presentation`. The prefix depends on the host, so match the tool by the name after the last `__`: `mcp__google-drive__create_file` for a local server in Claude Code, `mcp__<connector id>__create_file` for a claude.ai connector, the bare name in Cursor. If either server is missing or not signed in, stop and tell the user. Do not fall back to a PPTX.
 
 If the Workiva AI Marketplace `google-slides-mcp` skill is installed, read it before the first write. The rules below are the ones this flow depends on.
+
+<!-- /shared-block:google-slides-tools -->
 
 **Build.** The request builder writes `plan.json`, one `batch-NN.json` per slide and `order.json` into `--out-dir`. Each batch file is a bare JSON array: send it as `requests`, unchanged. Slides objects have fixed ids (`<prefix>NN-MM`), so a repeated batch fails on the duplicate id instead of adding a second copy. Slides adds each new slide at the end, so batches may arrive in any order; `order.json` puts the slides in plan order afterwards.
 
