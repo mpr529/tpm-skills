@@ -57,7 +57,7 @@ Omit it when the feature has no UI path.
 
 ## Posting channels
 
-Post in the area's `-product-updates` channel: `#platform-product-updates`, `#data-ai-product-updates`, `#grc-product-updates`, `#sus-product-updates`, or `#fr-product-updates`. Copy or forward to others when relevant.
+Post in the area's `-product-updates` channel: `#platform-tech-product-updates`, `#data-ai-product-updates`, `#grc-product-updates`, `#sus-product-updates`, or `#fr-product-updates`. Copy or forward to others when relevant.
 
 Which channel to post in, and the separate "Questions & Feedback?" channel, are asked of the user every time; see [SKILL.md — Instructions](../SKILL.md#instructions).
 

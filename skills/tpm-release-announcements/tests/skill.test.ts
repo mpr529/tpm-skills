@@ -100,7 +100,13 @@ describe('templates', () => {
         /`(#[a-z-]+-product-updates)`/g
       ),
     ].map((m) => defined(m[1]));
-    assert.equal(new Set(channels).size, 5);
+    assert.deepEqual([...new Set(channels)].sort(), [
+      '#data-ai-product-updates',
+      '#fr-product-updates',
+      '#grc-product-updates',
+      '#platform-product-updates',
+      '#sus-product-updates',
+    ]);
   });
 });
 
@@ -237,10 +243,15 @@ describe('project fact sheet', () => {
       'artifacts/release-brief.md',
       'state.yaml',
       'artifacts/product-brief.md',
+      'release-plan.md',
     ]);
-    const positions = ['release-notes.md', 'release-brief.md', 'state.yaml', 'product brief'].map(
-      (name) => BRIEF.indexOf(name)
-    );
+    const positions = [
+      'release-notes.md',
+      'release-brief.md',
+      'state.yaml',
+      'product brief',
+      'release-plan.md',
+    ].map((name) => BRIEF.indexOf(name));
     assert.ok(
       positions.every((at) => at >= 0),
       'brief names every file'
