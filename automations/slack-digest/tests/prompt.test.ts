@@ -1,7 +1,7 @@
 // Tests for automations/slack-digest/PROMPT.md and its README.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, matchesGlob } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
@@ -38,8 +38,7 @@ const SECTIONS = [
 ];
 
 function bullet(prefix: string): string {
-  const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const found = prompt.match(new RegExp(`^- ${escaped}[^\\n]*`, 'm'))?.[0];
+  const found = prompt.split('\n').find((line) => line.startsWith(`- ${prefix}`));
   assert.ok(found, `no bullet starting with ${JSON.stringify(prefix)}`);
   return found;
 }
@@ -114,10 +113,7 @@ function existsOrHasAlternative(path: string): boolean {
 }
 
 function globHasMatch(directory: string, pattern: string): boolean {
-  const matcher = new RegExp(
-    `^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`
-  );
-  return readdirSync(join(repoRoot, directory)).some((name) => matcher.test(name));
+  return readdirSync(join(repoRoot, directory)).some((name) => matchesGlob(name, pattern));
 }
 
 function namedPaths(text: string): string[] {

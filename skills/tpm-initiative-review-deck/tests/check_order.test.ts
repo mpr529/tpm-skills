@@ -83,8 +83,7 @@ describe('check_order confirms the final slide order against plan.json', () => {
     [swapped[1], swapped[2]] = [swapped[2] ?? '', swapped[1] ?? ''];
     const r = cli(t, dir, read(swapped));
     assert.equal(r.status, 3);
-    const belongs = `slide 3 \\(${ids[2]}\\) is where slide 2 \\(${ids[1]}\\) belongs`;
-    assert.match(r.out, new RegExp(belongs));
+    assert.ok(r.out.includes(`slide 3 (${ids[2]}) is where slide 2 (${ids[1]}) belongs`), r.out);
   });
 
   test('a missing slide and a starting slide left behind are both reported', (t) => {
@@ -92,8 +91,8 @@ describe('check_order confirms the final slide order against plan.json', () => {
     const deck = [...ids.slice(0, -1), 'p'];
     const r = cli(t, dir, read(deck));
     assert.equal(r.status, 3);
-    assert.match(r.out, new RegExp(`missing slide ${ids.length} \\(${ids.at(-1)}\\)`));
-    assert.match(r.out, new RegExp(`extra slide p at position ${ids.length} \\(not in plan`));
+    assert.ok(r.out.includes(`missing slide ${ids.length} (${ids.at(-1)})`), r.out);
+    assert.ok(r.out.includes(`extra slide p at position ${ids.length} (not in plan`), r.out);
     assert.doesNotMatch(r.out, /belongs/);
   });
 

@@ -256,7 +256,11 @@ describe('check_raid in the docs', () => {
 
   test('triage steps 1-3, 5 and 6 read the script findings', () => {
     const triage = section({ text: TASKS, title: 'Task 2: Triage Existing RAID Log' });
-    const step = (n: number): string => triage.match(new RegExp(`^${n}\\. (.*)$`, 'm'))?.[1] ?? '';
+    const step = (n: number): string =>
+      triage
+        .split('\n')
+        .find((line) => line.startsWith(`${n}. `))
+        ?.slice(`${n}. `.length) ?? '';
     assert.ok(triage.includes('running `check_raid.ts`'));
     assert.ok(step(1).includes('`p1_unflagged`'));
     assert.ok(step(2).includes('`missing_owner`') && step(2).includes('`tbd`'));
