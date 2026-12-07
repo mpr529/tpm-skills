@@ -28,9 +28,9 @@ concurrency:
 jobs:
   # After each merge, rmconsole pushes a commit that changes only `version` in package.json,
   # then a tag on it. The merge commit's own run already checked that tree, so on a bump the
-  # other jobs skip, except `validate` and `ci-extras` on the tag: the release publishes the
-  # `validate` build and checks the Skynet test report `ci-extras` uploads. A failed or skipped
-  # gate leaves `bump-only` empty, which runs every job. Skipped on PRs.
+  # other jobs skip, except `validate` on the tag: the release publishes its build and checks
+  # the Skynet test report it uploads. A failed or skipped gate leaves `bump-only` empty, which
+  # runs every job. Skipped on PRs.
   bump-gate:
     name: checks / bump-gate
     if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref_type == 'tag')
@@ -64,7 +64,7 @@ jobs:
     needs: bump-gate
     if: ${{ !cancelled() && (needs.bump-gate.outputs.bump-only != 'true' || github.ref_type == 'tag') }}
     runs-on: small-al2023
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write
@@ -77,6 +77,18 @@ jobs:
       - uses: Workiva/gha-ts/setup-node@v1.10.0
         with:
           run-install: true
+
+      # TEST_REPORTS_DIR makes both suites add a JUnit reporter beside the spec output. Both run
+      # even if the first fails, so Skynet gets every result.
+      - name: Run the test suites
+        env:
+          TEST_REPORTS_DIR: test-reports
+        run: |
+          mkdir -p "$TEST_REPORTS_DIR"
+          status=0
+          pnpm run test:node || status=1
+          pnpm run test:skills || status=1
+          exit "$status"
 
       - name: Validate skills and marketplace manifest
         env:
@@ -103,6 +115,18 @@ jobs:
         with:
           NPM: workiva-tpm-skills-*.tgz
 
+      # Skynet counts only cases inside a <testsuite>, and node:test writes a test outside any
+      # describe() directly under <testsuites>.
+      - name: Group top-level JUnit cases by file
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-group-by-file.ts test-reports/node.xml test-reports/skills.xml
+
+      - name: Upload test reports to Skynet
+        if: ${{ !cancelled() }}
+        uses: Workiva/gha-upload-test-reports@v2.0.54
+        with:
+          test-reports: test-reports
+
   checks:
     needs: bump-gate
     if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
@@ -114,8 +138,6 @@ jobs:
     with:
       additional-checks: |
         test ! -f package-lock.json
-        pnpm run test:node
-        pnpm run test:skills
 
   # Dedicated job: zizmor ships on PyPI, not npm, so it runs through uvx, and the
   # gha-ts additional-checks PATH (Node's python3, no pip) cannot bootstrap uv.
@@ -186,54 +208,30 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  ci-extras:
-    name: checks / ci-extras
-    needs: bump-gate
-    if: ${{ !cancelled() && (needs.bump-gate.outputs.bump-only != 'true' || github.ref_type == 'tag') }}
+  # Sends the SkillEvaluator JUnit to Skynet. A job's OIDC grant lasts the whole job, so the upload
+  # runs here, after the scanners in checks / skill-evaluator have exited, and never beside them.
+  # It checks out nothing and runs no repo code. A failed scan still reports.
+  skill-evaluator-report:
+    name: checks / skill-evaluator-report
+    needs: skill-evaluator
+    if: ${{ !cancelled() && needs.skill-evaluator.result != 'skipped' }}
     runs-on: small-al2023
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8.0.2
         with:
-          persist-credentials: false
+          name: skill-evaluator-reports
+          path: skill-evaluator-reports
 
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-
-      - name: Smoke test the Slides request builders
-        run: |
-          set -euo pipefail
-          node --version
-          out="$(mktemp -d)"
-          deck=skills/tpm-initiative-review-deck
-          node $deck/scripts/extract_jira.ts --initiative-key TPMO-9001 --generated 2026-11-03 \
-            --out "$out/extract.json" $deck/tests/fixtures/jira_initiative.json $deck/tests/fixtures/jira_epics.json
-          node $deck/scripts/slides_requests.ts \
-            --extract "$out/extract.json" --authored $deck/tests/fixtures/authored.json --out-dir "$out/deck"
-          node skills/tpm-initiative-report/scripts/slides_requests.ts \
-            --data skills/tpm-initiative-report/tests/fixtures/live_data_sample.json --out-dir "$out/report"
-          sprint=skills/tpm-sprint-review-slide
-          node $sprint/scripts/sprint_tools.ts summarize $sprint/tests/fixtures/jira_sprint_issues_page1.json \
-            > "$out/summary.json"
-          test -s "$out/summary.json"
-          node $sprint/scripts/slides_requests.ts \
-            --data $sprint/assets/example_slide.json --out-dir "$out/sprint"
-          for dir in deck report sprint; do test -s "$out/$dir/plan.json"; done
-          node -e 'const fs=require("fs"); const live=JSON.parse(fs.readFileSync("skills/tpm-initiative-report/tests/fixtures/live_data_sample.json","utf8")); live.issues["TPMO-161"].status=""; fs.writeFileSync(process.argv[1], JSON.stringify(live));' "$out/bad.json"
-          if node skills/tpm-initiative-report/scripts/slides_requests.ts \
-            --data "$out/bad.json" --out-dir "$out/bad" 2>/dev/null; then
-            echo "invalid data exited 0" >&2
-            exit 1
-          fi
-          test ! -e "$out/bad/plan.json"
-
-      - name: Upload Test Artifacts
+      - name: Upload SkillEvaluator results to Skynet
         uses: Workiva/gha-upload-test-reports@v2.0.54
+        with:
+          name: skill-evaluator
+          test-reports: skill-evaluator-reports/junit
+          test-artifacts: skill-evaluator-reports
 
   marketplace-sync-install:
     name: checks / marketplace-sync-install
