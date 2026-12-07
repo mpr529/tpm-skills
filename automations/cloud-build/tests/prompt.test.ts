@@ -174,9 +174,27 @@ test('alerts when every build of the last 24 hours was dropped, even if an older
   assert.match(step2, /apply the 24-hour rule/);
   assert.match(step2, /L does not exist or was created more than 24 hours ago/);
   assert.match(step2, /whatever L's status is: an older SUCCEEDED L never silences it/);
-  assert.match(step2, /skip steps 3 to 7/);
+  assert.match(
+    step2,
+    /skip steps 3 to 7, and go on to Part B: it still runs, and its findings go in the same Slack post/
+  );
   assert.match(step3, /^3\. If the 24-hour rule did not fire and there is no terminal build/);
   assert.match(step3, /If L is SUCCEEDED: Part A has no finding/);
+});
+
+test('allows the file edit tools Part C needs, and reads CI without a pending-check exit code', () => {
+  const rule1 = prompt.match(/^1\. [^\n]*/m)?.[0] ?? '';
+  assert.match(rule1, /the file Read and edit tools on the `\.cursor\/` files in the scope list/);
+  assertIncludes(prompt, 'Make the fix by hand with the file edit tool.');
+  assertIncludes(readme, 'the file Read and edit tools on the `.cursor/` files');
+  const checks = [...prompt.matchAll(/`(gh pr checks [^`]*)`/g)].map((match) => match[1] ?? '');
+  const reads = checks.filter((command) => command.includes('<number>'));
+  assert.equal(reads.length, 1, 'one gh pr checks read');
+  assert.match(reads[0] ?? '', /--json name,bucket,state \|\| echo "gh pr checks failed"$/);
+  assert.match(
+    prompt,
+    /without it `gh pr checks` exits 8 while a check is pending and 1 when a check fails/
+  );
 });
 
 test('stages the changed files before every Part C commit, first push and CI repairs alike', () => {
