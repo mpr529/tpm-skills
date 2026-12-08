@@ -872,13 +872,11 @@ export async function tryAddIssueToActiveSprint({
   try {
     await addIssueToActiveSprint({ jiraBaseUrl, jiraToken, issueKey });
   } catch (error) {
-    if (
-      !(
-        error instanceof RequestError ||
-        error instanceof RuntimeError ||
-        error instanceof ValueError
-      )
-    ) {
+    if (!(
+      error instanceof RequestError ||
+      error instanceof RuntimeError ||
+      error instanceof ValueError
+    )) {
       throw error;
     }
     reportSprintWarning(issueKey, error);
