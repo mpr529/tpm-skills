@@ -377,6 +377,11 @@ test('validateData names each missing required field', () => {
       (d) => delete (goal(d, 0) as Partial<SlideData['goals'][0]>).result,
       'goals[1].result is required',
     ],
+    [
+      (d) => delete (goal(d, 0) as Partial<SlideData['goals'][0]>).status,
+      'goals[1].status is required',
+    ],
+    [(d) => delete (d.anchor as Partial<SlideData['anchor']>).level, 'anchor.level is required'],
     [(d) => (d.team = '  '), 'team is required'],
   ];
   for (const [mutate, message] of cases) {

@@ -318,8 +318,10 @@ export function validateData(input: unknown): string[] {
   need(sprint['name'], 'sprint.name');
   need(anchor['title'], 'anchor.title');
   ref(anchor['parent'], 'anchor.parent');
-  const level = anchor['level'] === undefined ? 'L2' : anchor['level'];
-  if (!isLevel(level)) {
+  const level = anchor['level'];
+  if (level === undefined) {
+    errors.push('anchor.level is required (see references/slide_json.md)');
+  } else if (!isLevel(level)) {
     errors.push(`anchor.level must be one of ${LEVELS.join(', ')} (got ${JSON.stringify(level)})`);
   }
   if (goals.length < 1 || goals.length > 4) {
@@ -338,8 +340,10 @@ export function validateData(input: unknown): string[] {
     if (isText(result) && result.length > MAX_RESULT) {
       errors.push(`${at}.result is ${result.length} characters; keep it to ${MAX_RESULT}`);
     }
-    const status = g['status'] === undefined ? 'partial' : g['status'];
-    if (typeof status !== 'string' || !Object.hasOwn(STATUS, status)) {
+    const status = g['status'];
+    if (status === undefined) {
+      errors.push(`${at}.status is required (see references/slide_json.md)`);
+    } else if (typeof status !== 'string' || !Object.hasOwn(STATUS, status)) {
       errors.push(
         `${at}.status must be one of ${Object.keys(STATUS).join(', ')} (got ${JSON.stringify(status)})`
       );
