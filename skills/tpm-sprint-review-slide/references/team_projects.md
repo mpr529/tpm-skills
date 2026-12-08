@@ -5,7 +5,7 @@ Teams offered in Step 1, with the Jira projects whose sprints they review. Add a
 | Team | Jira projects | Notes | File label |
 | --- | --- | --- | --- |
 | BI team | BITOOL |  | BI team |
-| Wdata / Cube | CUBE | Board 23122 | CU/BE |
+| Wdata / Cube | CUBE | Board 23122 | CUBE |
 | DMX (Data Modeling & Extensibility) | SCM |  | DMX |
 | Data Platform | DPLT |  | Data Platform |
 | Data Solutions | DPS |  | Data Solutions |
