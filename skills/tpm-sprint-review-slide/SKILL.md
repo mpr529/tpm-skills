@@ -45,7 +45,6 @@ Writes to **Google Drive** only: one new Google Slides file in `My Drive/Sprint 
 | --- | --- |
 | [`scripts/sprint_tools.ts`](scripts/sprint_tools.ts) | Parses saved Jira search results into the distinct sprints and the sprint tickets grouped by epic, with done counts |
 | [`scripts/slides_requests.ts`](scripts/slides_requests.ts) | Builds the Google Slides requests for the one-slide sprint review |
-| [`scripts/verify_slide.ts`](scripts/verify_slide.ts) | Compares the slide read back from Google Slides with the batch that built it |
 | [`scripts/slides_api.ts`](scripts/slides_api.ts) | Drawing helper the builder uses (identical copy in each Slides skill) |
 | `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
