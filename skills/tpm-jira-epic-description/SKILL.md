@@ -125,4 +125,3 @@ h2. References
 - **`tpm-jira-hierarchy-scan`**: finds epics with no description, no L2, or other hierarchy problems; see [`../tpm-jira-hierarchy-scan/SKILL.md`](../tpm-jira-hierarchy-scan/SKILL.md)
 - **`tpm-jira-park-epic`**: parks an unfunded epic as Inactive and adds a parked note to its description; see [`../tpm-jira-park-epic/SKILL.md`](../tpm-jira-park-epic/SKILL.md)
 - **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
-- **`tpm-initiative-review-deck`**: reads L2 Scope text into the bi-weekly initiative review; see [`../tpm-initiative-review-deck/SKILL.md`](../tpm-initiative-review-deck/SKILL.md)

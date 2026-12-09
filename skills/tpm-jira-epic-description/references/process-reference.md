@@ -53,7 +53,6 @@ The exact steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): se
 - `tpm-jira-hierarchy-scan`: finds epics with no usable description, which this skill then drafts
 - `tpm-jira-park-epic`: parks an epic and adds a parked note above its description
 - `tpm-program-plan`: maps workstreams onto L2 and L3 epics, whose descriptions this skill drafts
-- `tpm-initiative-review-deck`: reads L2 Scope text, so better Scope text means a better deck
 
 ## Changelog
 
