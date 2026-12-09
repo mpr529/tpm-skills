@@ -1,6 +1,6 @@
 # Post Merge Review automation
 
-After a pull request merges into master, an independent review of the PR's own changes, done by reading with a fixed method and severity scale (Critical, High, Medium, Low; only Critical and High pass the gate). It stays silent for version-bump commits, commits by rmconsole-readonly-wk, commits that are not a PR merge, a PR another run already reviewed (found on GitHub only, by the exact phrase "Follow-up to #N" that every fix PR carries in its description: every Slack post comes with such a PR), a review with nothing Critical or High, and a fix that already exists. Otherwise it opens one draft PR titled `chore(cursor-review): <what you fixed>` (no Jira key) with the fix and tells #pmo-app-alerts which PR it opened and which merged PR caused the issue.
+After a pull request merges into master, an independent review of the PR's own changes, done by reading with a fixed method and severity scale (Critical, High, Medium, Low; only Critical and High pass the gate). It stays silent for version-bump commits, commits by rmconsole-readonly-wk, commits that are not a PR merge, a PR another run already reviewed (found on GitHub only, by the exact phrase "Follow-up to #N" that every fix PR carries in its description: every Slack post comes with such a PR), a review with nothing Critical or High, and a fix that already exists. After the review it also checks master CI on the merge commit (see [Master CI](#master-ci)): a red run that the merge caused is a Critical finding and goes through the same gate. Otherwise it opens one draft PR titled `chore(cursor-review): <what you fixed>` (no Jira key) with the fix and tells #pmo-app-alerts which PR it opened and which merged PR caused the issue.
 
 ## Setup
 
@@ -26,10 +26,10 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                   | Purpose                                                                                                                                                                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                            |
-| `tests/prompt.test.ts` | Checks that the prompt is standalone and names this repo only, the skip check, the review range, the quiet conditions, the draft PR and #pmo-app-alerts steps, the push rules, the credential bans, and that this README shows the paste-in text. |
+| File                   | Purpose                                                                                                                                                                                                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                                                                          |
+| `tests/prompt.test.ts` | Checks that the prompt is standalone and names this repo only, the skip check, the review range, the master CI check and its already-red skip, the quiet conditions, the draft PR and #pmo-app-alerts steps, the push rules, the credential bans, and that this README shows the paste-in text. |
 
 The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts). The prompt reads the repo standards from `AGENTS.md`, `CONTRIBUTING.md`, and `REVIEW.md` instead of copying them, so a change to those rules needs no change here.
 
@@ -40,6 +40,10 @@ The prompt does not depend on a review slash command, because runs reported that
 Git hooks are repo code too (`.husky/pre-commit` runs lint-staged), so the run starts every git command that can fire one with `git -c core.hooksPath=/dev/null` (the detached checkout included) and adds `--no-verify` to commit, merge, and push.
 
 The review range follows the same fix as Workiva/tpm-utility-apps#925: on a two-parent merge the prompt reviews `merge-base...HEAD^2`, because `merge-base...HEAD` also covers every PR that merged after this one branched. A squash merge uses `HEAD^1`.
+
+## Master CI
+
+A PR whose branch was behind master can pass its own CI and still turn master red once it merges. So after the review, the run lists master's runs for the merge commit with `gh run list --commit <full sha>` and waits up to 45 minutes for them to finish. For each red run (`failure`, `timed_out`, `startup_failure`) it checks master just before the merge: the nearest first-parent commit that is not a `Bump version to` commit, since a version bump says nothing about the code. If the same workflow was already red before the merge, the merge did not cause it, and the run opens nothing. It also opens nothing for a red run whose `gh run view --log-failed` log shows a runner, network, registry, credential, or rate-limit failure, or when it cannot read CI at all; it says so in its final message. A red run the merge caused is Critical. The fix follows the same rules as a review fix: one draft PR, the same file scope, the same CI watch and push cap, and the same #pmo-app-alerts message, which also links the red run. It never reverts the merged PR and never deletes or weakens a failing test to get green. An open PR that already edits the failing files counts as an existing fix.
 
 ## Tests
 
