@@ -296,9 +296,20 @@ describe('task detection routing', () => {
       assert.equal(match[2]?.toLowerCase(), taskTitle(n), row['Execute']);
       return n;
     });
-    assert.deepEqual(numbers, [1, 2, 3, 4, 5, 6]);
+    const tasks = headings(TASKS, 2)
+      .flatMap((h) => h.match(/^Task (\d+):/)?.[1] ?? [])
+      .map(Number);
+    assert.deepEqual(numbers, tasks);
   });
 });
+
+function slashList(text: string, file: string): string[] {
+  const match = text.match(/status \((🟢[^)]*)\)/iu);
+  assert.ok(match, `${file} lists no Epic statuses`);
+  return defined(match[1])
+    .split('/')
+    .map((s) => s.trim());
+}
 
 describe('epic status', () => {
   test('epic status values form one closed set, listed the same way in each file', () => {
@@ -311,23 +322,44 @@ describe('epic status', () => {
     assert.ok(status, 'Epic progress summary fields has no Status row');
     const cells = (status['Description'] ?? '').split('·').map((s) => s.trim());
     assert.deepEqual(cells, EPIC_STATUSES);
-    const listed = EPIC_STATUSES.join(' / ');
-    assert.ok(PROCESS.includes(listed), 'process-reference.md lists the Epic statuses');
-    assert.ok(TASKS.includes(listed), 'task_steps.md lists the Epic statuses');
+    const rules = section({ text: REFERENCE, title: 'Epic status assignment rules', level: 3 });
+    const ruled = [...rules.matchAll(/^- (\S+) \*\*([^*]+)\*\*/gmu)].map(
+      (m) => `${defined(m[1])} ${defined(m[2])}`
+    );
+    assert.deepEqual(ruled, EPIC_STATUSES, 'Epic status assignment rules');
+    assert.deepEqual(slashList(PROCESS, 'process-reference.md'), EPIC_STATUSES);
+    assert.deepEqual(slashList(TASKS, 'task_steps.md'), EPIC_STATUSES);
   });
 });
 
+/**
+ * Word ranges on a line, or under a bold label, that names the executive summary. A heading does
+ * not widen the scope: other word limits can sit under an executive summary heading.
+ */
+function summaryRanges(text: string, everyLine = false): string[] {
+  const ranges: string[] = [];
+  let label = '';
+  for (const line of text.split('\n')) {
+    if (/^#+ /.test(line)) label = '';
+    else if (/^\*\*[^*]+\*\*$/.test(line)) label = line;
+    if (!everyLine && !/executive summary/i.test(`${label}\n${line}`)) continue;
+    for (const m of line.matchAll(/(\d+)(?:\s*[–-]\s*| to )(\d+) words?/g)) {
+      ranges.push(`${defined(m[1])}-${defined(m[2])}`);
+    }
+  }
+  return ranges;
+}
+
 describe('executive summary length', () => {
   test('every file that states the executive summary length gives the same range', () => {
-    const sources: [string, string][] = [
-      ['SKILL.md', BODY],
-      ['references/task_steps.md', TASKS],
-      ['references/status_references.md', REFERENCE],
-      ['references/process-reference.md', PROCESS],
+    const task5 = section({ text: TASKS, title: 'Task 5: Write Executive Summary' });
+    const sources: [string, string[]][] = [
+      ['SKILL.md', summaryRanges(BODY)],
+      ['references/task_steps.md', summaryRanges(task5, true)],
+      ['references/status_references.md', summaryRanges(REFERENCE)],
+      ['references/process-reference.md', summaryRanges(PROCESS)],
     ];
-    for (const [file, text] of sources) {
-      const matches = text.matchAll(/(\d+)(?:–| to )(\d+) words?/g);
-      const ranges = [...matches].map((m) => `${m[1]}-${m[2]}`);
+    for (const [file, ranges] of sources) {
       assert.ok(ranges.length > 0, `${file} states no word range`);
       assert.deepEqual([...new Set(ranges)], ['150-200'], file);
     }
