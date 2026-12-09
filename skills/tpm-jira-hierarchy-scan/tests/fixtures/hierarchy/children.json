@@ -200,5 +200,20 @@
       "issuelinks": [],
       "customfield_13721": "ABC-35"
     }
+  },
+  {
+    "key": "ABC-136",
+    "fields": {
+      "summary": "Bucket ticket",
+      "issuetype": {
+        "name": "Task"
+      },
+      "status": {
+        "name": "In Progress"
+      },
+      "resolution": null,
+      "updated": "2026-12-02T10:00:00.000Z",
+      "customfield_13721": "ABC-36"
+    }
   }
 ]

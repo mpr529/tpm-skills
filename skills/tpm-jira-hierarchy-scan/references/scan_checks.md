@@ -43,7 +43,7 @@ Checks 1–7 cover what the Gap Finder does not show. Check 8 proposes an L2 for
 
 ### 1. Epic counted twice
 
-- **Query:** `P AND issuetype = Epic AND resolution = Unresolved`. Fields: `summary, assignee, created, issuelinks`. Checks 2–4 and 8 reuse these results.
+- **Query:** `P AND issuetype = Epic AND resolution = Unresolved`. Fields: `summary, status, resolution, resolutiondate, updated, created, issuetype, assignee, issuelinks`, the fields `check_hierarchy.ts` reads. Checks 2–4, 7 and 8 reuse these results.
 - **Logic:** resolve each chain. Flag an epic with more than one TPMO parent: the Gap Finder silently counts it under whichever chain it reads first, so the allocation it lands in is arbitrary. Flag an epic with a `Contents` parent that is a team epic which itself reaches TPMO, when the epic also has a direct TPMO parent. A chain through a container to TPMO with no direct TPMO link is valid.
 
 ### 2. Parent is not an L2
@@ -60,7 +60,7 @@ Checks 1–7 cover what the Gap Finder does not show. Check 8 proposes an L2 for
 
 ### 5. Closed epic still holding open tickets
 
-- **Query:** `P AND issuetype = Epic AND resolved >= -35d`. Fields: `summary, status, assignee`. Then `"Epic Link" in (KEYS) AND resolution = Unresolved`. Fields: `summary, status, customfield_13721`.
+- **Query:** `P AND issuetype = Epic AND resolved >= -35d`, with the same fields as check 1; save it in the same epics file. Then `"Epic Link" in (KEYS) AND resolution = Unresolved` for every scanned epic, open or resolved, in batches of 100 keys. Fields: `summary, status, resolution, updated, issuetype, customfield_13721`. Checks 5 and 7 share this children file.
 - **Logic:** skip Inactive epics: Inactive means parked, with tickets kept on purpose. Skip listed exceptions. Report the open children by status.
 
 ### 6. Ticket that lost its epic
@@ -70,8 +70,8 @@ Checks 1–7 cover what the Gap Finder does not show. Check 8 proposes an L2 for
 
 ### 7. Stale open epic
 
-- **Query:** `P AND issuetype = Epic AND resolution = Unresolved AND updated <= -60d`. Then count open children with `"Epic Link" in (KEYS) AND resolution = Unresolved`.
-- **Logic:** 0 open children → "Close as Done?". All open children in Backlog or New with no update in 90 days → "Park it?" and hand off to `tpm-jira-park-epic`. Skip epics with a year in the summary until December, then flag them to close before the next year's bucket is cloned.
+- **Query:** none of its own. It uses the check 1 epics and the children file from check 5; `check_hierarchy.ts` applies the 60-day and 90-day rules. Don't pre-filter with `updated <= -60d`: December year buckets are flagged however recently they were updated.
+- **Logic:** 0 open children → "Close as Done?". All open children in Backlog or New with no update in 90 days → "Park it?" and hand off to `tpm-jira-park-epic`. Skip year buckets (a year or 🪣 in the summary) until December. In December, flag every open bucket for this year or an earlier one, however recently it was updated: "Year bucket still open in December with N open tickets", action "Close before cloning the next year's bucket". A bucket cloned from last year's inherits its open-ticket and created-date problems.
 
 ### 8. Best-guess L2 for an unclassified epic
 

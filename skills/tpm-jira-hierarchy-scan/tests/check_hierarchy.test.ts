@@ -163,7 +163,17 @@ describe('checks 5 to 7', () => {
     assert.deepEqual(checksFor(result, 'ABC-33'), [7]);
     const november = run(NOVEMBER);
     assert.deepEqual(checksFor(november, 'ABC-33'), []);
-    assert.equal(november.skipped.yearBuckets, 1);
+    assert.equal(november.skipped.yearBuckets, 3);
+  });
+
+  test('in December an active bucket for this year is flagged to close; a later year is not', () => {
+    const active = result.flags.find((f) => f.key === 'ABC-36');
+    assert.equal(active?.check, 7);
+    assert.match(active?.wrong ?? '', /Year bucket still open in December with 1 open tickets/);
+    assert.equal(active?.action, 'Close before cloning the 2027 bucket');
+    const stale = result.flags.find((f) => f.key === 'ABC-33');
+    assert.equal(stale?.action, 'Close before cloning the 2027 bucket');
+    assert.deepEqual(checksFor(result, 'ABC-37'), []);
   });
 });
 

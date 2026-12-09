@@ -51,6 +51,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const JSON_INDENT = 2;
 const ISO_DATE_LENGTH = 10;
 const YEAR_BUCKET = /\b20\d\d\b|🪣/u;
+const BUCKET_YEAR = /\b20\d\d\b/gu;
 const MILESTONE_SUFFIX =
   /\s*(?::\s*prod(?:_mvp)?|[-:(]?\s*\bM\d+\b\)?|[-:(]?\s*\bPhase\s+\d+\b\)?)\s*$/i;
 const FLAG_COLUMNS = "| # | Check | Ticket | What's wrong | Suggested action | Owner | Status |";
@@ -355,6 +356,24 @@ export function staleFlag(epic: Issue, open: Issue[], today: Date): Flag | null 
   );
 }
 
+/**
+ * Check 7, December only: a year bucket for this year or an earlier one is still open. Flag it
+ * whatever its activity, so it is closed before next year's bucket is cloned from it. A 🪣
+ * bucket with no year counts as this year's. Returns null for a later year's bucket.
+ */
+export function yearBucketFlag(epic: Issue, open: Issue[], today: Date): Flag | null {
+  const thisYear = today.getUTCFullYear();
+  const years = [...summaryOf(epic).matchAll(BUCKET_YEAR)].map((m) => Number(m[0]));
+  const year = years.length ? Math.max(...years) : thisYear;
+  if (year > thisYear) return null;
+  return flag(
+    CHECK_STALE,
+    epic,
+    `Year bucket still open in December with ${open.length} open tickets`,
+    `Close before cloning the ${thisYear + 1} bucket`
+  );
+}
+
 /** Check 6: the last Epic Link change on a ticket with no epic cleared it. */
 export function lostFlag(ticket: Issue, resolvedEpics: Set<string>): Flag | null {
   if (ticket.fields?.[EPIC_LINK_FIELD] || isResolved(ticket)) return null;
@@ -400,9 +419,16 @@ export function check(inputs: Inputs): Result {
     const closed = isResolved(epic) ? closedFlag(epic, mine, today) : null;
     if (closed) raw.push(closed);
     if (isResolved(epic) || !inputs.children) continue;
-    if (YEAR_BUCKET.test(summaryOf(epic)) && today.getUTCMonth() !== DECEMBER) {
-      skipped.yearBuckets += 1;
-      continue;
+    if (YEAR_BUCKET.test(summaryOf(epic))) {
+      if (today.getUTCMonth() !== DECEMBER) {
+        skipped.yearBuckets += 1;
+        continue;
+      }
+      const bucket = yearBucketFlag(epic, mine, today);
+      if (bucket) {
+        raw.push(bucket);
+        continue;
+      }
     }
     const stale = staleFlag(epic, mine, today);
     if (stale) raw.push(stale);

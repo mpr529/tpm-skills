@@ -780,6 +780,74 @@
           }
         ]
       }
+    },
+    {
+      "key": "ABC-36",
+      "fields": {
+        "summary": "2026 Platform Bucket",
+        "issuetype": {
+          "name": "Epic"
+        },
+        "status": {
+          "name": "To Do"
+        },
+        "resolution": null,
+        "resolutiondate": null,
+        "updated": "2026-12-02T10:00:00.000Z",
+        "assignee": {
+          "displayName": "Sam Rivera"
+        },
+        "issuelinks": [
+          {
+            "type": {
+              "id": "10071",
+              "name": "Contents"
+            },
+            "outwardIssue": {
+              "key": "TPMO-9100",
+              "fields": {
+                "issuetype": {
+                  "name": "Epic"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "ABC-37",
+      "fields": {
+        "summary": "2027 Platform Bucket",
+        "issuetype": {
+          "name": "Epic"
+        },
+        "status": {
+          "name": "To Do"
+        },
+        "resolution": null,
+        "resolutiondate": null,
+        "updated": "2026-12-02T10:00:00.000Z",
+        "assignee": {
+          "displayName": "Sam Rivera"
+        },
+        "issuelinks": [
+          {
+            "type": {
+              "id": "10071",
+              "name": "Contents"
+            },
+            "outwardIssue": {
+              "key": "TPMO-9100",
+              "fields": {
+                "issuetype": {
+                  "name": "Epic"
+                }
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }
