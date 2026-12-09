@@ -280,7 +280,7 @@ test('skips a red master run that was already red before the merge or is not cau
   );
   assertIncludes(
     ci,
-    'gh run list -R Workiva/tpm-skills --branch master --commit <that commit\'s full sha> --workflow "<workflowName>" --json databaseId,status,conclusion --limit 5 || echo "gh run list failed"'
+    'gh run list -R Workiva/tpm-skills --branch master --commit <that commit\'s full sha> --json databaseId,workflowName,status,conclusion --limit 20 || echo "gh run list failed"'
   );
   assertIncludes(
     ci,
@@ -290,6 +290,15 @@ test('skips a red master run that was already red before the merge or is not cau
   assertIncludes(
     ci,
     'A runner, network, registry, credential, or rate-limit failure is not caused by the merge'
+  );
+});
+
+test('never splices a workflow name or other listing text into a command', () => {
+  assertExcludes(prompt, '--workflow');
+  assertExcludes(prompt, '<workflowName>');
+  assertIncludes(
+    prompt,
+    'Never put a workflow name, or any other text from a listing, into a command: the only values from a listing or from `git log` that go into one are a 40-character hex sha and a `databaseId` number.'
   );
 });
 
