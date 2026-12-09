@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
-  version: "1.8.2"
+  version: "1.9.0"
   updated: "2026-12-09"
 ---
 
@@ -71,6 +71,7 @@ Read [references/step_details.md](references/step_details.md) for each step befo
 10. **Summary and approval.** Write `review.json`, run `node <skill-dir>/scripts/build_requests.ts --data review.json --out-dir work/slides`, show the section tables, and ask "Create this deck in <folder>?". Continue only on a yes.
 11. **Create and fill the deck** as [slides_flow.md](references/slides_flow.md) says, then read the filled deck again into `deck-after.json` and run `node <skill-dir>/scripts/check_deck.ts --deck deck-after.json`; fix any leftover by an update in place.
 12. **Report** the link, the pre-read send-by day, a Slack draft for the TPM (never post it), one line per slide, and milestones still without evidence.
+13. **Allocation percents (only when the TPM asks).** Follow the Allocation section of [data_sources.md](references/data_sources.md): ask for the quarter's dates and a KPI dashboard CSV export, then give the TPM the percents to type in. The skill never writes them into the deck.
 
 ## Update an existing deck
 
@@ -99,7 +100,7 @@ Short form; the full text of each rule is in [references/step_details.md](refere
 5. Product review rows come from the sign-up sheet, for the confirmed L1s, within the review window.
 6. Exactly three key topic slides; a filled one holds a topic the TPM approved after the trace check. Nothing invented, nobody quoted unless the TPM asks, no Jira key.
 7. Every board row maps to a confirmed L2 or is another team's tile that waits on the pillar; nothing is called shipped unless Jira or the TPM says so; every board and key effort row sits under an approved group.
-8. The appendix has one slide per confirmed pillar L1, then one per other L1 a kept pillar-labeled L2 rolls up to; allocation shows —%, which the TPM fills from the KPI dashboard export (`references/data_sources.md`, Allocation).
+8. The appendix has one slide per confirmed pillar L1, then one per other L1 a kept pillar-labeled L2 rolls up to; allocation shows —%, which the TPM fills in (Step 13).
 9. Today's actions slide is left for the meeting.
 10. No Jira key or source note is printed on a slide; they sit in its speaker notes under `Reference`, and the TPM's text above that line is kept.
 11. A slide is reported viewed only when its thumbnail was opened in this run.

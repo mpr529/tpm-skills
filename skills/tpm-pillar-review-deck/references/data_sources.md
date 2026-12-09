@@ -301,17 +301,18 @@ Speech-to-text mishears product names, acronyms, and people's names. Use the spe
 
 The appendix prints `—%` on each L1 and each listed L2. `review.json` has no allocation field. The TPM types over the placeholder in the deck when they have a percent.
 
-**What the percent means.** It is the share of the pillar's completed work days in the review quarter that went to that L1 or L2, not a share of headcount or of the L1's own work. Capacity that went to KTLO and to work with no L1 stays in the denominator, so an L1's percent is the sum of its L2s' percents and the pillar's L1s do not add to 100%. Ask the user for the quarter's start and end dates; "Q4" alone is not enough.
+**What the percent means.** It is the share of the pillar's completed work days in the review quarter that went to that L1 or L2, not a share of headcount or of the L1's own work. Capacity that went to KTLO and to work with no L1 stays in the denominator, so the pillar's L1s do not add to 100%. An L1's percent is at least the sum of its L2s': work linked straight to the L1 counts toward the L1 only.
 
-**Where to find it.** The KPI dashboard (Apps Script web app, source repo `tech-kpi`) reads BigQuery `wamplitude.wamplitude_data.portfolio_jira` (work days per ticket, joined to `portfolio_initiative_hierarchy`). Its Initiatives tab takes the pillar and dates in the URL:
+**Where to find it.** The KPI dashboard's Initiatives tab (an Apps Script web app that reads work days per ticket from BigQuery). Ask the TPM for the dashboard link; do not write its address in a deck, a reference or a report. The tab filters through query parameters: `tab=initiatives`, `pillar=<Pillar>` (URL-encode the name; a raw `&` or space cuts it off), `start=YYYY-MM-DD` and `end=YYYY-MM-DD`. The page is a sandboxed frame, so the browser pane cannot read it or save its export. Ask the TPM to open it for the quarter, choose Export CSV, and tell you where the file landed (columns: PMO Key, Capability, Initiatives, Team, # Engineers, Engineers, Work Days, % of Total).
 
-```
-https://script.google.com/a/macros/workiva.com/s/AKfycbyI19lsyl9IX8UroETIMNyNL-jbJyd0ljBnUDZyLFw/exec?tab=initiatives&pillar=<Pillar>&start=YYYY-MM-DD&end=YYYY-MM-DD
-```
+**What to do with it (Step 13, only when the TPM asks).** The skill never writes these percents into the deck: the TPM types them, and the change does not go through `build_requests.ts` or an approved change list.
 
-The page is a sandboxed frame, so the browser pane cannot read it or save its export. Ask the user to open it, choose Export CSV, and tell you where the file landed (columns: PMO Key, Capability, Initiatives, Team, # Engineers, Engineers, Work Days, % of Total). Read the L1 percent from the Initiatives rows and each L2's from its Capability row, matched on the PMO key; check that an L1's L2 percents sum to the L1's. Rows for L2s the appendix hides (`+N more L2s`) are not printed; leave those lines without a percent.
-
-**Writing it into the deck.** Type each percent over its `—%` in the `_ac` box, one line per L2 in the same order as the names, and change the slide's `Allocation (30d)` label to the quarter (for example `Allocation (Q4)`). An update keeps typed percents beside their L2 names.
+1. Ask for the quarter's start and end dates. "Q4" alone is not enough; with no dates, stop and leave `—%`.
+2. Read the export. Match each appendix L1 and listed L2 to a row by PMO key, taking the L1's percent from its Initiatives row and each L2's from its Capability row.
+3. Hand the TPM one block per appendix slide: the L1's percent for the `Allocation` box, then the L2 percents one per line in the same order as the names, for the `_ac` box. Tell them to change the `Allocation (30d)` label to the quarter (for example `Allocation (Q4)`).
+4. When an L1 has more than 11 L2s, the names column ends with a `+N more L2s in Jira` line and `_ac` ends with a blank line beside it. Tell the TPM to keep that blank line: an update resets the whole `_ac` column to `—%` when its line count differs from the names column. The hidden L2s get no percent.
+5. Check the sums only on a pillar L1 slide that lists every one of its L2s: those L2 percents should add up to the L1's, or to less when the L1 has work linked straight to it, within rounding. Do not run it on a slide for another pillar's L1 (it lists only the kept pillar L2s) or on one with a `+N more` line. For another pillar's L1, use its Initiatives row when the export has one, and otherwise leave `—%`.
+6. When the export is missing, the TPM cannot open the dashboard, or a PMO key has no row, leave `—%` on those lines and list them in the report. Never estimate a percent.
 
 ## Key topics
 
