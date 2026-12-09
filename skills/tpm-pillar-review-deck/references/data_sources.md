@@ -301,6 +301,18 @@ Speech-to-text mishears product names, acronyms, and people's names. Use the spe
 
 The appendix prints `—%` on each L1 and each listed L2. `review.json` has no allocation field. The TPM types over the placeholder in the deck when they have a percent.
 
+**What the percent means.** It is the share of the pillar's completed work days in the review quarter that went to that L1 or L2, not a share of headcount or of the L1's own work. Capacity that went to KTLO and to work with no L1 stays in the denominator, so an L1's percent is the sum of its L2s' percents and the pillar's L1s do not add to 100%. Ask the user for the quarter's start and end dates; "Q4" alone is not enough.
+
+**Where to find it.** The KPI dashboard (Apps Script web app, source repo `tech-kpi`) reads BigQuery `wamplitude.wamplitude_data.portfolio_jira` (work days per ticket, joined to `portfolio_initiative_hierarchy`). Its Initiatives tab takes the pillar and dates in the URL:
+
+```
+https://script.google.com/a/macros/workiva.com/s/AKfycbyI19lsyl9IX8UroETIMNyNL-jbJyd0ljBnUDZyLFw/exec?tab=initiatives&pillar=<Pillar>&start=YYYY-MM-DD&end=YYYY-MM-DD
+```
+
+The page is a sandboxed frame, so the browser pane cannot read it or save its export. Ask the user to open it, choose Export CSV, and tell you where the file landed (columns: PMO Key, Capability, Initiatives, Team, # Engineers, Engineers, Work Days, % of Total). Read the L1 percent from the Initiatives rows and each L2's from its Capability row, matched on the PMO key; check that an L1's L2 percents sum to the L1's. Rows for L2s the appendix hides (`+N more L2s`) are not printed; leave those lines without a percent.
+
+**Writing it into the deck.** Type each percent over its `—%` in the `_ac` box, one line per L2 in the same order as the names, and change the slide's `Allocation (30d)` label to the quarter (for example `Allocation (Q4)`). An update keeps typed percents beside their L2 names.
+
 ## Key topics
 
 A key topic is something senior P&T leadership should decide, unblock, or hear about before it surprises them. The Pillar Review is not a status walk-through. Look across every prep meeting's transcript and deck for:

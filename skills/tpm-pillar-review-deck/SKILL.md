@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
-  version: "1.8.1"
-  updated: "2026-12-04"
+  version: "1.8.2"
+  updated: "2026-12-09"
 ---
 
 # tpm-pillar-review-deck
@@ -99,7 +99,7 @@ Short form; the full text of each rule is in [references/step_details.md](refere
 5. Product review rows come from the sign-up sheet, for the confirmed L1s, within the review window.
 6. Exactly three key topic slides; a filled one holds a topic the TPM approved after the trace check. Nothing invented, nobody quoted unless the TPM asks, no Jira key.
 7. Every board row maps to a confirmed L2 or is another team's tile that waits on the pillar; nothing is called shipped unless Jira or the TPM says so; every board and key effort row sits under an approved group.
-8. The appendix has one slide per confirmed pillar L1, then one per other L1 a kept pillar-labeled L2 rolls up to; allocation shows —%.
+8. The appendix has one slide per confirmed pillar L1, then one per other L1 a kept pillar-labeled L2 rolls up to; allocation shows —%, which the TPM fills from the KPI dashboard export (`references/data_sources.md`, Allocation).
 9. Today's actions slide is left for the meeting.
 10. No Jira key or source note is printed on a slide; they sit in its speaker notes under `Reference`, and the TPM's text above that line is kept.
 11. A slide is reported viewed only when its thumbnail was opened in this run.
