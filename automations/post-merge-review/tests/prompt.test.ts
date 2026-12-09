@@ -282,15 +282,27 @@ test('skips a red master run that was already red before the merge or is not cau
     ci,
     'gh run list -R Workiva/tpm-skills --branch master --commit <that commit\'s full sha> --json databaseId,workflowName,status,conclusion --limit 20 || echo "gh run list failed"'
   );
-  assertIncludes(
-    ci,
-    'If that run is red, master was already red before the merge: this merge did not cause it, so add no CI finding'
-  );
+  assertIncludes(ci, 'For such a job, this merge did not cause it: add no CI finding for it');
   assertIncludes(ci, 'you cannot tell whether master was already red: add no CI finding');
   assertIncludes(
     ci,
     'A runner, network, registry, credential, or rate-limit failure is not caused by the merge'
   );
+});
+
+test('the already-red skip compares failed jobs and never lets an infrastructure failure hide a new break', () => {
+  const ci = sliceBetween(prompt, '## Master CI', '## Gate');
+  assertIncludes(ci, 'compare failed jobs, not whole runs');
+  assertIncludes(ci, 'gh run view <databaseId> --json jobs || echo "gh run view failed"');
+  assertIncludes(
+    ci,
+    'only when the same job is red in the earlier run and the earlier run\'s `gh run view <databaseId> --log-failed || echo "gh run view failed"` log shows a check failing on the tree'
+  );
+  assertIncludes(
+    ci,
+    'including one whose earlier failure was an infrastructure failure, goes on to item 2'
+  );
+  assertIncludes(ci, '2. For the red jobs item 1 leaves, read the red run with');
 });
 
 test('never splices a workflow name or other listing text into a command', () => {
