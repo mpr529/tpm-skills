@@ -46,7 +46,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -74,7 +74,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.10.0
+      - uses: Workiva/gha-ts/setup-node@v1.11.1
         with:
           run-install: true
 
@@ -130,7 +130,7 @@ jobs:
   checks:
     needs: bump-gate
     if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.10.0
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.11.1
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
@@ -159,7 +159,7 @@ jobs:
         with:
           package-manager: uv
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.1
         with:
           version: 0.13.10
 
@@ -184,11 +184,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.1
         with:
           version: 0.13.10
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -264,7 +264,7 @@ jobs:
         with:
           package_json_file: ai-marketplace/package.json
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ai-marketplace/package.json
           package-manager-cache: false
@@ -311,7 +311,7 @@ jobs:
       - name: Unpack the prepared checkout
         run: tar -xzf "$RUNNER_TEMP/ai-marketplace.tgz"
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ai-marketplace/package.json
           package-manager-cache: false
