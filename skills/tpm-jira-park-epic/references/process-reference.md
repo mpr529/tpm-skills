@@ -43,7 +43,7 @@ At quarterly planning, list parked epics with the planning-review query in `park
 | --- | --- | --- |
 | Parked in IceBox | The epic still counts as open and unclassified | The skill refuses IceBox and stops if Inactive is missing |
 | Parked under KTLO | Feature work inflates the team's KTLO share | The skill asks for confirmation on any KTLO parent |
-| Two L2 parents | The Gap Finder counts the epic as unclassified when it is reopened | The skill stops and asks which parent to keep |
+| Two L2 parents | When the epic is reopened, the Gap Finder counts it under whichever chain it reads first, so it can land in the wrong allocation | The skill stops and asks which parent to keep |
 | Tickets closed with the epic | Work someone wanted is lost | The skill never touches tickets while parking |
 | Epic edited during review | The write overwrites someone's change | Re-read before writing; ask again if `updated` changed |
 | Link created backwards | The L2 appears as the child | Read the link back; recreate with `partly makes up` |

@@ -104,8 +104,13 @@ describe('gap finder rules', () => {
 
   test('KTLO is TPMO-817 and a double link is unclassified, in the rules and the skill', () => {
     const rules = section({ text: CHECKS, title: 'Gap Finder rules' });
-    assert.match(rules, /KTLO if the chain reaches TPMO-817/);
-    assert.match(rules, /linked to both KTLO and another initiative is Unclassified/);
+    assert.match(rules, /\*\*KTLO:\*\* the chain reaches TPMO-817/);
+    assert.match(rules, /chains to both KTLO and another initiative/);
+    assert.match(rules, /at most 8 hops/);
+    assert.match(rules, /first parent in link order that resolves wins/);
+    assert.match(rules, /Unclassified and Capability together are the "incorrectly mapped" share/);
+    const notL2 = checkRows().find((r) => clean(r['#'] ?? '') === '2');
+    assert.match(clean(notL2?.['Flag'] ?? ''), /Capability group/);
     assert.match(BODY, /chain reaches `TPMO-817` is KTLO/);
     assert.match(checkTitle(3), /KTLO and initiative both/);
   });

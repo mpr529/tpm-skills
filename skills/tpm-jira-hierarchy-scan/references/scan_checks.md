@@ -17,7 +17,14 @@ The Initiative Gap Finder (Workiva/tpm-utility-apps, `apps/initiative-gap-finder
 
 `Won't Do`, `No Action`, `Duplicate`, `Inactive`, `Stale`, `Rejected`, `Declined`, `Won't Fix`, `Avoided`, `Transferred`
 
-It places each counted epic in one group by its `Contents` chain: KTLO if the chain reaches TPMO-817, Initiative or Capability if it reaches another TPMO initiative, Unclassified if it reaches none. An epic linked to both KTLO and another initiative is Unclassified.
+It places each counted epic in one group by walking `partly makes up` links upward, at most 8 hops, through any project or issue type:
+
+- **Initiative:** the chain reaches a TPMO issue of type Initiative other than TPMO-817, through an L2. A legacy fallback also counts an epic carrying one of the 2025 initiative labels.
+- **Capability:** the epic itself links directly to the Initiative, with no L2 between. A direct Initiative parent wins over any other chain.
+- **KTLO:** the chain reaches TPMO-817.
+- **Unclassified:** no chain within 8 hops, or chains to both KTLO and another initiative.
+
+Unclassified and Capability together are the "incorrectly mapped" share, against a 2% goal. With several non-KTLO parents, the first parent in link order that resolves wins and the rest are ignored, so the Gap Finder neither flags nor double-counts that epic; portfolio allocation can still count it under the wrong L2. A container epic and its children are each counted as separate epics.
 
 ## Checks
 
@@ -26,7 +33,7 @@ Checks 1–7 cover what the Gap Finder does not show. Check 8 proposes an L2 for
 | # | Check | Flag | Suggested action |
 | --- | --- | --- | --- |
 | 1 | Epic counted twice | Counted under two L2s, or via CONTAINER and directly | Keep one link; change a container link to Related |
-| 2 | Parent is not an L2 | Linked up to a TYPE | Link under the right L2 instead |
+| 2 | Parent is not an L2 | Linked up to a TYPE, or directly to the Initiative (the Gap Finder's Capability group, counted as incorrectly mapped) | Link under the right L2 instead |
 | 3 | KTLO and initiative both | Linked to both KTLO and L2; the Gap Finder counts it as unclassified | Keep one link |
 | 4 | Sibling epics split across L2s | A is under L2-1, its sibling B is under L2-2 | Confirm which L2 is right; move one |
 | 5 | Closed epic still holding open tickets | Closed DATE as STATUS with N open tickets | Move the tickets to a live epic, or close them |
@@ -37,11 +44,11 @@ Checks 1–7 cover what the Gap Finder does not show. Check 8 proposes an L2 for
 ### 1. Epic counted twice
 
 - **Query:** `P AND issuetype = Epic AND resolution = Unresolved`. Fields: `summary, assignee, created, issuelinks`. Checks 2–4 and 8 reuse these results.
-- **Logic:** resolve each chain. Flag an epic with more than one TPMO parent. Flag an epic with a `Contents` parent that is a team epic which itself reaches TPMO, when the epic also has a direct TPMO parent. A chain through a container to TPMO with no direct TPMO link is valid.
+- **Logic:** resolve each chain. Flag an epic with more than one TPMO parent: the Gap Finder silently counts it under whichever chain it reads first, so the allocation it lands in is arbitrary. Flag an epic with a `Contents` parent that is a team epic which itself reaches TPMO, when the epic also has a direct TPMO parent. A chain through a container to TPMO with no direct TPMO link is valid.
 
 ### 2. Parent is not an L2
 
-- **Logic:** flag an epic whose `Contents` parent is a Bug, Story or Task.
+- **Logic:** flag an epic whose `Contents` parent is a Bug, Story or Task. Also flag a delivery epic whose `Contents` parent is a TPMO Initiative: the Gap Finder puts it in its Capability group, which counts toward the incorrectly mapped share.
 
 ### 3. KTLO and initiative both
 

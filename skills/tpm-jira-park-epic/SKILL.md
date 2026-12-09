@@ -28,7 +28,8 @@ Full human context, the reasoning behind each rule, and failure modes: [process-
 | Bring a parked epic back into active work | Task 2: Unpark |
 | Drop work nobody wants | Stop: tell the user to decline it instead (Declined means won't do), tickets first, then the epic. Ask the user to confirm before declining anything, and show the dry run the Write gate requires |
 | Map a program plan's workstreams onto L2 and L3 epics | Hand off to `tpm-program-plan` |
-| Audit a whole team's hierarchy or count unclassified epics | Not covered by a skill in this repo. Point the user at the Initiative Gap Finder |
+| Scan or audit a team's hierarchy | Hand off to `tpm-jira-hierarchy-scan` |
+| Count unclassified epics | Point the user at the Initiative Gap Finder |
 
 When a request could be park or decline, ask: "Does anyone still want this work, or should it be declined?"
 
@@ -52,7 +53,7 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 3. Find its L2 parents: outward `Contents` links ("partly makes up") to a TPMO issue.
    - Exactly one non-KTLO parent: keep it.
    - None: ask the user for the L2 it would land under.
-   - More than one: stop and ask which to keep. Two parents make the Gap Finder count it as unclassified once it comes back.
+   - More than one: stop and ask which to keep. With two L2 parents the Gap Finder counts the epic under whichever chain it reads first once it comes back, so its allocation is arbitrary.
    - A KTLO parent: ask the user to confirm the work is maintenance or support. If it is feature work, propose moving the link to the right L2. Never park feature work under KTLO.
 4. Call `jira_get_transitions` on the epic and find a transition whose `to_status` is `Inactive`. If there is none, stop and list the available statuses. Never substitute IceBox, Declined or Done (see `park_references.md` § Status meanings).
 5. Draft the description note from the template under **Quality rules**. Put it at the top of the existing description as a `Parked` section, and keep the rest of the description unchanged.
