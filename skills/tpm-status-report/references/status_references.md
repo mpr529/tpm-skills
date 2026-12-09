@@ -141,7 +141,7 @@ Build these sections in this order:
 | Owner | Engineering lead (named individual) |
 | % complete | Story points done ÷ total, expressed as percentage |
 | Target completion | Sprint name or specific date |
-| Status | 🟢 On track · 🟡 At risk · 🔴 Stuck |
+| Status | 🟢 On track · 🟡 At risk · 🔴 Blocked |
 | Blocker / notes | One line for Amber or Red only |
 
 ### Epic status assignment rules
@@ -190,7 +190,7 @@ Monday.com covers non-engineering workstreams not tracked in JIRA: QA coordinati
 | --- | --- | --- |
 | Program team (engineering, QA, PM, design) | Full status report | Within 24 hours of weekly sync |
 | Senior engineering & product leadership | Full status report | Within 24 hours of weekly sync |
-| VP / C-suite | Executive summary (150–250 words) | Same day as full report |
+| VP / C-suite | Executive summary (150–200 words) | Same day as full report |
 | Steering committee | Executive summary + milestone tracker only | Per steering cadence |
 
 Maintain two distribution variants. Never send the full report to an executive audience expecting a summary. Turnaround times are team targets for the TPM, not checks the skill makes.
