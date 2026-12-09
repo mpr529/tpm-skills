@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, release, communications, slack, announcement, pdlc]
-  version: "1.2.2"
-  updated: "2026-12-07"
+  version: "1.2.3"
+  updated: "2026-12-09"
 ---
 
 # Release announcements and Coming Soon
@@ -104,3 +104,4 @@ This skill is draft-only. Never post to Slack, even if asked; a person always do
 - [`tpm-critique`](../tpm-critique/SKILL.md): stakeholder review before posting.
 - [`tpm-status-report`](../tpm-status-report/SKILL.md): releases feed status reporting.
 - [`tpm-highlights-video`](../tpm-highlights-video/SKILL.md): a branded video reel of demo recordings to link from the announcement.
+- [`tpm-jira-merged-sweep`](../tpm-jira-merged-sweep/SKILL.md): moves shipped tickets still stuck in Merged to Done, so the tickets behind an announcement read as done.

@@ -1,0 +1,52 @@
+# tpm-jira-merged-sweep — process reference
+
+> For the agent skill, see [SKILL.md](../SKILL.md).
+
+This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
+
+**Version:** 1.0.0
+
+---
+
+## Purpose
+
+When a pull request merges, the release tooling moves its ticket to Merged; when the release ships, it should move the ticket to Done. That last step fails often enough to matter. Merged is in the In Progress status category and has no resolution, so a ticket stuck there counts as open work in every rollup: epic progress bars, sprint burndowns, initiative reports, and capacity numbers. In a busy area the pile reaches hundreds of tickets, some years old.
+
+Closing them all by hand is risky, because some never shipped. This skill sorts them by evidence. Tickets with a released Fix Version (Group A) are safe to close as a batch once the owner approves. Tickets whose Fix Version never released (Group B) or that have no Fix Version (Group C) need someone who knows the work. The deliverable is a Merged-to-Done proposal plus two owner lists, and, after approval, the closed batch with a verify result.
+
+## When to use this skill
+
+- Before planning, a sprint close, or an initiative review, when progress numbers look too low.
+- When a hygiene scan reports many tickets in Merged.
+- On a regular cadence (monthly works for most teams) to keep the pile small.
+
+## Why each rule exists
+
+- **Only Group A is proposed.** A released Fix Version is the one piece of evidence that the code shipped. Everything else is a guess.
+- **Wait 14 days.** The release bot usually transitions tickets within days of a release. Sweeping sooner proposes tickets the bot would close on its own.
+- **Re-read before writing.** Owners close and reopen tickets while a proposal is out. A ticket that left Merged has someone's attention; leave it alone.
+- **A script does the grouping.** Grouping by hand across hundreds of tickets drifts. `group_merged.ts` applies the same rules every time and reports what it skipped.
+
+The exact steps, approval, and pass/fail rules are in [SKILL.md](../SKILL.md): see Instructions, Write gate, and Quality rules. They are stated once, there. The group rules and the proposal layout are in `merged_groups.md`; safe-write rules are in `jira_write_discipline.md`.
+
+## Common failure modes
+
+| Failure | What happens | Prevention |
+| --- | --- | --- |
+| Closing Group B or C in bulk | Unshipped work is marked Done | Only Group A is ever proposed or transitioned |
+| `fixVersions` missing from the query fields | Every ticket looks like Group C | The script reads `released` only when present; troubleshooting says rerun with the field |
+| A ticket reopened during review | The apply closes work someone is redoing | Re-read every ticket right before transitioning |
+| Only the first page read | The proposal undercounts | Page until the total is reached; the counts line shows the total |
+| Approval assumed from silence | Changes nobody agreed to | The apply needs approval in words naming the proposal |
+
+## Related skills
+
+- `tpm-jira-hierarchy-scan`: the wider epic hygiene scan; it points at this skill when it finds tickets in Merged
+- `tpm-jira-park-epic`: parks unfunded epics as Inactive
+- `tpm-release-announcements`: drafts customer-facing release messages, a different meaning of "release"
+
+## Changelog
+
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.0.0 | 2026-12-09 | TPM Skills Repository | Initial release. |

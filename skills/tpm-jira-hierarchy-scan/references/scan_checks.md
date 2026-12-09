@@ -1,0 +1,79 @@
+# tpm-jira-hierarchy-scan — scan checks
+
+> Loaded by [SKILL.md](../SKILL.md). The procedure and rules are there; this file holds the queries, logic and flag wording.
+
+All queries are Jira Server JQL. `P` stands for `project in (<the keys the user gave>)`. Request only the fields listed: full issues are large.
+
+## Jira facts
+
+- An L2 is a TPMO issue of type Epic. An L1 is a TPMO issue of type Initiative.
+- The upward link is link type `Contents`, id 10071: the child "partly makes up" the parent. On a child's `issuelinks`, the parent is the `outwardIssue` of a `Contents` link. There is no link type named "Partly Makes Up".
+- `TPMO-817` is the KTLO L1. A chain that reaches it is KTLO.
+- Epic children: `"Epic Link" = KEY` or `cf[13721] = KEY`. `parent` returns a 400 for epics on Jira Server. Child counts include every project and status; say which convention was used.
+
+## Gap Finder rules
+
+The Initiative Gap Finder (Workiva/tpm-utility-apps, `apps/initiative-gap-finder`) counts an epic when it was created this year and is still open, or when at least one child was completed this year. It drops an epic whose status or resolution is any of:
+
+`Won't Do`, `No Action`, `Duplicate`, `Inactive`, `Stale`, `Rejected`, `Declined`, `Won't Fix`, `Avoided`, `Transferred`
+
+It places each counted epic in one group by its `Contents` chain: KTLO if the chain reaches TPMO-817, Initiative or Capability if it reaches another TPMO initiative, Unclassified if it reaches none. An epic linked to both KTLO and another initiative is Unclassified.
+
+## Checks
+
+Checks 1–7 cover what the Gap Finder does not show. Check 8 proposes an L2 for epics the Gap Finder already lists as unclassified; the Gap Finder stays the source of truth for which epics those are.
+
+| # | Check | Flag | Suggested action |
+| --- | --- | --- | --- |
+| 1 | Epic counted twice | Counted under two L2s, or via CONTAINER and directly | Keep one link; change a container link to Related |
+| 2 | Parent is not an L2 | Linked up to a TYPE | Link under the right L2 instead |
+| 3 | KTLO and initiative both | Linked to both KTLO and L2; the Gap Finder counts it as unclassified | Keep one link |
+| 4 | Sibling epics split across L2s | A is under L2-1, its sibling B is under L2-2 | Confirm which L2 is right; move one |
+| 5 | Closed epic still holding open tickets | Closed DATE as STATUS with N open tickets | Move the tickets to a live epic, or close them |
+| 6 | Ticket that lost its epic | Lost its epic when EPIC closed on DATE | Re-home under the best-guess epic |
+| 7 | Stale open epic | No open tickets, or all open tickets untouched 90 days | Close as Done, or park it (tpm-jira-park-epic), or decline |
+| 8 | Best-guess L2 for an unclassified epic | Not linked to an L2 | Link under the best-guess L2, KTLO if it is maintenance, or owner to choose |
+
+### 1. Epic counted twice
+
+- **Query:** `P AND issuetype = Epic AND resolution = Unresolved`. Fields: `summary, assignee, created, issuelinks`. Checks 2–4 and 8 reuse these results.
+- **Logic:** resolve each chain. Flag an epic with more than one TPMO parent. Flag an epic with a `Contents` parent that is a team epic which itself reaches TPMO, when the epic also has a direct TPMO parent. A chain through a container to TPMO with no direct TPMO link is valid.
+
+### 2. Parent is not an L2
+
+- **Logic:** flag an epic whose `Contents` parent is a Bug, Story or Task.
+
+### 3. KTLO and initiative both
+
+- **Logic:** flag an epic whose resolved chains reach TPMO-817 and another TPMO initiative. Explain in the flag that the Gap Finder counts it as unclassified until one link is removed.
+
+### 4. Sibling epics split across L2s
+
+- **Logic:** group epics whose summaries differ only by a milestone suffix (`: prod_mvp` / `: prod`, `M<n>`, `Phase <n>`). Flag a group whose members reach different L2s. It is sometimes intentional, so the owner decides.
+
+### 5. Closed epic still holding open tickets
+
+- **Query:** `P AND issuetype = Epic AND resolved >= -35d`. Fields: `summary, status, assignee`. Then `"Epic Link" in (KEYS) AND resolution = Unresolved`. Fields: `summary, status, customfield_13721`.
+- **Logic:** skip Inactive epics: Inactive means parked, with tickets kept on purpose. Skip listed exceptions. Report the open children by status.
+
+### 6. Ticket that lost its epic
+
+- **Query:** `P AND issuetype != Epic AND resolution = Unresolved AND "Epic Link" is EMPTY AND updated >= -35d`. Pull `changelog` for these tickets only.
+- **Logic:** flag a ticket whose changelog shows an Epic Link that was cleared, or that pointed to an epic now resolved. Never flag a ticket that never had an epic.
+
+### 7. Stale open epic
+
+- **Query:** `P AND issuetype = Epic AND resolution = Unresolved AND updated <= -60d`. Then count open children with `"Epic Link" in (KEYS) AND resolution = Unresolved`.
+- **Logic:** 0 open children → "Close as Done?". All open children in Backlog or New with no update in 90 days → "Park it?" and hand off to `tpm-jira-park-epic`. Skip epics with a year in the summary until December, then flag them to close before the next year's bucket is cloned.
+
+### 8. Best-guess L2 for an unclassified epic
+
+- **Input:** the epics the user lists from the Gap Finder, or the epics in check 1's results whose chain reaches no TPMO issue. Do not compute org-wide unclassified counts; the Gap Finder owns those.
+- **Logic:** the best guess is an L2 that sibling epics with similar names already reach. If none exists, write "owner to choose".
+
+## Audit queries (Task 2)
+
+- **All open epics:** `project = PROJ AND issuetype = Epic AND resolution = Unresolved`. Fields: `summary, status, created, updated, labels, issuelinks, assignee`.
+- **Outside the Gap Finder window:** the same, plus `AND created < startOfYear()`.
+- **Tickets with no epic:** `project = PROJ AND issuetype in (Story, Task, Bug, Spike) AND resolution = Unresolved AND "Epic Link" is EMPTY`. Fields: `issuetype, status, assignee, created`.
+- **Label-only epics:** open epics with no `Contents` chain to TPMO but at least one label. Split programme labels from calendar-quarter tags such as `2023Q1`, which count as unclassified.

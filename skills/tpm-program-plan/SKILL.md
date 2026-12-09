@@ -2,7 +2,7 @@
 name: tpm-program-plan
 description: >-
   Triggers: "draft a program plan", "/tpm-program-plan". Builds a program plan with milestones and
-  RACI. Not for: auditing a Jira hierarchy.
+  RACI. Not for: Jira audits (tpm-jira-hierarchy-scan).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, planning, jira, monday, saas, discovery]
@@ -141,4 +141,6 @@ Writes to **Jira** only on request. This skill documents the Jira hierarchy and 
 - **`tpm-consensus`** — parallel analyses of ordering or scope trade-offs; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`tpm-debate`** — debate contested scope or ordering before baselining; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
 - **`tpm-jira-park-epic`** — parks an unfunded epic as Inactive under its L2, or reopens one; see [`../tpm-jira-park-epic/SKILL.md`](../tpm-jira-park-epic/SKILL.md)
+- **`tpm-jira-hierarchy-scan`** — scans projects for epics that roll up wrong, and audits a team's portfolio hierarchy; see [`../tpm-jira-hierarchy-scan/SKILL.md`](../tpm-jira-hierarchy-scan/SKILL.md)
+- **`tpm-jira-epic-description`** — drafts Scope and Done-when for the L2 and L3 epics a plan creates; see [`../tpm-jira-epic-description/SKILL.md`](../tpm-jira-epic-description/SKILL.md)
 - **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill (`wk-product-brief`); preferred upstream input once a Brief is `In Development` or signed. If the URL breaks: `references/process-reference.md` § Upstream artifact.

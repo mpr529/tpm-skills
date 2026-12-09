@@ -12,7 +12,7 @@ metadata:
 
 # tpm-jira-park-epic
 
-Full human context, the reasoning behind each rule, and failure modes: [process-reference.md](references/process-reference.md). Status meanings, the Gap Finder exclusion list, and the JQL this skill runs: [park_references.md](references/park_references.md). Read `park_references.md` before the first Jira call.
+Full human context, the reasoning behind each rule, and failure modes: [process-reference.md](references/process-reference.md). Status meanings, the Gap Finder exclusion list, and the JQL this skill runs: [park_references.md](references/park_references.md). Read `park_references.md` before the first Jira call. Safe-write rules shared by every Jira-writing skill: [jira_write_discipline.md](references/jira_write_discipline.md). Read it before step 7.
 
 ## Purpose
 
@@ -116,3 +116,6 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 ## Related skills
 
 - **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics with `Contents` links; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- **`tpm-jira-hierarchy-scan`**: finds stale epics and other hierarchy problems, and hands stale ones here; see [`../tpm-jira-hierarchy-scan/SKILL.md`](../tpm-jira-hierarchy-scan/SKILL.md)
+- **`tpm-jira-merged-sweep`**: closes out tickets stuck in Merged before an epic is parked or closed; see [`../tpm-jira-merged-sweep/SKILL.md`](../tpm-jira-merged-sweep/SKILL.md)
+- **`tpm-jira-epic-description`**: drafts the Scope and Done-when an epic needs before it is reopened; see [`../tpm-jira-epic-description/SKILL.md`](../tpm-jira-epic-description/SKILL.md)
