@@ -41,6 +41,7 @@ When a request could be a scan or an audit, ask: "A quick drift scan of open epi
 
 - The **Atlassian MCP** with Jira read access (`jira_search_issues`, `jira_batch_get_issues`, `jira_get_issue_links`, `jira_get_link_types`; Claude Code names them `mcp__atlassian__<tool>`). Task 3 also needs `jira_create_issue_link` and `jira_delete_issue_link`.
 - The Jira project keys to scan. Ask for them when the request names only a team.
+- Node 26 or newer, to run `scripts/check_hierarchy.ts` on the saved results. Without it, apply the logic in `scan_checks.md` by hand and say so in the count line.
 - Optional: an exceptions list (ticket, check suppressed, reason, who decided, date). Suppress flags for those tickets and say how many were suppressed.
 - Optional: an owner map (project → owner) for epics with no assignee. Without one, the owner is the epic assignee or "unassigned".
 - Optional: the previous run's flag table, to mark each flag New, Still open or Resolved.
@@ -54,9 +55,9 @@ Tasks 1 and 2 only read **Jira**: never call a tool that creates, updates, links
 ### Task 1: Scan
 
 1. Confirm the project keys, the exceptions list and the owner map. Default scope: open epics, plus epics resolved in the last 35 days for check 5.
-2. Run each query in `scan_checks.md` in check order. Request only the fields listed. Write large results to a local file and parse them with code rather than reading them whole.
-3. Resolve link chains in code: keep `Contents` links (link type id 10071) and follow each `outwardIssue` upward until it reaches a TPMO issue or a dead end, at most 4 hops. A chain that runs team epic → container epic → TPMO is valid.
-4. Apply the logic for checks 1–7 from `scan_checks.md`, then check 8 for the epics the user listed from the Gap Finder (or that check 1's results show with no TPMO chain). Never compute org-wide unclassified counts. Skip anything on the exceptions list, and skip Inactive epics in checks 5 and 7.
+2. Run each query in `scan_checks.md` in check order. Request only the fields listed. Save each result to a local file: the epics (open and recently resolved), the TPMO and container parents their links name (fetch each parent's `issuetype` and `issuelinks`, repeating until every chain reaches TPMO or a dead end), the epics' child tickets, and the no-epic tickets with their changelog. Save the exceptions list as `[{"key": "ABC-1", "check": 5}]`.
+3. Run `node scripts/check_hierarchy.ts --epics <file> --parents <file> --children <file> --changelog <file> --exceptions <file> --today YYYY-MM-DD`. The agent fetches; the script computes checks 1–7 the same way every run: it follows `Contents` links upward at most 8 hops and takes the first chain that resolves. Skip Inactive epics in checks 5 and 7 and every listed exception; the script does both. Add `--format markdown` for the flag table.
+4. Add the judgment the script leaves out: confirm each check 4 sibling group is really one piece of work, then run check 8 for the epics the user listed from the Gap Finder (or the script's `noTpmoChain` list). Never compute org-wide unclassified counts.
 5. Assign one owner per flag: the epic assignee, else the owner map entry, else "unassigned".
 6. If a previous run exists, mark each flag New, Still open (with the number of runs), or Resolved.
 7. Write the flag table in the format under **Quality rules**, then a count line: flags by check, suppressed exceptions, and which child-count convention was used.
@@ -126,6 +127,13 @@ Tasks 1 and 2 only read **Jira**: never call a tool that creates, updates, links
 - Never judges whether an L2's Scope is right, and never creates an L2 or L1.
 - Never reports ticket counts as engineer capacity; the Portfolio Allocation dashboard is the capacity source.
 - Does not scan CVE or security ticket status.
+
+## Available Scripts
+
+| Script | Purpose |
+| --- | --- |
+| [`scripts/check_hierarchy.ts`](scripts/check_hierarchy.ts) | Computes checks 1–7 from saved Jira search results: resolved `Contents` chains, the flag rows, the epics with no TPMO chain for check 8, and skip counts. JSON by default, or the flag table with `--format markdown` |
+| `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
 ## Related skills
 

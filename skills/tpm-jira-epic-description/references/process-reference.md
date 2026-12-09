@@ -32,6 +32,7 @@ Don't use it to park or reopen an epic (`tpm-jira-park-epic`) or to restructure 
 - **Short.** Dashboards and decks show the first lines of Scope. `tpm-sprint-review-slide` uses 1 to 2 sentences, at most 300 characters, of an L2's Vision or Scope.
 - **Confidence ratings.** A Low rating tells the owner the draft is a question, not an answer, and keeps a grab-bag epic from getting a confident description it doesn't deserve.
 - **Re-read, back up, carry links forward.** Owners edit descriptions while drafts are out for approval. The safe-write steps in `jira_write_discipline.md` keep the skill from overwriting their edits or dropping the links they rely on.
+- **A script for the mechanical rules.** `scripts/check_description.ts` checks the completeness rule, the limits, the wording rules, wiki markup and carried-forward links, so the hygiene flag and the pre-write check give the same answer every run. The values live in one place in the script, and the skill's tests fail if they stop matching `description_templates.md`. Judgment (evidence, L2 fit, confidence) stays with the agent and the owner.
 - **Short deadlines for big batches.** A batch of drafts left open for weeks goes stale while teams keep changing Jira; a few days is enough for owners to answer.
 
 The exact steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): see Instructions, Write gate and Quality rules. They are stated once, there.

@@ -29,6 +29,10 @@ Each check found real problems in a team cleanup of about 200 epics in 2026: epi
 
 The KTLO-and-initiative check matches the Gap Finder's own rule: an epic linked to both cannot be counted as either, so the Gap Finder reports it as unclassified.
 
+## Why checks 1–7 run in a script
+
+Checks 1–7 are mechanical: link chains, dates and counts. An agent reading Jira JSON by eye drifts between runs, miscounts hops, and spends tokens on large results. `scripts/check_hierarchy.ts` takes the saved search results and computes those checks the same way every time, with the Gap Finder's chain rules (`Contents` links only, at most 8 hops, first chain that resolves wins, TPMO-817 is KTLO). The agent still fetches the data, confirms sibling groups, proposes L2s for check 8, and assigns owners. The script never calls Jira or the network.
+
 ## Why the scan is read-only
 
 Bulk edits made from a partial picture do damage. In one audit, an early recommendation to downgrade an L2 would have stranded fifteen active epics it was carrying. The scan and audit change nothing; relinks happen only in Task 3, from rows the user approved, under the shared write discipline in `jira_write_discipline.md`. Parking, closing and Merged clean-up belong to sibling skills with their own approval steps.
@@ -65,4 +69,4 @@ The steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): see Inst
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.0.0 | 2026-12-09 | TPM Skills Repository | Initial release. |
+| 1.0.0 | 2026-12-09 | TPM Skills Repository | Initial release, with `scripts/check_hierarchy.ts` for checks 1–7. |

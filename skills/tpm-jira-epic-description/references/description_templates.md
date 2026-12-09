@@ -51,6 +51,15 @@ and the whole description is at least 150 characters. A description that fails i
 | Scope | At most 400 characters |
 | Done when | 2 to 5 bullets |
 
+## Wording rules
+
+Scope and Done when carry no dates and no progress words. `scripts/check_description.ts` checks both.
+
+- **Dates:** ISO dates (`2027-03-01`), slash dates (`3/1`), a month with a day or year (`March 1`, `Mar 2027`), and quarters (`Q1 2027`, `2027Q1`).
+- **Progress words:** `in progress`, `almost done`, `underway`, `on track`, `blocked`, `behind schedule`, `ahead of schedule`, `percent complete`, `% complete`, `so far`.
+
+Write descriptions in Jira wiki markup. A Markdown heading (`## Scope`) fails the check.
+
 ## Output format
 
 One block per epic, shown for approval:

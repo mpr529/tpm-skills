@@ -38,6 +38,7 @@ When the request names only a topic, ask for the epic keys.
 
 - The **Atlassian MCP** with Jira read access (`jira_batch_get_issues`, `jira_search_issues`) for drafting, and write access (`jira_batch_update_issues`) for applying. Claude Code names them `mcp__atlassian__<tool>`. Without write access, draft and hand the approved text to the owner to paste.
 - One or more epic keys.
+- Node 26 or newer to run `scripts/check_description.ts`. Without it, apply the completeness rule, limits and wording rules in `description_templates.md` by hand and say so.
 - Optional: context the user provides (meeting notes, a planning doc). Treat it as evidence to corroborate against the tickets, not as ground truth.
 
 ## Write gate
@@ -46,16 +47,16 @@ Writes to **Jira** only after the epic's owner approves the draft. Show each dra
 
 ## Instructions
 
-1. Read each epic with `jira_batch_get_issues` (fields `summary, description, status, assignee, issuetype, issuelinks, updated`). Record each `updated` time; step 8 compares against it.
+1. Read each epic with `jira_batch_get_issues` (fields `summary, description, status, assignee, issuetype, issuelinks, updated`). Record each `updated` time; step 8 compares against it. Save the result to a file and run `node scripts/check_description.ts epics <file>`: an epic whose `usable` is true already passes the completeness rule, so ask the owner whether to redraft it before going on.
 2. Read its children, open and closed: `"Epic Link" = KEY` (fallback `parent = KEY`), fields `summary, status, resolution, issuetype`.
 3. Read its parent L2: the outward `Contents` link ("partly makes up") to a TPMO issue. Read that L2's `summary` and `description`, and take its Scope section (the text under `h2. Scope` up to the next `h2.` or `h3.` line). If there is no L2, say so in the notes and draft from the children alone.
 4. Collect every URL in the current description (wiki pages, docs, ADRs, design files). They go under `h2. References` in the draft.
 5. Pick the template from `description_templates.md`: A for a delivery epic with an end state, B for a bucket epic. If the kind is unclear, ask the owner instead of guessing.
 6. Draft by the drafting rules below. Rate confidence: **High** when children and the L2 Scope agree, **Medium** when the children are thin or mixed, **Low** when the epic is a grab bag or the children contradict the title. A Low draft goes to the owner with a question, not only a draft.
-7. Show each draft in the output format in `description_templates.md`. With more than about 10 epics, put the drafts in a single table or file with a "Decision" column, and suggest a short deadline: drafts left open for weeks go stale while teams keep changing Jira.
+7. Save each draft and its current description to files and run `node scripts/check_description.ts draft <draft> --old <current>`. Fix every failed rule (completeness, wiki markup, Scope length, Done-when bullets, dates, progress words, links carried forward) before showing the draft. Show each draft in the output format in `description_templates.md`. With more than about 10 epics, put the drafts in a single table or file with a "Decision" column, and suggest a short deadline: drafts left open for weeks go stale while teams keep changing Jira.
 8. After the owner approves, follow `jira_write_discipline.md`: re-read each epic, skip any whose `updated` time or description changed since step 1 (show the change and ask again), and back up the current description.
 9. Write the approved text with `jira_batch_update_issues`, in Jira wiki markup, exactly as shown in the draft.
-10. Re-read each epic and check the stored description equals the approved draft and passes the completeness rule. Report per epic: `KEY (Summary)`, template, confidence, and how to restore the backup.
+10. Re-read each epic and check the stored description equals the approved draft, and that `check_description.ts draft` passes on it. Report per epic: `KEY (Summary)`, template, confidence, and how to restore the backup.
 
 ### Drafting rules
 
@@ -119,6 +120,13 @@ h2. References
 - Never writes a description the owner has not approved.
 - Never invents outcomes that no ticket, L2 Scope or linked doc supports.
 - Does not scan a whole portfolio for hierarchy problems; `tpm-jira-hierarchy-scan` does that.
+
+## Available Scripts
+
+| Script | Purpose |
+| --- | --- |
+| [`scripts/check_description.ts`](scripts/check_description.ts) | Checks saved epic descriptions (`epics` mode) or one draft against the old description (`draft` mode) for the completeness rule, limits, wording rules, wiki markup and carried-forward links; prints JSON per rule and exits 1 on a failure |
+| `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
 ## Related skills
 

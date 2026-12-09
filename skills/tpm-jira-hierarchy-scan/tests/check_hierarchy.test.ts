@@ -1,0 +1,236 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+
+import {
+  check,
+  EXIT_INPUT,
+  EXIT_OK,
+  type Exception,
+  type Flag,
+  type Issue,
+  main,
+  markdown,
+  MAX_HOPS,
+  parentGraph,
+  resolveChain,
+  type Result,
+} from '../scripts/check_hierarchy.ts';
+import { isArrayOf, isRecord, isUnknown, parseJson, readJson } from './test-json.ts';
+
+const FIXTURES = join(import.meta.dirname, 'fixtures', 'hierarchy');
+const TODAY = new Date('2026-12-09T00:00:00Z');
+const NOVEMBER = new Date('2026-11-09T00:00:00Z');
+const fixture = (name: string) => join(FIXTURES, `${name}.json`);
+const issues = (name: string): Issue[] => {
+  const data = readJson(fixture(name), isUnknown);
+  const list = Array.isArray(data) ? data : isRecord(data) ? data['issues'] : undefined;
+  assert.ok(isArrayOf(isRecord)(list), `${name}: expected an issue list`);
+  return list as Issue[];
+};
+const EPICS = issues('epics');
+const PARENTS = issues('parents');
+const CHILDREN = issues('children');
+const CHANGELOG = issues('changelog');
+const EXCEPTIONS = readJson(fixture('exceptions'), isArrayOf(isRecord)) as unknown as Exception[];
+
+function run(today = TODAY, exceptions: Exception[] = EXCEPTIONS): Result {
+  return check({
+    epics: EPICS,
+    parents: PARENTS,
+    children: CHILDREN,
+    changelog: CHANGELOG,
+    exceptions,
+    today,
+  });
+}
+
+const flagsFor = (result: Result, key: string): Flag[] => result.flags.filter((f) => f.key === key);
+const checksFor = (result: Result, key: string): number[] =>
+  flagsFor(result, key).map((f) => f.check);
+const chainFor = (result: Result, key: string) => result.chains.find((c) => c.key === key);
+
+describe('chains', () => {
+  const graph = parentGraph([...PARENTS, ...EPICS]);
+
+  test('an epic under an L2 resolves to its initiative and L2', () => {
+    assert.deepEqual(resolveChain('ABC-1', graph), {
+      key: 'ABC-1',
+      initiative: 'TPMO-9000',
+      l2: 'TPMO-9001',
+      ktlo: false,
+      reason: 'resolved',
+    });
+  });
+
+  test('a chain through a container resolves', () => {
+    assert.equal(resolveChain('ABC-8', graph).l2, 'TPMO-9001');
+  });
+
+  test(`a chain of exactly ${MAX_HOPS} hops resolves and one more is too deep`, () => {
+    assert.equal(resolveChain('ABC-11', graph).reason, 'resolved');
+    assert.equal(resolveChain('ABC-10', graph).reason, 'too-deep');
+  });
+
+  test('a cycle stops without resolving', () => {
+    assert.equal(resolveChain('ABC-9', graph).reason, 'cycle');
+  });
+
+  test('an epic with no link is no-link and a chain into KTLO is KTLO', () => {
+    assert.equal(resolveChain('ABC-12', graph).reason, 'no-link');
+    assert.equal(resolveChain('ABC-13', graph).ktlo, true);
+  });
+
+  test('a direct Initiative parent makes the epic its own L2 (the Capability group)', () => {
+    assert.equal(resolveChain('ABC-5', graph).l2, 'ABC-5');
+  });
+});
+
+describe('checks 1 to 4', () => {
+  const result = run();
+
+  test('check 1: two L2 parents, and a container plus a direct link', () => {
+    assert.match(flagsFor(result, 'ABC-3')[0]?.wrong ?? '', /two L2s: TPMO-9001, TPMO-9002/);
+    assert.match(flagsFor(result, 'ABC-7')[0]?.wrong ?? '', /via ABC-70 and directly/);
+  });
+
+  test('a container-only chain is never flagged', () => {
+    assert.deepEqual(checksFor(result, 'ABC-8'), []);
+  });
+
+  test('check 2: a direct Initiative parent is the Capability group', () => {
+    assert.deepEqual(checksFor(result, 'ABC-5'), [2]);
+    assert.match(flagsFor(result, 'ABC-5')[0]?.wrong ?? '', /Capability group/);
+  });
+
+  test('check 3: KTLO plus an initiative is one check 3 flag, not a check 1 flag', () => {
+    assert.deepEqual(checksFor(result, 'ABC-4'), [3]);
+    assert.match(flagsFor(result, 'ABC-4')[0]?.wrong ?? '', /unclassified/);
+  });
+
+  test('check 4: milestone siblings under different L2s are both flagged', () => {
+    assert.deepEqual(checksFor(result, 'ABC-1'), [4]);
+    assert.deepEqual(checksFor(result, 'ABC-2'), [4]);
+  });
+
+  test('epics with no TPMO chain are listed for check 8', () => {
+    assert.deepEqual(result.noTpmoChain, ['ABC-6', 'ABC-9', 'ABC-10', 'ABC-12']);
+    assert.equal(chainFor(result, 'ABC-13')?.ktlo, true);
+  });
+});
+
+describe('checks 5 to 7', () => {
+  const result = run();
+
+  test('check 5: a recent closed epic with open tickets, counted by status', () => {
+    assert.match(
+      flagsFor(result, 'ABC-20')[0]?.wrong ?? '',
+      /2 open tickets \(1 Backlog, 1 In Progress\)/
+    );
+  });
+
+  test('check 5 skips an Inactive epic and one closed outside the window', () => {
+    assert.deepEqual(checksFor(result, 'ABC-21'), []);
+    assert.deepEqual(checksFor(result, 'ABC-22'), []);
+  });
+
+  test('check 6: a cleared Epic Link, noting a closed epic', () => {
+    assert.match(
+      flagsFor(result, 'ABC-100')[0]?.wrong ?? '',
+      /ABC-20 on 2026-12-02 \(that epic is now closed\)/
+    );
+    assert.match(flagsFor(result, 'ABC-101')[0]?.wrong ?? '', /ABC-31 on 2026-11-05$/);
+  });
+
+  test('check 6 never flags a ticket that never had an epic or still has one', () => {
+    assert.deepEqual(checksFor(result, 'ABC-102'), []);
+    assert.deepEqual(checksFor(result, 'ABC-103'), []);
+  });
+
+  test('check 7: idle tickets suggest parking; recent or started tickets do not', () => {
+    assert.match(flagsFor(result, 'ABC-31')[0]?.action ?? '', /tpm-jira-park-epic/);
+    assert.deepEqual(checksFor(result, 'ABC-32'), []);
+    assert.deepEqual(checksFor(result, 'ABC-35'), []);
+  });
+
+  test('check 7 skips Inactive epics', () => {
+    assert.deepEqual(checksFor(result, 'ABC-34'), []);
+    assert.equal(result.skipped.inactive, 2);
+  });
+
+  test('year buckets are flagged only in December', () => {
+    assert.deepEqual(checksFor(result, 'ABC-33'), [7]);
+    const november = run(NOVEMBER);
+    assert.deepEqual(checksFor(november, 'ABC-33'), []);
+    assert.equal(november.skipped.yearBuckets, 1);
+  });
+});
+
+describe('exceptions and output', () => {
+  test('a listed exception suppresses its check, or every check when none is named', () => {
+    const result = run();
+    assert.deepEqual(checksFor(result, 'ABC-30'), []);
+    assert.deepEqual(checksFor(result, 'ABC-6'), []);
+    assert.equal(result.skipped.exceptions, 2);
+    const unsuppressed = run(TODAY, []);
+    assert.deepEqual(checksFor(unsuppressed, 'ABC-30'), [7]);
+    assert.deepEqual(checksFor(unsuppressed, 'ABC-6'), [2]);
+  });
+
+  test('flags are sorted by check, then key', () => {
+    const checks = run().flags.map((f) => f.check);
+    assert.deepEqual(
+      checks,
+      [...checks].sort((a, b) => a - b)
+    );
+  });
+
+  test('the Markdown table uses the SKILL.md columns and KEY (Summary)', () => {
+    const table = markdown(run()).split('\n');
+    assert.equal(
+      table[0],
+      "| # | Check | Ticket | What's wrong | Suggested action | Owner | Status |"
+    );
+    assert.match(table[2] ?? '', /^\| 1 \| 1 \| ABC-3 \(Saved Searches\) \|.*\| New \|$/);
+  });
+});
+
+describe('command line', () => {
+  test('no input exits with the input error', () => {
+    assert.equal(main([]), EXIT_INPUT);
+  });
+
+  test('a bad date or format exits with the input error', () => {
+    assert.equal(main(['--epics', fixture('epics'), '--today', '12/09/2026']), EXIT_INPUT);
+    assert.equal(main(['--epics', fixture('epics'), '--format', 'html']), EXIT_INPUT);
+  });
+
+  test('a missing file exits with the input error', () => {
+    assert.equal(main(['--epics', join(FIXTURES, 'missing.json')]), EXIT_INPUT);
+  });
+
+  test('a full run exits cleanly and prints JSON', () => {
+    const logged: string[] = [];
+    const original = console.log;
+    console.log = (text: string) => logged.push(text);
+    try {
+      const code = main([
+        '--epics',
+        fixture('epics'),
+        '--parents',
+        fixture('parents'),
+        '--children',
+        fixture('children'),
+        '--today',
+        '2026-12-09',
+      ]);
+      assert.equal(code, EXIT_OK);
+    } finally {
+      console.log = original;
+    }
+    const printed = parseJson(logged.join('\n'), isRecord, 'stdout');
+    assert.ok(isArrayOf(isRecord)(printed['flags']) && printed['flags'].length > 0);
+    assert.ok(readFileSync(fixture('epics'), 'utf8').includes('ABC-1'));
+  });
+});

@@ -1,0 +1,5 @@
+{
+  "extends": "../../../tsconfig.node.json",
+  "compilerOptions": { "strict": true, "outDir": "../../../node_modules/.cache/tsc/tpm-jira-epic-description" },
+  "include": ["*.ts"]
+}

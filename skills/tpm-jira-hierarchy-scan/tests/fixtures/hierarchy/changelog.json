@@ -1,0 +1,149 @@
+{
+  "issues": [
+    {
+      "key": "ABC-100",
+      "fields": {
+        "summary": "Orphaned ticket",
+        "issuetype": {
+          "name": "Story"
+        },
+        "status": {
+          "name": "To Do"
+        },
+        "resolution": null,
+        "resolutiondate": null,
+        "updated": "2026-12-01T10:00:00.000Z",
+        "assignee": {
+          "displayName": "Sam Rivera"
+        },
+        "issuelinks": [],
+        "customfield_13721": null
+      },
+      "changelog": {
+        "histories": [
+          {
+            "created": "2026-11-01T10:00:00.000Z",
+            "items": [
+              {
+                "field": "Epic Link",
+                "fromString": null,
+                "toString": "ABC-20"
+              }
+            ]
+          },
+          {
+            "created": "2026-12-02T10:00:00.000Z",
+            "items": [
+              {
+                "field": "Epic Link",
+                "fromString": "ABC-20",
+                "toString": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "ABC-101",
+      "fields": {
+        "summary": "Moved ticket",
+        "issuetype": {
+          "name": "Story"
+        },
+        "status": {
+          "name": "To Do"
+        },
+        "resolution": null,
+        "resolutiondate": null,
+        "updated": "2026-12-01T10:00:00.000Z",
+        "assignee": {
+          "displayName": "Sam Rivera"
+        },
+        "issuelinks": [],
+        "customfield_13721": null
+      },
+      "changelog": {
+        "histories": [
+          {
+            "created": "2026-11-01T10:00:00.000Z",
+            "items": [
+              {
+                "field": "Epic Link",
+                "fromString": "ABC-30",
+                "toString": "ABC-31"
+              }
+            ]
+          },
+          {
+            "created": "2026-11-05T10:00:00.000Z",
+            "items": [
+              {
+                "field": "Epic Link",
+                "fromString": "ABC-31",
+                "toString": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "ABC-102",
+      "fields": {
+        "summary": "Never had an epic",
+        "issuetype": {
+          "name": "Story"
+        },
+        "status": {
+          "name": "To Do"
+        },
+        "resolution": null,
+        "resolutiondate": null,
+        "updated": "2026-12-01T10:00:00.000Z",
+        "assignee": {
+          "displayName": "Sam Rivera"
+        },
+        "issuelinks": [],
+        "customfield_13721": null
+      },
+      "changelog": {
+        "histories": []
+      }
+    },
+    {
+      "key": "ABC-103",
+      "fields": {
+        "summary": "Re-homed ticket",
+        "issuetype": {
+          "name": "Story"
+        },
+        "status": {
+          "name": "To Do"
+        },
+        "resolution": null,
+        "resolutiondate": null,
+        "updated": "2026-12-01T10:00:00.000Z",
+        "assignee": {
+          "displayName": "Sam Rivera"
+        },
+        "issuelinks": [],
+        "customfield_13721": "ABC-1"
+      },
+      "changelog": {
+        "histories": [
+          {
+            "created": "2026-12-02T10:00:00.000Z",
+            "items": [
+              {
+                "field": "Epic Link",
+                "fromString": "ABC-20",
+                "toString": "ABC-1"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
