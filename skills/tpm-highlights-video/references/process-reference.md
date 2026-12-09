@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.7
+**Version:** 2.6.8
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.8 | 2026-12-09 | TPM Skills Repository | Bump hyperframes to 0.10.8. |
 | 2.6.7 | 2026-12-08 | TPM Skills Repository | Reformat with oxfmt 0.81.0. |
 | 2.6.6 | 2026-12-08 | TPM Skills Repository | Bump hyperframes to 0.10.4. |
 | 2.6.5 | 2026-12-07 | TPM Skills Repository | Bump hyperframes to 0.10.0. |
