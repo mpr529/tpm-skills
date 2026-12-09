@@ -16,11 +16,13 @@ const SKILL = new Skill(import.meta.filename);
 const REFERENCE = SKILL.read('references/status_references.md');
 const TASKS = SKILL.read('references/task_steps.md');
 const TRACE = SKILL.read('references/trace_check.md');
+const PROCESS = SKILL.read('references/process-reference.md');
 const BODY = SKILL.read();
 const PROBLEMS = ['unsupported', 'wrong', 'stale'];
 const DIMENSIONS = ['Schedule', 'Scope', 'Quality', 'Resources', 'Dependencies', 'Risks'];
 const RANK: Record<string, number> = { Green: 0, Amber: 1, Red: 2 };
 const MILESTONE_STATUSES = ['✅ Done', '🟢 On track', '🟡 At risk', '🔴 Slipped'];
+const EPIC_STATUSES = ['🟢 On track', '🟡 At risk', '🔴 Blocked'];
 
 function colour(cell: string): string {
   const name = Object.keys(RANK).find((n) => cell.includes(n));
@@ -277,5 +279,89 @@ describe('Monday hand-off', () => {
       detection,
       /A RAG-rated workstream section from a board summary the user supplies stays here as Task 4/
     );
+  });
+});
+
+function taskTitle(n: number): string {
+  const heading = defined(headings(TASKS, 2).find((h) => h.startsWith(`Task ${n}:`)));
+  return heading.slice(`Task ${n}: `.length).toLowerCase();
+}
+
+describe('task detection routing', () => {
+  test('each Task detection row routes to the task whose heading it names', () => {
+    const routes = tableWith(section({ text: BODY, title: 'Task detection' }), 'Execute');
+    const numbers = routes.map((row) => {
+      const match = defined((row['Execute'] ?? '').match(/^→ Task (\d+): (.+)$/));
+      const n = Number(match[1]);
+      assert.equal(match[2]?.toLowerCase(), taskTitle(n), row['Execute']);
+      return n;
+    });
+    const tasks = headings(TASKS, 2)
+      .flatMap((h) => h.match(/^Task (\d+):/)?.[1] ?? [])
+      .map(Number);
+    assert.deepEqual(numbers, tasks);
+  });
+});
+
+function slashList(text: string, file: string): string[] {
+  const match = text.match(/status \((🟢[^)]*)\)/iu);
+  assert.ok(match, `${file} lists no Epic statuses`);
+  return defined(match[1])
+    .split('/')
+    .map((s) => s.trim());
+}
+
+describe('epic status', () => {
+  test('epic status values form one closed set, listed the same way in each file', () => {
+    const fields = tableWith(
+      section({ text: REFERENCE, title: 'Epic progress summary fields', level: 3 }),
+      'Field',
+      'Description'
+    );
+    const status = fields.find((r) => r['Field'] === 'Status');
+    assert.ok(status, 'Epic progress summary fields has no Status row');
+    const cells = (status['Description'] ?? '').split('·').map((s) => s.trim());
+    assert.deepEqual(cells, EPIC_STATUSES);
+    const rules = section({ text: REFERENCE, title: 'Epic status assignment rules', level: 3 });
+    const ruled = [...rules.matchAll(/^- (\S+) \*\*([^*]+)\*\*/gmu)].map(
+      (m) => `${defined(m[1])} ${defined(m[2])}`
+    );
+    assert.deepEqual(ruled, EPIC_STATUSES, 'Epic status assignment rules');
+    assert.deepEqual(slashList(PROCESS, 'process-reference.md'), EPIC_STATUSES);
+    assert.deepEqual(slashList(TASKS, 'task_steps.md'), EPIC_STATUSES);
+  });
+});
+
+/**
+ * Word ranges on a line, or under a bold label, that names the executive summary. A heading does
+ * not widen the scope: other word limits can sit under an executive summary heading.
+ */
+function summaryRanges(text: string, everyLine = false): string[] {
+  const ranges: string[] = [];
+  let label = '';
+  for (const line of text.split('\n')) {
+    if (/^#+ /.test(line)) label = '';
+    else if (/^\*\*[^*]+\*\*$/.test(line)) label = line;
+    if (!everyLine && !/executive summary/i.test(`${label}\n${line}`)) continue;
+    for (const m of line.matchAll(/(\d+)(?:\s*[–-]\s*| to )(\d+) words?/g)) {
+      ranges.push(`${defined(m[1])}-${defined(m[2])}`);
+    }
+  }
+  return ranges;
+}
+
+describe('executive summary length', () => {
+  test('every file that states the executive summary length gives the same range', () => {
+    const task5 = section({ text: TASKS, title: 'Task 5: Write Executive Summary' });
+    const sources: [string, string[]][] = [
+      ['SKILL.md', summaryRanges(BODY)],
+      ['references/task_steps.md', summaryRanges(task5, true)],
+      ['references/status_references.md', summaryRanges(REFERENCE)],
+      ['references/process-reference.md', summaryRanges(PROCESS)],
+    ];
+    for (const [file, ranges] of sources) {
+      assert.ok(ranges.length > 0, `${file} states no word range`);
+      assert.deepEqual([...new Set(ranges)], ['150-200'], file);
+    }
   });
 });
