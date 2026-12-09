@@ -25,7 +25,7 @@ metadata:
 | Validate or assign RAG status | → Task 2: Assign and validate RAG status |
 | Convert JIRA Epic data into a progress table | → Task 3: Generate Epic progress summary |
 | Synthesize Monday.com board into workstream health | → Task 4: Synthesize Monday.com workstream health |
-| Write a short version for executives | → Task 5: Write executive summary |
+| Write a short version for executives | → Task 4: Write executive summary |
 | Spot patterns across multiple weeks | → Task 6: Identify health trends |
 
 It also answers requests such as "write status report", "update program health", "what's the RAG status", "draft the weekly update", "summarize program status".
