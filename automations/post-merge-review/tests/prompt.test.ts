@@ -321,7 +321,7 @@ test('passes -R to every gh run view, polls until every run completes, treats ot
     ci,
     "While the list is empty or any run's `status` is anything other than `completed`, run `sleep 240`"
   );
-  assertIncludes(ci, 'Wait the same way while that run is missing or not `completed`');
+  assertIncludes(ci, 'Wait while that run is listed but not `completed`');
   assertIncludes(
     ci,
     'If it is anything else (`cancelled`, `skipped`, `stale`, `action_required`, `neutral`), you cannot tell whether master was already red'
@@ -330,6 +330,38 @@ test('passes -R to every gh run view, polls until every run completes, treats ot
   assertIncludes(ci, '4. Check that master is still red before you go on');
   assertIncludes(ci, "`git log --first-parent --max-count=10 --format='%H %s' origin/master`");
   assertIncludes(ci, 'master is green again: add no CI finding');
+});
+
+test('handles path-filtered workflows, earlier startup failures, and a job-level recheck of master, and polls the fix until every run completes', () => {
+  const ci = sliceBetween(prompt, '## Master CI', '## Gate');
+  assertIncludes(
+    ci,
+    'Every wait below comes out of the same 45 minutes, counted from your first listing'
+  );
+  assertIncludes(
+    ci,
+    'a commit whose listing shows other runs but none of that workflow never triggered it, and an empty listing that stays empty after 10 minutes means the same'
+  );
+  assertIncludes(ci, 'treat it as unknown, never as red, and never wait out the 45 minutes for it');
+  assertIncludes(
+    ci,
+    'If it is `startup_failure`, the earlier run never started its jobs, so it says nothing about any job'
+  );
+  assertIncludes(ci, "If the earlier run's `jobs` list is empty, it gives no job to compare");
+  assertIncludes(ci, 'If it concluded `failure` or `timed_out`, compare jobs as item 1 does');
+  assertIncludes(
+    ci,
+    'drop each red job from item 2 whose same-named job there concluded `success`, because a later commit fixed it'
+  );
+  assertIncludes(
+    ci,
+    'If the later run concluded anything else (`startup_failure`, `cancelled`, `skipped`, `stale`, `action_required`, `neutral`) or its `jobs` list is empty'
+  );
+  assertIncludes(
+    prompt.slice(prompt.indexOf('## Fix')),
+    'while the list has no run for that commit or any of its runs has a `status` other than `completed`, run `sleep 240`'
+  );
+  assert.ok(!prompt.includes('while any is `queued` or `in_progress`'));
 });
 
 test('never splices a workflow name or other listing text into a command', () => {
