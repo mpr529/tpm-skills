@@ -83,7 +83,7 @@ Look up each epic's Epic Name (`key in (...)`, or reuse fetched data) and order 
 
 ### Step 3b — Preview lanes and wait for explicit go
 
-**Post now.** Show the pinned sprint id (and board, if known); the ordered lanes with ticket counts (lead lane n/a); the confirmed channel; and the duplicate-thread warning: this run posts a **new** top-level set, old threads stay, and say so if channel history already has matching starters. Wait for an explicit go before Step 4. In scheduled mode, record the preview in the run output and continue (see **Scheduled mode**).
+**Do not post yet.** Show the pinned sprint id (and board, if known); the ordered lanes with ticket counts (lead lane n/a); the confirmed channel; and the duplicate-thread warning: this run posts a **new** top-level set, old threads stay, and say so if channel history already has matching starters. Wait for an explicit go before Step 4. In scheduled mode, record the preview in the run output and continue (see **Scheduled mode**).
 
 ### Step 4 — Post the threads
 
@@ -112,12 +112,12 @@ Read back the channel with `get_channel_history`, confirm every lane posted with
 4. **Never hardcode Epic Link/Epic Name field IDs.** Resolve them live per Jira site (Step 1).
 5. **Pin one sprint.** Do not query `sprint in openSprints()`.
 6. **Paginate Jira search to exhaustion.** A page that fills `max_results` is not complete; warn if truncated.
-7. **Don't rely on a `fields`-narrowing parameter working.** Treat the saved-file path (Step 2) as the expected case: read a saved result in part, never approximate it.
+7. **Don't rely on a `fields`-narrowing parameter working.** Treat the saved-file path (Step 2) as the expected case: read a saved result in full, never approximate it.
 8. **Bare thread-starters only.** No ticket lists in the message text unless the user explicitly asks for that instead.
-9. **Full epic names, some shortening**, unless the user asks for shortened labels.
+9. **Full epic names, no shortening**, unless the user asks for shortened labels.
 10. **Sequential posts, not parallel**, so channel order matches lane order.
-11. **State the ordering limitation** (Step 3) when relevant; may imply the posted order matches the live board's swimlane order.
-12. **Note that re-runs duplicate threads**; old top-level messages stay.
+11. **State the ordering limitation** (Step 3) when relevant; never imply the posted order matches the live board's swimlane order.
+12. **Warn that re-runs duplicate threads**; old top-level messages stay.
 13. **Scheduled mode only when the prompt declares it.** An interactive session never skips a gate, even if the user says "just post".
 14. **Sub-tasks are not dropped.** A sprint issue with no Epic Link is grouped through its parent (Step 2); only an issue with no epic on itself or its parent is skipped.
 15. **Read back after posting.** Every run ends with Step 5's channel-history check.
