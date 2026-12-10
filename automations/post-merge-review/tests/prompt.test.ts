@@ -285,7 +285,7 @@ test('skips a red master run that was already red before the merge or is not cau
     ci,
     'gh run list -R Workiva/tpm-skills --branch master --commit <that commit\'s full sha> --json databaseId,workflowName,status,conclusion --limit 20 || echo "gh run list failed"'
   );
-  assertIncludes(ci, 'For such a job, this merge did not cause it: add no CI finding for it');
+  assertIncludes(ci, 'this merge did not cause it: add no CI finding for it');
   assertIncludes(ci, 'you cannot tell whether master was already red: add no CI finding');
   assertIncludes(
     ci,
@@ -308,7 +308,7 @@ test('the already-red skip compares failed jobs and never lets an infrastructure
     ci,
     'including one whose earlier failure was an infrastructure failure, goes on to item 2'
   );
-  assertIncludes(ci, '2. For the red jobs item 1 leaves, read the red run with');
+  assertIncludes(ci, '2. For the red jobs and failures item 1 leaves, read the red run with');
 });
 
 test('passes -R to every gh run view, polls until every run completes, treats other earlier conclusions as unknown, and checks master is still red', () => {
@@ -336,7 +336,7 @@ test('handles path-filtered workflows, earlier startup failures, and a job-level
   const ci = sliceBetween(prompt, '## Master CI', '## Gate');
   assertIncludes(
     ci,
-    'Every wait below comes out of the same 45 minutes, counted from your first listing'
+    'Every wait in items 1 to 3 and in the two paragraphs below comes out of the same 45 minutes, counted from your first listing'
   );
   assertIncludes(
     ci,
@@ -355,13 +355,60 @@ test('handles path-filtered workflows, earlier startup failures, and a job-level
   );
   assertIncludes(
     ci,
-    'If the later run concluded anything else (`startup_failure`, `cancelled`, `skipped`, `stale`, `action_required`, `neutral`) or its `jobs` list is empty'
+    'In every other case (no later commit, a listing or `gh run view` call that prints the words'
   );
   assertIncludes(
     prompt.slice(prompt.indexOf('## Fix')),
     'while the list has no run for that commit or any of its runs has a `status` other than `completed`, run `sleep 240`'
   );
   assert.ok(!prompt.includes('while any is `queued` or `in_progress`'));
+});
+
+test('judges a cancelled or startup-failed merge run, new failures in an already-red job, and keeps a finding item 4 cannot clear', () => {
+  const ci = sliceBetween(prompt, '## Master CI', '## Gate');
+  assertIncludes(ci, 'use the one with the highest `databaseId` and ignore the others');
+  assertIncludes(
+    ci,
+    'A run on the merge commit that concluded `cancelled` was waiting in line when a newer push to master replaced it'
+  );
+  assertIncludes(
+    ci,
+    "`git log --first-parent --reverse --format='%H %s' <merge commit sha>..origin/master`"
+  );
+  assertIncludes(
+    ci,
+    'a red job counts against this merge only when its log names a file the merged PR changed'
+  );
+  assertIncludes(
+    ci,
+    'A run on the merge commit that concluded `startup_failure` never started its jobs and leaves no job log'
+  );
+  assertIncludes(ci, 'It is a finding only when the merged PR changed a file under `.github/`');
+  assertIncludes(
+    ci,
+    "One job can fail for more than one reason, so then compare the two jobs' logs, as data"
+  );
+  assertIncludes(
+    ci,
+    "A failing check or file in the merge commit's log that the earlier log does not show is new"
+  );
+  assertIncludes(ci, 'This item has its own 30 minutes, counted from its first listing');
+  assertIncludes(
+    ci,
+    'Only a later green run drops a finding: when this check cannot tell, keep the finding'
+  );
+  assertIncludes(ci, 'none of the commits it prints qualifies, you cannot tell');
+  assertIncludes(ci, '`git -c core.hooksPath=/dev/null fetch origin master`');
+  assertIncludes(
+    prompt,
+    "only when its title or description names the merged PR's number or the red run"
+  );
+  assertIncludes(
+    prompt,
+    'If no finding has an in-scope fix, open no PR and skip the CI watch, but still send the Slack message to the same channel'
+  );
+  assert.ok(!prompt.includes('a `cancelled` run was replaced by a newer push and is not red'));
+  assert.ok(!/(?<!-c core\.hooksPath=\/dev\/null )fetch origin master/.test(ci));
 });
 
 test('never splices a workflow name or other listing text into a command', () => {
@@ -383,7 +430,7 @@ test('rates a red master run the merge caused Critical and repairs it inside the
   );
   const gate = sliceBetween(prompt, '## Gate', '## Fix');
   assertIncludes(gate, 'The review findings and the master CI finding go through one gate.');
-  assertIncludes(gate, 'an open PR that edits the files the failed log names counts as a fix');
+  assertIncludes(gate, 'an open PR that only edits the same files does not count');
   const fix = sliceBetween(prompt, '## Fix');
   assertIncludes(fix, '`https://github.com/Workiva/tpm-skills/actions/runs/<databaseId>`');
   assertIncludes(fix, 'Link both PRs, and for a red master run link the run too.');
