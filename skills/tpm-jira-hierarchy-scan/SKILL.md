@@ -30,9 +30,9 @@ Full human context, the evidence behind each check, and failure modes: [process-
 | Count or list a project's unclassified epics, or ask why one is unclassified | Task 1 step 4 only: read them from `initiative epics` or the Gap Finder, with the reason, and propose L2s |
 | Understand a team's whole portfolio rollup and propose a restructure | Task 2: Team audit |
 | Apply relinks the user approved from a scan or audit | Task 3: Apply approved relinks |
-| Park a stale epic the team still wants | Hand off to `tpm-jira-park-epic` |
-| Move tickets stuck in Merged to Done | Hand off to `tpm-jira-merged-sweep` |
-| Write or fill in an epic's Scope and Done when | Hand off to `tpm-jira-epic-description` |
+| Park a stale epic the team still wants | Hand off to the park-epic skill |
+| Move tickets stuck in Merged to Done | Hand off to the Merged-sweep skill |
+| Write or fill in an epic's Scope and Done when | Hand off to the epic-description skill |
 | Map a new program's workstreams onto L2 and L3 epics | Hand off to `tpm-program-plan` |
 
 When a request could be a scan or an audit, ask: "A quick drift scan of open epics, or a full portfolio audit with a restructure proposal?"
@@ -64,7 +64,7 @@ Tasks 1 and 2 only read **Jira**: never call a tool that creates, updates, links
 6. Assign one owner per flag: the epic assignee, else the owner map entry, else "unassigned".
 7. If a previous run exists, mark each flag New, Still open (with the number of runs), or Resolved.
 8. Write the flag table in the format under **Quality rules**, then the Gap Finder list, then a count line: flags by check, checks not run, suppressed exceptions, and which child-count convention was used.
-9. End with the hand-offs: stale epics for `tpm-jira-park-epic`, and a one-line note that Merged tickets and thin descriptions belong to `tpm-jira-merged-sweep` and `tpm-jira-epic-description`.
+9. End with the hand-offs: stale epics for the park-epic skill, and a one-line note that Merged tickets and thin descriptions belong to the Merged-sweep skill and the epic-description skill.
 
 ### Task 2: Team audit
 
@@ -90,7 +90,7 @@ Tasks 1 and 2 only read **Jira**: never call a tool that creates, updates, links
 **Example 1: weekly drift scan**
 
 - Request: "Scan the epic hierarchy for ABC and XYZ."
-- Result: The skill runs checks 1–5 and returns a Markdown flag table. Row 1: check 1, XYZ-88 (Report Exports), "Counted under two L2s: TPMO-9001, TPMO-9002", suggested action "Keep one link", owner the epic assignee, New. Below it, the Gap Finder list from `initiative epics`: ABC-412 (Search Filters Phase 2), unclassified, `no_upward_link`, "Not linked to an L2", best guess "Link under TPMO-9001 (Faster Search), or KTLO if it is maintenance". It hands two stale epics to `tpm-jira-park-epic`.
+- Result: The skill runs checks 1–5 and returns a Markdown flag table. Row 1: check 1, XYZ-88 (Report Exports), "Counted under two L2s: TPMO-9001, TPMO-9002", suggested action "Keep one link", owner the epic assignee, New. Below it, the Gap Finder list from `initiative epics`: ABC-412 (Search Filters Phase 2), unclassified, `no_upward_link`, "Not linked to an L2", best guess "Link under TPMO-9001 (Faster Search), or KTLO if it is maintenance". It hands two stale epics to the park-epic skill.
 
 **Example 2: full team audit**
 
@@ -100,7 +100,7 @@ Tasks 1 and 2 only read **Jira**: never call a tool that creates, updates, links
 **Example 3: a request for a sibling skill**
 
 - Request: "Close out the tickets stuck in Merged on ABC."
-- Result: The skill says Merged tickets belong to `tpm-jira-merged-sweep` and stops.
+- Result: The skill says Merged tickets belong to the Merged-sweep skill and stops.
 
 ## Quality rules
 
@@ -141,8 +141,8 @@ Tasks 1 and 2 only read **Jira**: never call a tool that creates, updates, links
 
 ## Related skills
 
-- **`tpm-jira-park-epic`**: parks the stale epics this scan flags (added in its own pull request)
-- **`tpm-jira-merged-sweep`**: moves tickets stuck in Merged to Done (added in its own pull request)
-- **`tpm-jira-epic-description`**: drafts Scope and Done when for thin epics (added in its own pull request)
+- **The park-epic skill** (in review in its own pull request): parks the stale epics this scan flags
+- **The Merged-sweep skill** (in review in its own pull request): moves tickets stuck in Merged to Done
+- **The epic-description skill** (in review in its own pull request): drafts Scope and Done when for thin epics
 - **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
 - **`tpm-sprint-review-slide`**: shares the "Not linked to an L2" wording and the TPMO-817 KTLO rule; see [`../tpm-sprint-review-slide/SKILL.md`](../tpm-sprint-review-slide/SKILL.md)

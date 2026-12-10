@@ -21,7 +21,7 @@ This skill complements the Initiative Gap Finder rather than duplicating it: the
 - Before a Pillar Portfolio Allocation Review, when the team's work "isn't showing up".
 - After a reorganization, to confirm every moved epic landed under one L2.
 
-Don't use it to plan a new program's hierarchy (`tpm-program-plan`), to park an epic (`tpm-jira-park-epic`), to close out Merged tickets (`tpm-jira-merged-sweep`), or to write epic descriptions (`tpm-jira-epic-description`).
+Don't use it to plan a new program's hierarchy (`tpm-program-plan`), to park an epic (the park-epic skill), to close out Merged tickets (the Merged-sweep skill), or to write epic descriptions (the epic-description skill).
 
 ## Why each check exists
 
@@ -63,9 +63,9 @@ The steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): see Inst
 
 ## Related skills
 
-- `tpm-jira-park-epic`: parks the stale epics a scan flags
-- `tpm-jira-merged-sweep`: moves tickets stuck in Merged to Done
-- `tpm-jira-epic-description`: drafts Scope and Done when for thin epics
+- The park-epic skill (in review): parks the stale epics a scan flags
+- The Merged-sweep skill (in review): moves tickets stuck in Merged to Done
+- The epic-description skill (in review): drafts Scope and Done when for thin epics
 - `tpm-program-plan`: maps a new program's workstreams onto L2 and L3 epics
 - `tpm-sprint-review-slide`: walks epics up to their L2 with the same wording and KTLO rule
 

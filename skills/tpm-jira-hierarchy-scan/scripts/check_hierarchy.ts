@@ -368,7 +368,7 @@ export function staleFlag(epic: Issue, open: Issue[], today: Date): Flag | null 
     CHECK_STALE,
     epic,
     `All ${open.length} open tickets untouched ${STALE_CHILD_DAYS}+ days`,
-    'Park it? (tpm-jira-park-epic)'
+    'Park it? (the park-epic skill)'
   );
 }
 

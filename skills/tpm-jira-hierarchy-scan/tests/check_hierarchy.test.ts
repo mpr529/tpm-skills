@@ -215,7 +215,7 @@ describe('checks 3 to 5', () => {
   });
 
   test('check 5: idle tickets suggest parking; recent or started tickets do not', () => {
-    assert.match(flagsFor(result, 'ABC-31')[0]?.action ?? '', /tpm-jira-park-epic/);
+    assert.match(flagsFor(result, 'ABC-31')[0]?.action ?? '', /park-epic skill/);
     assert.deepEqual(checksFor(result, 'ABC-32'), []);
     assert.deepEqual(checksFor(result, 'ABC-35'), []);
   });

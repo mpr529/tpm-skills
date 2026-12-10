@@ -87,7 +87,7 @@ describe('check table', () => {
   test('the stale check hands off to the park skill', () => {
     const stale = checkRows().find((r) => clean(r['Check'] ?? '') === 'Stale open epic');
     assert.ok(stale);
-    assert.match(stale['Suggested action'] ?? '', /tpm-jira-park-epic/);
+    assert.match(stale['Suggested action'] ?? '', /park-epic skill/);
   });
 
   test('the Inactive skip names the closed-epic and stale checks', () => {

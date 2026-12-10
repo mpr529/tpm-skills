@@ -51,7 +51,7 @@ Checks 1–5 cover what the Gap Finder does not show.
 | 2 | Sibling epics split across L2s | A is under L2-1, its sibling B is under L2-2 | Confirm which L2 is right; move one |
 | 3 | Closed epic still holding open tickets | Closed DATE as STATUS with N open tickets | Move the tickets to a live epic, or close them |
 | 4 | Ticket that lost its epic | Lost its epic when EPIC closed on DATE | Re-home under the best-guess epic |
-| 5 | Stale open epic | No open tickets, or all open tickets untouched 90 days | Close as Done, or park it (tpm-jira-park-epic), or decline |
+| 5 | Stale open epic | No open tickets, or all open tickets untouched 90 days | Close as Done, or park it (the park-epic skill), or decline |
 
 `check_hierarchy.ts` reports `checksRun`: checks 3 and 5 need the children file, and check 4 the changelog file. A check missing from `checksRun` was not run; it is not clean.
 
@@ -77,7 +77,7 @@ Checks 1–5 cover what the Gap Finder does not show.
 ### 5. Stale open epic
 
 - **Query:** none of its own. It uses the check 1 epics and the children file from check 3; `check_hierarchy.ts` applies the 60-day and 90-day rules. Don't pre-filter with `updated <= -60d`: December year buckets are flagged however recently they were updated.
-- **Logic:** 0 open children → "Close as Done?". All open children in Backlog or New with no update in 90 days → "Park it?" and hand off to `tpm-jira-park-epic`. Skip year buckets (a year or 🪣 in the summary) until December. In December, flag every open bucket for this year or an earlier one, however recently it was updated: "Year bucket still open in December with N open tickets", action "Close before cloning the next year's bucket". A bucket for a later year is skipped, never flagged as stale. A bucket cloned from last year's inherits its open-ticket and created-date problems.
+- **Logic:** 0 open children → "Close as Done?". All open children in Backlog or New with no update in 90 days → "Park it?" and hand off to the park-epic skill. Skip year buckets (a year or 🪣 in the summary) until December. In December, flag every open bucket for this year or an earlier one, however recently it was updated: "Year bucket still open in December with N open tickets", action "Close before cloning the next year's bucket". A bucket for a later year is skipped, never flagged as stale. A bucket cloned from last year's inherits its open-ticket and created-date problems.
 
 ## Relink actions (Task 3)
 
