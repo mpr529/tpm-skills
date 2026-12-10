@@ -18,6 +18,7 @@ plugins:
       - skills/tpm-highlights-video
       - skills/tpm-initiative-report
       - skills/tpm-initiative-review-deck
+      - skills/tpm-jira-epic-description
       - skills/tpm-monday-board-launch-report
       - skills/tpm-pillar-review-deck
       - skills/tpm-program-plan
