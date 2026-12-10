@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
-  version: "1.5.1"
-  updated: "2026-12-09"
+  version: "1.5.0"
+  updated: "2026-12-08"
 ---
 
 # Sprint review slide
@@ -110,4 +110,3 @@ Run Steps 1 to 8 in order. Before each of Steps 2 to 8, read its section in [ref
 ## Related skills
 
 - **`tpm-async-standup-threads`** — groups the same active sprint by epic for daily async standups. See [`../tpm-async-standup-threads/SKILL.md`](../tpm-async-standup-threads/SKILL.md).
-- **`tpm-jira-hierarchy-scan`** — finds and fixes the epics this slide shows as "Not linked to an L2". See [`../tpm-jira-hierarchy-scan/SKILL.md`](../tpm-jira-hierarchy-scan/SKILL.md).
