@@ -230,6 +230,35 @@ const KNOWN_HEADINGS = new Set<string>([
 ]);
 
 /** Old content outside the template, each item as its exact text (a section as its heading line). */
+/**
+ * Plain text outside every template section: before the first heading, or under a heading the
+ * template doesn't have. A whole-field rewrite drops it like any other non-template content.
+ * Text under a template heading is what the draft replaces on purpose, so it isn't listed.
+ */
+function looseProse(text: string): string[] {
+  const paragraphs: string[] = [];
+  let inTemplateSection = false;
+  let paragraph: string[] = [];
+  const flush = () => {
+    if (paragraph.length) paragraphs.push(paragraph.join('\n'));
+    paragraph = [];
+  };
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    const heading = HEADING_LINE.exec(line);
+    if (heading) {
+      flush();
+      inTemplateSection = KNOWN_HEADINGS.has((heading[2] ?? '').trim());
+    } else if (!line || TABLE_LINE.test(line)) {
+      flush();
+    } else if (!inTemplateSection) {
+      paragraph.push(line);
+    }
+  }
+  flush();
+  return paragraphs;
+}
+
 export function outsideTemplate(old: string): string[] {
   const items: string[] = [];
   let rest = old;
@@ -254,6 +283,7 @@ export function outsideTemplate(old: string): string[] {
     const heading = HEADING_LINE.exec(line.trim());
     if (heading && !KNOWN_HEADINGS.has((heading[2] ?? '').trim())) items.push(line.trim());
   }
+  items.push(...looseProse(rest));
   return [...new Set(items)];
 }
 

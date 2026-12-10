@@ -242,6 +242,7 @@ describe('draft against the old description', () => {
       [
         '!diagram.png!',
         'ABC-12',
+        'See ABC-12 and !diagram.png! and {status:colour=Green|title=On}.\nhttps://wiki.example.com/ABC-99',
         '[~jamie.ellis]',
         'h2. Demos',
         '{panel:title=Status}Green{panel}',
@@ -257,6 +258,12 @@ describe('draft against the old description', () => {
     const draft = `${DELIVERY}\nh2. Demos\n!diagram.png! for ABC-12`;
     assert.deepEqual(checkDraft(draft, kept).willBeRemoved, []);
     assert.deepEqual(outsideTemplate('h2. Scope\nPlain text only.\nh2. Done when\n* One'), []);
+    assert.deepEqual(
+      outsideTemplate(
+        'Intro before any heading.\n\nh2. Scope\nKept on purpose.\nh3. Notes\nUnder an unknown heading.'
+      ),
+      ['h3. Notes', 'Intro before any heading.', 'Under an unknown heading.']
+    );
   });
 
   test('an old description in the L2 Capability template fails the draft', () => {
