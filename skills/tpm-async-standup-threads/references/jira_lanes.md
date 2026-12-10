@@ -39,4 +39,4 @@ An `unresolved parent` line names sub-tasks whose parent story was not in the sp
 
 For each distinct epic key, look up its Epic Name with a follow-up `jira_search_issues` on `key in (...)` (same field-ID lookup as Step 1), or reuse data already fetched if the epics themselves appeared in Step 2's result set.
 
-Build the final lane order: `[lead lane] + epic lanes sorted by descending ticket count`. Ticket-count ordering is a proxy for the board's swimlane order (see SKILL.md Limitations).
+Build the final lane order: `[lead lane] + epic lanes sorted by ascending ticket count`. Ticket-count ordering is a proxy for the board's swimlane order (see SKILL.md Limitations).
