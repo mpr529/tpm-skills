@@ -8,7 +8,7 @@ Status names differ by project. Read them from `jira_get_transitions` at run tim
 
 | Status | Status category | Means | Use to park |
 | --- | --- | --- | --- |
-| Inactive | Done | Parked on purpose: wanted eventually, not funded now. Tickets stay open in place | Yes |
+| Inactive | Done | Parked on purpose: wanted eventually, not funded now. Tickets stay open in place. The transition sets resolution Done, so a parked epic reads as resolved in rollups | Yes |
 | Declined | Done | Won't do | No |
 | Done | Done | Shipped | No |
 | IceBox | To Do | Not started; still counted as open by every report and scan | No |
@@ -44,4 +44,4 @@ The Gap Finder counts an epic linked to both KTLO (TPMO-817 or a capability belo
 | Link added | Delete the link by its id |
 | Description note | Restore the description from the backup file taken before writing |
 | Transition failed after the link and note landed | Delete the link by its id and restore the description from the backup, or retry the transition |
-| Status to Inactive | Transition back to the status recorded in the dry run |
+| Status to Inactive | Take the workflow's reopen transition out of Inactive (in FED it is Reopen, to New), then move to the status recorded in the dry run if it differs. Check the resolution is cleared |

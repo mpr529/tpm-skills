@@ -87,9 +87,15 @@ describe('write order', () => {
     assert.match(step, /link first, then the description note, then the status/);
   });
 
+  test('park reads the new link id, since creating a link does not return it', () => {
+    assert.match(BODY, /does not return the new link's id, so read it with `jira_get_issue_links`/);
+  });
+
   test('unpark keeps the same order', () => {
     const unpark = section({ text: BODY, title: 'Task 2: Unpark', level: 3 });
     assert.match(unpark, /link change first, then the description, then the status/);
+    assert.match(unpark, /resolution and resolution date are empty/);
+    assert.match(unpark, /reopen transition/);
   });
 
   test('the quality rule states the same order', () => {

@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, epic, park, inactive, portfolio, hygiene, gap-finder]
-  version: "1.1.0"
+  version: "1.1.1"
   updated: "2026-12-10"
 ---
 
@@ -62,7 +62,7 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 6. Show the dry run the Write gate describes. Wait for the user's yes.
 7. Before writing, back up the epic: write its current description, status and `Contents` links to a local backup file and show the path. This is required. With no file system, print them in full under "Backup" and wait for the user to confirm they saved it.
 8. Re-read the epic right before writing. If its description, status or links changed since step 1, show what changed and ask again.
-9. Apply in this order: **link first, then the description note, then the status.** Create the link with `jira_create_issue_link` (`issue` = epic, `relation` = `partly makes up`, `target_issue` = the L2), only when step 3 found no chain to keep. Update the description with `jira_batch_update_issues`. Transition with `jira_transition_issue` to `Inactive`. If any step fails, stop and follow Troubleshooting before going on.
+9. Apply in this order: **link first, then the description note, then the status.** Create the link with `jira_create_issue_link` (`issue` = epic, `relation` = `partly makes up`, `target_issue` = the L2), only when step 3 found no chain to keep. Update the description with `jira_batch_update_issues`. Transition with `jira_transition_issue` to `Inactive`. `jira_create_issue_link` does not return the new link's id, so read it with `jira_get_issue_links` before reporting. If any step fails, stop and follow Troubleshooting before going on.
 10. Verify by re-reading the epic. Check that its status is Inactive. Check that its chain reaches exactly one L2, the TPMO Epic from the dry run, whether directly or through the kept container chain. Check the note is at the top of the description. Check the text below the `Parked` section equals the backed-up description, comparing with line endings and trailing spaces normalized; any other difference means the write changed the description, so restore it from the backup. Check the open-ticket count matches step 2. A tool reporting success is not verification.
 11. Report the result per epic: `KEY (Summary)`, the L2 as `KEY (Summary)`, the new link id, the tickets kept, and the undo steps from `park_references.md` § Undo.
 
@@ -70,9 +70,9 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 
 1. Read the epic as in Task 1 step 1. Stop if its status is not Inactive.
 2. Resolve its L2 chain as in Task 1 step 3. Check it still reaches exactly one L2 (a TPMO Epic), and ask the user whether that L2 is still right.
-3. Call `jira_get_transitions` and offer the open statuses it lists (for example Backlog or To Do). Ask which one.
+3. Call `jira_get_transitions` and offer the open statuses it lists. Out of Inactive a workflow often offers only a reopen transition (in FED: Reopen, to New); take it, and move on to the status the user picks only if it differs. Ask which one.
 4. Show a dry run: status change, the `Parked` section to remove (or replace with "Unparked YYYY-MM-DD by <who>: <why>."), and any link change. Wait for the user's yes.
-5. Apply: link change first, then the description, then the status. Re-read to verify, then report as in Task 1 step 11.
+5. Apply: link change first, then the description, then the status. Re-read to verify: the status is the chosen open one, and the resolution and resolution date are empty. Inactive set resolution Done; if reopening left it set, stop and say so, because the Gap Finder and every rollup still read the epic as resolved. Clearing it needs the project's Jira admin. Then report as in Task 1 step 11.
 
 ## Examples
 

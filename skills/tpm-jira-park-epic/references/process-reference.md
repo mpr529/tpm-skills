@@ -4,7 +4,7 @@
 
 This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 
 ---
 
@@ -64,5 +64,6 @@ At quarterly planning, list parked epics with the planning-review query in `park
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.1.1 | 2026-12-10 | TPM Skills Repository | Live-test fixes (FED-5604): unpark checks the resolution is cleared, park reads the new link id with `jira_get_issue_links`, Inactive sets resolution Done and FED exits it only through Reopen. |
 | 1.1.0 | 2026-12-10 | TPM Skills Repository | Review fixes: resolve the L2 chain through container epics before linking, require the parent to be a TPMO Epic, check the description round trip, required backup file, failed-transition recovery. |
 | 1.0.0 | 2026-12-09 | TPM Skills Repository | Initial release. |
