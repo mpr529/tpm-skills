@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.6.1
+**Version:** 1.6.2
 
 ---
 
@@ -337,6 +337,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.6.2 | 2026-12-10 | TPM Skills Repository | Related skills links `tpm-jira-park-epic`. |
 | 1.6.1 | 2026-12-04 | TPM Skills Repository | Brief mode takes its inputs in Task 1 step 1 and runs only the Brief check in step 4. The Epic reader brief names the Cursor tool spelling. |
 | 1.6.0 | 2026-12-04 | TPM Skills Repository | Adds check_milestones.ts, which checks the milestone table and Monday CSV before a plan is shown; Brief mode and RAID seeds get a fresh-context sub-agent check; an existing Initiative's Epics are read by one read-only sub-agent; task steps move to references/task_steps.md. check_milestones.ts now checks that dated milestones are listed in ascending date order and no longer reports a duplicate M-ID as also out of order. |
 | 1.5.4 | 2026-12-03 | TPM Skills Repository | The Monday CSV Owner email column now maps from the milestone table's Owner email column instead of the Owner name, and the dependency types reference lists the Other type that the register already uses. |
