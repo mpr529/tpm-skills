@@ -141,3 +141,84 @@ describe('queries', () => {
     assert.ok(BODY.includes('parent = KEY'), 'troubleshooting names the fallback');
   });
 });
+
+describe('l2 chain', () => {
+  const park = () => section({ text: BODY, title: 'Task 1: Park', level: 3 });
+
+  test('resolves the chain through container epics before proposing a link', () => {
+    const step = park()
+      .split('\n')
+      .find((l) => l.startsWith('3. '));
+    assert.ok(step, 'no step 3');
+    assert.match(step, /Resolve its L2 chain before proposing any link/);
+    assert.match(park(), /up to 8 hops/);
+    assert.match(park(), /keep that chain and add no link/);
+  });
+
+  test('an L2 must be a TPMO Epic, not an Initiative or another type', () => {
+    assert.match(park(), /TPMO \*\*Epic\*\* \(an L2 Capability\)/);
+    assert.match(park(), /The first TPMO issue reached is not an Epic/);
+    const verify = park()
+      .split('\n')
+      .find((l) => l.startsWith('10. '));
+    assert.ok(verify, 'no step 10');
+    assert.match(verify, /the TPMO Epic from the dry run/);
+  });
+
+  test('links only when no chain was found, and matches links by direction text', () => {
+    const apply = park()
+      .split('\n')
+      .find((l) => l.includes('Apply in this order'));
+    assert.match(apply ?? '', /only when step 3 found no chain to keep/);
+    assert.match(
+      section({ text: REFS, title: 'Contents link' }),
+      /type\.outward` is "partly makes up"/
+    );
+  });
+
+  test('an unreadable chain stops the skill instead of counting as no L2', () => {
+    assert.match(park(), /Never treat a chain you could not read as having no L2/);
+  });
+
+  test('the example shows a container chain kept with no new link', () => {
+    assert.match(section({ text: BODY, title: 'Examples' }), /keeps that chain and adds no link/);
+  });
+});
+
+describe('description round trip', () => {
+  const park = () => section({ text: BODY, title: 'Task 1: Park', level: 3 });
+
+  test('the description is read as wiki markup, or the skill stops', () => {
+    assert.match(park(), /must be read as Jira wiki markup/);
+    assert.match(park(), /If the read returns Markdown or HTML, stop/);
+  });
+
+  test('verification compares the text below the note with the backup', () => {
+    const verify = park()
+      .split('\n')
+      .find((l) => l.startsWith('10. '));
+    assert.match(verify ?? '', /equals the backed-up description/);
+    assert.match(verify ?? '', /line endings and trailing spaces normalized/);
+  });
+
+  test('the backup is a required file', () => {
+    const step = park()
+      .split('\n')
+      .find((l) => l.startsWith('7. '));
+    assert.match(step ?? '', /backup file and show the path\. This is required/);
+    assert.doesNotMatch(BODY, /if the host has a file system, or print it/);
+  });
+});
+
+describe('partial writes', () => {
+  test('troubleshooting covers a failed transition after the link and note landed', () => {
+    const trouble = section({ text: BODY, title: 'Troubleshooting' });
+    assert.match(trouble, /transition to Inactive fails after the link and the note both landed/);
+    assert.match(trouble, /retry the transition/);
+    assert.match(trouble, /undo the link by id and restore the description from the backup/);
+  });
+
+  test('the write gate says a partial write stops and offers retry or undo', () => {
+    assert.match(section({ text: BODY, title: 'Write gate' }), /If a write fails partway, stop/);
+  });
+});
