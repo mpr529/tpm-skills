@@ -188,8 +188,8 @@ const START: Walk = { hops: 0, visiting: new Set<string>() };
 type Target = 'initiative' | 'ktlo';
 
 /** One upward walk to an Initiative other than KTLO, or to KTLO, at most MAX_HOPS hops. */
-function walkTo(key: string, graph: Graph, target: Target, walk: Walk): Chain {
-  const { hops, visiting } = walk;
+function walkTo(key: string, graph: Graph, walk: Walk & { target: Target }): Chain {
+  const { hops, visiting, target } = walk;
   const none = (reason: Chain['reason']): Chain => ({
     key,
     initiative: null,
@@ -221,7 +221,7 @@ function walkTo(key: string, graph: Graph, target: Target, walk: Walk): Chain {
   const next = new Set(visiting).add(key);
   let failure: Chain | undefined;
   for (const up of ups) {
-    const chain = walkTo(up, graph, target, { hops: hops + 1, visiting: next });
+    const chain = walkTo(up, graph, { hops: hops + 1, visiting: next, target });
     if (chain.initiative) return { ...chain, key, l2: chain.l2 ?? key };
     failure ??= chain;
   }
@@ -236,9 +236,9 @@ function walkTo(key: string, graph: Graph, target: Target, walk: Walk): Chain {
  * link order that is or reaches TPMO-817, with `l2` the issue directly under it.
  */
 export function resolveChain(key: string, graph: Graph, walk: Walk = START): Chain {
-  const initiative = walkTo(key, graph, 'initiative', walk);
+  const initiative = walkTo(key, graph, { ...walk, target: 'initiative' });
   if (initiative.initiative) return initiative;
-  const ktlo = walkTo(key, graph, 'ktlo', walk);
+  const ktlo = walkTo(key, graph, { ...walk, target: 'ktlo' });
   return ktlo.initiative ? ktlo : initiative;
 }
 
