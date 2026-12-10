@@ -2,12 +2,12 @@
 name: tpm-program-plan
 description: >-
   Triggers: "draft a program plan", "/tpm-program-plan". Builds a program plan with milestones and
-  RACI. Not for: auditing a Jira hierarchy.
+  RACI. Not for: Jira audits (tpm-jira-hierarchy-scan).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, planning, jira, monday, saas, discovery]
-  version: "1.6.1"
-  updated: "2026-12-04"
+  version: "1.6.2"
+  updated: "2026-12-09"
 ---
 
 # Build a Program Plan
@@ -140,4 +140,5 @@ Writes to **Jira** only on request. This skill documents the Jira hierarchy and 
 - **`tpm-raid-log`** — receives the Task 6 seeds; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
 - **`tpm-consensus`** — parallel analyses of ordering or scope trade-offs; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`tpm-debate`** — debate contested scope or ordering before baselining; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
+- **`tpm-jira-hierarchy-scan`** — scans projects for epics that roll up wrong, and audits a team's portfolio hierarchy; see [`../tpm-jira-hierarchy-scan/SKILL.md`](../tpm-jira-hierarchy-scan/SKILL.md)
 - **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill (`wk-product-brief`); preferred upstream input once a Brief is `In Development` or signed. If the URL breaks: `references/process-reference.md` § Upstream artifact.

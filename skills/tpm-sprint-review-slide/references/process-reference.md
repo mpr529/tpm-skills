@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.5.0
+**Version:** 1.5.1
 
 ---
 
@@ -80,11 +80,13 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 ## Related skills
 
 - **`tpm-async-standup-threads`**: groups the same active sprint by epic for daily async standups. See `tpm-async-standup-threads`.
+- **`tpm-jira-hierarchy-scan`**: finds and fixes the epics this slide shows as "Not linked to an L2". See `tpm-jira-hierarchy-scan`.
 
 ## Changelog
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.1 | 2026-12-09 | TPM Skills Repository | Related skills link tpm-jira-hierarchy-scan. |
 | 1.5.0 | 2026-12-08 | TPM Skills Repository | The request builder now rejects a goal with no status and a slide with no anchor level, as slide_json.md already requires, instead of filling in Partially met and L2; a complete slide builds the same as before. |
 | 1.4.0 | 2026-12-04 | TPM Skills Repository | One sub-agent sends batch-01.json unchanged, reads the slide back, runs the new verify_slide.ts against the batch and views the thumbnail, so the batch and thumbnail stay out of the main agent's context; Step 3 saves every Jira page unchanged and counts with sprint_tools.ts summarize (which now also reads MCP text blocks) instead of a hand tally; SKILL.md moves step detail to references/step_details.md |
 | 1.3.5 | 2026-12-03 | TPM Skills Repository | Write CLI output with process.stdout.write instead of console.log; output is byte-identical |

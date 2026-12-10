@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.6.1
+**Version:** 1.6.2
 
 ---
 
@@ -329,6 +329,7 @@ Existing JIRA Initiative key (if any): [key or none]
 - `tpm-raid-log`: receives assumptions, risks, and decisions seeded from planning
 - `tpm-consensus`: stress-test sequencing, dependency, or scope judgments before baselining
 - `tpm-debate`: argue out contested scope, milestone ordering, or dependency calls over rebuttal rounds before baselining
+- `tpm-jira-hierarchy-scan`: scan the projects behind a plan for epics that roll up wrong
 - **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)): Product Brief skill; use as upstream input when available; see **Upstream artifact** above for the handoff point and how to find the skill if the URL changes
 
 ---
@@ -337,6 +338,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.6.2 | 2026-12-09 | TPM Skills Repository | The Not for: line hands Jira audits to tpm-jira-hierarchy-scan, and Related skills link tpm-jira-hierarchy-scan. |
 | 1.6.1 | 2026-12-04 | TPM Skills Repository | Brief mode takes its inputs in Task 1 step 1 and runs only the Brief check in step 4. The Epic reader brief names the Cursor tool spelling. |
 | 1.6.0 | 2026-12-04 | TPM Skills Repository | Adds check_milestones.ts, which checks the milestone table and Monday CSV before a plan is shown; Brief mode and RAID seeds get a fresh-context sub-agent check; an existing Initiative's Epics are read by one read-only sub-agent; task steps move to references/task_steps.md. check_milestones.ts now checks that dated milestones are listed in ascending date order and no longer reports a duplicate M-ID as also out of order. |
 | 1.5.4 | 2026-12-03 | TPM Skills Repository | The Monday CSV Owner email column now maps from the milestone table's Owner email column instead of the Owner name, and the dependency types reference lists the Other type that the register already uses. |

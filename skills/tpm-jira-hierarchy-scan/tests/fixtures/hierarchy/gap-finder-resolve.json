@@ -1,0 +1,156 @@
+{
+  "note": "Recorded from the Initiative Gap Finder's resolveEpic (Workiva/tpm-utility-apps apps/initiative-gap-finder/src/resolve.ts, cd026bd1c on gap-finder-epics-cli) over epics.json and parents.json. Re-record when the Gap Finder's chain rules change.",
+  "source": {
+    "repo": "Workiva/tpm-utility-apps",
+    "commit": "cd026bd1c on gap-finder-epics-cli",
+    "function": "resolveEpic",
+    "ktloIgnored": "TPMO-817"
+  },
+  "epics": {
+    "ABC-1": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-2": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9002"
+    },
+    "ABC-3": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-4": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-5": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "ABC-5"
+    },
+    "ABC-6": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-7": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-8": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-9": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-10": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-11": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-12": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-13": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-30": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-31": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-32": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-33": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-34": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-35": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-36": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-37": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-14": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "ABC-14"
+    },
+    "ABC-15": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "ABC-15"
+    },
+    "ABC-16": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-17": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-18": {
+      "found": true,
+      "initiativeKey": "TPMO-9200",
+      "capabilityKey": "ABC-18"
+    },
+    "ABC-19": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    },
+    "ABC-38": {
+      "found": false,
+      "initiativeKey": null,
+      "capabilityKey": null
+    },
+    "ABC-39": {
+      "found": true,
+      "initiativeKey": "TPMO-9000",
+      "capabilityKey": "TPMO-9001"
+    }
+  }
+}
