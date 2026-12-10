@@ -82,7 +82,7 @@ Tasks 1 and 2 only read **Jira**: never call a tool that creates, updates, links
 2. Show the dry run the Write gate describes, with each row's writes in order, and wait for the user's yes.
 3. Right before each row's write, re-read that epic's links live. Drop or re-confirm any row whose links changed since the scan, and take each link id to delete from this re-read.
 4. Apply each row's writes in order: create with `jira_create_issue_link` (`issue` = the epic, `relation` = `partly makes up`, or `relates to` for a Related link, `target_issue` = the parent), then delete the old link by id with `jira_delete_issue_link` if the row replaces or drops one. Create before delete.
-5. Verify by re-reading: each epic has exactly the `Contents` parents the dry run showed.
+5. Verify by re-reading with `jira_get_issue_links`: each epic has exactly the `Contents` parents the dry run showed. `jira_create_issue_link` does not return the new link's id, so take it from this re-read for the report.
 6. Report every change with its link id, the approver, the backup path, and the undo step.
 
 ## Examples

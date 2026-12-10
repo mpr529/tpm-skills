@@ -123,6 +123,10 @@ describe('check table', () => {
     assert.match(PROCESS, /complements the Initiative Gap Finder rather than duplicating it/);
   });
 
+  test('relink reads the new link id back, since creating a link does not return it', () => {
+    assert.match(BODY, /does not return the new link's id, so take it from this re-read/);
+  });
+
   test('the script reports which checks ran', () => {
     assert.match(CHECKS, /A check missing from `checksRun` was not run; it is not clean/);
     assert.match(BODY, /`checksRun` says which checks ran/);
