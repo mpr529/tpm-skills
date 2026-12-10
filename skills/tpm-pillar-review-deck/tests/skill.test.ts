@@ -126,6 +126,37 @@ describe('quality rules', () => {
   });
 });
 
+describe('allocation percents', () => {
+  const allocation = (): string =>
+    section({ text: SKILL.read('references/data_sources.md'), title: 'Allocation' });
+
+  test('defines the percent as a share of completed work days and matches on PMO key', () => {
+    assert.match(allocation(), /share of the pillar's completed work days in the review quarter/);
+    assert.match(allocation(), /by PMO key/);
+  });
+
+  test('hands the TPM the percents instead of writing them into the deck', () => {
+    assert.match(allocation(), /never writes these percents into the deck/);
+    assert.match(instructions(), /^13\. .*never writes them into the deck/m);
+    assert.match(steps(), /## Step 13: Allocation percents/);
+  });
+
+  test('keeps the blank `_ac` line beside the "+N more" line', () => {
+    assert.match(allocation(), /\+N more L2s in Jira/);
+    assert.match(allocation(), /blank line/);
+  });
+
+  test('runs the sum check only where every L2 is listed, and never estimates', () => {
+    assert.match(allocation(), /only on a pillar L1 slide that lists every one of its L2s/);
+    assert.match(allocation(), /leave `—%`/);
+    assert.match(allocation(), /Never estimate a percent/);
+  });
+
+  test('names no dashboard address', () => {
+    assert.doesNotMatch(SKILL.read('references/data_sources.md'), /script\.google\.com/);
+  });
+});
+
 describe('available scripts', () => {
   test('the table lists check_deck.ts', () => {
     const scripts = section({ text: SKILL.read(), title: 'Available Scripts' });
