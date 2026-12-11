@@ -161,7 +161,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: 0.13.12
+          version: 0.13.13
 
       - name: Lint workflows (zizmor)
         run: uvx zizmor@1.33.1 --offline --config .github/zizmor.yml .github/workflows
@@ -186,7 +186,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: 0.13.12
+          version: 0.13.13
 
       - uses: actions/setup-node@v7.2.0
         with:
