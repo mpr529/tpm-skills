@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.3.0
+**Version:** 1.3.1
 
 ---
 
@@ -78,6 +78,7 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.1 | 2026-12-11 | TPM Skills Repository | Tighten TypeScript types in the shared sheet_rows script; no behavior change |
 | 1.3.0 | 2026-12-04 | TPM Skills Repository | elevated_risks.ts takes --app-url and counts a line as sent by Heads Up only when its link goes to APP_URL?risk=; a ?risk= link to another site stays an item. A description that is not text (such as an ADF object) is reported under unreadable instead of as a ticket with no section. ledger_state.ts takes the key state from the shared keyState in sheet_rows.ts. It finds the Heads Up link by comparing the link's origin and path with --app-url, not with a pattern built from it. |
 | 1.2.0 | 2026-12-04 | TPM Skills Repository | Steps 2 and 4 now run through scripts: a read-only sub-agent saves the Ledgers and Jira cache tabs and scripts/ledger_state.ts works out the state, and saves the Jira tickets so scripts/elevated_risks.ts returns the Elevated Risks & Issues items per ticket. Without sub-agents the main agent runs the scripts itself. SKILL.md is shorter, with detail moved to references/, an Available Scripts table and scripts/package.json. |
 | 1.1.2 | 2026-12-02 | TPM Skills Repository | Merged a Purpose bullet that repeated the description into the other bullets |
