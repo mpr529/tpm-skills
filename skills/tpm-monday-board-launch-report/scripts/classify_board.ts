@@ -245,22 +245,18 @@ function itemsList(page: unknown): Dict[] {
 export function readItems(pages: unknown[]): Item[] {
   const byId = new Map<string, Item>();
   const parentOf = new Map<string, string>();
-  const order: string[] = [];
   for (const page of pages) {
     for (const raw of itemsList(page)) {
       const id = String(raw['id']);
       if (raw['id'] === undefined || byId.has(id)) continue;
       byId.set(id, toItem(raw));
-      order.push(id);
       const parent = raw['parent_item_id'] ?? raw['parentItemId'];
       if (parent !== undefined && parent !== null && parent !== '')
         parentOf.set(id, String(parent));
     }
   }
   const roots: Item[] = [];
-  for (const id of order) {
-    const item = byId.get(id);
-    if (!item) continue;
+  for (const [id, item] of byId) {
     const parent = byId.get(parentOf.get(id) ?? '');
     if (!parent) {
       roots.push(item);
