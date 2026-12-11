@@ -1,2 +1,2 @@
 configDependencies:
-  '@workiva/pnpm-plugin-config': 3.0.2
+  '@workiva/pnpm-plugin-config': 3.1.0
