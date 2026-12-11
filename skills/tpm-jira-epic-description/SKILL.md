@@ -31,6 +31,7 @@ Full human context, the reasoning behind each rule, and failure modes: [process-
 | Park or reopen an epic | Out of scope: this skill writes only the description. Change the status by hand, after checking its effect on portfolio counts |
 | Find epics with no L2 parent or other hierarchy problems | Out of scope. The Initiative Gap Finder lists unclassified epics |
 | Map a program plan's workstreams onto epics | Hand off to `tpm-program-plan` |
+| Close out tickets stuck in Merged | Hand off to `tpm-jira-merged-sweep` |
 
 When the request names only a topic, ask for the epic keys.
 
@@ -135,3 +136,4 @@ h2. References
 ## Related skills
 
 - **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics; Task detection hands that request to it
+- **`tpm-jira-merged-sweep`**: moves tickets stuck in Merged to Done after the owner approves; Task detection hands that request to it; see [`../tpm-jira-merged-sweep/SKILL.md`](../tpm-jira-merged-sweep/SKILL.md)

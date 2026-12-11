@@ -303,19 +303,19 @@ describe('draft against the old description', () => {
   });
 
   test('an inline macro does not stitch the prose around it into new text', () => {
-    const old = 'h2. Notes\nRun {code}pnpm test{code} first.';
-    const draft = `${DELIVERY}\n${old}`;
-    assert.deepEqual(checkDraft(draft, old).willBeRemoved, []);
+    const withMacro = 'h2. Notes\nRun {code}pnpm test{code} first.';
+    const draft = `${DELIVERY}\n${withMacro}`;
+    assert.deepEqual(checkDraft(draft, withMacro).willBeRemoved, []);
   });
 
   test('identifiers that are not tickets, and keys under template headings, are not listed', () => {
-    const old = [
+    const notTickets = [
       'h2. Notes',
       'Fixes CVE-2024-1234 and CWE-79; files are UTF-8 and signed with SHA-256 (ISO-8601 dates).',
       'h2. What belongs here',
       'Feature requests go to ABC-900 instead.',
     ].join('\n');
-    const removed = checkDraft(DELIVERY, old).willBeRemoved ?? [];
+    const removed = checkDraft(DELIVERY, notTickets).willBeRemoved ?? [];
     for (const id of ['CVE-2024', 'CWE-79', 'UTF-8', 'SHA-256', 'ISO-8601', 'ABC-900']) {
       assert.ok(!removed.includes(id), id);
     }
