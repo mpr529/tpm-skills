@@ -127,4 +127,4 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 ## Related skills
 
 - **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics with `Contents` links; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
-- **`tpm-jira-epic-description`**, **`tpm-jira-merged-sweep`**: epic descriptions and Merged tickets; Task detection hands those to them
+- **`tpm-jira-epic-description`**, **`tpm-jira-merged-sweep`**: epic descriptions and Merged tickets; see [`../tpm-jira-epic-description/SKILL.md`](../tpm-jira-epic-description/SKILL.md), [`../tpm-jira-merged-sweep/SKILL.md`](../tpm-jira-merged-sweep/SKILL.md)
