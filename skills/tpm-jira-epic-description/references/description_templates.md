@@ -4,7 +4,7 @@
 
 ## Templates
 
-Write in Jira wiki markup: `h2.` headings and `*` bullets. A section runs from its `h2.` line to the next `h2.` or `h3.` line.
+Write in Jira wiki markup: `h2.` headings and `*` bullets (`#` for a numbered list). A section runs from its `h2.` line to the next `h2.` or `h3.` line.
 
 ### Template A: delivery epic
 
@@ -55,12 +55,12 @@ and the whole description is at least 150 characters. A description that fails i
 
 Scope and Done when carry no dates and no progress words. `scripts/check_description.ts` checks both.
 
-- **Dates:** ISO dates (`2027-03-01`), slash dates with a real month and day (`3/1`, `12/31/2027`), a month with a day or year (`March 1`, `Mar 2027`), and quarters (`Q1 2027`, `2027Q1`).
+- **Dates:** ISO dates (`2027-03-01`), slash dates with a real month and day and either a year (`12/31/2027`) or a preceding by, on, before, until or due (`by 3/1`), a month with a day or year (`March 1`, `Mar 2027`), and quarters (`Q1 2027`, `2027Q1`).
 - **Progress words:** `in progress`, `almost done`, `underway`, `on track`, `blocked`, `behind schedule`, `ahead of schedule`, `percent complete`, `% complete`, `so far`.
 
-Progress words match as whole words, so "unblocked" and "session tracking" pass, and a slash pair that is not a month and day ("24/7") is not a date.
+Progress words match as whole words, so "unblocked" and "session tracking" pass. A slash pair with no year and no by, on, before, until or due ("1/2 of the components", "24/7") is not a date.
 
-Write descriptions in Jira wiki markup. A Markdown heading (`## Scope`) fails the check.
+Write descriptions in Jira wiki markup. A Markdown heading with a name the template uses (`## Scope`) fails the check; other `#` lines are numbered-list items in wiki markup, and `{code}` and `{noformat}` blocks are not checked. Done when counts top-level `*` and `#` items.
 
 ## Output format
 

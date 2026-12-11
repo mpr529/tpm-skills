@@ -191,6 +191,17 @@ describe('limits and wording', () => {
     for (const date of ['3/1', '12/31', '03/15/2027']) {
       assert.equal(rule(`${DELIVERY}\n* Ship by ${date}.`, 'no-dates'), false, date);
     }
+    assert.equal(rule(`${DELIVERY}\n* Ship 12/31/2027.`, 'no-dates'), false);
+  });
+
+  test('fractions and ratios are not dates', () => {
+    for (const text of [
+      '* At least 1/2 of the wrapper components pass the audit.',
+      '* The grid renders 12/24 columns on a tablet.',
+      '* 3/4 of the suites run in parallel.',
+    ]) {
+      assert.equal(rule(`${DELIVERY}\n${text}`, 'no-dates'), true, text);
+    }
   });
 
   test('a bucket epic may name its year', () => {
@@ -199,6 +210,25 @@ describe('limits and wording', () => {
 
   test('markdown headings fail', () => {
     assert.equal(rule(DELIVERY.replace('h2. Scope', '## Scope'), 'wiki-markup'), false);
+    assert.equal(rule(DELIVERY.replace('h2. Done when', '# Done when'), 'wiki-markup'), false);
+  });
+
+  test('Jira numbered lists and code comments are wiki markup, and numbered items count', () => {
+    const numbered = DELIVERY.replace(
+      /h2\. Done when[\s\S]*$/,
+      'h2. Done when\n# Unit tests import components only from the package.\n# Visual tests run on the new engine.\n## Including the dark theme.'
+    );
+    assert.equal(rule(numbered, 'wiki-markup'), true);
+    assert.equal(rule(numbered, 'done-when-bullets'), true);
+    const code = `${DELIVERY}\nh2. Setup\n{code}\n# Scope\npnpm install\n{code}`;
+    assert.equal(rule(code, 'wiki-markup'), true);
+  });
+
+  test('CRLF line endings check the same as LF', () => {
+    const crlf = DELIVERY.replaceAll('\n', '\r\n');
+    assert.deepEqual(checkDescription(crlf), checkDescription(DELIVERY));
+    const scope = checkDescription(crlf).results.find((r) => r.rule === 'scope-length');
+    assert.equal(scope?.pass, true);
   });
 });
 
@@ -266,6 +296,32 @@ describe('draft against the old description', () => {
     );
   });
 
+  test('CRLF in the old description does not list kept blocks', () => {
+    const kept = 'h2. Demos\n{panel:title=Env}\nprod\nstaging\n{panel}\n|| Env ||\n| prod |';
+    const draft = `${DELIVERY}\n${kept}`;
+    assert.deepEqual(checkDraft(draft, kept.replaceAll('\n', '\r\n')).willBeRemoved, []);
+  });
+
+  test('an inline macro does not stitch the prose around it into new text', () => {
+    const old = 'h2. Notes\nRun {code}pnpm test{code} first.';
+    const draft = `${DELIVERY}\n${old}`;
+    assert.deepEqual(checkDraft(draft, old).willBeRemoved, []);
+  });
+
+  test('identifiers that are not tickets, and keys under template headings, are not listed', () => {
+    const old = [
+      'h2. Notes',
+      'Fixes CVE-2024-1234 and CWE-79; files are UTF-8 and signed with SHA-256 (ISO-8601 dates).',
+      'h2. What belongs here',
+      'Feature requests go to ABC-900 instead.',
+    ].join('\n');
+    const removed = checkDraft(DELIVERY, old).willBeRemoved ?? [];
+    for (const id of ['CVE-2024', 'CWE-79', 'UTF-8', 'SHA-256', 'ISO-8601', 'ABC-900']) {
+      assert.ok(!removed.includes(id), id);
+    }
+    assert.ok(removed.includes('h2. Notes'));
+  });
+
   test('an old description in the L2 Capability template fails the draft', () => {
     for (const heading of L2_TEMPLATE_HEADINGS) {
       const report = checkDraft(DELIVERY, `h2. ${heading}\nSomething`);
@@ -275,7 +331,7 @@ describe('draft against the old description', () => {
     assert.ok(!checkDraft(DELIVERY, 'h2. Demos\nx').results.some((r) => r.rule === 'not-an-l2'));
   });
 
-  test('epics mode marks L2 Capabilities by project and type or by template', () => {
+  test('epics mode marks every TPMO issue, any L2-template description, and non-epics', () => {
     const rows = checkEpics([
       { key: 'TPMO-9', fields: { issuetype: { name: 'Epic' }, description: DELIVERY } },
       {
@@ -284,14 +340,16 @@ describe('draft against the old description', () => {
       },
       { key: 'ABC-2', fields: { issuetype: { name: 'Epic' }, description: DELIVERY } },
       { key: 'TPMO-10', fields: { issuetype: { name: 'Initiative' }, description: DELIVERY } },
+      { key: 'ABC-3', fields: { issuetype: { name: 'Story' }, description: DELIVERY } },
     ]);
     assert.deepEqual(
-      rows.map((r) => [r.key, r.l2]),
+      rows.map((r) => [r.key, r.l2, r.epic]),
       [
-        ['TPMO-9', true],
-        ['ABC-1', true],
-        ['ABC-2', false],
-        ['TPMO-10', false],
+        ['TPMO-9', true, true],
+        ['ABC-1', true, true],
+        ['ABC-2', false, true],
+        ['TPMO-10', true, false],
+        ['ABC-3', false, false],
       ]
     );
   });
@@ -331,11 +389,30 @@ describe('cli', () => {
       'bad.json',
       JSON.stringify([{ key: 'ABC-2', fields: { description: 'thin' } }])
     );
+    const draft = tempFile('draft.txt', DELIVERY);
     assert.equal(main(['epics', good]), EXIT_OK);
-    assert.equal(main(['epics', bad]), EXIT_FAIL);
-    assert.equal(main(['draft', tempFile('draft.txt', DELIVERY)]), EXIT_OK);
+    assert.equal(main(['epics', bad]), EXIT_OK, 'a thin description is a finding, not an error');
+    assert.equal(main(['draft', draft]), EXIT_OK);
+    assert.equal(main(['draft', tempFile('thin.txt', 'thin')]), EXIT_FAIL);
     assert.equal(main([]), EXIT_INPUT);
     assert.equal(main(['other', good]), EXIT_INPUT);
     assert.equal(main(['epics', tempFile('x.json', '{"nope": 1}')]), EXIT_INPUT);
+  });
+
+  test('bad input and extra arguments exit 2', () => {
+    const good = tempFile('issues.json', JSON.stringify([{ key: 'ABC-1', fields: {} }]));
+    const draft = tempFile('draft.txt', DELIVERY);
+    const adf = { type: 'doc', version: 1, content: [] };
+    for (const body of [
+      'null',
+      '[null]',
+      '[{"fields": {}}]',
+      JSON.stringify([{ key: 'ABC-1', fields: { description: adf } }]),
+    ]) {
+      assert.equal(main(['epics', tempFile('x.json', body)]), EXIT_INPUT, body);
+    }
+    assert.equal(main(['epics', good, 'extra']), EXIT_INPUT);
+    assert.equal(main(['draft', draft, '--old', draft, 'extra']), EXIT_INPUT);
+    assert.equal(main(['draft', draft, '--new', draft]), EXIT_INPUT);
   });
 });

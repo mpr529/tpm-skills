@@ -8,19 +8,22 @@
  *   check_description.ts draft <draft.txt> [--old <old.txt>]
  *
  * `epics` reads a Jira search result (`{"issues": [...]}`) or a bare array of issues, each with
- * `key`, `fields.summary`, `fields.description` and `fields.issuetype`, and reports which
- * descriptions are usable and which epics are L2 Capabilities (`l2`), which the skill never drafts.
+ * `key`, `fields.summary`, `fields.description` (wiki markup text) and `fields.issuetype`, and
+ * reports which descriptions are usable, which issues are not epics (`epic`), and which are TPMO
+ * issues or carry the L2 Capability template (`l2`). The skill drafts neither of the last two.
  * `draft` checks one draft in Jira wiki markup; with `--old`, it also checks that every URL in
  * the old description is carried forward under `h2. References`, and lists under `willBeRemoved`
  * the old content outside the template (macros, tables, images, mentions, issue keys, other
  * sections) that the draft does not keep verbatim, for the owner to approve.
  *
- * Prints JSON. Exit codes: 0 every rule passes; 1 a rule fails; 2 bad input.
+ * Prints JSON. Exit codes: `epics` exits 0 whenever the file was read, since thin descriptions are
+ * the expected finding (read `usable`, `epic` and `l2`); `draft` exits 0 when every rule passes and
+ * 1 when one fails. Both exit 2 on bad input.
  */
 import { readFileSync } from 'node:fs';
 
 const USAGE =
-  'usage: node scripts/check_description.ts epics <issues.json> | draft <draft.txt> [--old <old.txt>]';
+  'usage: node $SK/scripts/check_description.ts epics <issues.json> | draft <draft.txt> [--old <old.txt>]';
 export const EXIT_OK = 0;
 export const EXIT_FAIL = 1;
 export const EXIT_INPUT = 2;
@@ -64,14 +67,21 @@ const MONTHS =
   'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 export const DATE_PATTERNS: RegExp[] = [
   /\b\d{4}-\d{2}-\d{2}\b/,
-  /\b(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])(?:\/\d{2,4})?\b/,
+  /\b(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\/\d{2,4}\b/,
+  /\b(?:by|on|before|until|due)\s+(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\b/i,
   new RegExp(`\\b(?:${MONTHS})\\.? +\\d{1,2}(?:st|nd|rd|th)?\\b`, 'i'),
   new RegExp(`\\b(?:${MONTHS})\\.? +\\d{4}\\b`, 'i'),
   /\bQ[1-4] ?\d{2,4}\b|\b\d{2,4} ?Q[1-4]\b/i,
 ];
 const HEADING_LINE = /^h([23])\.\s+(.*)$/;
-const MARKDOWN_HEADING = /^#{1,6}\s/m;
-const BULLET_LINE = /^\*\s+\S/;
+/**
+ * A `#` line is a numbered-list item in Jira wiki markup, so only a `#` line whose text is one of
+ * the headings this skill reads counts as a Markdown heading. Code and noformat blocks are skipped.
+ */
+const MARKDOWN_HEADING = /^#{1,6}\s+(.+?)\s*#*$/;
+const CODE_BLOCK = /\{(code|noformat)(?::[^}]*)?\}[\s\S]*?\{\1\}/gi;
+/** A top-level list item: `*` bullets or `#` numbered items. */
+const BULLET_LINE = /^[*#]\s+\S/;
 const URL = /https?:\/\/[^\s|\]}]+/g;
 const TRAILING_PUNCTUATION = /[.,;:)]+$/;
 
@@ -94,6 +104,11 @@ export interface Report {
 }
 
 class InputError extends Error {}
+
+/** Jira often stores `\r\n`; every check works on `\n` line endings. */
+export function normalize(text: string): string {
+  return text.replaceAll(/\r\n?/g, '\n');
+}
 
 /** Sections by heading, from each `h2.` or `h3.` line to the next one. */
 export function sections(text: string): Map<string, string> {
@@ -187,15 +202,16 @@ function deliveryRules(found: Map<string, string>): RuleResult[] {
 }
 
 /** The completeness rule and, for a template A description, the limits and wording rules. */
-export function checkDescription(text: string): Report {
+export function checkDescription(raw: string): Report {
+  const text = normalize(raw);
   const found = sections(text);
   const template = templateOf(found);
   const length = text.trim().length;
   const results: RuleResult[] = [
     result(
       'wiki-markup',
-      !MARKDOWN_HEADING.test(text),
-      'uses Markdown headings; write h2. headings'
+      markdownHeading(text) === null,
+      `uses a Markdown heading ("${markdownHeading(text)}"); write h2. headings`
     ),
     result(
       'completeness',
@@ -209,8 +225,24 @@ export function checkDescription(text: string): Report {
   return { template, l2Template: hasL2Template(text), pass: results.every((r) => r.pass), results };
 }
 
+/** Headings the skill reads by name: a `#` line with one of these is a Markdown heading. */
+const READ_HEADINGS = new Set<string>([
+  ...TEMPLATE_HEADINGS.A,
+  ...TEMPLATE_HEADINGS.B,
+  REFERENCES_HEADING,
+  ...L2_TEMPLATE_HEADINGS,
+]);
+
+function markdownHeading(text: string): string | null {
+  for (const line of text.replaceAll(CODE_BLOCK, '').split('\n')) {
+    const match = MARKDOWN_HEADING.exec(line.trim());
+    if (match && READ_HEADINGS.has((match[1] ?? '').trim())) return line.trim();
+  }
+  return null;
+}
+
 export function hasL2Template(text: string): boolean {
-  const found = sections(text);
+  const found = sections(normalize(text));
   return L2_TEMPLATE_HEADINGS.some((heading) => found.has(heading));
 }
 
@@ -220,6 +252,18 @@ const SINGLE_MACRO = /\{[a-z][\w-]*(?::[^}]*)?\}/gi;
 const IMAGE = /![^!\s][^!\n]*!/g;
 const MENTION = /\[~[^\]]+\]/g;
 const ISSUE_KEY = /\b[A-Z][A-Z0-9]+-\d+\b/g;
+/** Identifiers with the issue-key shape that are not Jira tickets. */
+const NOT_ISSUE_PREFIXES = new Set([
+  'CVE',
+  'CWE',
+  'GHSA',
+  'UTF',
+  'SHA',
+  'ISO',
+  'RFC',
+  'TLS',
+  'AES',
+]);
 const TABLE_LINE = /^\s*\|/;
 
 /** The template's own headings plus References: every other section is outside the template. */
@@ -229,7 +273,6 @@ const KNOWN_HEADINGS = new Set<string>([
   REFERENCES_HEADING,
 ]);
 
-/** Old content outside the template, each item as its exact text (a section as its heading line). */
 /**
  * Plain text outside every template section: before the first heading, or under a heading the
  * template doesn't have. A whole-field rewrite drops it like any other non-template content.
@@ -259,12 +302,27 @@ function looseProse(text: string): string[] {
   return paragraphs;
 }
 
-export function outsideTemplate(old: string): string[] {
+/** Text before the first heading or under a heading the template doesn't have. */
+function nonTemplateText(text: string): string {
+  const kept: string[] = [];
+  let inTemplateSection = false;
+  for (const line of text.split('\n')) {
+    const heading = HEADING_LINE.exec(line.trim());
+    if (heading) inTemplateSection = KNOWN_HEADINGS.has((heading[2] ?? '').trim());
+    else if (!inTemplateSection) kept.push(line);
+  }
+  return kept.join('\n');
+}
+
+/** Old content outside the template, each item as its exact text (a section as its heading line). */
+export function outsideTemplate(raw: string): string[] {
+  const old = normalize(raw);
   const items: string[] = [];
   let rest = old;
   for (const match of old.matchAll(BLOCK_MACRO)) {
     items.push(match[0]);
-    rest = rest.replace(match[0], '');
+    // A paragraph break, not '', so the prose on either side stays two separate pieces.
+    rest = rest.replace(match[0], '\n\n');
   }
   for (const match of rest.matchAll(SINGLE_MACRO)) items.push(match[0]);
   let table: string[] = [];
@@ -276,8 +334,12 @@ export function outsideTemplate(old: string): string[] {
     }
   }
   const noUrls = rest.replaceAll(URL, '');
-  for (const pattern of [IMAGE, MENTION, ISSUE_KEY]) {
+  for (const pattern of [IMAGE, MENTION]) {
     for (const match of noUrls.matchAll(pattern)) items.push(match[0]);
+  }
+  // Keys under the template's own headings are text the draft replaces on purpose.
+  for (const match of nonTemplateText(noUrls).matchAll(ISSUE_KEY)) {
+    if (!NOT_ISSUE_PREFIXES.has(match[0].split('-')[0] ?? '')) items.push(match[0]);
   }
   for (const line of old.split('\n')) {
     const heading = HEADING_LINE.exec(line.trim());
@@ -288,7 +350,9 @@ export function outsideTemplate(old: string): string[] {
 }
 
 /** checkDescription plus, given the old description, every old URL under References. */
-export function checkDraft(draft: string, old = ''): Report {
+export function checkDraft(rawDraft: string, rawOld = ''): Report {
+  const draft = normalize(rawDraft);
+  const old = normalize(rawOld);
   const report = checkDescription(draft);
   const oldUrls = urls(old);
   if (oldUrls.length > 0) {
@@ -318,52 +382,72 @@ export function checkDraft(draft: string, old = ''): Report {
   return report;
 }
 
-interface Issue {
-  key?: string;
-  fields?: { summary?: string; description?: string | null; issuetype?: { name?: string } };
-}
-
-/** The project that holds Initiatives and L2 Capabilities; a TPMO Epic is an L2. */
+/**
+ * The project that holds Initiatives (L1) and L2 Capabilities. Its descriptions follow the
+ * dashboard's templates, so no TPMO issue of any type is drafted here.
+ */
 export const L2_PROJECT = 'TPMO';
 
-function readIssues(path: string): Issue[] {
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function readIssues(path: string): unknown[] {
   const data: unknown = JSON.parse(readFileSync(path, 'utf8'));
-  const issues = Array.isArray(data) ? data : (data as { issues?: unknown }).issues;
+  const issues = Array.isArray(data) ? data : isObject(data) ? data['issues'] : undefined;
   if (!Array.isArray(issues))
     throw new InputError('expected a Jira search result or an array of issues');
-  return issues as Issue[];
+  return issues;
 }
 
-export function checkEpics(
-  issues: Issue[]
-): { key: string; summary: string; usable: boolean; l2: boolean; report: Report }[] {
-  return issues.map((issue) => {
-    if (!issue.key) throw new InputError('an issue has no key');
-    const report = checkDescription(issue.fields?.description ?? '');
-    const completeness = report.results.find((r) => r.rule === 'completeness');
-    return {
-      key: issue.key,
-      summary: issue.fields?.summary ?? '',
-      usable: completeness?.pass ?? false,
-      l2:
-        report.l2Template ||
-        (issue.key.split('-')[0] === L2_PROJECT &&
-          (issue.fields?.issuetype?.name ?? '').toLowerCase() === 'epic'),
-      report,
-    };
-  });
+export interface EpicRow {
+  key: string;
+  summary: string;
+  usable: boolean;
+  /** The issue type is Epic. Anything else is out of scope. */
+  epic: boolean;
+  /** A TPMO issue (Initiative or L2 Capability) or an L2-template description: hand to its owner. */
+  l2: boolean;
+  report: Report;
+}
+
+function issueRow(issue: unknown): EpicRow {
+  if (!isObject(issue) || typeof issue['key'] !== 'string' || !issue['key'])
+    throw new InputError('every issue needs a key');
+  const key = issue['key'];
+  const fields = isObject(issue['fields']) ? issue['fields'] : {};
+  const description = fields['description'] ?? '';
+  if (typeof description !== 'string')
+    throw new InputError(
+      `${key}: description is not text (a Jira Cloud ADF object?); read it as wiki markup`
+    );
+  const summary = typeof fields['summary'] === 'string' ? fields['summary'] : '';
+  const issuetype = isObject(fields['issuetype']) ? fields['issuetype']['name'] : undefined;
+  const report = checkDescription(description);
+  return {
+    key,
+    summary,
+    usable: report.results.find((r) => r.rule === 'completeness')?.pass ?? false,
+    epic: typeof issuetype === 'string' && issuetype.toLowerCase() === 'epic',
+    l2: report.l2Template || key.split('-')[0] === L2_PROJECT,
+    report,
+  };
+}
+
+export function checkEpics(issues: unknown[]): EpicRow[] {
+  return issues.map(issueRow);
 }
 
 function run(argv: string[]): number {
   const [mode, input, ...rest] = argv;
   if (input === undefined) throw new InputError(USAGE);
   if (mode === 'epics') {
-    const rows = checkEpics(readIssues(input));
-    console.log(JSON.stringify(rows, null, JSON_INDENT));
-    return rows.every((r) => r.report.pass) ? EXIT_OK : EXIT_FAIL;
+    if (rest.length > 0) throw new InputError(USAGE);
+    console.log(JSON.stringify(checkEpics(readIssues(input)), null, JSON_INDENT));
+    return EXIT_OK;
   }
   if (mode === 'draft') {
     let old = '';
+    if (rest.length > 2) throw new InputError(USAGE);
     if (rest.length > 0) {
       if (rest[0] !== '--old' || rest[1] === undefined) throw new InputError(USAGE);
       old = readFileSync(rest[1], 'utf8');

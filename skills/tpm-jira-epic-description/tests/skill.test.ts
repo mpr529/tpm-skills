@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { checkDescription, sections } from '../scripts/check_description.ts';
 import {
   clean,
   fencedBlocks,
@@ -21,26 +22,9 @@ const BODY = SKILL.read();
 const TEMPLATES = SKILL.read('references/description_templates.md');
 const PROCESS = SKILL.read('references/process-reference.md');
 
-const MIN_CHARS = 150;
 const SCOPE_MAX = 400;
 const BULLETS_MIN = 2;
 const BULLETS_MAX = 5;
-
-/** Wiki-markup sections: heading text → body, split on h2./h3. lines. */
-function wikiSections(text: string): Map<string, string> {
-  const out = new Map<string, string>();
-  let current: string | undefined;
-  for (const line of text.split('\n')) {
-    const match = line.match(/^h[23]\. (.+)$/);
-    if (match) {
-      current = (match[1] ?? '').trim();
-      out.set(current, '');
-    } else if (current !== undefined) {
-      out.set(current, `${out.get(current) ?? ''}${line}\n`);
-    }
-  }
-  return out;
-}
 
 function requiredHeadings(): string[][] {
   const rows = tableWith(section({ text: TEMPLATES, title: 'Completeness rule' }), 'Template');
@@ -49,28 +33,11 @@ function requiredHeadings(): string[][] {
   );
 }
 
-/** The completeness rule as documented: one heading pair present, and at least 150 characters. */
-function passes(description: string): boolean {
-  const names = [...wikiSections(description).keys()];
-  const pair = requiredHeadings().some((need) => need.every((h) => names.includes(h)));
-  return pair && description.length >= MIN_CHARS;
-}
-
-function bullets(body: string): number {
-  return body.split('\n').filter((l) => l.startsWith('* ')).length;
-}
-
-function checkDraft(draft: string): void {
-  assert.ok(passes(draft), `fails completeness:\n${draft}`);
-  const sections = wikiSections(draft);
-  const scope = sections.get('Scope');
-  if (scope !== undefined) {
-    assert.ok(scope.trim().length <= SCOPE_MAX, 'Scope too long');
-    const done = bullets(sections.get('Done when') ?? '');
-    assert.ok(done >= BULLETS_MIN && done <= BULLETS_MAX, `Done when has ${done} bullets`);
-  }
-  assert.doesNotMatch(draft, /\b20\d\d-\d\d-\d\d\b/, 'a draft carries a date');
-  assert.doesNotMatch(draft, /in progress|almost done/i, 'a draft carries progress words');
+/** Every rule the shipped checker applies; the worked examples must pass the real script. */
+function assertPasses(draft: string): void {
+  const report = checkDescription(draft);
+  const failed = report.results.filter((r) => !r.pass).map((r) => `${r.rule}: ${r.reason}`);
+  assert.ok(report.pass, `${failed.join('; ')}\n${draft}`);
 }
 
 function draftsIn(text: string): string[] {
@@ -100,8 +67,8 @@ describe('templates and completeness rule', () => {
   });
 
   test('the checker rejects a one-liner and a single heading', () => {
-    assert.ok(!passes('h2. Scope\nShort.\nh2. Done when\n* Done.'));
-    assert.ok(!passes(`h2. Scope\n${'x'.repeat(200)}`));
+    assert.ok(!checkDescription('h2. Scope\nShort.\nh2. Done when\n* Done.').pass);
+    assert.ok(!checkDescription(`h2. Scope\n${'x'.repeat(200)}`).pass);
   });
 });
 
@@ -121,7 +88,7 @@ describe('worked examples', () => {
   test('every finished draft in the references and SKILL.md passes', () => {
     const drafts = [...draftsIn(TEMPLATES), ...draftsIn(BODY)];
     assert.ok(drafts.length >= 3, `found ${drafts.length} drafts`);
-    for (const draft of drafts) checkDraft(draft);
+    for (const draft of drafts) assertPasses(draft);
   });
 
   test('both templates have a worked example', () => {
@@ -132,7 +99,7 @@ describe('worked examples', () => {
 
   test('the SKILL.md example carries its link under References', () => {
     const [draft = ''] = draftsIn(section({ text: BODY, title: 'Examples' }));
-    const refs = wikiSections(draft).get('References') ?? '';
+    const refs = sections(draft).get('References') ?? '';
     assert.match(refs, /https:\/\//);
   });
 });
@@ -164,7 +131,8 @@ describe('write gate and discipline', () => {
     assert.match(detection, /Stop and hand it to the L2's owner/);
     assert.match(detection, /by heading/);
     const steps = section({ text: BODY, title: 'Instructions' });
-    assert.match(steps, /Stop for any epic whose `l2` is true/);
+    assert.match(steps, /Stop for any issue whose `l2` is true/);
+    assert.match(steps, /Stop for any issue whose `epic` is false/);
     assert.match(BODY, /Never drafts or writes an L2 Capability's description/);
   });
 
