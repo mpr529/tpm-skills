@@ -17,9 +17,9 @@ Full human context, the evidence behind each check, and failure modes: [process-
 ## Purpose
 
 - Scans one or more Jira projects for the hierarchy problems the Initiative Gap Finder does not show: epics counted twice, siblings split across L2s, closed epics still holding open tickets, tickets that lost their epic, and stale epics. Produces an owner-assigned Markdown flag table with a suggested action per row.
-- Lists the epics the Gap Finder already counts as incorrectly mapped (unclassified, dual-linked, or linked straight to an Initiative), with the Gap Finder's own reason for each, and proposes a best-guess L2. It reads those from `initiative epics` or the Gap Finder project report and never recomputes them; the Gap Finder stays the source of truth.
+- Lists the epics the Gap Finder already counts as incorrectly mapped (unclassified, dual-linked, or linked straight to an Initiative), with the Gap Finder's own reason for each, and proposes a best-guess L2. It reads those from `initiative epics` or the Gap Finder project report and never recomputes them.
 - Runs a deeper team portfolio audit on request: the full epic population, findings with numbers, and a restructure proposal that the team's leads approve.
-- For engineering managers, TPMs and PMs before a planning or portfolio allocation meeting, after the Initiative Gap Finder shows unclassified epics, or as a weekly or monthly drift check.
+- For engineering managers, TPMs and PMs before a planning or allocation meeting, after the Gap Finder shows unclassified epics, or as a regular drift check.
 - Other phrases that run it: "why is this epic unclassified", "suggest an L2 for these epics", "epics counted under two L2s", "closed epics with open tickets", "tickets that lost their epic", "our work is not showing up in the portfolio view".
 
 ## Task detection
@@ -30,7 +30,9 @@ Full human context, the evidence behind each check, and failure modes: [process-
 | Count or list a project's unclassified epics, or ask why one is unclassified | Task 1 step 4 only: read them from `initiative epics` or the Gap Finder, with the reason, and propose L2s |
 | Understand a team's whole portfolio rollup and propose a restructure | Task 2: Team audit |
 | Apply relinks the user approved from a scan or audit | Task 3: Apply approved relinks |
-| Park a stale epic, move tickets stuck in Merged to Done, or write an epic's Scope and Done when | Say the scan changes none of these and the owner makes the change by hand, report any flag already found, and stop. Never transition or edit an issue |
+| Park a stale epic the team still wants | Hand off to `tpm-jira-park-epic`. The scan itself never transitions or edits an issue |
+| Move tickets stuck in Merged to Done | Hand off to `tpm-jira-merged-sweep` |
+| Write or fill in an epic's Scope and Done when | Hand off to `tpm-jira-epic-description` |
 | Map a new program's workstreams onto L2 and L3 epics | Hand off to `tpm-program-plan` |
 
 When a request could be a scan or an audit, ask: "A quick drift scan of open epics, or a full portfolio audit with a restructure proposal?"
@@ -62,7 +64,7 @@ Tasks 1 and 2 only read **Jira**: never call a tool that creates, updates, links
 6. Assign one owner per flag: the epic assignee, else the owner map entry, else "unassigned".
 7. If a previous run exists, mark each flag New, Still open (with the number of runs), or Resolved.
 8. Write the flag table in the format under **Quality rules**, then the Gap Finder list, then a count line: flags by check, checks not run, suppressed exceptions, and which child-count convention was used.
-9. End with the stale epics flagged "Park it? (owner decision)": the owner decides and parks them by hand. Merged tickets and thin descriptions are out of scope; say so in one line.
+9. End with the stale epics flagged "Park it? (tpm-jira-park-epic)" for their owners to decide. Point Merged tickets to `tpm-jira-merged-sweep` and thin descriptions to `tpm-jira-epic-description`.
 
 ### Task 2: Team audit
 
@@ -89,17 +91,12 @@ Tasks 1 and 2 only read **Jira**: never call a tool that creates, updates, links
 **Example 1: weekly drift scan**
 
 - Request: "Scan the epic hierarchy for ABC and XYZ."
-- Result: The skill runs checks 1–5 and returns a Markdown flag table. Row 1: check 1, XYZ-88 (Report Exports), "Counted under two L2s: TPMO-9001, TPMO-9002", suggested action "Keep one link", owner the epic assignee, New. Below it, the Gap Finder list from `initiative epics`: ABC-412 (Search Filters Phase 2), unclassified, `no_upward_link`, "Not linked to an L2", best guess "Link under TPMO-9001 (Faster Search), or KTLO if it is maintenance". It lists two stale epics as "Park it? (owner decision)" for their owners.
+- Result: The skill runs checks 1–5 and returns a Markdown flag table. Row 1: check 1, XYZ-88 (Report Exports), "Counted under two L2s: TPMO-9001, TPMO-9002", suggested action "Keep one link", owner the epic assignee, New. Below it, the Gap Finder list from `initiative epics`: ABC-412 (Search Filters Phase 2), unclassified, `no_upward_link`, "Not linked to an L2", best guess "Link under TPMO-9001 (Faster Search), or KTLO if it is maintenance". It lists two stale epics as "Park it? (tpm-jira-park-epic)" for their owners.
 
 **Example 2: full team audit**
 
 - Request: "Audit the portfolio hierarchy for team ABC before the allocation meeting."
 - Result: The skill pulls every open ABC epic, finds 48 against 31 in the Gap Finder, and reports that 17 predate the Gap Finder window. It finds one L2 named for a minor part of the 14 epics it carries, drafts the four audit documents as a simulation, and asks the leads how to group the epics before proposing new L2s.
-
-**Example 3: a request outside the scan**
-
-- Request: "Close out the tickets stuck in Merged on ABC."
-- Result: The skill says the scan does not move tickets, the owner closes them out by hand, and stops without a Jira write.
 
 ## Quality rules
 
@@ -142,3 +139,4 @@ Tasks 1 and 2 only read **Jira**: never call a tool that creates, updates, links
 
 - **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
 - **`tpm-sprint-review-slide`**: shares the "Not linked to an L2" wording and the TPMO-817 KTLO rule; see [`../tpm-sprint-review-slide/SKILL.md`](../tpm-sprint-review-slide/SKILL.md)
+- **`tpm-jira-park-epic`**, **`tpm-jira-merged-sweep`**, **`tpm-jira-epic-description`**: act on its findings; see [`../tpm-jira-park-epic/SKILL.md`](../tpm-jira-park-epic/SKILL.md), [`../tpm-jira-merged-sweep/SKILL.md`](../tpm-jira-merged-sweep/SKILL.md), [`../tpm-jira-epic-description/SKILL.md`](../tpm-jira-epic-description/SKILL.md)

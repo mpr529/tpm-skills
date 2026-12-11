@@ -65,6 +65,9 @@ The steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): see Inst
 
 - `tpm-program-plan`: maps a new program's workstreams onto L2 and L3 epics
 - `tpm-sprint-review-slide`: walks epics up to their L2 with the same wording and KTLO rule
+- `tpm-jira-park-epic`: parks the stale epics check 5 flags, after its own dry run
+- `tpm-jira-merged-sweep`: closes out tickets stuck in Merged
+- `tpm-jira-epic-description`: drafts Scope / Done-when for epics with thin descriptions
 
 ## Changelog
 

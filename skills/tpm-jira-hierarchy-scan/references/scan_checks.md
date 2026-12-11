@@ -51,7 +51,7 @@ Checks 1–5 cover what the Gap Finder does not show.
 | 2 | Sibling epics split across L2s | A is under L2-1, its sibling B is under L2-2 | Confirm which L2 is right; move one |
 | 3 | Closed epic still holding open tickets | Closed DATE as STATUS with N open tickets | Move the tickets to a live epic, or close them |
 | 4 | Ticket that lost its epic | Lost its epic when EPIC closed on DATE | Re-home under the best-guess epic |
-| 5 | Stale open epic | No open tickets, or all open tickets untouched 90 days | Close as Done, or park it (owner decision), or decline |
+| 5 | Stale open epic | No open tickets, or all open tickets untouched 90 days | Close as Done, or park it (`tpm-jira-park-epic`), or decline |
 
 `check_hierarchy.ts` reports `checksRun`: checks 3 and 5 need the children file, and check 4 the changelog file. A check missing from `checksRun` was not run; it is not clean.
 
@@ -77,7 +77,7 @@ Checks 1–5 cover what the Gap Finder does not show.
 ### 5. Stale open epic
 
 - **Query:** none of its own. It uses the check 1 epics and the children file from check 3; `check_hierarchy.ts` applies the 60-day and 90-day rules. Don't pre-filter with `updated <= -60d`: December year buckets are flagged however recently they were updated.
-- **Logic:** 0 open children → "Close as Done?". All open children in Backlog or New with no update in 90 days → "Park it? (owner decision)"; the scan never parks it. Skip year buckets until December. A year bucket has the bucket's shape: a 🪣, a summary that starts with the year ("2026 Support Bucket"), or one that ends with it in parentheses, after a dash or bar, or after "for" or "in" ("Tech Debt (2026)"). A year mid-summary ("Java 2025 LTS migration") or a quarter ("Q1 2026") is not a bucket. In December, flag every open bucket for this year or an earlier one, however recently it was updated: "Year bucket still open in December with N open tickets", action "Close before cloning the next year's bucket". A bucket for a later year is skipped, never flagged as stale. A bucket cloned from last year's inherits its open-ticket and created-date problems.
+- **Logic:** 0 open children → "Close as Done?". All open children in Backlog or New with no update in 90 days → "Park it? (tpm-jira-park-epic)"; the scan never parks it itself. Skip year buckets until December. A year bucket has the bucket's shape: a 🪣, a summary that starts with the year ("2026 Support Bucket"), or one that ends with it in parentheses, after a dash or bar, or after "for" or "in" ("Tech Debt (2026)"). A year mid-summary ("Java 2025 LTS migration") or a quarter ("Q1 2026") is not a bucket. In December, flag every open bucket for this year or an earlier one, however recently it was updated: "Year bucket still open in December with N open tickets", action "Close before cloning the next year's bucket". A bucket for a later year is skipped, never flagged as stale. A bucket cloned from last year's inherits its open-ticket and created-date problems.
 
 ## Relink actions (Task 3)
 

@@ -84,11 +84,11 @@ describe('check table', () => {
     }
   });
 
-  test('the stale check leaves parking to the owner', () => {
+  test('the stale check hands off to the park skill', () => {
     const stale = checkRows().find((r) => clean(r['Check'] ?? '') === 'Stale open epic');
     assert.ok(stale);
-    assert.match(stale['Suggested action'] ?? '', /park it \(owner decision\)/);
-    assert.match(BODY, /Never transition or edit an issue/);
+    assert.match(stale['Suggested action'] ?? '', /park it \(`tpm-jira-park-epic`\)/);
+    assert.match(BODY, /never transitions or edits an issue/);
   });
 
   test('the Inactive skip names the closed-epic and stale checks', () => {
