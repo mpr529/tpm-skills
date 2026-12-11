@@ -49,6 +49,7 @@ The exact steps, approval, and pass/fail rules are in [SKILL.md](../SKILL.md): s
 ## Related skills
 
 - `tpm-release-announcements`: drafts customer-facing release messages, a different meaning of "release"
+- `tpm-jira-park-epic`: parks an epic the team wants later; it leaves the epic's tickets as they are, so it never moves a ticket out of Merged
 - `tpm-jira-epic-description`: drafts epic descriptions; it shares this skill's Jira write discipline and never moves a ticket
 - `tpm-jira-park-epic`: parks an epic with its tickets kept; a ticket stuck in Merged under a parked epic still belongs to this sweep
 - `tpm-jira-hierarchy-scan`: scans a project's epic hierarchy and points Merged tickets here

@@ -36,7 +36,7 @@ The Gap Finder counts an epic linked to both KTLO (TPMO-817 or a capability belo
 - Reading: match the direction text, as the Gap Finder does: the parent is the `outwardIssue` of a link whose `type.outward` is "partly makes up", or the `inwardIssue` of a link whose `type.inward` is "partly makes up". Don't match on the link type name alone.
 - Resolving the chain: from each parent outside TPMO, read its parents the same way, up to 8 hops. The walk through containers ends at the first TPMO issue reached. It is an L2 only if its issue type is Epic; an Initiative reached directly is the Gap Finder's Capability group. Then read that L2's own `Contents` parents: if one is TPMO-817, the L2 is a KTLO capability and the chain is KTLO, not a product L2. Do the same for an L2 key the user supplies.
 - Creating: `jira_create_issue_link` with `issue` = the epic, `relation` = `partly makes up`, `target_issue` = the L2.
-- Reversed link: delete it by id, check the `Contents` type's inward and outward text with `jira_get_link_types`, and create it again from the other side: `issue` = the L2, `target_issue` = the epic, with the phrase that makes the epic the child. Read it back with `jira_get_issue_links`.
+- Reversed link: delete it by id, check the `Contents` type's inward and outward text with `jira_get_link_types`, and create it again from the other side (`issue` = the L2, `target_issue` = the epic, with the phrase that makes the epic the child). Read it back; if it is still wrong, stop and tell the user to make the link by hand.
 
 ## Undo
 

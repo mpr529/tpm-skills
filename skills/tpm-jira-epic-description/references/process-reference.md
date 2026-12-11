@@ -21,7 +21,7 @@ The deliverable is a set of approved descriptions in Jira, each in one of two te
 - At quarter close, for epics that changed shape during the quarter.
 - Before a review deck is built, so the Scope text the deck reads says the right thing.
 
-Don't use it to park or reopen an epic (`tpm-jira-park-epic`), or to restructure a hierarchy (`tpm-program-plan`).
+Don't use it to park or reopen an epic, or to restructure a hierarchy (`tpm-program-plan`).
 
 ## Why each rule exists
 
@@ -56,7 +56,7 @@ The exact steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): se
 
 - `tpm-program-plan`: maps workstreams onto L2 and L3 epics, whose descriptions this skill drafts
 - `tpm-jira-merged-sweep`: closes out tickets stuck in Merged; it shares this skill's Jira write discipline and never edits a description
-- `tpm-jira-park-epic`: parks or reopens an epic and adds a Parked note; it rewrites the description only for that note
+- `tpm-jira-park-epic`: parks or reopens an epic and adds or removes its Parked note; this skill leaves that note to it
 - `tpm-jira-hierarchy-scan`: scans for hierarchy problems and points thin descriptions here
 
 ## Changelog

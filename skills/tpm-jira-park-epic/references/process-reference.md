@@ -4,7 +4,7 @@
 
 This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
 
-**Version:** 1.0.0
+**Version:** 1.0.2
 
 ---
 
@@ -46,7 +46,7 @@ At quarterly planning, list parked epics with the planning-review query in `park
 
 | Failure | What happens | Prevention |
 | --- | --- | --- |
-| Parked in IceBox | The epic still counts as open and unclassified | The skill refuses IceBox and stops if Inactive is missing |
+| Parked in IceBox | The epic still counts as open and unclassified | The skill refuses IceBox. If `jira_get_transitions` offers no Inactive, it stops, lists the statuses offered, and suggests the Jira admin add Inactive |
 | Parked under KTLO | Feature work inflates the team's KTLO share | The skill asks for confirmation on any KTLO parent |
 | Two L2 parents | When the epic is reopened, the Gap Finder counts it under whichever chain it reads first, so it can land in the wrong allocation | The skill stops and asks which parent to keep |
 | Tickets closed with the epic | Work someone wanted is lost | The skill never touches tickets while parking |
@@ -62,12 +62,14 @@ At quarterly planning, list parked epics with the planning-review query in `park
 ## Related skills
 
 - `tpm-program-plan`: maps a program's workstreams onto L2 and L3 epics; use it to decide where a new epic belongs before parking or reopening it
-- `tpm-jira-epic-description`: drafts the Scope / Done-when of an epic, often worth doing before parking so a reopener knows what it was for
-- `tpm-jira-merged-sweep`: closes out tickets stuck in Merged; it shares this skill's Jira write discipline
+- `tpm-jira-merged-sweep`: closes out tickets stuck in Merged, a different cleanup from parking an epic
+- `tpm-jira-epic-description`: drafts an epic's Scope / Done-when; parking adds only the Parked note and keeps the rest of the description
 - `tpm-jira-hierarchy-scan`: flags stale epics as park candidates; parking them runs through this skill
 
 ## Changelog
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.0.2 | 2026-12-11 | TPM Skills Repository | Hands off epic descriptions to tpm-jira-epic-description; the no-Inactive example moved to the failure-modes table. |
+| 1.0.1 | 2026-12-11 | TPM Skills Repository | Hands off Merged tickets to tpm-jira-merged-sweep; the reversed-link fix moved to park_references.md; write discipline wrapped in shared-block markers. |
 | 1.0.0 | 2026-12-10 | TPM Skills Repository | Initial release. |
