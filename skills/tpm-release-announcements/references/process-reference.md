@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and the draft-only rule), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 1.2.2
+**Version:** 1.2.3
 
 ---
 
@@ -87,6 +87,7 @@ A Coming Soon is meant to land about a month ahead. When the target is closer th
 - `tpm-critique`: stakeholder review before posting.
 - `tpm-status-report`: releases feed status reporting.
 - `tpm-highlights-video`: a branded video reel of demo recordings to link from the announcement.
+- `tpm-jira-merged-sweep`: moves shipped tickets still stuck in Merged to Done.
 
 ---
 
@@ -94,6 +95,7 @@ A Coming Soon is meant to land about a month ahead. When the target is closer th
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.3 | 2026-12-10 | TPM Skills Repository | Related skills link tpm-jira-merged-sweep. |
 | 1.2.2 | 2026-12-07 | TPM Skills Repository | The PDLC read order and the AI usage guide now list release-plan.md, which the fact-sheet reader already reads. |
 | 1.2.1 | 2026-12-04 | TPM Skills Repository | The fallback sources get a full brief of their own, the reader also reads release-plan.md, and the main agent asks which project when the reader returns candidate slugs. |
 | 1.2.0 | 2026-12-04 | TPM Skills Repository | Step 2 hands the PDLC folder (state.yaml can be over 1 MB) to one read-only sub-agent that returns a fact sheet with a file for every fact, runs Jira, Confluence, Drive and Slack as a parallel fan-out when the repo is unavailable, and has the main agent check every date and link against its named file; drafting rules moved to templates.md and SKILL.md is shorter. |

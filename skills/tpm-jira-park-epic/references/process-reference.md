@@ -62,6 +62,8 @@ At quarterly planning, list parked epics with the planning-review query in `park
 ## Related skills
 
 - `tpm-program-plan`: maps a program's workstreams onto L2 and L3 epics; use it to decide where a new epic belongs before parking or reopening it
+- `tpm-jira-epic-description`: drafts the Scope / Done-when of an epic, often worth doing before parking so a reopener knows what it was for
+- `tpm-jira-merged-sweep`: closes out tickets stuck in Merged; it shares this skill's Jira write discipline
 
 ## Changelog
 
