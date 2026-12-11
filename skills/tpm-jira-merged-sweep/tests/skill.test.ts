@@ -121,10 +121,18 @@ describe('query', () => {
   test('the query asks Jira for every field the script reads', () => {
     const query = section({ text: GROUPS, title: 'Query' });
     const requested = query.match(/Fields: `([^`]+)`/)?.[1]?.split(', ') ?? [];
+    // Keep both lists in step with the `fields.*` reads and the FixVersion type in scripts/group_merged.ts.
     for (const field of ['summary', 'status', 'assignee', 'fixVersions', 'updated']) {
       assert.ok(
         requested.includes(field),
         `the Query must request ${field}, which the script reads`
+      );
+    }
+    const versionFields = query.match(/Each Fix Version carries ([^.]+)\./)?.[1] ?? '';
+    for (const field of ['id', 'released', 'releaseDate']) {
+      assert.ok(
+        versionFields.includes(`\`${field}\``),
+        `the Query must say each Fix Version carries ${field}, which the script reads`
       );
     }
   });
