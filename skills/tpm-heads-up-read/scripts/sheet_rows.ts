@@ -62,8 +62,12 @@ function textPayload(data: unknown): unknown {
       return data;
     }
   }
-  if (Array.isArray(data) && data.length > 0 && data.every((d) => isRecord(d) && 'text' in d)) {
-    return textPayload(data.map((d) => String((d as Record<string, unknown>)['text'])).join(''));
+  if (
+    Array.isArray(data) &&
+    data.length > 0 &&
+    data.every((d): d is Record<string, unknown> => isRecord(d) && 'text' in d)
+  ) {
+    return textPayload(data.map((d) => String(d['text'])).join(''));
   }
   return data;
 }
