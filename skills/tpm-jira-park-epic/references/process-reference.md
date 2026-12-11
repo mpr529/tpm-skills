@@ -4,7 +4,7 @@
 
 This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
 
-**Version:** 1.1.1
+**Version:** 1.0.0
 
 ---
 
@@ -28,7 +28,9 @@ Don't use it when nobody wants the work: decline it instead. Don't use it to res
 - **Link the L2 even though the Gap Finder ignores Inactive.** The link records where the work belongs, so a reopened epic counts in the right place the day it comes back, and a planning review can list parked work by Capability.
 - **No KTLO holding pen.** KTLO is a capacity category. An epic that rolls up to KTLO counts toward the team's maintenance share in portfolio allocation, whatever its status when it is reopened.
 - **Resolve the chain before linking.** An epic can already reach an L2 through a container epic. Adding a direct L2 link then counts it under two parents, and the Gap Finder picks whichever it reads first. So the skill walks up first, and adds a link only when no L2 is reached.
-- **An L2 is a TPMO Epic.** Linking an epic straight to an Initiative puts it in the Gap Finder's Capability group, not under an L2. A TPMO Task or Story is a dead end.
+- **An L2 is a TPMO Epic.** Linking an epic straight to an Initiative puts it in the Gap Finder's Capability group, not under an L2. A TPMO Task or Story is a dead end. A TPMO Epic whose own parent is TPMO-817 is a KTLO capability, so the skill reads the L2's parents too before treating it as a product L2.
+- **Parking only, never declining.** Declining is a bulk ticket write with no plain undo, so it stays an explicit action the user takes in Jira. The skill stops and points there when nobody wants the work.
+- **Unpark gets the same safeguards.** Reopening rewrites the description and changes the status, so it has its own dry run, backup, re-read and round-trip check. It checks the resolution is cleared after reopening, because some workflows leave resolution Done set.
 - **Link, then note, then status.** Closing the epic last means a failed link or note leaves it open and visible rather than parked with no parent or explanation. If the status change is what fails, the epic carries the note and link but stays open; the skill stops and offers retry or undo.
 - **Check the description round trip.** The note goes in by writing the whole description back. If the read came back in another format, or dropped macros or tables, that write would silently rewrite the epic. Comparing the text below the note with the backup catches it.
 - **Dry run and re-read.** Jira state changes under review: in one cleanup, teams closed dozens of epics while a review sheet was out. Re-reading right before writing catches that.
@@ -52,18 +54,17 @@ At quarterly planning, list parked epics with the planning-review query in `park
 | Direct L2 link on an epic already under a container | The epic counts under two parents | Resolve the chain first; link only when no L2 is reached |
 | Description rewritten on the way back | Macros, tables or markup lost | Read as wiki markup; compare the text below the note with the backup |
 | Transition fails after link and note | Open epic with a new parent and a parked note | Stop; retry the transition or undo the link and note |
-| Link created backwards | The L2 appears as the child | Read the link back; recreate with `partly makes up` |
+| Link created backwards | The L2 appears as the child | Read the link back; check the direction text with `jira_get_link_types` and recreate it from the other side |
+| L2 under KTLO taken as a product L2 | Feature work parks under KTLO without anyone confirming | Read the L2's own parents; an L2 under TPMO-817 is KTLO and needs confirmation |
+| Reopen leaves resolution Done | The epic is open but rollups read it as resolved | Unpark checks resolution and resolution date are empty and stops if not |
 | No note | Nobody remembers why it was parked | The note is a quality rule, not optional |
 
 ## Related skills
 
 - `tpm-program-plan`: maps a program's workstreams onto L2 and L3 epics; use it to decide where a new epic belongs before parking or reopening it
-- Hierarchy scan, Merged sweep and epic description skills: proposed separately; the scan will hand stale epics here as park candidates
 
 ## Changelog
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.1.1 | 2026-12-10 | TPM Skills Repository | Live-test fixes (FED-5604): unpark checks the resolution is cleared, park reads the new link id with `jira_get_issue_links`, Inactive sets resolution Done and FED exits it only through Reopen. |
-| 1.1.0 | 2026-12-10 | TPM Skills Repository | Review fixes: resolve the L2 chain through container epics before linking, require the parent to be a TPMO Epic, check the description round trip, required backup file, failed-transition recovery. |
-| 1.0.0 | 2026-12-09 | TPM Skills Repository | Initial release. |
+| 1.0.0 | 2026-12-10 | TPM Skills Repository | Initial release. |

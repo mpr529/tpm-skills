@@ -329,6 +329,7 @@ Existing JIRA Initiative key (if any): [key or none]
 - `tpm-raid-log`: receives assumptions, risks, and decisions seeded from planning
 - `tpm-consensus`: stress-test sequencing, dependency, or scope judgments before baselining
 - `tpm-debate`: argue out contested scope, milestone ordering, or dependency calls over rebuttal rounds before baselining
+- `tpm-jira-park-epic`: parks a mapped epic the team is not funding now (Inactive, tickets kept, L2 link kept), and reopens it later
 - **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)): Product Brief skill; use as upstream input when available; see **Upstream artifact** above for the handoff point and how to find the skill if the URL changes
 
 ---

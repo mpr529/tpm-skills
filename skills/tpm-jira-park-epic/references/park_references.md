@@ -34,7 +34,7 @@ The Gap Finder counts an epic linked to both KTLO (TPMO-817 or a capability belo
 
 - Link type `Contents`: the child "partly makes up" the parent; the parent "is made up of" the child. On the Workiva site its id is 10071; resolve it with `jira_get_link_types` if a call fails.
 - Reading: match the direction text, as the Gap Finder does: the parent is the `outwardIssue` of a link whose `type.outward` is "partly makes up", or the `inwardIssue` of a link whose `type.inward` is "partly makes up". Don't match on the link type name alone.
-- Resolving the chain: from each parent outside TPMO, read its parents the same way, up to 8 hops. The chain ends at the first TPMO issue reached. It is an L2 only if its issue type is Epic; an Initiative reached directly is the Gap Finder's Capability group.
+- Resolving the chain: from each parent outside TPMO, read its parents the same way, up to 8 hops. The walk through containers ends at the first TPMO issue reached. It is an L2 only if its issue type is Epic; an Initiative reached directly is the Gap Finder's Capability group. Then read that L2's own `Contents` parents: if one is TPMO-817, the L2 is a KTLO capability and the chain is KTLO, not a product L2. Do the same for an L2 key the user supplies.
 - Creating: `jira_create_issue_link` with `issue` = the epic, `relation` = `partly makes up`, `target_issue` = the L2.
 
 ## Undo
@@ -44,4 +44,4 @@ The Gap Finder counts an epic linked to both KTLO (TPMO-817 or a capability belo
 | Link added | Delete the link by its id |
 | Description note | Restore the description from the backup file taken before writing |
 | Transition failed after the link and note landed | Delete the link by its id and restore the description from the backup, or retry the transition |
-| Status to Inactive | Take the workflow's reopen transition out of Inactive (in FED it is Reopen, to New), then move to the status recorded in the dry run if it differs. Check the resolution is cleared |
+| Status to Inactive | Take the transition out of Inactive that `jira_get_transitions` lists (often a reopen transition; its target status differs by project), then move to the status recorded in the dry run if it differs. Check the resolution is cleared; if it is not, the project's Jira admin clears it |

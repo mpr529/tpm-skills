@@ -228,3 +228,69 @@ describe('partial writes', () => {
     assert.match(section({ text: BODY, title: 'Write gate' }), /If a write fails partway, stop/);
   });
 });
+
+describe('unpark safeguards', () => {
+  const unpark = () => section({ text: BODY, title: 'Task 2: Unpark', level: 3 });
+  const step = (n: number) =>
+    unpark()
+      .split('\n')
+      .find((l) => l.startsWith(`${n}. `)) ?? '';
+
+  test('step 1 reads resolutiondate and does not stop on the resolution Inactive set', () => {
+    assert.match(step(1), /resolutiondate/);
+    assert.match(step(1), /whose status is not Inactive/);
+    assert.match(step(1), /a resolution here is expected, not a reason to stop/);
+    assert.doesNotMatch(step(1), /as in Task 1 step 1/);
+  });
+
+  test('choosing the reopen transition writes nothing before the dry run', () => {
+    assert.match(step(3), /select it as the first step of the dry run/);
+    assert.match(step(3), /Nothing is written in this step/);
+    assert.doesNotMatch(step(3), /take it/);
+  });
+
+  test('unpark backs up and re-reads before writing, and checks the round trip', () => {
+    assert.match(step(6), /Back up the epic.*This is required/);
+    assert.match(step(7), /Re-read the epic right before writing/);
+    assert.match(step(9), /equals the backup/);
+  });
+
+  test('no project-specific workflow is stated as the rule', () => {
+    assert.doesNotMatch(BODY, /\bFED\b/);
+    assert.doesNotMatch(REFS, /\bFED\b/);
+  });
+});
+
+describe('ktlo capability', () => {
+  test('the chain walk reads the L2 parents, so an L2 under TPMO-817 is KTLO', () => {
+    const park = section({ text: BODY, title: 'Task 1: Park', level: 3 });
+    assert.match(park, /read its own `Contents` parents too/);
+    assert.match(park, /an L2 whose parent is TPMO-817/);
+    assert.match(
+      section({ text: REFS, title: 'Contents link' }),
+      /read that L2's own `Contents` parents/
+    );
+  });
+});
+
+describe('resolution in the dry run', () => {
+  test('the write gate and both dry runs name resolution Done', () => {
+    assert.match(section({ text: BODY, title: 'Write gate' }), /Inactive sets resolution Done/);
+    assert.match(
+      section({ text: BODY, title: 'Task 1: Park', level: 3 }),
+      /dry run.*Inactive sets resolution Done/
+    );
+    assert.match(
+      section({ text: BODY, title: 'Task 2: Unpark', level: 3 }),
+      /clear resolution Done/
+    );
+  });
+});
+
+describe('no decline path', () => {
+  test('the skill stops instead of declining', () => {
+    assert.match(BODY, /This skill never declines/);
+    assert.match(section({ text: BODY, title: 'Limitations' }), /never declines an epic/);
+    assert.doesNotMatch(BODY, /dry run that declines/);
+  });
+});
