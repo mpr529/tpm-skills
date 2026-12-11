@@ -52,7 +52,7 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 ### Task 1: Park
 
 1. Read each epic live with `jira_batch_get_issues` (fields `summary, status, resolution, issuetype, issuelinks, description, updated`). Stop on any key whose issue type is not Epic, or that is already resolved; report its status instead.
-2. Count its open tickets with the open-children JQL in `park_references.md` § Queries (its fallback if `"Epic Link"` fails; say which form worked). Report the count and each ticket as `KEY (Summary)`.
+2. Count its open tickets with the open-children JQL in `park_references.md` § Queries (use `parent = KEY` if `"Epic Link"` fails; say which worked). Report the count and each ticket as `KEY (Summary)`.
 3. Resolve its L2 chain before proposing any link. Read the epic's `Contents` parents: links where the epic "partly makes up" the other issue, matched by that direction text, as the Gap Finder reads them. For each parent outside TPMO (a container epic), read its parents the same way, up to 8 hops, the Gap Finder's cap. Record the chain to each TPMO issue reached. When that issue is a TPMO Epic, read its own `Contents` parents too: an L2 whose parent is TPMO-817 is a KTLO capability, not a product L2.
    - The chain reaches exactly one non-KTLO TPMO **Epic** (an L2 Capability), directly or through a container: keep that chain and add no link.
    - The chain reaches no TPMO issue: ask the user for the L2 it would land under. Check that the key they give is a TPMO issue of type Epic, and read its `Contents` parents the same way.
