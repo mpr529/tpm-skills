@@ -84,10 +84,11 @@ describe('check table', () => {
     }
   });
 
-  test('the stale check hands off to the park skill', () => {
+  test('the stale check leaves parking to the owner', () => {
     const stale = checkRows().find((r) => clean(r['Check'] ?? '') === 'Stale open epic');
     assert.ok(stale);
-    assert.match(stale['Suggested action'] ?? '', /park-epic skill/);
+    assert.match(stale['Suggested action'] ?? '', /park it \(owner decision\)/);
+    assert.match(BODY, /Never transition or edit an issue/);
   });
 
   test('the Inactive skip names the closed-epic and stale checks', () => {
@@ -154,6 +155,9 @@ describe('gap finder rules', () => {
     assert.match(BODY, /chain reaches `TPMO-817` is KTLO/);
     assert.equal(KTLO_KEY, 'TPMO-817');
     assert.equal(MAX_HOPS, Number(/at most (\d+) hops/.exec(rules)?.[1]));
+    assert.equal(MAX_HOPS, Number(/at most (\d+) hops/.exec(PROCESS)?.[1]));
+    assert.equal(MAX_HOPS, Number(/up to (\d+) hops/.exec(PROCESS)?.[1]));
+    assert.equal(MAX_HOPS, Number(/at most (\d+) hops/.exec(BODY)?.[1]));
   });
 
   test('the Contents link facts agree across files and the script', () => {
@@ -197,13 +201,16 @@ describe('read-only and write gate', () => {
 
   test('task 3 shows the dry run, re-reads after approval, creates before deleting, then verifies', () => {
     const task = section({ text: BODY, title: 'Task 3: Apply approved relinks', level: 3 });
-    assert.deepEqual(numberedItems(task), [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(numberedItems(task), [1, 2, 3, 4, 5, 6, 7]);
     const dry = task.indexOf('dry run');
+    const backup = task.indexOf('local backup file');
     const reread = task.indexOf('re-read that epic');
     const create = task.indexOf('jira_create_issue_link');
     const remove = task.indexOf('delete the old link');
     const verify = task.indexOf('Verify by re-reading');
-    assert.ok(dry > 0 && dry < reread && reread < create && create < remove && remove < verify);
+    assert.ok(dry > 0 && dry < backup && backup < reread);
+    assert.ok(reread < create && create < remove && remove < verify);
+    assert.match(task, /the backup path from step 3/);
   });
 
   test('every relink action maps to writes', () => {
@@ -238,7 +245,6 @@ describe('read-only and write gate', () => {
       section({ text: BODY, title: 'Task 3: Apply approved relinks', level: 3 }),
       /jira_write_discipline\.md/
     );
-    assert.match(DISCIPLINE, /<!-- shared-block:jira-write-discipline -->/);
     assert.match(DISCIPLINE, /Create a new link before deleting the old one/);
   });
 });

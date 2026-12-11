@@ -5,18 +5,22 @@ import { describe, test } from 'node:test';
 
 import {
   check,
+  countedTwiceFlags,
   ALL_CHECKS,
   EXIT_INPUT,
   EXIT_OK,
   type Exception,
   type Flag,
   type Issue,
+  isYearBucket,
+  lostFlag,
   main,
   markdown,
   MAX_HOPS,
   parentGraph,
   resolveChain,
   type Result,
+  siblingFlags,
   upwardIssue,
 } from '../scripts/check_hierarchy.ts';
 import { isArrayOf, isRecord, isUnknown, parseJson, readJson } from './test-json.ts';
@@ -215,7 +219,7 @@ describe('checks 3 to 5', () => {
   });
 
   test('check 5: idle tickets suggest parking; recent or started tickets do not', () => {
-    assert.match(flagsFor(result, 'ABC-31')[0]?.action ?? '', /park-epic skill/);
+    assert.equal(flagsFor(result, 'ABC-31')[0]?.action, 'Park it? (owner decision)');
     assert.deepEqual(checksFor(result, 'ABC-32'), []);
     assert.deepEqual(checksFor(result, 'ABC-35'), []);
   });
@@ -330,5 +334,118 @@ describe('command line', () => {
     const printed = parseJson(logged.join('\n'), isRecord, 'stdout');
     assert.ok(isArrayOf(isRecord)(printed['flags']) && printed['flags'].length > 0);
     assert.ok(readFileSync(fixture('epics'), 'utf8').includes('ABC-1'));
+  });
+});
+
+const UP = { name: 'Contents', inward: 'is made up of', outward: 'partly makes up' };
+function epic(key: string, summary: string, ups: [string, string][] = []): Issue {
+  return {
+    key,
+    fields: {
+      summary,
+      issuetype: { name: 'Epic' },
+      issuelinks: ups.map(([up, type]) => ({
+        type: UP,
+        outwardIssue: { key: up, fields: { issuetype: { name: type } } },
+      })),
+    },
+  };
+}
+
+describe('review fixes', () => {
+  test('check 1 leaves a direct L2 plus a container into KTLO to the Gap Finder', () => {
+    const linked = [
+      epic('ABC-9', 'Report Exports', [
+        ['TPMO-9001', 'Epic'],
+        ['ABC-70', 'Epic'],
+      ]),
+      epic('ABC-70', 'Maintenance Container', [['TPMO-817', 'Initiative']]),
+      epic('TPMO-9001', 'Search Speed', [['TPMO-9000', 'Initiative']]),
+    ];
+    const graph = parentGraph(linked);
+    assert.equal(resolveChain('ABC-70', graph).ktlo, true);
+    assert.deepEqual(countedTwiceFlags(linked[0] as Issue, graph), []);
+  });
+
+  test('check 2 groups a bare summary with its suffixed sibling', () => {
+    const a = epic('ABC-50', 'Search Filters');
+    const b = epic('ABC-51', 'Search Filters Phase 2');
+    const chains = new Map([
+      [
+        'ABC-50',
+        {
+          key: 'ABC-50',
+          initiative: 'TPMO-9000',
+          l2: 'TPMO-9001',
+          ktlo: false,
+          reason: 'resolved',
+        },
+      ],
+      [
+        'ABC-51',
+        {
+          key: 'ABC-51',
+          initiative: 'TPMO-9000',
+          l2: 'TPMO-9002',
+          ktlo: false,
+          reason: 'resolved',
+        },
+      ],
+    ]);
+    assert.deepEqual(
+      siblingFlags([a, b], chains as Parameters<typeof siblingFlags>[1]).map((f) => f.key),
+      ['ABC-50', 'ABC-51']
+    );
+    const twins = new Map([...chains].map(([k, c]) => [k, c]));
+    assert.deepEqual(
+      siblingFlags(
+        [epic('ABC-50', 'Search Filters'), epic('ABC-52', 'Search Filters')],
+        twins as Parameters<typeof siblingFlags>[1]
+      ),
+      []
+    );
+  });
+
+  test('a year bucket needs the bucket shape, not just a year', () => {
+    for (const summary of [
+      '2026 Support Bucket',
+      'Tech Debt (2026)',
+      'AI Tooling and Observability - 2026',
+      'Backlog for all FRESH a11y tickets for 2026',
+      'Tools 🪣',
+    ]) {
+      assert.equal(isYearBucket(summary), true, summary);
+    }
+    for (const summary of [
+      'Java 2025 LTS migration',
+      'Migrate reports to Java 2025 LTS',
+      'Q1 2026 | Amplitude',
+      '2026-Q1-Support',
+      'Amplitude Q4 2025',
+      'Shell: Analytics (old error from 2024)',
+    ]) {
+      assert.equal(isYearBucket(summary), false, summary);
+    }
+  });
+
+  test('check 4 reads a cleared Epic Link with no toString key, and orders by time', () => {
+    const ticket: Issue = {
+      key: 'ABC-110',
+      fields: { summary: 'Orphan', issuetype: { name: 'Story' }, resolution: null },
+      changelog: {
+        histories: [
+          // Later in time, earlier as a string: 10:00 at -0600 is 16:00 UTC.
+          {
+            created: '2026-12-02T10:00:00.000-0600',
+            items: [{ field: 'Epic Link', from: 'ABC-20', fromString: 'ABC-20', to: null }],
+          },
+          {
+            created: '2026-12-02T15:00:00.000+0000',
+            items: [{ field: 'Epic Link', fromString: 'ABC-19', toString: 'ABC-20' }],
+          },
+        ],
+      },
+    };
+    assert.match(lostFlag(ticket, new Set())?.wrong ?? '', /Lost its epic ABC-20 on 2026-12-02/);
   });
 });

@@ -51,7 +51,15 @@ const MS_PER_DAY = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const JSON_INDENT = 2;
 const ISO_DATE_LENGTH = 10;
-const YEAR_BUCKET = /\b20\d\d\b|🪣/u;
+/**
+ * A year bucket has the bucket's shape, not just a year somewhere in its summary: a 🪣, a summary
+ * that starts with the year ("2026 Support Bucket"), or one that ends with it in parentheses, after
+ * a dash or bar, or after "for" or "in" ("Tech Debt (2026)", "Tools - 2026", "a11y tickets for
+ * 2026"). A year in the middle ("Java 2025 LTS migration") or a quarter ("Q1 2026",
+ * "2026-Q1-Support") is not a year bucket.
+ */
+const YEAR_BUCKET =
+  /🪣|^\s*20\d\d(?=\s|$)|(?:\(\s*20\d\d\s*\)|[-–—|:]\s*20\d\d|\b(?:for|in)\s+20\d\d)\s*$/iu;
 const BUCKET_YEAR = /\b20\d\d\b/gu;
 const MILESTONE_SUFFIX =
   /\s*(?::\s*prod(?:_mvp)?|[-:(]?\s*\bM\d+\b\)?|[-:(]?\s*\bPhase\s+\d+\b\)?)\s*$/i;
@@ -83,12 +91,14 @@ export interface Issue {
 
 export interface History {
   created?: string;
+  // Values are read only through ownString: Jira may omit a key, and a missing `toString` would
+  // otherwise resolve to Object.prototype.toString.
   items?: {
     field?: string;
-    fromString?: string | null;
-    from?: string | null;
-    toString?: string | null;
-    to?: string | null;
+    fromString?: unknown;
+    from?: unknown;
+    toString?: unknown;
+    to?: unknown;
   }[];
 }
 
@@ -280,7 +290,10 @@ export function countedTwiceFlags(epic: Issue, graph: Graph): Flag[] {
       )
     );
   }
-  const reaching = containers.filter((p) => resolveChain(p.up, graph).initiative);
+  const reaching = containers.filter((p) => {
+    const chain = resolveChain(p.up, graph);
+    return !!chain.initiative && !chain.ktlo;
+  });
   if (l2s.length > 0 && reaching.length > 0) {
     out.push(
       flag(
@@ -303,11 +316,11 @@ export function siblingFlags(epics: Issue[], chains: Map<string, Chain>): Flag[]
   const groups = new Map<string, Issue[]>();
   for (const epic of epics) {
     const stem = summaryOf(epic).replace(MILESTONE_SUFFIX, '').trim().toLowerCase();
-    if (!stem || stem === summaryOf(epic).trim().toLowerCase()) continue;
-    groups.set(stem, [...(groups.get(stem) ?? []), epic]);
+    if (stem) groups.set(stem, [...(groups.get(stem) ?? []), epic]);
   }
   const out: Flag[] = [];
-  for (const members of groups.values()) {
+  for (const [stem, members] of groups) {
+    if (members.every((m) => summaryOf(m).trim().toLowerCase() === stem)) continue;
     const placed = members.filter((m) => {
       const l2 = chains.get(m.key ?? '')?.l2;
       return !!l2 && l2 !== m.key;
@@ -368,7 +381,7 @@ export function staleFlag(epic: Issue, open: Issue[], today: Date): Flag | null 
     CHECK_STALE,
     epic,
     `All ${open.length} open tickets untouched ${STALE_CHILD_DAYS}+ days`,
-    'Park it? (the park-epic skill)'
+    'Park it? (owner decision)'
   );
 }
 
@@ -390,6 +403,21 @@ export function yearBucketFlag(epic: Issue, open: Issue[], today: Date): Flag | 
   );
 }
 
+/** Whether a summary has a year bucket's shape (see YEAR_BUCKET). */
+export function isYearBucket(summary: string): boolean {
+  return YEAR_BUCKET.test(summary);
+}
+
+/**
+ * A changelog item field, read only when it is the item's own string. A missing `toString` key
+ * would otherwise read as `Object.prototype.toString`, a truthy function.
+ */
+function ownString(item: object, field: string): string {
+  if (!Object.hasOwn(item, field)) return '';
+  const value: unknown = Reflect.get(item, field);
+  return typeof value === 'string' ? value : '';
+}
+
 /** Check 4: the last Epic Link change on a ticket with no epic cleared it. */
 export function lostFlag(ticket: Issue, resolvedEpics: Set<string>): Flag | null {
   if (ticket.fields?.[EPIC_LINK_FIELD] || isResolved(ticket)) return null;
@@ -398,11 +426,12 @@ export function lostFlag(ticket: Issue, resolvedEpics: Set<string>): Flag | null
       .filter((i) => i.field === 'Epic Link')
       .map((i) => ({
         when: h.created ?? '',
-        from: i.fromString ?? i.from ?? '',
-        to: i.toString ?? i.to ?? '',
+        at: Date.parse(h.created ?? ''),
+        from: ownString(i, 'fromString') || ownString(i, 'from'),
+        to: ownString(i, 'toString') || ownString(i, 'to'),
       }))
   );
-  const last = changes.sort((a, b) => a.when.localeCompare(b.when)).at(-1);
+  const last = changes.sort((a, b) => (a.at || 0) - (b.at || 0)).at(-1);
   if (!last?.from || last.to) return null;
   const closed = resolvedEpics.has(last.from) ? ' (that epic is now closed)' : '';
   return flag(
@@ -438,7 +467,7 @@ export function check(inputs: Inputs): Result {
     const closed = isResolved(epic) ? closedFlag(epic, mine, today) : null;
     if (closed) raw.push(closed);
     if (isResolved(epic) || !inputs.children) continue;
-    if (YEAR_BUCKET.test(summaryOf(epic))) {
+    if (isYearBucket(summaryOf(epic))) {
       if (today.getUTCMonth() !== DECEMBER) {
         skipped.yearBuckets += 1;
         continue;

@@ -21,7 +21,7 @@ This skill complements the Initiative Gap Finder rather than duplicating it: the
 - Before a Pillar Portfolio Allocation Review, when the team's work "isn't showing up".
 - After a reorganization, to confirm every moved epic landed under one L2.
 
-Don't use it to plan a new program's hierarchy (`tpm-program-plan`), to park an epic (the park-epic skill), to close out Merged tickets (the Merged-sweep skill), or to write epic descriptions (the epic-description skill).
+Don't use it to plan a new program's hierarchy (`tpm-program-plan`). It does not park epics, close out Merged tickets or write epic descriptions; it flags stale epics for their owners to decide on.
 
 ## Why each check exists
 
@@ -39,7 +39,7 @@ Unclassified, dual-linked and Capability epics are already on the Gap Finder, an
 
 ## Why the scan is read-only
 
-Bulk edits made from a partial picture do damage. In one audit, an early recommendation to downgrade an L2 would have stranded fifteen active epics it was carrying. The scan and audit change nothing; relinks happen only in Task 3, from rows the user approved, under the shared write discipline in `jira_write_discipline.md`. Parking, closing and Merged clean-up belong to sibling skills with their own approval steps.
+Bulk edits made from a partial picture do damage. In one audit, an early recommendation to downgrade an L2 would have stranded fifteen active epics it was carrying. The scan and audit change nothing; relinks happen only in Task 3, from rows the user approved, under the shared write discipline in `jira_write_discipline.md`. Parking, closing and Merged clean-up stay with each epic's owner; the scan only flags them.
 
 ## Reading the results
 
@@ -53,7 +53,7 @@ The steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): see Inst
 
 | Failure | What happens | Prevention |
 | --- | --- | --- |
-| Chain stops at the first non-TPMO epic | A correctly linked epic is flagged as Not linked to an L2 | Follow the chain up to 4 hops |
+| Chain stops at the first non-TPMO epic | A correctly linked epic is flagged as Not linked to an L2 | Follow the chain up to 8 hops |
 | Cloud-style JQL on Jira Server | `parent` returns a 400 for epics | Use `"Epic Link"` or `cf[13721]` |
 | Inactive epics flagged as closed with open tickets | Parked work gets re-flagged every run | Skip Inactive in checks 3 and 5 |
 | Container chains flagged as double counts | Valid structure gets churned | Flag only when the epic also has a direct TPMO link |
@@ -63,9 +63,6 @@ The steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): see Inst
 
 ## Related skills
 
-- The park-epic skill (in review): parks the stale epics a scan flags
-- The Merged-sweep skill (in review): moves tickets stuck in Merged to Done
-- The epic-description skill (in review): drafts Scope and Done when for thin epics
 - `tpm-program-plan`: maps a new program's workstreams onto L2 and L3 epics
 - `tpm-sprint-review-slide`: walks epics up to their L2 with the same wording and KTLO rule
 
