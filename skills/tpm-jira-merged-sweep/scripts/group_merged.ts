@@ -230,7 +230,7 @@ export function group(
 export function issuesFrom(data: unknown): Issue[] {
   if (Array.isArray(data)) return data as Issue[];
   if (data !== null && typeof data === 'object' && 'issues' in data) {
-    const { issues } = data as { issues: unknown };
+    const { issues } = data;
     if (Array.isArray(issues)) return issues as Issue[];
   }
   throw new InputError('input is neither a Jira search result nor an array of issues');
