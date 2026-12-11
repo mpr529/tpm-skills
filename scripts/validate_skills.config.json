@@ -23,6 +23,9 @@
     "tpm-jira-epic-description": [
       "jira"
     ],
+    "tpm-jira-hierarchy-scan": [
+      "jira"
+    ],
     "tpm-jira-merged-sweep": [
       "jira"
     ],

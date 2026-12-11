@@ -19,6 +19,7 @@ plugins:
       - skills/tpm-initiative-report
       - skills/tpm-initiative-review-deck
       - skills/tpm-jira-epic-description
+      - skills/tpm-jira-hierarchy-scan
       - skills/tpm-jira-merged-sweep
       - skills/tpm-jira-park-epic
       - skills/tpm-monday-board-launch-report

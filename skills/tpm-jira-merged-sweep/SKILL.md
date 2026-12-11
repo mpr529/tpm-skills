@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, merged, done, fix-version, hygiene, rmconsole]
-  version: "1.0.1"
+  version: "1.0.2"
   updated: "2026-12-11"
 ---
 
@@ -31,6 +31,7 @@ Full human context, the reasoning behind the groups, and failure modes: [process
 | Draft a Coming Soon or Release Announcement | Hand off to `tpm-release-announcements` |
 | Park an epic the team wants later, keeping its tickets | Hand off to `tpm-jira-park-epic` |
 | Draft or fix an epic's Scope / Done-when description | Hand off to `tpm-jira-epic-description` |
+| Park an epic the team is not funding now | Hand off to `tpm-jira-park-epic` |
 
 ## Prerequisites
 
@@ -127,3 +128,5 @@ Writes to **Jira** only in Task 2, and only for the Group A tickets in a proposa
 - **`tpm-release-announcements`**: drafts Coming Soon and Release Announcement messages; see [`../tpm-release-announcements/SKILL.md`](../tpm-release-announcements/SKILL.md)
 - **`tpm-jira-park-epic`**: parks an epic the team wants later (Inactive, tickets kept, L2 link kept); see [`../tpm-jira-park-epic/SKILL.md`](../tpm-jira-park-epic/SKILL.md)
 - **`tpm-jira-epic-description`**: drafts an epic's Scope / Done-when description and writes it after the owner approves; Task detection hands that request to it; see [`../tpm-jira-epic-description/SKILL.md`](../tpm-jira-epic-description/SKILL.md)
+- **`tpm-jira-park-epic`**: parks an epic and keeps its tickets in place; Task detection hands that request to it; see [`../tpm-jira-park-epic/SKILL.md`](../tpm-jira-park-epic/SKILL.md)
+- **`tpm-jira-hierarchy-scan`**: scans a project's epic hierarchy and hands Merged tickets here; see [`../tpm-jira-hierarchy-scan/SKILL.md`](../tpm-jira-hierarchy-scan/SKILL.md)

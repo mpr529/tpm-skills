@@ -4,7 +4,7 @@
 
 This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 
 ---
 
@@ -52,10 +52,13 @@ The exact steps, approval, and pass/fail rules are in [SKILL.md](../SKILL.md): s
 - `tpm-release-announcements`: drafts customer-facing release messages, a different meaning of "release"
 - `tpm-jira-park-epic`: parks an epic the team wants later; it leaves the epic's tickets as they are, so it never moves a ticket out of Merged
 - `tpm-jira-epic-description`: drafts epic descriptions; it shares this skill's Jira write discipline and never moves a ticket
+- `tpm-jira-park-epic`: parks an epic with its tickets kept; a ticket stuck in Merged under a parked epic still belongs to this sweep
+- `tpm-jira-hierarchy-scan`: scans a project's epic hierarchy and points Merged tickets here
 
 ## Changelog
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.0.2 | 2026-12-11 | TPM Skills Repository | Hand hierarchy scans to tpm-jira-hierarchy-scan |
 | 1.0.1 | 2026-12-11 | TPM Skills Repository | Date Rosie-created Fix Versions from the rmconsole tagged_at when Jira has no release date, so FEF tickets reach Group A |
 | 1.0.0 | 2026-12-10 | TPM Skills Repository | Initial release. |

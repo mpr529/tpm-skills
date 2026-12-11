@@ -4,7 +4,7 @@
 
 This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 ---
 
@@ -58,9 +58,11 @@ The exact steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): se
 - `tpm-program-plan`: maps workstreams onto L2 and L3 epics, whose descriptions this skill drafts
 - `tpm-jira-merged-sweep`: closes out tickets stuck in Merged; it shares this skill's Jira write discipline and never edits a description
 - `tpm-jira-park-epic`: parks or reopens an epic and adds or removes its Parked note; this skill leaves that note to it
+- `tpm-jira-hierarchy-scan`: scans for hierarchy problems and points thin descriptions here
 
 ## Changelog
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.0.1 | 2026-12-11 | TPM Skills Repository | Hand hierarchy scans to tpm-jira-hierarchy-scan |
 | 1.0.0 | 2026-12-10 | TPM Skills Repository | Initial release. |

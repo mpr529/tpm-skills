@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, epic, description, scope, done-when, hygiene]
-  version: "1.0.0"
-  updated: "2026-12-10"
+  version: "1.0.1"
+  updated: "2026-12-11"
 ---
 
 # tpm-jira-epic-description
@@ -29,7 +29,7 @@ Full human context, the reasoning behind each rule, and failure modes: [process-
 | Check which epics lack a usable description | Run the completeness rule in `description_templates.md` on the named epics or project, and list the failures |
 | Edit an L2 Capability's or an Initiative's description or Scope | Stop and hand it to the L2's owner. An L2 uses the dashboard's L2 Capability template, and the Initiative Dashboard and Jira Hygiene read its other `h2.` sections (Product Brief, Capability Group, Engineering Lead, the milestone dates, Market Launch) by heading. A whole-field rewrite would drop them |
 | Park or reopen an epic | Hand off to `tpm-jira-park-epic` |
-| Find epics with no L2 parent or other hierarchy problems | Out of scope. The Initiative Gap Finder lists unclassified epics |
+| Find epics with no L2 parent or other hierarchy problems | Hand off to `tpm-jira-hierarchy-scan` |
 | Map a program plan's workstreams onto epics | Hand off to `tpm-program-plan` |
 | Close out tickets stuck in Merged | Hand off to `tpm-jira-merged-sweep` |
 
@@ -124,7 +124,7 @@ h2. References
 - Never drafts or writes an L2 Capability's description, or any other TPMO issue's (Initiatives included); it hands those to their owner.
 - Never writes a description the owner has not approved.
 - Never invents outcomes that no ticket, L2 Scope or linked doc supports.
-- Does not scan a whole portfolio for hierarchy problems; the Initiative Gap Finder covers unclassified epics.
+- Does not scan for hierarchy problems; `tpm-jira-hierarchy-scan` does, and the Initiative Gap Finder counts unclassified epics.
 
 ## Available Scripts
 
@@ -138,3 +138,4 @@ h2. References
 - **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics; Task detection hands that request to it
 - **`tpm-jira-merged-sweep`**: moves tickets stuck in Merged to Done after the owner approves; Task detection hands that request to it; see [`../tpm-jira-merged-sweep/SKILL.md`](../tpm-jira-merged-sweep/SKILL.md)
 - **`tpm-jira-park-epic`**: parks or reopens an epic (Inactive, tickets kept, L2 link kept); Task detection hands that request to it; see [`../tpm-jira-park-epic/SKILL.md`](../tpm-jira-park-epic/SKILL.md)
+- **`tpm-jira-hierarchy-scan`**: finds epics with hierarchy problems and hands thin descriptions here; see [`../tpm-jira-hierarchy-scan/SKILL.md`](../tpm-jira-hierarchy-scan/SKILL.md)

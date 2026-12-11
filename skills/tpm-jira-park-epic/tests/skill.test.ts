@@ -144,7 +144,7 @@ describe('queries', () => {
     const queries = section({ text: REFS, title: 'Queries' });
     assert.ok(queries.includes('"Epic Link" = KEY AND resolution = Unresolved'));
     assert.ok(queries.includes('parent = KEY AND resolution = Unresolved'));
-    assert.ok(BODY.includes('parent = KEY'), 'troubleshooting names the fallback');
+    assert.ok(BODY.includes('parent = KEY'), 'step 2 names the fallback');
   });
 });
 
