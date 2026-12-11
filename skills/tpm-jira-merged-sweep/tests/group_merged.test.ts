@@ -3,7 +3,8 @@
 // shipped after their last merge.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
@@ -16,6 +17,7 @@ import {
   main,
   parseArgs,
   parseDay,
+  parseReleaseDates,
   type Groups,
 } from '../scripts/group_merged.ts';
 import { section, Skill } from './skill-smoke.ts';
@@ -37,6 +39,7 @@ const isGroups = hasFields<Groups>({
   groupC: isArrayOf(isRecord) as never,
   groupD: isArrayOf(isRecord) as never,
   remergeChecks: isArrayOf(isRecord) as never,
+  missingReleaseDates: isArrayOf(isRecord) as never,
   skipped: isRecord as never,
 });
 
@@ -109,6 +112,44 @@ describe('grouping', () => {
     assert.deepEqual(keys(groups.groupA), []);
     assert.deepEqual(keys(groups.groupD), ['ABC-20']);
     assert.match(groups.groupD[0]?.reason ?? '', /no release date/);
+  });
+
+  test('a Rosie version with a null release date is listed as missing and dated from the supplied file', () => {
+    const rosie = { id: '1465734', name: 'react-dart 7.3.3', released: true, releaseDate: null };
+    const issues = [merged('FED-5514', '2026-11-01T10:00:00.000Z', [rosie])];
+    const first = group(issues, TODAY);
+    assert.deepEqual(keys(first.groupD), ['FED-5514']);
+    assert.deepEqual(first.missingReleaseDates, [{ id: '1465734', name: 'react-dart 7.3.3' }]);
+    const dated = group(issues, TODAY, { releaseDates: new Map([['1465734', '2026-11-24']]) });
+    assert.deepEqual(keys(dated.groupA), ['FED-5514']);
+    assert.deepEqual(dated.missingReleaseDates, []);
+    assert.equal(
+      dated.remergeChecks[0]?.jql,
+      'key in (FED-5514) AND status changed to Merged after "2026-11-25"'
+    );
+    const byName = group(issues, TODAY, {
+      releaseDates: new Map([['react-dart 7.3.3', '2026-11-24']]),
+    });
+    assert.deepEqual(keys(byName.groupA), ['FED-5514']);
+  });
+
+  test('a Jira release date wins over a supplied one, and a version dated nowhere stays in Group D', () => {
+    const issues = [
+      merged('ABC-30', '2026-11-01T10:00:00.000Z', [
+        { id: '1', name: 'lib 1.0.0', released: true, releaseDate: '2026-10-01' },
+      ]),
+      merged('ABC-31', '2026-11-01T10:00:00.000Z', [
+        { id: '2', name: 'lib 2.0.0', released: true, releaseDate: null },
+      ]),
+    ];
+    const groups = group(issues, TODAY, { releaseDates: new Map([['1', '2026-10-20']]) });
+    assert.deepEqual(keys(groups.groupA), ['ABC-30']);
+    assert.match(groups.remergeChecks[0]?.jql ?? '', /after "2026-10-02"/);
+    assert.deepEqual(keys(groups.groupD), ['ABC-31']);
+    assert.match(
+      groups.groupD[0]?.reason ?? '',
+      /no release date in Jira or in the supplied dates/
+    );
   });
 
   test('a ticket merged again after its release goes to Group D, not Group A', () => {
@@ -197,7 +238,7 @@ describe('documented rules match the script', () => {
     const table = section({ text: GROUPS, title: 'Groups' });
     assert.match(
       table,
-      /\| A \| Every Fix Version has `released` true and a release date, and no re-merge after the earliest \| Propose Done \|/
+      /\| A \| Every Fix Version has `released` true and a release date \(Jira, else rmconsole\), and no re-merge after the earliest \| Propose Done \|/
     );
     assert.match(table, /\| B \| One or more Fix Versions, none released \| Owner looks \|/);
     assert.match(table, /\| C \| No Fix Version \| Owner looks \|/);
@@ -244,6 +285,39 @@ describe('command line', () => {
     );
     assert.equal(main([FIXTURE, '--remerged', 'abc-1']), EXIT_INPUT);
     assert.equal(main([FIXTURE, '--remerged', '']), EXIT_INPUT);
+  });
+
+  test('--release-dates takes a JSON object of version to calendar date and nothing else', () => {
+    assert.deepEqual(
+      [...parseReleaseDates({ '1465734': '2026-11-24' })],
+      [['1465734', '2026-11-24']]
+    );
+    for (const bad of [null, [], { x: '2026-13-01' }, { x: 5 }, { '': '2026-11-24' }])
+      assert.throws(() => parseReleaseDates(bad));
+    const dir = mkdtempSync(join(tmpdir(), 'merged-dates-'));
+    const badFile = join(dir, 'bad.json');
+    writeFileSync(badFile, '{"1465734": "Nov 24"}');
+    assert.equal(main([FIXTURE, '--release-dates', badFile]), EXIT_INPUT);
+    assert.equal(main([FIXTURE, '--release-dates', join(dir, 'missing.json')]), EXIT_INPUT);
+    assert.equal(main([FIXTURE, '--release-dates', '--today']), EXIT_INPUT);
+  });
+
+  test('a run with --release-dates moves a dated Rosie version into Group A', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'merged-dates-'));
+    const search = join(dir, 'search.json');
+    const dates = join(dir, 'dates.json');
+    const rosie = { id: '9', name: 'app 1.2.3', released: true, releaseDate: null };
+    writeFileSync(search, JSON.stringify([merged('ABC-40', '2026-11-01T10:00:00.000Z', [rosie])]));
+    writeFileSync(dates, JSON.stringify({ '9': '2026-11-20' }));
+    const run = spawnSync(
+      process.execPath,
+      [SCRIPT, search, '--today', '2026-12-09', '--release-dates', dates],
+      { encoding: 'utf8' }
+    );
+    assert.equal(run.status, EXIT_OK, run.stderr);
+    const out = parseJson(run.stdout, isGroups, 'group_merged.ts output');
+    assert.deepEqual(keys(out.groupA), ['ABC-40']);
+    assert.equal(out.missingReleaseDates.length, 0);
   });
 
   test('the usage line runs the script from the skill folder', () => {

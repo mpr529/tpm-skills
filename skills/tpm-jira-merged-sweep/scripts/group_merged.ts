@@ -5,26 +5,31 @@
  * every run. SKILL.md Instructions step 3 runs it on the saved search result.
  *
  *   group_merged.ts <issues.json> [--today YYYY-MM-DD] [--min-age-days N] [--remerged KEY,KEY]
+ *                   [--release-dates dates.json]
  *
  * The input is a Jira search result (`{"issues": [...]}`) or a bare array of issues, each with
  * `key` and `fields.summary`, `fields.status.name`, `fields.fixVersions` (`name`, `released`,
- * `releaseDate`), `fields.updated` and optionally `fields.assignee.displayName`. Tickets not in
+ * `releaseDate`, `id`), `fields.updated` and optionally `fields.assignee.displayName`. Tickets not in
  * Merged, or updated more recently than the minimum age, are skipped and counted. A ticket whose
  * `updated` is missing or not a date counts as too recent: the age guard fails closed.
  *
  * A released Fix Version only proves the ticket shipped if the ticket did not reach Merged again
  * after that release (reopened, fixed again, old Fix Version left on). The search result carries no
  * status history, so each Group A candidate gets a `remergeChecks` query, and the tickets that query
- * returns are passed back with `--remerged` and go to Group D. A released version with no
- * `releaseDate` cannot be checked, so its ticket goes to Group D too.
+ * returns are passed back with `--remerged` and go to Group D.
  *
- * Prints JSON: `{ groupA, groupB, groupC, groupD, remergeChecks, skipped }`. Exit codes: 0 done;
- * 2 bad input.
+ * Versions Rosie creates are released in Jira with no `releaseDate`. Each such version is listed in
+ * `missingReleaseDates`; the skill reads its tagged date from rmconsole and passes the dates back
+ * with `--release-dates`, a JSON object from version id or name to YYYY-MM-DD. A released version
+ * with no date in either place cannot be checked, so its ticket goes to Group D.
+ *
+ * Prints JSON: `{ groupA, groupB, groupC, groupD, remergeChecks, missingReleaseDates, skipped }`.
+ * Exit codes: 0 done; 2 bad input.
  */
 import { readFileSync } from 'node:fs';
 
 const USAGE =
-  'usage: node $SK/scripts/group_merged.ts <issues.json> [--today YYYY-MM-DD] [--min-age-days N] [--remerged KEY,KEY]';
+  'usage: node $SK/scripts/group_merged.ts <issues.json> [--today YYYY-MM-DD] [--min-age-days N] [--remerged KEY,KEY] [--release-dates dates.json]';
 export const EXIT_OK = 0;
 export const EXIT_INPUT = 2;
 export const MERGED = 'Merged';
@@ -36,9 +41,10 @@ const JSON_INDENT = 2;
 const ISSUE_KEY = /^[A-Z][A-Z0-9]+-\d+$/;
 
 export interface FixVersion {
+  id?: string;
   name?: string;
   released?: boolean;
-  releaseDate?: string;
+  releaseDate?: string | null;
 }
 
 export interface Issue {
@@ -67,6 +73,14 @@ export interface GroupOptions {
   minAgeDays?: number;
   /** Tickets a `remergeChecks` query returned: they reached Merged again after a release. */
   remerged?: ReadonlySet<string>;
+  /** Release days for versions Jira has no `releaseDate` for, keyed by version id or name. */
+  releaseDates?: ReadonlyMap<string, string>;
+}
+
+/** A released version with no Jira `releaseDate` and no entry in `releaseDates`. */
+export interface MissingReleaseDate {
+  id: string;
+  name: string;
 }
 
 /** One query per earliest release day; it returns the tickets that reached Merged again after it. */
@@ -82,6 +96,7 @@ export interface Groups {
   groupC: Row[];
   groupD: Row[];
   remergeChecks: RemergeCheck[];
+  missingReleaseDates: MissingReleaseDate[];
   skipped: { notMerged: number; tooRecent: number };
 }
 
@@ -109,6 +124,13 @@ export function parseDay(value: string): Date | null {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, ISO_DATE_LENGTH) === value
     ? d
     : null;
+}
+
+/** The version's release day: Jira's `releaseDate`, else the supplied date, else null. */
+function releaseDay(v: FixVersion, releaseDates: ReadonlyMap<string, string>): string | null {
+  if (v.releaseDate && parseDay(v.releaseDate)) return v.releaseDate;
+  const supplied = (v.id && releaseDates.get(v.id)) || (v.name && releaseDates.get(v.name));
+  return supplied && parseDay(supplied) ? supplied : null;
 }
 
 function nextDay(day: string): string {
@@ -142,7 +164,11 @@ function remergeChecks(groupA: Row[], earliest: Map<string, string>): RemergeChe
 export function group(
   issues: Issue[],
   today: Date,
-  { minAgeDays = DEFAULT_MIN_AGE_DAYS, remerged = new Set<string>() }: GroupOptions = {}
+  {
+    minAgeDays = DEFAULT_MIN_AGE_DAYS,
+    remerged = new Set<string>(),
+    releaseDates = new Map<string, string>(),
+  }: GroupOptions = {}
 ): Groups {
   const out: Groups = {
     groupA: [],
@@ -150,9 +176,11 @@ export function group(
     groupC: [],
     groupD: [],
     remergeChecks: [],
+    missingReleaseDates: [],
     skipped: { notMerged: 0, tooRecent: 0 },
   };
   const earliest = new Map<string, string>();
+  const missing = new Map<string, MissingReleaseDate>();
   for (const issue of issues) {
     if (issue.fields?.status?.name !== MERGED) {
       out.skipped.notMerged += 1;
@@ -171,25 +199,31 @@ export function group(
     else if (unreleased.length > 0)
       out.groupD.push({ ...row(issue, versions), unreleased: unreleased.map((v) => v.name ?? '') });
     else {
-      const days = released.map((v) => v.releaseDate ?? '');
+      const days = released.map((v) => releaseDay(v, releaseDates));
       const key = issue.key ?? '';
-      if (days.some((d) => parseDay(d) === null))
+      if (days.some((d) => d === null)) {
+        for (const v of released.filter((_, i) => days[i] === null)) {
+          const id = v.id ?? '';
+          const name = v.name ?? '';
+          missing.set(id || name, { id, name });
+        }
         out.groupD.push({
           ...row(issue, released),
-          reason: 'a released Fix Version has no release date',
+          reason: 'a released Fix Version has no release date in Jira or in the supplied dates',
         });
-      else if (remerged.has(key))
+      } else if (remerged.has(key))
         out.groupD.push({
           ...row(issue, released),
           reason: 'moved to Merged again after a release',
         });
       else {
         out.groupA.push(row(issue, released));
-        earliest.set(key, days.sort()[0] ?? '');
+        earliest.set(key, (days as string[]).sort()[0] ?? '');
       }
     }
   }
   out.remergeChecks = remergeChecks(out.groupA, earliest);
+  out.missingReleaseDates = [...missing.values()].sort((a, b) => a.name.localeCompare(b.name));
   return out;
 }
 
@@ -207,6 +241,28 @@ interface Args {
   today: Date;
   minAgeDays: number;
   remerged: Set<string>;
+  releaseDates: string | null;
+}
+
+/** `{ "<version id or name>": "YYYY-MM-DD" }`; throws InputError on any other shape. */
+export function parseReleaseDates(data: unknown): Map<string, string> {
+  if (data === null || typeof data !== 'object' || Array.isArray(data))
+    throw new InputError('release dates must be a JSON object of version id or name to YYYY-MM-DD');
+  const out = new Map<string, string>();
+  for (const [k, v] of Object.entries(data)) {
+    if (k.trim() === '' || typeof v !== 'string' || !parseDay(v))
+      throw new InputError(`release date for "${k}" is not YYYY-MM-DD`);
+    out.set(k, v);
+  }
+  return out;
+}
+
+function readJson(path: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    throw new InputError(`cannot read JSON from ${path}`);
+  }
 }
 
 function parseKeys(value: string): Set<string> | null {
@@ -220,6 +276,7 @@ export function parseArgs(argv: string[]): Args {
   let today = new Date();
   let minAgeDays = DEFAULT_MIN_AGE_DAYS;
   let remerged = new Set<string>();
+  let releaseDates: string | null = null;
   for (let i = 0; i < rest.length; i += 2) {
     const flag = rest[i];
     const value = rest[i + 1];
@@ -228,23 +285,27 @@ export function parseArgs(argv: string[]): Args {
     const keys = flag === '--remerged' ? parseKeys(value) : null;
     if (day) today = day;
     else if (keys) remerged = keys;
+    else if (flag === '--release-dates' && !value.startsWith('--')) releaseDates = value;
     else if (flag === '--min-age-days' && /^\d+$/.test(value)) minAgeDays = Number(value);
     else throw new InputError(USAGE);
   }
-  return { input, today, minAgeDays, remerged };
+  return { input, today, minAgeDays, remerged, releaseDates };
 }
 
 export function main(argv: string[]): number {
   try {
-    const { input, today, minAgeDays, remerged } = parseArgs(argv);
-    let data: unknown;
-    try {
-      data = JSON.parse(readFileSync(input, 'utf8'));
-    } catch {
-      throw new InputError(`cannot read JSON from ${input}`);
-    }
+    const args = parseArgs(argv);
+    const issues = issuesFrom(readJson(args.input));
+    const releaseDates = args.releaseDates
+      ? parseReleaseDates(readJson(args.releaseDates))
+      : new Map<string, string>();
+    const { today, minAgeDays, remerged } = args;
     console.log(
-      JSON.stringify(group(issuesFrom(data), today, { minAgeDays, remerged }), null, JSON_INDENT)
+      JSON.stringify(
+        group(issues, today, { minAgeDays, remerged, releaseDates }),
+        null,
+        JSON_INDENT
+      )
     );
     return EXIT_OK;
   } catch (error) {

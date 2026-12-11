@@ -20,6 +20,7 @@ import {
   L2_TEMPLATE_HEADINGS,
   outsideTemplate,
   sections,
+  squash,
   TEMPLATE_HEADINGS,
 } from '../scripts/check_description.ts';
 import { clean, fencedBlocks, section, Skill, tableWith } from './skill-smoke.ts';
@@ -213,6 +214,22 @@ describe('limits and wording', () => {
     assert.equal(rule(DELIVERY.replace('h2. Done when', '# Done when'), 'wiki-markup'), false);
   });
 
+  test('a ## or ### line with no list item one level up is a Markdown heading', () => {
+    // Shapes from live FEF epics on 2026-12-11 (FEA-11784, FRESH-4834, FED-4617).
+    assert.equal(rule(`${DELIVERY}\n\n## Goal\nShip it.`, 'wiki-markup'), false);
+    assert.equal(rule(`${DELIVERY}\n\n### Problem\nIt is slow.`, 'wiki-markup'), false);
+    assert.equal(rule(`${DELIVERY}\n\n## Phase 1 — MUI X v9`, 'wiki-markup'), false);
+    assert.equal(rule(`${DELIVERY}\n# a\n\n## b`, 'wiki-markup'), false);
+    assert.equal(rule(`${DELIVERY}\n# a\n### c`, 'wiki-markup'), false);
+  });
+
+  test('a nested numbered list stays wiki markup, at any depth and under any list marker', () => {
+    assert.equal(rule(`${DELIVERY}\n# a\n## b\n### c\n## d\n# e`, 'wiki-markup'), true);
+    assert.equal(rule(`${DELIVERY}\n* a\n## b`, 'wiki-markup'), true);
+    assert.equal(rule(`${DELIVERY}\n # a\n\u00a0## b`, 'wiki-markup'), true);
+    assert.equal(rule(`${DELIVERY}\n# Overview of the work`, 'wiki-markup'), true);
+  });
+
   test('Jira numbered lists and code comments are wiki markup, and numbered items count', () => {
     const numbered = DELIVERY.replace(
       /h2\. Done when[\s\S]*$/,
@@ -300,6 +317,15 @@ describe('draft against the old description', () => {
     const kept = 'h2. Demos\n{panel:title=Env}\nprod\nstaging\n{panel}\n|| Env ||\n| prod |';
     const draft = `${DELIVERY}\n${kept}`;
     assert.deepEqual(checkDraft(draft, kept.replaceAll('\n', '\r\n')).willBeRemoved, []);
+  });
+
+  test('indentation and non-breaking spaces from the Jira editor do not list kept text', () => {
+    // FED-3567 on 2026-12-11: lines written as " # item" and "\u00a0 \u00a0 - item".
+    const kept = 'h2. Notes\n*Causes:*\n # first\n # second\n\u00a0 \u00a0 - sub';
+    const draft = `${DELIVERY}\n${kept}`;
+    assert.deepEqual(checkDraft(draft, kept).willBeRemoved, []);
+    assert.deepEqual(checkDraft(`${DELIVERY}\n${squash(kept)}`, kept).willBeRemoved, []);
+    assert.ok((checkDraft(DELIVERY, kept).willBeRemoved ?? []).length > 0);
   });
 
   test('an inline macro does not stitch the prose around it into new text', () => {

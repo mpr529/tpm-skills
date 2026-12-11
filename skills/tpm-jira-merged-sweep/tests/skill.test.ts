@@ -70,6 +70,15 @@ describe('apply order', () => {
     assert.match(apply, /rerun the proposal's `remergeChecks` queries/);
   });
 
+  test('versions with no Jira release date are dated from rmconsole before grouping', () => {
+    const sweep = section({ text: BODY, title: 'Task 1: Sweep', level: 3 });
+    assert.match(
+      sweep,
+      /`missingReleaseDates`[\s\S]*`rmconsole_get_release_by_version`[\s\S]*`--release-dates <file>`/
+    );
+    assert.match(sweep, /no date in Jira or rmconsole stays in Group D/);
+  });
+
   test('scripts run from the skill folder, never a relative path', () => {
     assert.match(BODY, /`SK` below is this skill's folder/);
     assert.match(BODY, /node \$SK\/scripts\/group_merged\.ts/);

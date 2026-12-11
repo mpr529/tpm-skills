@@ -75,10 +75,14 @@ export const DATE_PATTERNS: RegExp[] = [
 ];
 const HEADING_LINE = /^h([23])\.\s+(.*)$/;
 /**
- * A `#` line is a numbered-list item in Jira wiki markup, so only a `#` line whose text is one of
- * the headings this skill reads counts as a Markdown heading. Code and noformat blocks are skipped.
+ * A `#` line is a numbered-list item in Jira wiki markup, and `##` is a nested item, which Jira
+ * only renders under a `#` item. So a single `#` counts as a Markdown heading only when its text is
+ * one of the headings this skill reads, and a `##` or deeper line counts as one when no list item
+ * one level up sits directly above it. Code and noformat blocks are skipped.
  */
-const MARKDOWN_HEADING = /^#{1,6}\s+(.+?)\s*#*$/;
+const MARKDOWN_HEADING = /^(#{1,6})\s+(.+?)\s*#*$/;
+/** A Jira list item of any kind (`*`, `#`, `-`, or mixed like `#*`); its marker length is its depth. */
+const LIST_ITEM = /^([#*-]+)\s+\S/;
 const CODE_BLOCK = /\{(code|noformat)(?::[^}]*)?\}[\s\S]*?\{\1\}/gi;
 /** A top-level list item: `*` bullets or `#` numbered items. */
 const BULLET_LINE = /^[*#]\s+\S/;
@@ -234,11 +238,26 @@ const READ_HEADINGS = new Set<string>([
 ]);
 
 function markdownHeading(text: string): string | null {
-  for (const line of text.replaceAll(CODE_BLOCK, '').split('\n')) {
-    const match = MARKDOWN_HEADING.exec(line.trim());
-    if (match && READ_HEADINGS.has((match[1] ?? '').trim())) return line.trim();
+  let listDepth = 0;
+  for (const raw of text.replaceAll(CODE_BLOCK, '').split('\n')) {
+    const line = squashLine(raw);
+    const match = MARKDOWN_HEADING.exec(line);
+    const depth = (match?.[1] ?? '').length;
+    if (match && depth === 1 && READ_HEADINGS.has((match[2] ?? '').trim())) return line;
+    if (match && depth > 1 && listDepth < depth - 1) return line;
+    listDepth = LIST_ITEM.exec(line)?.[1]?.length ?? 0;
   }
   return null;
+}
+
+/** One line with non-breaking spaces as spaces and no edge whitespace; the Jira editor indents. */
+function squashLine(line: string): string {
+  return line.replaceAll('\u00a0', ' ').trim();
+}
+
+/** Every line squashed, so kept text matches whatever indentation either side has. */
+export function squash(text: string): string {
+  return text.split('\n').map(squashLine).join('\n');
 }
 
 export function hasL2Template(text: string): boolean {
@@ -378,7 +397,9 @@ export function checkDraft(rawDraft: string, rawOld = ''): Report {
     report.pass = false;
   }
   if (old.trim())
-    report.willBeRemoved = outsideTemplate(old).filter((item) => !draft.includes(item));
+    report.willBeRemoved = outsideTemplate(old).filter(
+      (item) => !squash(draft).includes(squash(item))
+    );
   return report;
 }
 
