@@ -41,9 +41,13 @@ function replay(script: string, record: Case): void {
   const out = mkdtempSync(join(tmpdir(), 'review-deck-golden-'));
   try {
     const args = record.args.map((a) => a.replaceAll('<out>', out).replaceAll('<skill>', SKILL));
+    // The runs were recorded with no JIRA_BASE_URL. A TPM who sets it for the Jira skills would
+    // otherwise get linked keys in slides_requests.ts output and fail these locally.
+    const { JIRA_BASE_URL: _unset, ...env } = process.env;
     const run = spawnSync(process.execPath, [join(SKILL, 'scripts', script), ...args], {
       cwd: record.cwd ? out : SKILL,
       encoding: 'utf8',
+      env,
     });
     const masked = (text: string) => text.replaceAll(out, '<out>').replaceAll(SKILL, '<skill>');
     assert.equal(masked(run.stderr), renamed(record.stderr), 'stderr');
