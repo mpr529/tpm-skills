@@ -60,7 +60,7 @@ Scope and Done when carry no dates and no progress words. `scripts/check_descrip
 
 Progress words match as whole words, so "unblocked" and "session tracking" pass. A slash pair with no year and no by, on, before, until or due ("1/2 of the components", "24/7") is not a date.
 
-Write descriptions in Jira wiki markup. A Markdown heading with a name the template uses (`## Scope`) fails the check; other `#` lines are numbered-list items in wiki markup, and `{code}` and `{noformat}` blocks are not checked. Done when counts top-level `*` and `#` items.
+Write descriptions in Jira wiki markup. A Markdown heading fails the check: a `#` line with a name the template uses (`# Scope`), or a `##` or deeper line with no list item one level up directly above it (`## Goal` on its own). Other `#` lines are numbered-list items in wiki markup (`##` nested under `#`), leading spaces and non-breaking spaces from the Jira editor are ignored, and `{code}` and `{noformat}` blocks are not checked. Done when counts top-level `*` and `#` items.
 
 ## Output format
 

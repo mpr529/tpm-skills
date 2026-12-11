@@ -47,6 +47,7 @@ The exact steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): se
 | Dropped links | Design docs and ADRs disappear from the epic | URLs are collected in step 4 and carried under References |
 | Overwritten edit | An owner's change made during approval is lost | Re-read and compare the description itself right before each epic's write, one epic per call; back up to a file |
 | Content outside the template lost | A panel, table, image or extra section disappears | The draft check lists it under "Will be removed"; the owner approves or it is kept verbatim |
+| Markdown headings in an old description | `## Goal` renders as a numbered item and the draft keeps it | The wiki-markup rule fails a `##` or deeper line with no list item one level up, and a `#` line named like a template heading |
 | An L2 or Initiative rewritten | Dashboard sections read by heading disappear | Stop on any TPMO issue, L2-template description, or issue that is not an epic |
 | Wrong markup | Headings show as raw `h2.` or `##` text | Check the project's text format; restore the backup and redraft |
 | Scope stretched past the L2 | The hierarchy mismatch is hidden | Note it for the owner as a re-link decision |
