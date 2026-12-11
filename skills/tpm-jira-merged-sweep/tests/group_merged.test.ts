@@ -213,6 +213,8 @@ describe('grouping', () => {
   test('a bare array of issues is accepted and anything else is refused', () => {
     assert.equal(issuesFrom([]).length, 0);
     assert.throws(() => issuesFrom({ total: 0 }));
+    assert.throws(() => issuesFrom([null]), /issues\[0\] is not an object/);
+    assert.throws(() => issuesFrom({ issues: [{ key: 'ABC-1' }, 'ABC-2'] }), /issues\[1\]/);
   });
 });
 

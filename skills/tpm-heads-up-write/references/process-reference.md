@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.2.2
+**Version:** 1.2.3
 
 ---
 
@@ -96,6 +96,7 @@ Try these, then check Heads Up as yourself and as the ledger's owner:
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.3 | 2026-12-11 | TPM Skills Repository | Tighten TypeScript types in the shared sheet_rows script and name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.2.2 | 2026-12-07 | TPM Skills Repository | Severity table uses the full Impact names and the shared heads-up-severity-table block |
 | 1.2.1 | 2026-12-04 | TPM Skills Repository | sheet_rows.ts carries the shared keyState helper, kept identical with the other Heads Up skills. |
 | 1.2.0 | 2026-12-04 | TPM Skills Repository | Steps 4 to 7 now run through scripts: a read-only sub-agent saves the Risks and Drafts tabs and scripts/ledger_context.ts prints only the target ledgers' live risks and pending drafts; scripts/validate_rows.ts checks the planned rows (19 text values, allowed values, no leading =, +, @ or - without a space after it, unique draft_id, reason at most 300 characters) before the plan is shown and again before append_values; a fresh-context sub-agent checks each drafted owner, date and severity against its source passage. Writes stay with the main agent behind the user's yes; without sub-agents the main agent runs the scripts itself. SKILL.md is shorter, with detail moved to references/, an Available Scripts table and scripts/package.json. validate_rows.ts also rejects a cell that starts with @ or with a - that has no space after it, as it already did for = and +. |

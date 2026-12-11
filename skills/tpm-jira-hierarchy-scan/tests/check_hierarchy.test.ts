@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
@@ -310,6 +311,26 @@ describe('command line', () => {
 
   test('a missing file exits with the input error', () => {
     assert.equal(main(['--epics', join(FIXTURES, 'missing.json')]), EXIT_INPUT);
+  });
+
+  test('a list entry that is not an object exits with the input error', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hierarchy-'));
+    const write = (name: string, body: string): string => {
+      const path = join(dir, name);
+      writeFileSync(path, body);
+      return path;
+    };
+    assert.equal(main(['--epics', write('null.json', 'null')]), EXIT_INPUT);
+    assert.equal(main(['--epics', write('epics.json', '[null]')]), EXIT_INPUT);
+    assert.equal(main(['--epics', write('issues.json', '{"issues": [3]}')]), EXIT_INPUT);
+    for (const body of ['[null]', '[{"check": 5}]', '[{"key": "ABC-1", "check": "5"}]']) {
+      const exceptions = write('exceptions.json', body);
+      assert.equal(
+        main(['--epics', fixture('epics'), '--exceptions', exceptions]),
+        EXIT_INPUT,
+        body
+      );
+    }
   });
 
   test('a full run exits cleanly and prints JSON', () => {

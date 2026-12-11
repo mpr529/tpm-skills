@@ -517,18 +517,41 @@ export function isCalendarDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, ISO_DATE_LENGTH) === value;
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isIssue(value: unknown): value is Issue {
+  return isObject(value);
+}
+
+function isException(value: unknown): value is Exception {
+  return (
+    isObject(value) &&
+    typeof value['key'] === 'string' &&
+    (value['check'] === undefined || typeof value['check'] === 'number')
+  );
+}
+
 function readIssues(path: string): Issue[] {
   const data: unknown = JSON.parse(readFileSync(path, 'utf8'));
-  const issues = Array.isArray(data) ? data : (data as { issues?: unknown }).issues;
+  const issues: unknown = Array.isArray(data) ? data : isObject(data) ? data['issues'] : undefined;
   if (!Array.isArray(issues))
     throw new InputError(`${path}: expected {"issues": [...]} or an array`);
-  return issues as Issue[];
+  const bad = issues.findIndex((i) => !isIssue(i));
+  if (bad !== -1) throw new InputError(`${path}: issues[${bad}] is not an object`);
+  return issues.filter(isIssue);
 }
 
 function readExceptions(path: string): Exception[] {
   const data: unknown = JSON.parse(readFileSync(path, 'utf8'));
   if (!Array.isArray(data)) throw new InputError(`${path}: expected an array of {"key", "check"}`);
-  return data as Exception[];
+  const bad = data.findIndex((e) => !isException(e));
+  if (bad !== -1)
+    throw new InputError(
+      `${path}: [${bad}] needs a string "key" and, if present, a numeric "check"`
+    );
+  return data.filter(isException);
 }
 
 function parseArgs(argv: string[]): { inputs: Inputs; format: string } {
@@ -579,7 +602,7 @@ export function main(argv: string[]): number {
       !(error as { code?: string }).code
     )
       throw error;
-    console.error(`check_hierarchy: ${(error as Error).message}`);
+    console.error(`check_hierarchy: ${error instanceof Error ? error.message : String(error)}`);
     return EXIT_INPUT;
   }
 }

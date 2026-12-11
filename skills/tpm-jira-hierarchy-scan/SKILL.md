@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, epic, hierarchy, portfolio, gap-finder, ktlo, l2, audit]
-  version: "1.0.0"
-  updated: "2026-12-10"
+  version: "1.1.0"
+  updated: "2026-12-11"
 ---
 
 # tpm-jira-hierarchy-scan

@@ -97,7 +97,9 @@ function readJson(path: string, what: string): unknown {
   try {
     return JSON.parse(readFileSync(path, 'utf8')) as unknown;
   } catch (e) {
-    throw new InputError(`cannot read ${what} ${path}: ${(e as Error).message}`);
+    throw new InputError(
+      `cannot read ${what} ${path}: ${e instanceof Error ? e.message : String(e)}`
+    );
   }
 }
 
@@ -107,7 +109,7 @@ export function buildTrace(
   extract: unknown,
   authored: unknown,
   extras: { asks?: unknown; headsUp?: unknown; prior?: unknown } = {}
-): Dict {
+): Dict & { items: Item[]; facts: Dict } {
   if (!isDict(extract) || !Array.isArray(extract['capabilities'])) {
     throw new InputError(
       'extract has no capabilities list; pass the extract.json that extract_jira.ts wrote'
@@ -161,7 +163,7 @@ export function buildTrace(
   // Every record, not only the keyed ones: a status bullet or a lead draft names no key but may
   // still restate a date or a status from any capability.
   const facts: Dict = Object.fromEntries(records);
-  const out: Dict = {
+  const out: Dict & { items: Item[]; facts: Dict } = {
     initiative,
     generated: extract['generated'],
     baseline_date: extract['baseline_date'],
@@ -207,10 +209,10 @@ export function main(argv: string[]): number {
       }
     );
     writeFileSync(flags['--out'], `${JSON.stringify(trace, null, 1)}\n`);
-    const items = trace['items'] as Item[];
+    const items = trace.items;
     const unkeyed = items.filter((i) => !i.keys.length).length;
     console.log(
-      `trace_items: ${items.length} items (${unkeyed} without a Jira key), ${Object.keys(trace['facts'] as Dict).length} fact records, wrote ${flags['--out']}`
+      `trace_items: ${items.length} items (${unkeyed} without a Jira key), ${Object.keys(trace.facts).length} fact records, wrote ${flags['--out']}`
     );
     return 0;
   } catch (e) {
