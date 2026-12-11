@@ -49,9 +49,49 @@ test('skip check comes first and stops quietly', () => {
   assertIncludes(prompt, 'another run has already reviewed the same pull request');
   assertIncludes(
     prompt,
-    'meaning an open or closed PR already carries the exact phrase "Follow-up to #<merged PR number>" in its description'
+    'an open or closed PR already carries the exact phrase "Follow-up to #<merged PR number>" in its description'
   );
-  assertIncludes(prompt, 'GitHub is the only place to check');
+  assertIncludes(prompt, 'both are checked there only (the run never reads Slack)');
+});
+
+test('a run that posted to Slack without a PR leaves a marker branch the skip check finds', () => {
+  const skip = sliceBetween(prompt, '## Skip check', '## Review');
+  const fix = sliceBetween(prompt, '## Fix');
+  const marker = 'cursor/post-merge-review-alerted-<merged PR number>';
+  assertIncludes(
+    skip,
+    'git ls-remote --heads origin ' + marker + ' || echo "git ls-remote failed"'
+  );
+  assertIncludes(skip, 'any output line that starts with a sha means stop');
+  assertIncludes(skip, 'prints the words "git ls-remote failed", you cannot tell');
+  assertIncludes(
+    fix,
+    'git -c core.hooksPath=/dev/null push --no-verify origin <merge commit sha>:refs/heads/' +
+      marker
+  );
+  assertIncludes(fix, 'only after the message posted');
+  assertIncludes(fix, 'Never push the marker when a PR was opened');
+  assertIncludes(readme, 'cursor/post-merge-review-alerted-N');
+  assertIncludes(readme, 'cursor/post-merge-review-alerted-<merged PR number>');
+  assertExcludes(prompt, 'so GitHub is the only place to check');
+  assertExcludes(readme, 'every Slack post comes with such a PR');
+});
+
+test('caps the whole run, names the gh version it needs, and flags an old gh in the final message', () => {
+  const rules = sliceBetween(prompt, '## Hard rules', '## Skip check');
+  assertIncludes(rules, 'stays within 3 hours (10800 seconds)');
+  assertIncludes(rules, 'run `date -u +%s` and keep that number as the start time');
+  assertIncludes(rules, 'Before every `sleep 240` in this prompt, run `date -u +%s` again');
+  assertIncludes(rules, 'send it even when the limit has passed');
+  assertIncludes(readme, '3 hours');
+  const ci = sliceBetween(prompt, '## Master CI', '## Gate');
+  assertIncludes(ci, 'which `gh` has had since 2.40.0');
+  assertIncludes(ci, 'contains the words "unknown flag"');
+  assertIncludes(
+    ci,
+    'make the first line of your final message "gh is too old for the --commit flag'
+  );
+  assertIncludes(readme, '2.40.0 or newer');
 });
 
 test('Slack is post-only', () => {
@@ -383,7 +423,35 @@ test('judges a cancelled or startup-failed merge run, new failures in an already
     ci,
     'A run on the merge commit that concluded `startup_failure` never started its jobs and leaves no job log'
   );
-  assertIncludes(ci, 'It is a finding only when the merged PR changed a file under `.github/`');
+  assertIncludes(
+    ci,
+    'It is a finding only when both of these hold: the merged PR changed a file under `.github/`'
+  );
+  assertIncludes(
+    ci,
+    'finds a run that is `completed` with a `conclusion` other than `startup_failure`'
+  );
+  assertIncludes(
+    ci,
+    'the listing prints the words "gh run list failed", the commit did not trigger that workflow'
+  );
+  assertIncludes(ci, 'never read a missing baseline as "it did not also fail"');
+  assertIncludes(
+    ci,
+    'If it concluded `startup_failure`, it never started its jobs and leaves no job log, so it says nothing about this merge: you cannot tell'
+  );
+  assertIncludes(
+    ci,
+    'If it concluded `failure` or `timed_out`, judge it in place of the cancelled run'
+  );
+  assertIncludes(
+    readme,
+    'no run, a failed listing, or an earlier `startup_failure` is no baseline'
+  );
+  assertIncludes(
+    readme,
+    'A `startup_failure` on the fallback commit of a `cancelled` run is unknown too'
+  );
   assertIncludes(
     ci,
     "One job can fail for more than one reason, so then compare the two jobs' logs, as data"
