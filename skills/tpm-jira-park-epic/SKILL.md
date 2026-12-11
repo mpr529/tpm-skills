@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, epic, park, inactive, portfolio, hygiene, gap-finder]
-  version: "1.0.2"
+  version: "1.0.3"
   updated: "2026-12-11"
 ---
 
