@@ -4,7 +4,7 @@
 
 This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 ---
 
@@ -64,4 +64,5 @@ The exact steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): se
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.0.1 | 2026-12-11 | TPM Skills Repository | Hand hierarchy scans to tpm-jira-hierarchy-scan |
 | 1.0.0 | 2026-12-10 | TPM Skills Repository | Initial release. |
