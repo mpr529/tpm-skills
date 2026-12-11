@@ -28,7 +28,7 @@ Full human context, the reasoning behind each rule, and failure modes: [process-
 | A description for one or more named epics | Draft, then apply after approval |
 | Check which epics lack a usable description | Run the completeness rule in `description_templates.md` on the named epics or project, and list the failures |
 | Edit an L2 Capability's or an Initiative's description or Scope | Stop and hand it to the L2's owner. An L2 uses the dashboard's L2 Capability template, and the Initiative Dashboard and Jira Hygiene read its other `h2.` sections (Product Brief, Capability Group, Engineering Lead, the milestone dates, Market Launch) by heading. A whole-field rewrite would drop them |
-| Park or reopen an epic | Out of scope: this skill writes only the description. Change the status by hand, after checking its effect on portfolio counts |
+| Park or reopen an epic | Hand off to `tpm-jira-park-epic` |
 | Find epics with no L2 parent or other hierarchy problems | Out of scope. The Initiative Gap Finder lists unclassified epics |
 | Map a program plan's workstreams onto epics | Hand off to `tpm-program-plan` |
 | Close out tickets stuck in Merged | Hand off to `tpm-jira-merged-sweep` |
@@ -137,3 +137,4 @@ h2. References
 
 - **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics; Task detection hands that request to it
 - **`tpm-jira-merged-sweep`**: moves tickets stuck in Merged to Done after the owner approves; Task detection hands that request to it; see [`../tpm-jira-merged-sweep/SKILL.md`](../tpm-jira-merged-sweep/SKILL.md)
+- **`tpm-jira-park-epic`**: parks or reopens an epic (Inactive, tickets kept, L2 link kept); Task detection hands that request to it; see [`../tpm-jira-park-epic/SKILL.md`](../tpm-jira-park-epic/SKILL.md)

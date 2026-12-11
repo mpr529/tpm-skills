@@ -56,6 +56,7 @@ The exact steps, approval and pass/fail rules are in [SKILL.md](../SKILL.md): se
 
 - `tpm-program-plan`: maps workstreams onto L2 and L3 epics, whose descriptions this skill drafts
 - `tpm-jira-merged-sweep`: closes out tickets stuck in Merged; it shares this skill's Jira write discipline and never edits a description
+- `tpm-jira-park-epic`: parks or reopens an epic and adds or removes its Parked note; this skill leaves that note to it
 
 ## Changelog
 
