@@ -233,7 +233,7 @@ function list(log: Dict, key: string): Dict[] {
   return value;
 }
 
-export function checkRaid(log: unknown, today: string): Dict {
+export function checkRaid(log: unknown, today: string): Dict & { findings: Finding[] } {
   if (!isDict(log)) throw new InputError('the log is not a JSON object');
   if (!validDate(today)) throw new InputError(`--today "${today}" is not a YYYY-MM-DD date`);
   const findings: Finding[] = [];
@@ -304,7 +304,7 @@ export function main(argv: string[]): number {
     const json = `${JSON.stringify(report, null, 1)}\n`;
     if (flags['--out']) writeFileSync(flags['--out'], json);
     else process.stdout.write(json);
-    console.error(`check_raid: ${(report['findings'] as Finding[]).length} findings`);
+    console.error(`check_raid: ${report.findings.length} findings`);
     return 0;
   } catch (e) {
     if (e instanceof InputError) {
