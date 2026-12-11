@@ -475,6 +475,8 @@ test('judges a cancelled or startup-failed merge run, new failures in an already
     prompt,
     'If no finding has an in-scope fix, open no PR and skip the CI watch, but still send the Slack message to the same channel'
   );
+  assertIncludes(prompt, 'link the run too. Keep it short, and do not @-mention anyone.');
+  assertIncludes(prompt, 'and in the Slack message. Keep it short, and do not @-mention anyone.');
   assert.ok(!prompt.includes('a `cancelled` run was replaced by a newer push and is not red'));
   assert.ok(!/(?<!-c core\.hooksPath=\/dev\/null )fetch origin master/.test(ci));
 });
