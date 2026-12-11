@@ -4,7 +4,7 @@
 
 This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 ---
 
@@ -62,9 +62,11 @@ At quarterly planning, list parked epics with the planning-review query in `park
 ## Related skills
 
 - `tpm-program-plan`: maps a program's workstreams onto L2 and L3 epics; use it to decide where a new epic belongs before parking or reopening it
+- `tpm-jira-merged-sweep`: closes out tickets stuck in Merged, a different cleanup from parking an epic
 
 ## Changelog
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.0.1 | 2026-12-11 | TPM Skills Repository | Hands off Merged tickets to tpm-jira-merged-sweep; the reversed-link fix moved to park_references.md; write discipline wrapped in shared-block markers. |
 | 1.0.0 | 2026-12-10 | TPM Skills Repository | Initial release. |

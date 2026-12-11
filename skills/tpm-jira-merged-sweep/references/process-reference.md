@@ -49,6 +49,7 @@ The exact steps, approval, and pass/fail rules are in [SKILL.md](../SKILL.md): s
 ## Related skills
 
 - `tpm-release-announcements`: drafts customer-facing release messages, a different meaning of "release"
+- `tpm-jira-park-epic`: parks an epic the team wants later; it leaves the epic's tickets as they are, so it never moves a ticket out of Merged
 
 ## Changelog
 

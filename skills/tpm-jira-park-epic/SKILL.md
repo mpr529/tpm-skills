@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, epic, park, inactive, portfolio, hygiene, gap-finder]
-  version: "1.0.0"
-  updated: "2026-12-10"
+  version: "1.0.1"
+  updated: "2026-12-11"
 ---
 
 # tpm-jira-park-epic
@@ -30,6 +30,7 @@ Reasoning and failure modes: [process-reference.md](references/process-reference
 | Bring a parked epic back into active work | Task 2: Unpark |
 | Drop work nobody wants | Stop and change nothing: parking is for work someone still wants. Tell the user to decline it in Jira instead (Declined means won't do), tickets first, then the epic. This skill never declines |
 | Map a program plan's workstreams onto L2 and L3 epics | Hand off to `tpm-program-plan` |
+| Close out tickets stuck in Merged | Hand off to `tpm-jira-merged-sweep` |
 | Scan or audit a team's hierarchy | Point the user at the Initiative Gap Finder |
 | Count unclassified epics | Point the user at the Initiative Gap Finder |
 
@@ -116,7 +117,7 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 
 ## Troubleshooting
 
-- **`jira_create_issue_link` returns an error or the wrong direction:** read the epic's links back with `jira_get_issue_links`. The epic must "partly make up" the L2. If the link is reversed, delete it by id, check the `Contents` type's inward and outward text with `jira_get_link_types`, and create it again from the other side: `issue` = the L2, `target_issue` = the epic, with the phrase that makes the epic the child. Read it back again; if it is still wrong, stop and tell the user to make the link by hand.
+- **`jira_create_issue_link` returns an error or the wrong direction:** read the epic's links back with `jira_get_issue_links`; the epic must "partly make up" the L2. Fix a reversed link as in `park_references.md` § Contents link.
 - **The transition to Inactive fails with a required field:** read the error, ask the user for the field value (often a resolution), and retry once with that field.
 - **The transition to Inactive fails after the link and the note both landed:** stop. The epic now has the note and, if one was added, the new link, but is still open, so the Gap Finder counts it under the new parent. Report the link id, the note, and the error. Ask the user to choose: retry the transition (after supplying any required field), or undo the link by id and restore the description from the backup. Never leave it in that state without saying so.
 - **The open-children query returns an error:** the site may not support `"Epic Link"` in JQL. Retry with `parent = KEY`, and say which form worked.
@@ -131,3 +132,4 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 ## Related skills
 
 - **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics with `Contents` links; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- **`tpm-jira-merged-sweep`**: moves tickets stuck in Merged to Done once their Fix Versions shipped; see [`../tpm-jira-merged-sweep/SKILL.md`](../tpm-jira-merged-sweep/SKILL.md)

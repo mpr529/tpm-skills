@@ -137,9 +137,8 @@ describe('group C causes', () => {
 });
 
 describe('shared write discipline', () => {
-  // The same text ships in every Jira-writing skill. This is the only copy on master until a second
-  // skill lands; that PR wraps both copies in shared-block:jira-write-discipline markers, so
-  // scripts/skill-packages.test.ts keeps them identical (it fails on a marker in one file only).
+  // The same text ships in every Jira-writing skill, wrapped in shared-block:jira-write-discipline
+  // markers so scripts/skill-packages.test.ts keeps the copies identical.
   const RULES = SKILL.read('references/jira_write_discipline.md');
 
   test('the backup is required, not optional', () => {
