@@ -20,6 +20,9 @@
     "tpm-initiative-review-deck": [
       "google-drive"
     ],
+    "tpm-jira-epic-description": [
+      "jira"
+    ],
     "tpm-jira-merged-sweep": [
       "jira"
     ],

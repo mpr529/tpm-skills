@@ -35,6 +35,9 @@
       "path": "skills/tpm-initiative-review-deck/scripts"
     },
     {
+      "path": "skills/tpm-jira-epic-description/scripts"
+    },
+    {
       "path": "skills/tpm-jira-merged-sweep/scripts"
     },
     {

@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, epic, park, inactive, portfolio, hygiene, gap-finder]
-  version: "1.0.1"
+  version: "1.0.2"
   updated: "2026-12-11"
 ---
 
@@ -31,6 +31,7 @@ Reasoning and failure modes: [process-reference.md](references/process-reference
 | Drop work nobody wants | Stop and change nothing: parking is for work someone still wants. Tell the user to decline it in Jira instead (Declined means won't do), tickets first, then the epic. This skill never declines |
 | Map a program plan's workstreams onto L2 and L3 epics | Hand off to `tpm-program-plan` |
 | Close out tickets stuck in Merged | Hand off to `tpm-jira-merged-sweep` |
+| Draft or fix an epic's Scope / Done-when | Hand off to `tpm-jira-epic-description` |
 | Scan or audit a team's hierarchy | Point the user at the Initiative Gap Finder |
 | Count unclassified epics | Point the user at the Initiative Gap Finder |
 
@@ -99,11 +100,6 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 - Request: "Park ABC-77, honestly nobody is going to do it."
 - Result: The skill says parking is for work someone still wants, and asks whether anyone does. If nobody does, it stops without changing anything and tells the user to decline the tickets and then the epic in Jira; it never declines them itself.
 
-**Example 4: no Inactive status**
-
-- Request: "Park XYZ-15."
-- Result: `jira_get_transitions` offers no Inactive status. The skill stops, lists the statuses offered, and suggests the Jira admin add Inactive. It does not use IceBox.
-
 ## Quality rules
 
 - The description note matches this template, with every placeholder filled: `Parked YYYY-MM-DD by <who>: <why>. Revisit at <when>; reopen under <L2 key> or decline.`
@@ -133,3 +129,4 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 
 - **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics with `Contents` links; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
 - **`tpm-jira-merged-sweep`**: moves tickets stuck in Merged to Done once their Fix Versions shipped; see [`../tpm-jira-merged-sweep/SKILL.md`](../tpm-jira-merged-sweep/SKILL.md)
+- **`tpm-jira-epic-description`**: drafts an epic's Scope / Done-when; see [`../tpm-jira-epic-description/SKILL.md`](../tpm-jira-epic-description/SKILL.md)

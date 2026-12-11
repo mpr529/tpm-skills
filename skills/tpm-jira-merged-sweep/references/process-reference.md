@@ -4,7 +4,7 @@
 
 This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 ---
 
@@ -38,6 +38,7 @@ The exact steps, approval, and pass/fail rules are in [SKILL.md](../SKILL.md): s
 | `fixVersions` missing from the query fields | Every ticket looks like Group C | The script reads `released` only when present; troubleshooting says rerun with the field |
 | A ticket reopened during review | The apply closes work someone is redoing | Re-read every ticket on its own right before transitioning |
 | A ticket reopened after its release, old Fix Version left on | Unshipped second fix is closed as Done | The re-merge query sends it to Group D |
+| A Rosie-created version is released in Jira with no release date | Every ticket lands in Group D and nothing is proposed | The rmconsole tagged date fills in via `--release-dates`; only a version with no date anywhere stays in Group D |
 | No record of what moved | Nobody can say which tickets were Merged with which resolution | The backup file, shown before the first move and in the report |
 | Only the first page read | The proposal undercounts | Page until the total is reached; the counts line shows the total |
 | Approval assumed from silence | Changes nobody agreed to | The apply needs approval in words naming the proposal |
@@ -50,9 +51,11 @@ The exact steps, approval, and pass/fail rules are in [SKILL.md](../SKILL.md): s
 
 - `tpm-release-announcements`: drafts customer-facing release messages, a different meaning of "release"
 - `tpm-jira-park-epic`: parks an epic the team wants later; it leaves the epic's tickets as they are, so it never moves a ticket out of Merged
+- `tpm-jira-epic-description`: drafts epic descriptions; it shares this skill's Jira write discipline and never moves a ticket
 
 ## Changelog
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.0.1 | 2026-12-11 | TPM Skills Repository | Date Rosie-created Fix Versions from the rmconsole tagged_at when Jira has no release date, so FEF tickets reach Group A |
 | 1.0.0 | 2026-12-10 | TPM Skills Repository | Initial release. |
