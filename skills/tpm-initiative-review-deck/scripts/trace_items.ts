@@ -97,7 +97,9 @@ function readJson(path: string, what: string): unknown {
   try {
     return JSON.parse(readFileSync(path, 'utf8')) as unknown;
   } catch (e) {
-    throw new InputError(`cannot read ${what} ${path}: ${(e as Error).message}`);
+    throw new InputError(
+      `cannot read ${what} ${path}: ${e instanceof Error ? e.message : String(e)}`
+    );
   }
 }
 

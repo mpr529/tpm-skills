@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.6.3
+**Version:** 1.6.4
 
 ---
 
@@ -339,6 +339,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.6.4 | 2026-12-11 | TPM Skills Repository | Name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.6.3 | 2026-12-11 | TPM Skills Repository | Related skills link tpm-jira-hierarchy-scan, and the Not for: line hands Jira audits to it. |
 | 1.6.2 | 2026-12-10 | TPM Skills Repository | Related skills links `tpm-jira-park-epic`. |
 | 1.6.1 | 2026-12-04 | TPM Skills Repository | Brief mode takes its inputs in Task 1 step 1 and runs only the Brief check in step 4. The Epic reader brief names the Cursor tool spelling. |

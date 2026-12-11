@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, epic, description, scope, done-when, hygiene]
-  version: "1.0.1"
+  version: "1.0.2"
   updated: "2026-12-11"
 ---
 

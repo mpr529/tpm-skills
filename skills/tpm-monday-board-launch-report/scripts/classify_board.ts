@@ -462,7 +462,9 @@ function readJson(path: string, what: string): unknown {
   try {
     return JSON.parse(readFileSync(path, 'utf8')) as unknown;
   } catch (e) {
-    throw new InputError(`cannot read ${what} ${path}: ${(e as Error).message}`);
+    throw new InputError(
+      `cannot read ${what} ${path}: ${e instanceof Error ? e.message : String(e)}`
+    );
   }
 }
 
@@ -554,7 +556,9 @@ export function main(argv: string[]): number {
         .filter((f) => f.endsWith('.json'))
         .sort();
     } catch (e) {
-      throw new InputError(`cannot read pages folder ${dir}: ${(e as Error).message}`);
+      throw new InputError(
+        `cannot read pages folder ${dir}: ${e instanceof Error ? e.message : String(e)}`
+      );
     }
     if (!files.length) throw new InputError(`no saved page files (*.json) in ${dir}`);
     const roots = readItems(files.map((f) => readJson(join(dir, f), 'page')));

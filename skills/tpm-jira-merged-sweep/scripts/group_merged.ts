@@ -227,13 +227,18 @@ export function group(
   return out;
 }
 
+function isIssue(value: unknown): value is Issue {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function issuesFrom(data: unknown): Issue[] {
-  if (Array.isArray(data)) return data as Issue[];
-  if (data !== null && typeof data === 'object' && 'issues' in data) {
-    const { issues } = data;
-    if (Array.isArray(issues)) return issues as Issue[];
-  }
-  throw new InputError('input is neither a Jira search result nor an array of issues');
+  const issues: unknown =
+    data !== null && typeof data === 'object' && 'issues' in data ? data.issues : data;
+  if (!Array.isArray(issues))
+    throw new InputError('input is neither a Jira search result nor an array of issues');
+  const bad = issues.findIndex((i) => !isIssue(i));
+  if (bad !== -1) throw new InputError(`issues[${bad}] is not an object`);
+  return issues.filter(isIssue);
 }
 
 interface Args {

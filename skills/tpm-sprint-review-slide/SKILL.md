@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
-  version: "1.5.1"
-  updated: "2026-12-09"
+  version: "1.5.2"
+  updated: "2026-12-11"
 ---
 
 # Sprint review slide

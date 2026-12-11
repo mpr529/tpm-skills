@@ -489,7 +489,7 @@ export function main(argv: string[]): number {
       error instanceof SyntaxError ||
       (error as NodeJS.ErrnoException).code === 'ENOENT'
     ) {
-      console.error(`check_description: ${(error as Error).message}`);
+      console.error(`check_description: ${error instanceof Error ? error.message : String(error)}`);
       return EXIT_INPUT;
     }
     throw error;

@@ -298,7 +298,9 @@ export function main(argv: string[]): number {
     try {
       log = JSON.parse(readFileSync(path, 'utf8')) as unknown;
     } catch (e) {
-      throw new InputError(`cannot read the log ${path}: ${(e as Error).message}`);
+      throw new InputError(
+        `cannot read the log ${path}: ${e instanceof Error ? e.message : String(e)}`
+      );
     }
     const report = checkRaid(log, flags['--today'] ?? '');
     const json = `${JSON.stringify(report, null, 1)}\n`;

@@ -193,7 +193,7 @@ footer so recipients understand the delta.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.3.3 | 2026-12-11 | TPM Skills Repository | Validate the --only section without a type cast and walk the items map directly instead of casting each lookup in classify_board.ts; no behavior change |
+| 1.3.3 | 2026-12-11 | TPM Skills Repository | Validate the --only section without a type cast and walk the items map directly instead of casting each lookup in classify_board.ts and name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.3.2 | 2026-12-07 | TPM Skills Repository | Task detection hands a RAG-rated workstream section from a supplied board summary to tpm-status-report Task 4 |
 | 1.3.1 | 2026-12-04 | TPM Skills Repository | Step 4 marks --parent-timeline, --sub-date and the --sub-* group as optional, as the script does, and names the retry pages folder. Step 5 says a URL warning is fixed by running again with --board-url. |
 | 1.3.0 | 2026-12-04 | TPM Skills Repository | Pages the board into files through one sub-agent and adds classify_board.ts, which applies the hierarchy, section, dedup and assignee rules and writes the grouped report; SKILL.md moves the classification rules to references/classification.md |

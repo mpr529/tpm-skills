@@ -101,7 +101,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](../SKILL
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.8.3 | 2026-12-11 | TPM Skills Repository | Tighten the TypeScript return type of trace_items.ts; no behavior change |
+| 1.8.3 | 2026-12-11 | TPM Skills Repository | Tighten the TypeScript return type of trace_items.ts and name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.8.2 | 2026-12-07 | TPM Skills Repository | Wraps the Slides Tools paragraph in the shared google-slides-tools block |
 | 1.8.1 | 2026-12-04 | TPM Skills Repository | The Slides flow intro no longer says this skill differs from the other Slides skills, and the report step reads correctly. |
 | 1.8.0 | 2026-12-04 | TPM Skills Repository | Large reads leave the main agent's context. A fetch sub-agent saves the Jira batch with changelog, the Asks tab and the Heads Up tabs to files unchanged and answers with each path and any failed keys (Steps 4 and 6), so main no longer retypes an inline result. Finalize runs in one sub-agent that reads the deck with its fill properties, runs finalize_deck.ts, sends cleanup.json once, reads the deck again and runs --strict, then answers with the summary and what is left; without sub-agents main does the same steps. New check_order.ts confirms the finished deck's slide order against plan.json from one read_presentation of the slide ids after order.json is sent and the starting slide is deleted. Without sub-agents the trace check now runs in context, item by item from trace.json, instead of being skipped. SKILL.md is shorter: each step's detail, the full quality rules and troubleshooting moved to references/step_details.md. |

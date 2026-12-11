@@ -56,7 +56,7 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.2.2 | 2026-12-11 | TPM Skills Repository | Tighten TypeScript types in query_risks.ts and the shared sheet_rows script; no behavior change |
+| 1.2.2 | 2026-12-11 | TPM Skills Repository | Tighten TypeScript types in query_risks.ts and the shared sheet_rows script and name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.2.1 | 2026-12-07 | TPM Skills Repository | Wraps the severity table in the shared heads-up-severity-table block |
 | 1.2.0 | 2026-12-04 | TPM Skills Repository | query_risks.ts lists open risks whose last_updated is blank or not a date under undated, also under --only update-due, which hides them from risks while the other --only filters still apply; computed_rules.md says how they are treated. The key state comes from the shared keyState in sheet_rows.ts, so it matches tpm-heads-up-onboarding. process-reference.md points to computed_rules.md for the Priority and stale rules. |
 | 1.1.0 | 2026-12-04 | TPM Skills Repository | Added scripts/query_risks.ts, which reads the saved Ledgers and Risks tabs and prints counts plus the 10 most urgent risks for an initiative, capability, R-ID or the whole company. A read-only sub-agent does the reads only for company-wide or multi-initiative questions; a single R-ID needs none. SKILL.md is shorter, with detail moved to references/, an Available Scripts table and scripts/package.json. |
