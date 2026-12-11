@@ -29,6 +29,7 @@ Full human context, the reasoning behind the groups, and failure modes: [process
 | Find tickets stuck in Merged and propose which to close | Task 1: Sweep |
 | Apply a Merged-to-Done proposal the owner approved | Task 2: Apply |
 | Draft a Coming Soon or Release Announcement | Hand off to `tpm-release-announcements` |
+| Park an epic the team wants later, keeping its tickets | Hand off to `tpm-jira-park-epic` |
 | Draft or fix an epic's Scope / Done-when description | Hand off to `tpm-jira-epic-description` |
 
 ## Prerequisites
@@ -124,4 +125,5 @@ Writes to **Jira** only in Task 2, and only for the Group A tickets in a proposa
 ## Related skills
 
 - **`tpm-release-announcements`**: drafts Coming Soon and Release Announcement messages; see [`../tpm-release-announcements/SKILL.md`](../tpm-release-announcements/SKILL.md)
+- **`tpm-jira-park-epic`**: parks an epic the team wants later (Inactive, tickets kept, L2 link kept); see [`../tpm-jira-park-epic/SKILL.md`](../tpm-jira-park-epic/SKILL.md)
 - **`tpm-jira-epic-description`**: drafts an epic's Scope / Done-when description and writes it after the owner approves; Task detection hands that request to it; see [`../tpm-jira-epic-description/SKILL.md`](../tpm-jira-epic-description/SKILL.md)

@@ -26,6 +26,9 @@
     "tpm-jira-merged-sweep": [
       "jira"
     ],
+    "tpm-jira-park-epic": [
+      "jira"
+    ],
     "tpm-pillar-review-deck": [
       "google-drive"
     ],
