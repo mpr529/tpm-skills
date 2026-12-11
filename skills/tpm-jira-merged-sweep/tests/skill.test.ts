@@ -46,10 +46,39 @@ describe('apply order', () => {
     assert.ok(reread > 0 && reread < transition && transition < verify);
   });
 
-  test('transitions are read on each ticket right before it moves', () => {
+  test('each ticket is re-read on its own, then its transitions read, right before it moves', () => {
     const apply = section({ text: BODY, title: 'Task 2: Apply', level: 3 });
-    assert.match(apply, /right before moving it, call `jira_get_transitions` on that ticket/);
-    assert.ok(apply.indexOf('jira_get_transitions') < apply.indexOf('jira_transition_issue'));
+    const reread = apply.indexOf('`key = KEY AND status = Merged`');
+    const transitions = apply.indexOf('call `jira_get_transitions` on that ticket');
+    assert.ok(reread > 0 && reread < transitions);
+    assert.ok(transitions < apply.indexOf('Transition the ticket to Done'));
+    assert.doesNotMatch(apply, /the list also confirms the ticket is still in Merged/);
+  });
+
+  test('a backup is written and its path shown before the first transition, and reported', () => {
+    const apply = section({ text: BODY, title: 'Task 2: Apply', level: 3 });
+    const backup = apply.indexOf('Back up before the first transition');
+    assert.ok(backup > 0 && backup < apply.indexOf('jira_transition_issue'));
+    assert.match(apply, /show the path/);
+    assert.match(apply, /who approved, and the backup path/);
+  });
+
+  test('re-merges after a release are checked in the sweep and again before the apply', () => {
+    const sweep = section({ text: BODY, title: 'Task 1: Sweep', level: 3 });
+    const apply = section({ text: BODY, title: 'Task 2: Apply', level: 3 });
+    assert.match(sweep, /`remergeChecks`[\s\S]*`--remerged KEY,KEY`/);
+    assert.match(apply, /rerun the proposal's `remergeChecks` queries/);
+  });
+
+  test('scripts run from the skill folder, never a relative path', () => {
+    assert.match(BODY, /`SK` below is this skill's folder/);
+    assert.match(BODY, /node \$SK\/scripts\/group_merged\.ts/);
+    assert.doesNotMatch(BODY, /node scripts\//);
+  });
+
+  test('tool names are given for both hosts', () => {
+    assert.match(BODY, /`mcp__atlassian__jira_search_issues`/);
+    assert.match(BODY, /bare `jira_\*` names on the Atlassian server in Cursor/);
   });
 
   test('the resolution is the approved one, never chosen from an error', () => {
@@ -64,8 +93,18 @@ describe('apply order', () => {
     assert.doesNotMatch(BODY, /the undo step \(transition back to Merged\)/);
   });
 
-  test('the verify query matches the documented one', () => {
-    assert.ok(section({ text: GROUPS, title: 'Verify' }).includes('status = Merged'));
+  test('the verify query checks for anything not in Done, as the write discipline says', () => {
+    const verify = section({ text: GROUPS, title: 'Verify' });
+    assert.ok(verify.includes('`key in (KEYS) AND status != Done`'));
+    assert.ok(!verify.includes('status = Merged'));
+  });
+
+  test('the undo limits are in the dry run (Task 1) and the report (Task 2)', () => {
+    const sweep = section({ text: BODY, title: 'Task 1: Sweep', level: 3 });
+    const apply = section({ text: BODY, title: 'Task 2: Apply', level: 3 });
+    assert.match(sweep, /State the undo limits in the proposal, before approval/);
+    assert.match(apply, /Repeat the undo limits stated in the proposal/);
+    assert.match(section({ text: BODY, title: 'Write gate' }), /undo limits \(Task 1 step 9\)/);
   });
 });
 
@@ -98,8 +137,9 @@ describe('group C causes', () => {
 });
 
 describe('shared write discipline', () => {
-  // The same text ships in every Jira-writing skill. Once a second one lands, wrap it in
-  // shared-block:jira-write-discipline markers so scripts/skill-packages.test.ts keeps the copies identical.
+  // The same text ships in every Jira-writing skill. This is the only copy on master until a second
+  // skill lands; that PR wraps both copies in shared-block:jira-write-discipline markers, so
+  // scripts/skill-packages.test.ts keeps them identical (it fails on a marker in one file only).
   const RULES = SKILL.read('references/jira_write_discipline.md');
 
   test('the backup is required, not optional', () => {

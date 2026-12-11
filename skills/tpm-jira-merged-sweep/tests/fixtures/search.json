@@ -8,7 +8,7 @@
         "status": { "name": "Merged" },
         "updated": "2026-11-01T10:00:00.000Z",
         "assignee": { "displayName": "Sam Lee" },
-        "fixVersions": [{ "name": "lib 1.2.0", "released": true }]
+        "fixVersions": [{ "name": "lib 1.2.0", "released": true, "releaseDate": "2026-10-15" }]
       }
     },
     {
@@ -20,7 +20,7 @@
         "assignee": null,
         "fixVersions": [
           { "name": "lib 1.3.0", "released": false },
-          { "name": "lib 1.3.1", "released": true }
+          { "name": "lib 1.3.1", "released": true, "releaseDate": "2026-10-20" }
         ]
       }
     },
@@ -48,7 +48,7 @@
         "summary": "Too recent",
         "status": { "name": "Merged" },
         "updated": "2026-12-05T10:00:00.000Z",
-        "fixVersions": [{ "name": "lib 1.4.0", "released": true }]
+        "fixVersions": [{ "name": "lib 1.4.0", "released": true, "releaseDate": "2026-12-01" }]
       }
     },
     {
@@ -57,7 +57,7 @@
         "summary": "Already done",
         "status": { "name": "Done" },
         "updated": "2026-11-01T10:00:00.000Z",
-        "fixVersions": [{ "name": "lib 1.2.0", "released": true }]
+        "fixVersions": [{ "name": "lib 1.2.0", "released": true, "releaseDate": "2026-10-15" }]
       }
     }
   ]

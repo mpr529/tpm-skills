@@ -1,5 +1,6 @@
-// group_merged.ts sorts tickets stuck in Merged into Groups A, B and C (references/merged_groups.md),
-// so the Merged-to-Done proposal holds only tickets whose release shipped.
+// group_merged.ts sorts tickets stuck in Merged into Groups A, B, C and D
+// (references/merged_groups.md), so the Merged-to-Done proposal holds only tickets whose release
+// shipped after their last merge.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ import {
   group,
   issuesFrom,
   main,
+  parseArgs,
   parseDay,
   type Groups,
 } from '../scripts/group_merged.ts';
@@ -25,11 +27,16 @@ const FIXTURE = join(import.meta.dirname, 'fixtures/search.json');
 const TODAY = new Date('2026-12-09T00:00:00Z');
 const GROUPS = SKILL.read('references/merged_groups.md');
 
+function merged(key: string, updated: string, fixVersions: object[]) {
+  return { key, fields: { summary: key, status: { name: 'Merged' }, updated, fixVersions } };
+}
+
 const isGroups = hasFields<Groups>({
   groupA: isArrayOf(isRecord) as never,
   groupB: isArrayOf(isRecord) as never,
   groupC: isArrayOf(isRecord) as never,
   groupD: isArrayOf(isRecord) as never,
+  remergeChecks: isArrayOf(isRecord) as never,
   skipped: isRecord as never,
 });
 
@@ -76,7 +83,7 @@ describe('grouping', () => {
   });
 
   test('the age guard fails closed on a missing or unparsable updated date', () => {
-    const shipped = [{ name: 'lib 2.0.0', released: true }];
+    const shipped = [{ name: 'lib 2.0.0', released: true, releaseDate: '2026-11-01' }];
     const ticket = (key: string, updated?: string) => ({
       key,
       fields: {
@@ -94,6 +101,74 @@ describe('grouping', () => {
     assert.equal(groups.skipped.tooRecent, 3);
   });
 
+  test('a released version with no release date sends the ticket to Group D', () => {
+    const groups = group(
+      [merged('ABC-20', '2026-11-01T10:00:00.000Z', [{ name: 'lib 3.0.0', released: true }])],
+      TODAY
+    );
+    assert.deepEqual(keys(groups.groupA), []);
+    assert.deepEqual(keys(groups.groupD), ['ABC-20']);
+    assert.match(groups.groupD[0]?.reason ?? '', /no release date/);
+  });
+
+  test('a ticket merged again after its release goes to Group D, not Group A', () => {
+    const issues = issuesFrom(parseJson(readFileSync(FIXTURE, 'utf8'), isRecord, FIXTURE));
+    const groups = group(issues, TODAY, { remerged: new Set(['ABC-1']) });
+    assert.deepEqual(keys(groups.groupA), []);
+    assert.equal(
+      groups.groupD.find((r) => r.key === 'ABC-1')?.reason,
+      'moved to Merged again after a release'
+    );
+  });
+
+  test('each Group A ticket gets a re-merge query from the day after its earliest release', () => {
+    const shipped = (day: string) => [{ name: `lib ${day}`, released: true, releaseDate: day }];
+    const groups = group(
+      [
+        merged('ABC-30', '2026-11-01T10:00:00.000Z', [
+          ...shipped('2026-10-15'),
+          ...shipped('2026-10-01'),
+        ]),
+        merged('ABC-31', '2026-11-01T10:00:00.000Z', shipped('2026-10-01')),
+        merged('ABC-32', '2026-11-01T10:00:00.000Z', shipped('2026-10-31')),
+      ],
+      TODAY
+    );
+    assert.deepEqual(groups.remergeChecks, [
+      {
+        releasedOn: '2026-10-01',
+        keys: ['ABC-30', 'ABC-31'],
+        jql: 'key in (ABC-30, ABC-31) AND status changed to Merged after "2026-10-02"',
+      },
+      {
+        releasedOn: '2026-10-31',
+        keys: ['ABC-32'],
+        jql: 'key in (ABC-32) AND status changed to Merged after "2026-11-01"',
+      },
+    ]);
+  });
+
+  test('the age guard holds a ticket exactly at the minimum age and skips one a minute younger', () => {
+    const shipped = [{ name: 'lib 2.0.0', released: true, releaseDate: '2026-11-01' }];
+    const groups = group(
+      [
+        merged('ABC-40', '2026-11-25T00:00:00.000Z', shipped),
+        merged('ABC-41', '2026-11-25T00:01:00.000Z', shipped),
+      ],
+      TODAY
+    );
+    assert.deepEqual(keys(groups.groupA), ['ABC-40']);
+    assert.equal(groups.skipped.tooRecent, 1);
+  });
+
+  test('a minimum age of 0 lets a ticket updated today through', () => {
+    const shipped = [{ name: 'lib 2.0.0', released: true, releaseDate: '2026-11-01' }];
+    const groups = group([merged('ABC-42', '2026-12-09T00:00:00.000Z', shipped)], TODAY, {
+      minAgeDays: 0,
+    });
+    assert.deepEqual(keys(groups.groupA), ['ABC-42']);
+  });
+
   test('a bare array of issues is accepted and anything else is refused', () => {
     assert.equal(issuesFrom([]).length, 0);
     assert.throws(() => issuesFrom({ total: 0 }));
@@ -107,12 +182,29 @@ describe('documented rules match the script', () => {
     assert.ok(query.includes(`${DEFAULT_MIN_AGE_DAYS}-day wait`));
   });
 
+  test('the re-merge query in the docs is the one the script prints', () => {
+    assert.ok(
+      GROUPS.includes('`key in (KEYS) AND status changed to Merged after "<day after release>"`')
+    );
+    const [check] = fixtureGroups().remergeChecks;
+    assert.match(
+      check?.jql ?? '',
+      /^key in \(ABC-1\) AND status changed to Merged after "2026-10-16"$/
+    );
+  });
+
   test('the group table names the same four rules', () => {
     const table = section({ text: GROUPS, title: 'Groups' });
-    assert.match(table, /\| A \| Every Fix Version has `released` true \| Propose Done \|/);
+    assert.match(
+      table,
+      /\| A \| Every Fix Version has `released` true and a release date, and no re-merge after the earliest \| Propose Done \|/
+    );
     assert.match(table, /\| B \| One or more Fix Versions, none released \| Owner looks \|/);
     assert.match(table, /\| C \| No Fix Version \| Owner looks \|/);
-    assert.match(table, /\| D \| Released and unreleased Fix Versions both \| Owner confirms \|/);
+    assert.match(
+      table,
+      /\| D \| Released and unreleased Fix Versions both, or all released but unproven \| Owner confirms \|/
+    );
   });
 });
 
@@ -132,6 +224,34 @@ describe('command line', () => {
     assert.equal(parseDay('2026-02-28')?.toISOString(), '2026-02-28T00:00:00.000Z');
   });
 
+  test('--min-age-days takes a whole number of days and nothing else', () => {
+    assert.equal(parseArgs([FIXTURE, '--min-age-days', '0']).minAgeDays, 0);
+    for (const bad of ['-1', 'ten', '', '1.5']) {
+      assert.equal(main([FIXTURE, '--min-age-days', bad]), EXIT_INPUT, bad);
+    }
+  });
+
+  test('without --today the age is measured from now', () => {
+    const { today, minAgeDays } = parseArgs([FIXTURE]);
+    assert.ok(Math.abs(today.getTime() - Date.now()) < 60_000);
+    assert.equal(minAgeDays, DEFAULT_MIN_AGE_DAYS);
+  });
+
+  test('--remerged takes a comma list of issue keys and nothing else', () => {
+    assert.deepEqual(
+      [...parseArgs([FIXTURE, '--remerged', 'ABC-1, ABC-2']).remerged],
+      ['ABC-1', 'ABC-2']
+    );
+    assert.equal(main([FIXTURE, '--remerged', 'abc-1']), EXIT_INPUT);
+    assert.equal(main([FIXTURE, '--remerged', '']), EXIT_INPUT);
+  });
+
+  test('the usage line runs the script from the skill folder', () => {
+    const run = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
+    assert.equal(run.status, EXIT_INPUT);
+    assert.match(run.stderr, /node \$SK\/scripts\/group_merged\.ts/);
+  });
+
   test('a run on the fixture prints the groups as JSON', () => {
     const run = spawnSync(process.execPath, [SCRIPT, FIXTURE, '--today', '2026-12-09'], {
       encoding: 'utf8',
@@ -140,5 +260,18 @@ describe('command line', () => {
     const out = parseJson(run.stdout, isGroups, 'group_merged.ts output');
     assert.equal(out.groupA.length, 1);
     assert.equal(out.groupD.length, 1);
+    assert.equal(out.remergeChecks.length, 1);
+  });
+
+  test('a run with --remerged moves that ticket out of Group A', () => {
+    const run = spawnSync(
+      process.execPath,
+      [SCRIPT, FIXTURE, '--today', '2026-12-09', '--remerged', 'ABC-1'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(run.status, EXIT_OK, run.stderr);
+    const out = parseJson(run.stdout, isGroups, 'group_merged.ts output');
+    assert.equal(out.groupA.length, 0);
+    assert.equal(out.groupD.length, 2);
   });
 });

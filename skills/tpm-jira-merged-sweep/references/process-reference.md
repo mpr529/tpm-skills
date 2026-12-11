@@ -22,9 +22,10 @@ Closing them all by hand is risky, because some never shipped. This skill sorts 
 
 ## Why each rule exists
 
-- **Only Group A is proposed.** A released Fix Version is the one piece of evidence that the code shipped. Everything else is a guess. A ticket that also carries an unreleased version may still have work waiting on it, so it goes to the owner (Group D).
+- **Only Group A is proposed.** A released Fix Version is the one piece of evidence that the code shipped, and only for work merged before the release: a ticket that reached Merged again after it goes to the owner. Everything else is a guess. A ticket that also carries an unreleased version may still have work waiting on it, so it goes to the owner (Group D).
 - **Wait 14 days.** The release bot usually transitions tickets within days of a release. Sweeping sooner proposes tickets the bot would close on its own.
-- **Re-read before writing.** Owners close and reopen tickets while a proposal is out. A ticket that left Merged has someone's attention; leave it alone.
+- **Re-read before writing.** Owners close and reopen tickets while a proposal is out. A ticket that left Merged has someone's attention; leave it alone. Each ticket is re-read on its own right before its move, because the transitions list shows what the workflow offers, not whether the ticket is still in Merged.
+- **Back up first.** Done has no way back to Merged in most workflows. The backup records each ticket's status, resolution and Fix Versions before the move, so the owner or a Jira admin can see what changed.
 - **A script does the grouping.** Grouping by hand across hundreds of tickets drifts. `group_merged.ts` applies the same rules every time and reports what it skipped.
 
 The exact steps, approval, and pass/fail rules are in [SKILL.md](../SKILL.md): see Instructions, Write gate, and Quality rules. They are stated once, there. The group rules and the proposal layout are in `merged_groups.md`; safe-write rules are in `jira_write_discipline.md`.
@@ -35,7 +36,9 @@ The exact steps, approval, and pass/fail rules are in [SKILL.md](../SKILL.md): s
 | --- | --- | --- |
 | Closing Group B or C in bulk | Unshipped work is marked Done | Only Group A is ever proposed or transitioned |
 | `fixVersions` missing from the query fields | Every ticket looks like Group C | The script reads `released` only when present; troubleshooting says rerun with the field |
-| A ticket reopened during review | The apply closes work someone is redoing | Re-read every ticket right before transitioning |
+| A ticket reopened during review | The apply closes work someone is redoing | Re-read every ticket on its own right before transitioning |
+| A ticket reopened after its release, old Fix Version left on | Unshipped second fix is closed as Done | The re-merge query sends it to Group D |
+| No record of what moved | Nobody can say which tickets were Merged with which resolution | The backup file, shown before the first move and in the report |
 | Only the first page read | The proposal undercounts | Page until the total is reached; the counts line shows the total |
 | Approval assumed from silence | Changes nobody agreed to | The apply needs approval in words naming the proposal |
 | A missing or garbled `updated` | A just-merged ticket skips the 14-day wait and is proposed | The age guard fails closed: no valid date counts as too recent |

@@ -12,6 +12,8 @@ metadata:
 
 # tpm-jira-merged-sweep
 
+**Tool names.** Jira tools carry the server prefix on Claude Code (`mcp__atlassian__jira_search_issues`) and are bare `jira_*` names on the Atlassian server in Cursor; rmconsole tools are `mcp__rmconsole__<tool>` on Claude Code and bare `rmconsole_*` names in Cursor, and GitHub search is the GitHub MCP server's search tool in either host. This file uses the bare names. Read each tool's descriptor before calling it. `SK` below is this skill's folder; work in a scratch folder (`$WORK`), never inside `SK`.
+
 Full human context, the reasoning behind the groups, and failure modes: [process-reference.md](references/process-reference.md). The group rules, the JQL, the Group C causes, and the proposal layout: [merged_groups.md](references/merged_groups.md). Safe-write rules shared by every Jira-writing skill: [jira_write_discipline.md](references/jira_write_discipline.md). Read `merged_groups.md` before the first Jira call and `jira_write_discipline.md` before applying anything.
 
 ## Purpose
@@ -30,39 +32,40 @@ Full human context, the reasoning behind the groups, and failure modes: [process
 
 ## Prerequisites
 
-- The **Atlassian MCP** with Jira read access (`jira_search_issues`, `jira_get_transitions`) for Task 1, and write access (`jira_transition_issue`) for Task 2. Claude Code names them `mcp__atlassian__<tool>`.
+- The **Atlassian MCP** with Jira read access (`jira_search_issues`, `jira_get_transitions`) for Task 1, and write access (`jira_transition_issue`) for Task 2.
 - The Jira project keys to sweep. Ask for them when the request names only a team.
-- Node 26 or newer to run `scripts/group_merged.ts`. Without it, apply the group rules in `merged_groups.md` by hand and say so.
+- Node 26 or newer to run `$SK/scripts/group_merged.ts`. No package install is needed. Without it, apply the group rules in `merged_groups.md` by hand and say so.
 - Optional, read-only evidence for Groups B and C: the rmconsole MCP (release by version, release contents) and GitHub search. Without them, list those tickets for the owner to check.
 - Optional: the repos that release without rmconsole attribution, from the user. They explain most Group C tickets.
 
 ## Write gate
 
-Writes to **Jira** only in Task 2, and only for the Group A tickets in a proposal the owner approved in words. Show the proposal as a dry run and change nothing until the owner says yes. The dry run shows each ticket as `KEY (Summary)`, its released Fix Versions, the transition Merged → Done, the resolution value the transition will set, a warning that Done can fire the workflow's post-functions and automations (notifications, a parent closing, a channel post), and the undo limits in Task 2 step 7. Groups B, C and D are never transitioned by this skill. Sub-agents only read: never give a sub-agent a tool that transitions or edits an issue.
+Writes to **Jira** only in Task 2, and only for the Group A tickets in a proposal the owner approved in words. Show the proposal as a dry run and change nothing until the owner says yes. The dry run shows each ticket as `KEY (Summary)`, its released Fix Versions, the transition Merged → Done, the resolution value the transition will set, a warning that Done can fire the workflow's post-functions and automations (notifications, a parent closing, a channel post), and the undo limits (Task 1 step 9). Groups B, C and D are never transitioned by this skill. Sub-agents only read: never give a sub-agent a tool that transitions or edits an issue.
 
 ## Instructions
 
 ### Task 1: Sweep
 
 1. Run the stuck-in-Merged query from `merged_groups.md` § Query for the projects given, with `jira_search_issues`. Page through every result; say how many tickets the query returned.
-2. Save the full result to a local JSON file if the host has a file system.
-3. Run `node scripts/group_merged.ts <file> --today YYYY-MM-DD` to sort the tickets into Groups A, B, C and D. Without a file system or Node, apply the rules in `merged_groups.md` § Groups by hand.
-4. For Group B, list each unreleased Fix Version with its tickets. If the rmconsole MCP is available, check whether a later version of the same package shipped, and note it.
-5. For Group D, list each ticket with its released and unreleased Fix Versions, and ask the owner whether the work shipped in the released one (a hotfix) or still waits on the unreleased one.
-6. For Group C, give each ticket its likely cause from `merged_groups.md` § Group C causes. If GitHub search is available, look for the ticket key in pull request titles and note the merge and whether a later release tag contains it. Never guess a cause; write "owner to confirm" when none fits.
-7. Read the Done transition for the proposal: call `jira_get_transitions` on one Group A ticket per project and issue type, and note any required fields. If it needs a resolution, put the value in the proposal for the owner to approve (Done or Fixed, whichever the transition offers); never pick one silently at apply time.
-8. Build the output in the layout of `merged_groups.md` § Proposal layout: the Merged-to-Done proposal (Group A only, with the resolution, the post-function warning and the undo limits), then the Group B, C and D owner lists, then the counts line.
-9. Ask the owner to approve the proposal. Do not apply it in the same turn it is shown.
+2. Save the full result to a local JSON file in `$WORK` if the host has a file system.
+3. Run `node $SK/scripts/group_merged.ts <file> --today YYYY-MM-DD` to sort the tickets into Groups A, B, C and D. Without a file system or Node, apply the rules in `merged_groups.md` § Groups by hand.
+4. Run every query in the output's `remergeChecks` with `jira_search_issues`. Each returns the Group A tickets that reached Merged again after their earliest release (reopened and fixed again with the old Fix Version left on). If any come back, rerun step 3 with `--remerged KEY,KEY` so they move to Group D. A released version is proof of shipping only for work merged before it.
+5. For Group B, list each unreleased Fix Version with its tickets. If the rmconsole MCP is available, check whether a later version of the same package shipped, and note it.
+6. For Group D, list each ticket with its Fix Versions and the script's `reason` when it has one (no release date, or merged again after a release), and ask the owner whether the work shipped in the released one (a hotfix) or still waits on the unreleased one.
+7. For Group C, give each ticket its likely cause from `merged_groups.md` § Group C causes. If GitHub search is available, look for the ticket key in pull request titles and note the merge and whether a later release tag contains it. Never guess a cause; write "owner to confirm" when none fits.
+8. Read the Done transition for the proposal: call `jira_get_transitions` on one Group A ticket per project and issue type, and note any required fields. If it needs a resolution, put the value in the proposal for the owner to approve (Done or Fixed, whichever the transition offers); never pick one silently at apply time.
+9. Build the output in the layout of `merged_groups.md` § Proposal layout: the Merged-to-Done proposal (Group A only, with the resolution and the post-function warning), then the Group B, C and D owner lists, then the counts line. State the undo limits in the proposal, before approval: moving a ticket back needs a Done → Merged transition, which many workflows don't have, and it doesn't clear the resolution Done set.
+10. Ask the owner to approve the proposal. Do not apply it in the same turn it is shown.
 
 ### Task 2: Apply
 
 1. Confirm the approval names the proposal: who approved and which tickets. Drop any ticket the approval leaves out.
-2. Re-read every proposed ticket with `jira_search_issues` (`key in (KEYS)`). Drop any ticket that is no longer in Merged or whose Fix Versions are no longer all released, and say which.
-3. For each remaining ticket, right before moving it, call `jira_get_transitions` on that ticket. Workflows differ by project and by issue type, and the list also confirms the ticket is still in Merged. If it offers no transition to Done, or the transition needs a field or resolution the approved proposal did not name, skip the ticket and list it for the owner.
-4. Transition the ticket to Done with `jira_transition_issue`, with the resolution the owner approved. Never choose a different resolution from an error message; skip the ticket and ask instead.
-5. Verify with the query in `merged_groups.md` § Verify: it returns nothing when every ticket moved.
-6. Report: the tickets moved as `KEY (Summary)`, the resolution set, the tickets dropped or skipped and why, and who approved.
-7. State the undo limits in the dry run and again in the report: moving a ticket back needs a Done → Merged transition, which many workflows don't have, and it doesn't clear the resolution Done set. If `jira_get_transitions` on a moved ticket offers no way back to Merged, say "not undoable without a Jira admin".
+2. Re-read every proposed ticket with `jira_search_issues` (`key in (KEYS)`, fields `summary, status, resolution, fixVersions`) and rerun the proposal's `remergeChecks` queries. Drop any ticket that is no longer in Merged, whose Fix Versions are no longer all released, or that reached Merged again after its release, and say which.
+3. Back up before the first transition: write each remaining ticket's key, summary, status, resolution and Fix Versions to `$WORK/merged-sweep-backup-<date>.json` and show the path. With no file system, print them under "Backup" and wait for the user to confirm they saved it.
+4. For each ticket in turn, right before moving it: re-read that ticket alone with `jira_search_issues` (`key = KEY AND status = Merged`), and skip it if nothing comes back. Then call `jira_get_transitions` on that ticket and take the transition id that leads to Done. That list shows what the workflow offers from the current status, not the status itself, which is why the re-read comes first. If it offers no transition to Done, or the transition needs a field or resolution the approved proposal did not name, skip the ticket and list it for the owner.
+5. Transition the ticket to Done with `jira_transition_issue`, using that transition id, with the resolution the owner approved. Never choose a different resolution from an error message; skip the ticket and ask instead.
+6. Verify with the query in `merged_groups.md` § Verify: it returns nothing when every moved ticket is in Done.
+7. Report: the tickets moved as `KEY (Summary)`, the resolution set, the tickets dropped or skipped and why, who approved, and the backup path. Repeat the undo limits stated in the proposal. If `jira_get_transitions` on a moved ticket offers no way back to Merged, say "not undoable without a Jira admin".
 
 ## Examples
 
@@ -74,7 +77,7 @@ Writes to **Jira** only in Task 2, and only for the Group A tickets in a proposa
 **Example 2: apply an approved proposal**
 
 - Request: "Sam approved the proposal, go ahead."
-- Result: The skill re-reads the 6 tickets and drops ABC-101 (Fix flaky upload test) because someone already closed it. It checks each remaining ticket's transitions, moves the other 5 from Merged to Done with resolution Done, and runs the verify query (empty). It reports the 5 moved, the 1 dropped, and that moving them back needs a Jira admin because the workflow has no Done → Merged transition.
+- Result: The skill re-reads the 6 tickets and drops ABC-101 (Fix flaky upload test) because someone already closed it. It saves the backup, re-reads each remaining ticket right before its move, moves the other 5 from Merged to Done with resolution Done, and runs the verify query (empty). It reports the 5 moved, the 1 dropped, and that moving them back needs a Jira admin because the workflow has no Done → Merged transition.
 
 **Example 3: a Group B ticket**
 
@@ -83,12 +86,13 @@ Writes to **Jira** only in Task 2, and only for the Group A tickets in a proposa
 
 ## Quality rules
 
-- Group A holds only tickets whose every Fix Version has `released` true.
-- A ticket with Fix Versions none of which is released is in Group B; a ticket with no Fix Version is in Group C; a ticket with both released and unreleased Fix Versions is in Group D. No ticket is in two groups.
+- Group A holds only tickets whose every Fix Version has `released` true and a release date, and that did not reach Merged again after the earliest one.
+- A ticket with Fix Versions none of which is released is in Group B; a ticket with no Fix Version is in Group C; a ticket with both released and unreleased Fix Versions, or with every version released but no release date or a later re-merge, is in Group D. No ticket is in two groups.
 - A ticket whose `updated` is missing or not a date counts as too recent and is skipped: the age guard fails closed.
 - The resolution a transition sets is in the approved proposal, never picked at apply time.
 - Only Group A tickets appear in the Merged-to-Done proposal.
-- Every ticket is re-read right before it is transitioned, and only tickets still in Merged are moved.
+- Every ticket is re-read on its own right before it is transitioned, and only tickets still in Merged are moved.
+- The backup path is shown before the first transition and again in the report.
 - The verify query returns nothing after Task 2, or the report names each ticket it still returns.
 - Every ticket in a proposal or report is written `KEY (Summary)`.
 
@@ -98,6 +102,7 @@ Writes to **Jira** only in Task 2, and only for the Group A tickets in a proposa
 - **`group_merged.ts` exits with code 2:** the file is not a Jira search result or array of issues. Save the raw `jira_search_issues` result again, with `fixVersions` in the fields, and rerun.
 - **Fix Versions come back without `released`:** the search left the field out. Rerun the query with `fixVersions` in the field list; never treat a missing `released` as true.
 - **The Done transition fails on a required field:** skip that ticket and show the owner the field and the values the transition offers. Retry only after they approve a value.
+- **A `remergeChecks` query fails on `status changed`:** the Jira instance has status history turned off for that project. Move those tickets to Group D and say why; never skip the check.
 - **A ticket left Merged between the proposal and the apply:** drop it and say so. Never transition it from its new status.
 
 ## Limitations
@@ -112,7 +117,7 @@ Writes to **Jira** only in Task 2, and only for the Group A tickets in a proposa
 
 | Script | Purpose |
 | --- | --- |
-| [`scripts/group_merged.ts`](scripts/group_merged.ts) | Sorts a saved Jira search result into Groups A, B, C and D, skipping tickets not in Merged or updated too recently (or with no valid `updated`) |
+| [`scripts/group_merged.ts`](scripts/group_merged.ts) | Sorts a saved Jira search result into Groups A, B, C and D, skipping tickets not in Merged or updated too recently (or with no valid `updated`), and prints the re-merge query for each Group A release day |
 | `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |
 
 ## Related skills

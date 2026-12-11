@@ -4,7 +4,7 @@
 
 ## Query
 
-`project in (KEYS) AND status = Merged AND updated <= -14d`. Fields: `summary, status, assignee, fixVersions, updated`.
+`project in (KEYS) AND status = Merged AND updated <= -14d`. Fields: `summary, status, assignee, fixVersions, updated`. Each Fix Version carries `released` and `releaseDate`.
 
 The 14-day wait gives the release bot time to make the last transition. Change it only when the user asks.
 
@@ -12,16 +12,18 @@ The 14-day wait gives the release bot time to make the last transition. Change i
 
 | Group | Rule | Action |
 | --- | --- | --- |
-| A | Every Fix Version has `released` true | Propose Done |
+| A | Every Fix Version has `released` true and a release date, and no re-merge after the earliest | Propose Done |
 | B | One or more Fix Versions, none released | Owner looks |
 | C | No Fix Version | Owner looks |
-| D | Released and unreleased Fix Versions both | Owner confirms |
+| D | Released and unreleased Fix Versions both, or all released but unproven | Owner confirms |
 
 **Group A.** The release shipped and the release bot missed the last transition. In high-volume repos this happens to a small share of tickets, at random.
 
+**Re-merge check.** A ticket reopened after its release, fixed again and merged with the old Fix Version left on still shows every version released. The search result has no status history, so the script prints one query per earliest release day: `key in (KEYS) AND status changed to Merged after "<day after release>"`. The tickets it returns go to Group D (`--remerged`). The day after is used because a merge on release day normally ships in that release. A released version with no release date cannot be checked, so its ticket goes to Group D.
+
 **Group B.** The release was never tagged, or the ticket was moved to a version that never shipped. The work may still be live if it changed only CI or workflow config. Name the unreleased version so the owner can tag it or move the tickets to the version that shipped.
 
-**Group D.** Often a shipped hotfix version plus a later version for the rest of the work. Done may be wrong, so list both versions and let the owner say whether the work shipped.
+**Group D.** Often a shipped hotfix version plus a later version for the rest of the work. Done may be wrong, so list both versions and let the owner say whether the work shipped. A Group D ticket whose versions all shipped carries a `reason`: no release date, or merged again after a release.
 
 A ticket whose `updated` is missing or is not a date is skipped as too recent. The age guard fails closed, so a ticket with no date is never proposed.
 
@@ -46,4 +48,4 @@ Optional trace: search GitHub pull request titles for the key, then check that t
 
 ## Verify
 
-`key in (KEYS) AND status = Merged` returns nothing after the apply.
+`key in (KEYS) AND status != Done` returns nothing after the apply, for the keys that were moved. A ticket that left Merged for any status other than Done, Reopened or In Progress for example, also fails the check.
