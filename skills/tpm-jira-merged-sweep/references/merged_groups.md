@@ -4,7 +4,7 @@
 
 ## Query
 
-`project in (KEYS) AND status = Merged AND updated <= -14d`. Fields: `summary, status, assignee, updated`. Each Fix Version carries `id`, `released` and `releaseDate`.
+`project in (KEYS) AND status = Merged AND updated <= -14d`. Fields: `summary, status, assignee, fixVersions, updated`. Each Fix Version carries `id`, `released` and `releaseDate`.
 
 **Release dates.** Versions Rosie creates are released in Jira with `releaseDate` null, so Jira alone cannot date them. The script lists each one in `missingReleaseDates` (`id`, `name`). Read the tagged date from rmconsole (`rmconsole_get_release_by_version`, repo and version from the name split at its last space, the `tagged_at` day), save a JSON object from version id (or name) to `YYYY-MM-DD`, and rerun with `--release-dates <file>`. A supplied date is used only when Jira has none.
 
