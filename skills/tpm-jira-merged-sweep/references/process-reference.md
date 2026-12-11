@@ -38,6 +38,7 @@ The exact steps, approval, and pass/fail rules are in [SKILL.md](../SKILL.md): s
 | `fixVersions` missing from the query fields | Every ticket looks like Group C | The script reads `released` only when present; troubleshooting says rerun with the field |
 | A ticket reopened during review | The apply closes work someone is redoing | Re-read every ticket on its own right before transitioning |
 | A ticket reopened after its release, old Fix Version left on | Unshipped second fix is closed as Done | The re-merge query sends it to Group D |
+| A Rosie-created version is released in Jira with no release date | Every ticket lands in Group D and nothing is proposed | The rmconsole tagged date fills in via `--release-dates`; only a version with no date anywhere stays in Group D |
 | No record of what moved | Nobody can say which tickets were Merged with which resolution | The backup file, shown before the first move and in the report |
 | Only the first page read | The proposal undercounts | Page until the total is reached; the counts line shows the total |
 | Approval assumed from silence | Changes nobody agreed to | The apply needs approval in words naming the proposal |
