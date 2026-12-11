@@ -117,6 +117,19 @@ describe('apply order', () => {
   });
 });
 
+describe('query', () => {
+  test('the query asks Jira for every field the script reads', () => {
+    const query = section({ text: GROUPS, title: 'Query' });
+    const requested = query.match(/Fields: `([^`]+)`/)?.[1]?.split(', ') ?? [];
+    for (const field of ['summary', 'status', 'assignee', 'fixVersions', 'updated']) {
+      assert.ok(
+        requested.includes(field),
+        `the Query must request ${field}, which the script reads`
+      );
+    }
+  });
+});
+
 describe('proposal layout', () => {
   test('five numbered parts, Group A first', () => {
     const layout = section({ text: GROUPS, title: 'Proposal layout' });
