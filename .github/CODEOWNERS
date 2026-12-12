@@ -7,7 +7,4 @@
 /package.json @Workiva/pmo-tools @Workiva/release-management-pp
 /pnpm-lock.yaml @Workiva/pmo-tools @Workiva/release-management-pp
 /pnpm-workspace.yaml @Workiva/pmo-tools @Workiva/release-management-pp
-/skills/*/scripts/package.json @Workiva/pmo-tools @Workiva/release-management-pp
 /.nvmrc @Workiva/pmo-tools @Workiva/release-management-pp
-/.github/zizmor.yml @Workiva/pmo-tools @Workiva/release-management-pp
-/scripts/install-skill-evaluator.sh @Workiva/pmo-tools @Workiva/release-management-pp
