@@ -59,6 +59,40 @@ jobs:
           GIT_AUTH_TOKEN: ${{ github.ref_type == 'tag' && github.token || '' }}
         run: node .github/scripts/ci-bump-only.ts
 
+  # On a pull request, works out from the changed files which optional jobs can be affected.
+  # Anything it cannot work out leaves its outputs empty or true, and the jobs run.
+  changes:
+    name: checks / changes
+    needs: bump-gate
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    runs-on: xs-al2023
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      cloud-agent: ${{ steps.plan.outputs.cloud-agent }}
+      marketplace: ${{ steps.plan.outputs.marketplace }}
+      workflow-lint: ${{ steps.plan.outputs.workflow-lint }}
+      evaluator: ${{ steps.plan.outputs.evaluator }}
+      evaluator-skills: ${{ steps.plan.outputs.evaluator-skills }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Choose the jobs this change needs
+        id: plan
+        env:
+          PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+          PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
+        run: node .github/scripts/ci-changes.ts
+
   validate:
     name: checks / skills
     needs: bump-gate
@@ -78,17 +112,14 @@ jobs:
         with:
           run-install: true
 
-      # TEST_REPORTS_DIR makes both suites add a JUnit reporter beside the spec output. Both run
-      # even if the first fails, so Skynet gets every result.
-      - name: Run the test suites
+      # TEST_REPORTS_DIR makes the suite add a JUnit reporter beside the spec output. The skill
+      # suites run in checks / skill-tests, beside this job.
+      - name: Run the repo test suite
         env:
           TEST_REPORTS_DIR: test-reports
         run: |
           mkdir -p "$TEST_REPORTS_DIR"
-          status=0
-          pnpm run test:node || status=1
-          pnpm run test:skills || status=1
-          exit "$status"
+          pnpm run test:node
 
       - name: Validate skills and marketplace manifest
         env:
@@ -119,12 +150,51 @@ jobs:
       # describe() directly under <testsuites>.
       - name: Group top-level JUnit cases by file
         if: ${{ !cancelled() }}
-        run: node scripts/junit-group-by-file.ts test-reports/node.xml test-reports/skills.xml
+        run: node scripts/junit-group-by-file.ts test-reports/node.xml
 
       - name: Upload test reports to Skynet
         if: ${{ !cancelled() }}
         uses: Workiva/gha-upload-test-reports@v2.0.54
         with:
+          test-reports: test-reports
+
+  # The skill suites beside the repo suite, so the two no longer run one after the other. A bump
+  # tag skips it: the merge commit's run already tested the same tree, and the release needs only
+  # the build and Skynet result from checks / skills.
+  skill-tests:
+    name: checks / skill-tests
+    needs: bump-gate
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    runs-on: small-al2023
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: Workiva/gha-ts/setup-node@v1.11.1
+        with:
+          run-install: true
+
+      - name: Run the skill test suites
+        env:
+          TEST_REPORTS_DIR: test-reports
+        run: |
+          mkdir -p "$TEST_REPORTS_DIR"
+          pnpm run test:skills
+
+      - name: Group top-level JUnit cases by file
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-group-by-file.ts test-reports/skills.xml
+
+      - name: Upload test reports to Skynet
+        if: ${{ !cancelled() }}
+        uses: Workiva/gha-upload-test-reports@v2.0.54
+        with:
+          name: skill-tests
           test-reports: test-reports
 
   checks:
@@ -143,8 +213,8 @@ jobs:
   # gha-ts additional-checks PATH (Node's python3, no pip) cannot bootstrap uv.
   workflow-lint:
     name: checks / workflow-lint
-    needs: bump-gate
-    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    needs: [bump-gate, changes]
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && needs.changes.outputs.workflow-lint != 'false' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -170,8 +240,8 @@ jobs:
   # where a release asset is downloaded) and holds no credentials, so no OIDC or secrets here.
   skill-evaluator:
     name: checks / skill-evaluator
-    needs: bump-gate
-    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    needs: [bump-gate, changes]
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && needs.changes.outputs.evaluator != 'false' }}
     runs-on: small-al2023
     timeout-minutes: 20
     permissions:
@@ -196,8 +266,12 @@ jobs:
       - name: Install pinned SkillEvaluator, SkillSpector, Semgrep and Gitleaks
         run: bash scripts/install-skill-evaluator.sh
 
+      # A pull request scans only the skills it changes; every other run, and a change to the
+      # scanner or its policy, scans them all.
       - name: Validate skills (SkillEvaluator Tier 1, no LLM)
-        run: node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports
+        env:
+          ONLY_SKILLS: ${{ needs.changes.outputs.evaluator-skills }}
+        run: node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports ${ONLY_SKILLS:+--only "$ONLY_SKILLS"}
 
       - name: Upload SkillEvaluator reports
         if: ${{ !cancelled() }}
@@ -235,8 +309,8 @@ jobs:
 
   marketplace-sync-install:
     name: checks / marketplace-sync-install
-    needs: bump-gate
-    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && github.ref_type != 'tag' }}
+    needs: [bump-gate, changes]
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && needs.changes.outputs.marketplace != 'false' && github.ref_type != 'tag' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -327,15 +401,16 @@ jobs:
         working-directory: ai-marketplace
         run: node scripts/validate-marketplace.ts
 
-  # Runs the real Cloud Agent install on a clean runner. CLOUD_AGENT_CI=1 skips only
+  # Runs the real Cloud Agent install on a clean runner when a change touches what it installs
+  # from (see CLOUD_AGENT_PATHS in .github/scripts/ci-changes.ts). CLOUD_AGENT_CI=1 skips only
   # the Cursor-VM hostname check; the wk install and `wk login` run as on the VM, with
   # the job's GITHUB_TOKEN as the gh token, and setup.sh packs pnpm from Artifactory
-  # with the credentials wk writes. It needs only `bump-gate`, which PRs skip, so it runs
+  # with the credentials wk writes. It waits only for the quick `changes` job, so it runs
   # beside lint and tests.
   cloud-agent:
     name: checks / cloud-agent
-    needs: bump-gate
-    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    needs: [bump-gate, changes]
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && needs.changes.outputs.cloud-agent != 'false' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:

@@ -96,10 +96,10 @@ In order:
   has a test that fails when it breaks, and that a test is not weakened to make a changed doc
   pass. Each `tests/skill-smoke.ts` is an identical copy of `templates/skill/tests/skill-smoke.ts`, and each `tests/test-json.ts` and `tests/assert-defined.ts` is an identical copy of the file in `scripts/` (`scripts/test-json.test.ts`); tests read JSON through `parseJson`/`readJson`, not `JSON.parse(...) as T`.
   `pnpm run test:skills` runs every `skills/*/tests/*.test.{js,ts}`.
-- CI runs `test:node` and `test:skills` once each, in `checks / skills`, with `TEST_REPORTS_DIR`
+- CI runs `test:node` in `checks / skills` and `test:skills` in `checks / skill-tests`, once each and in parallel, with `TEST_REPORTS_DIR`
   set so each adds a JUnit reporter beside the spec output; `scripts/junit-group-by-file.ts` wraps the
   cases node:test writes directly under `<testsuites>` in one `<testsuite>` per file (Skynet drops
-  them otherwise), and `gha-upload-test-reports` then sends `test-reports/` to Skynet, failures
+  them otherwise), and `gha-upload-test-reports` then sends each job's `test-reports/` to Skynet, failures
   included (`if: ${{ !cancelled() }}` on both steps). Push back on adding a
   suite back to the gha-ts `additional-checks` (it would run twice and report nothing to Skynet) or
   on a reporter flag that changes what a local `pnpm test` prints. `scripts/workflows.test.ts` pins this.
@@ -221,8 +221,14 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
   runs steps. `scripts/workflows.test.ts` checks all of these, and `scripts/docs-drift.test.ts`
   fails when a `ci.yml` or `jira.yml` job has no row in `.github/workflows/README.md`.
+- `checks / changes` (`.github/scripts/ci-changes.ts`) decides which of `cloud-agent`, the marketplace pair,
+  `workflow-lint` and `skill-evaluator` a PR needs, and which skills the scan covers. Push back on a
+  workflow-level `paths:` filter (a workflow that never starts can leave Rosie's `merge-requirements`
+  waiting), on a gated condition that is not `!= 'false'` (an empty output must run the job), on a
+  path list that leaves out something the job reads, and on narrowing a push, a tag or a manual run.
+  `.github/scripts/ci-changes.test.ts` and `scripts/workflows.test.ts` pin this.
 - `checks / bump-gate` lets rmconsole's `Bump version to N` push and its tag skip CI. On the tag,
-  only `checks / skills` runs: the release publishes its build, and its Verify Latest Skynet
+  only `checks / skills` runs (`checks / skill-tests` skips, since the merge commit's run tested the same tree): the release publishes its build, and its Verify Latest Skynet
   Result step needs the JUnit report `checks / skills` uploads. Push back on a change that skips it
   on a tag, or that moves the `gha-upload-test-reports` step to a job that skips on the tag. The verdict comes from
   `.github/scripts/ci-bump-only.ts`, which checks the commit's content: one parent, one commit in
@@ -243,10 +249,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `scripts/install-skill-evaluator.sh`. Push back on Python code, a Python test, or uv anywhere else.
 - Shell code must stay portable to a Mac (bash 3.2, BSD tools), dash and Actions: `scripts/posix-shell.test.ts` (in `pnpm run test:node`) fails a `*.sh` file that neither declares bash nor avoids bashisms, and bash 4 or GNU-only flags (`sed -i` with no suffix, `date -d`, `stat -c`, `grep -P`, `readlink -f`, `timeout`) in `*.sh` files and skill shell blocks outside `.cursor/`. Push back on a `portable-ok:` marker with no real reason.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/setup.sh` (the `install` command in
-  `.cursor/environment.json`) on every PR. Its only shim is `CLOUD_AGENT_CI=1`, which skips the
+  `.cursor/environment.json`) on every PR that touches what it installs from (`CLOUD_AGENT_PATHS` in `.github/scripts/ci-changes.ts`). Its only shim is `CLOUD_AGENT_CI=1`, which skips the
   `cursor` hostname check and nothing else; the wk install and `wk login` run with the job's
   `GITHUB_TOKEN` as `GH_TOKEN`, which `setup.sh` unsets before `pnpm install`. Push back on a copy
-  of the install steps, a fake `hostname`, a path filter, a cache, a step that skips `wk login`, `ensure_node`, or
+  of the install steps, a fake `hostname`, a workflow-level `paths:` filter (job-level gating through `checks / changes` is the one allowed), a cache, a step that skips `wk login`, `ensure_node`, or
   `ensure_pnpm`, and any new secret, `id-token`, or write permission on the job. The install runs
   lifecycle scripts on PR code as the VM does; that is deliberate. A red run on a Node or pnpm
   bump is the check working: fix `.cursor/setup.sh`, not the job. In
@@ -290,7 +296,8 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 - `automations/skill-review/` is the weekly Skill Review Cursor automation (`PROMPT.md`, `README.md`, and a TypeScript prompt test, `tests/prompt.test.ts`, built on `automations/prompt_checks.ts` and run by `pnpm run test:node`; keep it TypeScript, with no Python test), and it goes live on merge. Check that the prompt keeps the credential bans and the no-API-key rule, installs and runs no third-party tool and no code from the checkout in the agent session (no package manager, scanner, formatter, validator, `bump:skill`, or test suite; version bumps are four hand edits, the budget script is an inline Node script that imports only `node:fs`, and Tier 1 and every other check are left to CI on its fix PR), limits its edits to low-risk text in Markdown files under `skills/` (patch bump and changelog row per skill, a plain-words single-quoted summary, no non-Markdown file, no baseline, waiver, or policy change), keeps judgment calls in the PR body, and has a bumped `promptVersion`, and that the README's paste-in stub is unchanged and `tests/prompt.test.ts` still matches the prompt.
 - The `marketplace-sync-install` + `marketplace-sync` pair in `ci.yml` packs this repo and runs
   Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master` on every PR
-  and push to `master` (not tags). It fails the build `merge-requirements` waits on. An error that
+  that touches what the tarball holds (`MARKETPLACE_PATHS` in `.github/scripts/ci-changes.ts`) and every
+  push to `master` (not tags). It fails the build `merge-requirements` waits on. An error that
   names `plugins/tpm-skills/` or `tpm-skills danglingLinks` is ours to fix. Anything else is a break
   on their `master`: raise it with ai-enablement rather than changing the job. Push back on copying
   their checks into the job instead of running theirs. Their `master` is unpinned, so
