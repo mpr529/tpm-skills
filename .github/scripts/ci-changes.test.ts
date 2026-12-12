@@ -69,6 +69,7 @@ describe('planFor', () => {
   for (const path of [
     'scripts/skill_evaluator_policy.yaml',
     'scripts/skill-evaluator-gate.ts',
+    'scripts/json-file.ts',
     'scripts/install-skill-evaluator.sh',
     '.nvmrc',
     '.github/workflows/ci.yml',

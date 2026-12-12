@@ -72,6 +72,7 @@ export const WORKFLOW_LINT_PATHS = ['.github/workflows/', '.github/zizmor.yml'] 
 export const EVALUATOR_FULL_SCAN_PATHS = [
   'scripts/skill_evaluator_policy.yaml',
   'scripts/skill-evaluator-gate.ts',
+  'scripts/json-file.ts',
   'scripts/install-skill-evaluator.sh',
   '.nvmrc',
   '.github/workflows/ci.yml',
