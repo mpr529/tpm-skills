@@ -204,7 +204,7 @@ importers:
         version: 26.6.11
       '@workiva/oxlint-config':
         specifier: ^0.2.1
-        version: 0.2.24(oxlint@1.96.0)
+        version: 0.2.27(oxlint@1.96.0)
       '@workiva/tsconfig':
         specifier: ^2.0.21
         version: 2.0.21
@@ -729,8 +729,8 @@ packages:
   '@types/node@26.6.11':
     resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
 
-  '@workiva/oxlint-config@0.2.24':
-    resolution: {integrity: sha512-eU9xqb8HV+iBhIbycV8nXzGGnSVFyaAvGEi7rWGWe7OEQb4jcj0X8w+CQlXlCX7KINcutUhVo7bVZpJcKFIQzA==, tarball: https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/@workiva/oxlint-config/-/@workiva/oxlint-config-0.2.24.tgz}
+  '@workiva/oxlint-config@0.2.27':
+    resolution: {integrity: sha512-S++VmgOAfqaqEQFF+Ckh2BzAhJ3AinsMoCXNlF97GbKoGSuEQuhbMYbbVae/nm40XdaST+eRMSOjOHTjMZlRlw==, tarball: https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/@workiva/oxlint-config/-/@workiva/oxlint-config-0.2.27.tgz}
     engines: {node: ^26.0.0}
     peerDependencies:
       eslint-plugin-formatjs: ^6.0.0 || ^7.0.0 || ^8.0.0
@@ -836,8 +836,8 @@ packages:
       vite-plus:
         optional: true
 
-  package-manager-detector@1.9.0:
-    resolution: {integrity: sha512-zAMfbta9nPA8AKkA4WdmNAT8R8s6Dk0/xwPsqNnRidMFcLo1YkLuPDTgs2f64XdzS8vbLNnoJ+uUIkgbz7oRHA==}
+  package-manager-detector@1.10.0:
+    resolution: {integrity: sha512-FlC7wr4YYRfVyk1E3u3qwi7Vh6qVvPowYkHQSDEoSKCN0o0F7w0TzNfJSBb/1rwEQbU3c96Exx/2vMYiCIx+wQ==}
 
   parse-standard-args@0.3.0:
     resolution: {integrity: sha512-SH663jox6V7vxSZgroZJw9DgvSbcNHWOnjHjgvsPyj0/+OIbFraNJyDQbA+ATaAUIi0OGAmV27bIGUgcAEM41g==}
@@ -1187,7 +1187,7 @@ snapshots:
     dependencies:
       undici-types: 8.9.0
 
-  '@workiva/oxlint-config@0.2.24(oxlint@1.96.0)':
+  '@workiva/oxlint-config@0.2.27(oxlint@1.96.0)':
     dependencies:
       local-pkg: 2.0.0
       oxlint: 1.96.0
@@ -1210,7 +1210,7 @@ snapshots:
   formatly@0.12.3:
     dependencies:
       fd-package-json: 2.0.0
-      package-manager-detector: 1.9.0
+      package-manager-detector: 1.10.0
       parse-standard-args: 0.3.0
       tinyexec: 1.4.0
       zod: 4.6.7
@@ -1358,7 +1358,7 @@ snapshots:
       '@oxlint/binding-win32-ia32-msvc': 1.96.0
       '@oxlint/binding-win32-x64-msvc': 1.96.0
 
-  package-manager-detector@1.9.0: {}
+  package-manager-detector@1.10.0: {}
 
   parse-standard-args@0.3.0:
     dependencies:
