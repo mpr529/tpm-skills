@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.12
+**Version:** 2.6.13
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.13 | 2026-12-13 | TPM Skills Repository | Install @fontsource/source-sans-3 5.3.2 at build. |
 | 2.6.12 | 2026-12-11 | TPM Skills Repository | Bump hyperframes to 0.10.15. |
 | 2.6.11 | 2026-12-11 | TPM Skills Repository | Bump hyperframes to 0.10.14. |
 | 2.6.10 | 2026-12-11 | TPM Skills Repository | Bump hyperframes to 0.10.12. |

@@ -23,13 +23,12 @@ export const EXIT_SETUP = 2;
 
 export const DEPS: Readonly<Record<string, string>> = {
   gsap: '3.15.1',
-  '@fontsource/source-sans-3': '5.3.1',
+  '@fontsource/source-sans-3': '5.3.2',
 };
 
 export const INTEGRITY: Readonly<Record<string, string>> = {
-  gsap: 'sha512-63yjWRFWj3QRP1UOuD8kcidCcy3nxb1mMRpwHr/xJRvPfm9GtWOXFAYUiL0ro1fgPq2nY53LR+98pAgy9BumBg==',
-  '@fontsource/source-sans-3':
-    'sha512-O3YxvbotUOgYI2Zx0bBcEMNjnwitRf9P2+9pd54sMoux1NHrdXnMwZusw2P78lFhEzOPN4glOEQmX0ASaS68uA==',
+  'gsap': 'sha512-63yjWRFWj3QRP1UOuD8kcidCcy3nxb1mMRpwHr/xJRvPfm9GtWOXFAYUiL0ro1fgPq2nY53LR+98pAgy9BumBg==',
+  '@fontsource/source-sans-3': 'sha512-outzgu8IAX3zQ/YI5IxjDQ1Ibg7ksY/2lsqF2IoLWcy7awDHm6SuPVJCoqpLak8RIQbWvzqJqcx0b9tY8PSQKg==',
 };
 
 export const NPM_TIMEOUT_SECONDS = 300;
