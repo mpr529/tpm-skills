@@ -3,6 +3,7 @@
  * `describe` block below pins a rule the skill defines, so a doc edit that drops one fails here.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { numberedItems, registerPackageSmoke, section, Skill, tableHeader } from './skill-smoke.ts';
@@ -154,6 +155,90 @@ describe('allocation percents', () => {
 
   test('names no dashboard address', () => {
     assert.doesNotMatch(SKILL.read('references/data_sources.md'), /script\.google\.com/);
+  });
+});
+
+describe('cone forecast contract', () => {
+  /**
+   * `fixtures/cone-cli-output.json` is real `initiative cone --json` output (the bundled CLI in
+   * tpm-utility-apps, `cone --input`) covering every state and verdict. When the CLI changes what
+   * it emits, regenerate the fixture; this test then fails until the skill's mapping covers it.
+   */
+  const output = JSON.parse(
+    readFileSync(new URL('./fixtures/cone-cli-output.json', import.meta.url), 'utf8')
+  ) as { schemaVersion: number; cone: Array<Record<string, unknown>> };
+  const cone = (): string =>
+    section({ text: SKILL.read('references/data_sources.md'), title: 'Cone forecast' });
+  const ticked = (text: string): string[] =>
+    [...text.matchAll(/`([^`]*)`/g)].map((m) => m[1] ?? '');
+  const rowFor = (field: string): string =>
+    cone()
+      .split('\n')
+      .find((line) => line.startsWith('|') && line.split('|')[1]?.includes(`\`${field}\``)) ?? '';
+
+  test('reads the schema version the skill was written for', () => {
+    assert.equal(output.schemaVersion, 1);
+  });
+
+  test('maps or deliberately skips every field the CLI emits', () => {
+    const mapped = ticked(
+      cone()
+        .split('\n')
+        .filter((line) => line.startsWith('|'))
+        .map((line) => line.split('|')[1] ?? '')
+        .join(' ')
+    );
+    // Identity and display fields the skill takes from Jira or from its own review.json.
+    const skipped = new Set([
+      'key',
+      'summary',
+      'issueType',
+      'status',
+      'browseUrl',
+      'needBy',
+      'needByAsEntered',
+    ]);
+    const fields = new Set<string>();
+    for (const result of output.cone) {
+      for (const [name, value] of Object.entries(result)) {
+        if (name === 'forecast') {
+          for (const inner of Object.keys((value as object) ?? {})) fields.add(`forecast.${inner}`);
+        } else {
+          fields.add(name);
+        }
+      }
+    }
+    for (const field of fields) {
+      if (skipped.has(field) || field.startsWith('forecast.')) continue;
+      assert.ok(mapped.includes(field), `the cone table does not map \`${field}\``);
+    }
+    for (const field of ['earliestEnd', 'averageEnd', 'latestEnd']) {
+      assert.ok(fields.has(`forecast.${field}`), `the CLI no longer emits forecast.${field}`);
+      assert.ok(
+        mapped.includes(`forecast.${field}`) || cone().includes(field),
+        `unmapped ${field}`
+      );
+    }
+  });
+
+  test('lists every state the CLI emits, and no state it does not', () => {
+    const emitted = [...new Set(output.cone.map((r) => String(r['state'])))].sort();
+    const listed = ticked(rowFor('state').split('|')[2] ?? '')
+      .filter((value) => /^[a-z_]+$/.test(value) && value !== 'state')
+      .sort();
+    assert.deepEqual(listed, emitted);
+  });
+
+  test('lists every verdict the CLI emits, and no verdict it does not', () => {
+    const emitted = [...new Set(output.cone.map((r) => String(r['verdict'])))].sort();
+    const listed = [
+      ...new Set(
+        ticked(rowFor('verdict').split('|')[2] ?? '')
+          .map((value) => (value === '""' ? '' : value))
+          .filter((value) => /^[a-z_]*$/.test(value) && value !== 'verdict')
+      ),
+    ].sort();
+    assert.deepEqual(listed, emitted);
   });
 });
 
