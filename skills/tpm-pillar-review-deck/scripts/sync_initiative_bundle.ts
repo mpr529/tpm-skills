@@ -13,20 +13,29 @@ import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const source = process.argv[2];
-if (!source) {
-  console.error('Usage: node scripts/sync_initiative_bundle.ts <path to tpm-utility-apps>');
-  process.exit(2);
+function main(argv: string[]): number {
+  const source = argv[0];
+  if (!source) {
+    console.error('Usage: node scripts/sync_initiative_bundle.ts <path to tpm-utility-apps>');
+    return 2;
+  }
+  const from = join(source, 'apps/initiative-cli/bundle/initiative.mjs');
+  if (!existsSync(from)) {
+    console.error(
+      `No bundle at ${from}. Check out the branch that has apps/initiative-cli/bundle.`
+    );
+    return 2;
+  }
+  const to = join(dirname(fileURLToPath(import.meta.url)), '..', 'vendor', 'initiative.mjs');
+  copyFileSync(from, to);
+  const pkg = JSON.parse(
+    readFileSync(join(source, 'apps/initiative-cli/package.json'), 'utf8')
+  ) as {
+    version: string;
+  };
+  const digest = createHash('sha256').update(readFileSync(to)).digest('hex');
+  process.stdout.write(`Copied the bundle: initiative-cli ${pkg.version}, sha256 ${digest}\n`);
+  return 0;
 }
-const from = join(source, 'apps/initiative-cli/bundle/initiative.mjs');
-if (!existsSync(from)) {
-  console.error(`No bundle at ${from}. Check out the branch that has apps/initiative-cli/bundle.`);
-  process.exit(2);
-}
-const to = join(dirname(fileURLToPath(import.meta.url)), '..', 'vendor', 'initiative.mjs');
-copyFileSync(from, to);
-const pkg = JSON.parse(readFileSync(join(source, 'apps/initiative-cli/package.json'), 'utf8')) as {
-  version: string;
-};
-const digest = createHash('sha256').update(readFileSync(to)).digest('hex');
-process.stdout.write(`Copied the bundle: initiative-cli ${pkg.version}, sha256 ${digest}\n`);
+
+if (import.meta.main) process.exitCode = main(process.argv.slice(2));
