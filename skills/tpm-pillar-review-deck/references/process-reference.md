@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.9.1
+**Version:** 1.9.2
 
 ---
 
@@ -142,6 +142,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.9.2 | 2026-12-14 | TPM Skills Repository | The deck builder accepts the cone's `cancelled` state (status Cancelled, no verdict needed), and the cone contract test checks every listed state and verdict against the builder, reads its fixture through `readJson`, and maps each `forecast.*` field explicitly. The fixture uses a placeholder cone host. |
 | 1.9.1 | 2026-12-14 | TPM Skills Repository | The cone table now lists the `cancelled` state, and a test checks the table against real `initiative cone` output (`tests/fixtures/cone-cli-output.json`), so a state, verdict, or field the CLI adds fails the test until the skill maps it. |
 | 1.9.0 | 2026-12-09 | TPM Skills Repository | New Step 13, when the TPM asks: reads the KPI dashboard's Initiatives export for the quarter, matches rows on PMO key, and hands the TPM the appendix allocation percents to type (the share of the pillar's completed work days; the skill never writes them into the deck). Leaves —% and reports any line with no matching row. Corrects the update rule: typed percents stay beside their L2 by name. The builder is unchanged. |
 | 1.8.1 | 2026-12-04 | TPM Skills Repository | The template copy goes in the year folder approved in Step 10. check_deck.ts runs on a read taken after the speaker notes are in. The sub-agent brief names the writeControl parameter, commands run from <WORK>, and the Step 10 command is no longer an indented code block. |
