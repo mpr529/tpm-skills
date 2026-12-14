@@ -3039,7 +3039,8 @@ function renderCommandHelp(command) {
                           each issue as Jira returns it. Data older than
                           INITIATIVE_CACHE_TTL (600 s) is refused.
   --add-issues <file>     With --input: fold a Jira search result (key in
-  --add-children <file>   (...)), ("Epic Link" in (...)), or (parent = KEY)
+  --add-children <file>   (...)), ("Epic Link" in (...)), or
+                          (parent = KEY OR "Parent Link" = KEY)
   --add-parent-children <file>
                           into the --input file, trimmed. Name the tickets
                           the query covered as KEY arguments. Prints a
@@ -8293,7 +8294,7 @@ function evaluatePopulation(issues, ctx, { jiraBaseUrl = "" } = {}) {
 var ADD_QUERIES = {
   issues: "key in (KEY, ...)",
   children: '"Epic Link" in (KEY, ...)',
-  parentChildren: "parent = KEY"
+  parentChildren: 'parent = KEY OR "Parent Link" = KEY'
 };
 var MAX_ISSUES = 1e3;
 function parseSearchResult(text) {
@@ -8361,6 +8362,13 @@ function slimIssue(issue) {
     fields: out
   };
 }
+function mergeByKey(earlier, later) {
+  const byKey2 = /* @__PURE__ */ new Map();
+  for (const issue of [...earlier ?? [], ...later]) {
+    byKey2.set(String(issue.key).toUpperCase(), issue);
+  }
+  return [...byKey2.values()];
+}
 function epicLinkOf(issue, field) {
   const value = issue.fields?.[field];
   return typeof value === "string" ? value.toUpperCase() : "";
@@ -8381,11 +8389,19 @@ function addToInput({
     };
   }
   if (kind === "parentChildren" && wanted.length !== 1) {
-    return { ok: false, message: "parent = KEY covers one Initiative: name exactly one KEY." };
+    return {
+      ok: false,
+      message: `${ADD_QUERIES.parentChildren} covers one Initiative: name exactly one KEY.`
+    };
   }
   const input = existing ? { fetchedAt: existing.fetchedAt, tickets: { ...existing.tickets } } : { fetchedAt: now.toISOString(), tickets: {} };
   const slim = result2.issues.map(slimIssue);
-  const capped = result2.total > slim.length || slim.length >= MAX_ISSUES;
+  if (kind === "issues" && result2.total > slim.length) {
+    return {
+      ok: false,
+      message: `The result holds ${slim.length} of ${result2.total} matching issues, so a key it lacks may only be on a later page. Search again with max results 1000 or fewer keys, and add every page.`
+    };
+  }
   const lookup = new Map(Object.keys(input.tickets).map((k) => [k.toUpperCase(), k]));
   const entry = (key) => {
     const at = lookup.get(key.toUpperCase()) ?? key;
@@ -8406,9 +8422,10 @@ function addToInput({
     summary = `${slim.length} issue(s)${absent.length ? `; ${absent.join(", ")} not in Jira` : ""}`;
   } else if (kind === "parentChildren") {
     const target = entry(wanted[0]);
-    target.parentChildren = slim;
-    if (capped) target.parentChildrenCapped = true;
-    else delete target.parentChildrenCapped;
+    target.parentChildren = mergeByKey(target.parentChildren, slim);
+    if (result2.total > target.parentChildren.length || slim.length >= MAX_ISSUES) {
+      target.parentChildrenCapped = true;
+    } else delete target.parentChildrenCapped;
     summary = `${slim.length} child issue(s) of ${wanted[0]}`;
   } else {
     const grouped = new Map(wanted.map((key) => [key, []]));
@@ -8426,15 +8443,22 @@ function addToInput({
         message: `${unassigned} issue(s) name no epic among ${wanted.join(", ")}. Ask for the Epic Link field (${epicLinkField}) with the result, or name only the epics the query covered.`
       };
     }
+    const held = [...grouped.keys()].reduce(
+      (sum, key) => sum + mergeByKey(entry(key).children, grouped.get(key) ?? []).length,
+      0
+    );
+    const capped = result2.total > held || slim.length >= MAX_ISSUES;
     for (const [key, list] of grouped) {
       const target = entry(key);
-      target.children = list;
+      target.children = mergeByKey(target.children, list);
       if (capped) target.childrenCapped = true;
       else delete target.childrenCapped;
     }
     summary = [...grouped].map(([key, list]) => `${key}: ${list.length}`).join(", ") + " child issue(s)";
   }
-  if (capped && kind !== "children") summary += " (more matched than the result holds)";
+  if (kind === "parentChildren" && input.tickets[wanted[0]]?.parentChildrenCapped) {
+    summary += " (more matched than the result holds; add the next page)";
+  }
   return { ok: true, input, summary };
 }
 function readExisting(text) {

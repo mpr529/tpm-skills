@@ -9,6 +9,8 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { numberedItems, registerPackageSmoke, section, Skill, tableHeader } from './skill-smoke.ts';
+import { ASK_STATES, ASK_VERDICTS } from '../scripts/build_requests.ts';
+import { hasFields, isArrayOf, isNumber, isRecord, isString, readJson } from './test-json.ts';
 
 const SKILL = new Skill(import.meta.filename);
 
@@ -166,14 +168,16 @@ describe('cone forecast contract', () => {
    * tpm-utility-apps, `cone --input`) covering every state and verdict. When the CLI changes what
    * it emits, regenerate the fixture; this test then fails until the skill's mapping covers it.
    */
-  const output = JSON.parse(
-    readFileSync(new URL('./fixtures/cone-cli-output.json', import.meta.url), 'utf8')
-  ) as {
-    schemaVersion: number;
-    generatedAt: string;
-    source: { cache: object };
-    cone: Array<Record<string, unknown>>;
-  };
+  const output = readJson(
+    new URL('./fixtures/cone-cli-output.json', import.meta.url).pathname,
+    hasFields({
+      schemaVersion: isNumber,
+      generatedAt: isString,
+      source: hasFields({ cache: isRecord }),
+      cone: isArrayOf(isRecord),
+    }),
+    'cone-cli-output.json'
+  );
   const cone = (): string =>
     section({ text: SKILL.read('references/data_sources.md'), title: 'Cone forecast' });
   const ticked = (text: string): string[] =>
@@ -209,21 +213,41 @@ describe('cone forecast contract', () => {
     for (const result of output.cone) {
       for (const [name, value] of Object.entries(result)) {
         if (name === 'forecast') {
-          for (const inner of Object.keys((value as object) ?? {})) fields.add(`forecast.${inner}`);
+          for (const inner of Object.keys(isRecord(value) ? value : {})) {
+            fields.add(`forecast.${inner}`);
+          }
         } else {
           fields.add(name);
         }
       }
     }
+    // Every forecast field is mapped to a name in the table's first column, or listed here as
+    // deliberately skipped, so a field the CLI adds or renames fails until the skill covers it.
+    const forecastMapped = new Set(['earliestEnd', 'averageEnd', 'latestEnd']);
+    const forecastSkipped = new Set([
+      'totalPoints',
+      'completedPoints',
+      'ticketCount',
+      'unpointedCount',
+      'velocityMean',
+    ]);
     for (const field of fields) {
-      if (skipped.has(field) || field.startsWith('forecast.')) continue;
+      if (field.startsWith('forecast.')) {
+        const inner = field.slice('forecast.'.length);
+        assert.ok(
+          forecastMapped.has(inner) || forecastSkipped.has(inner),
+          `forecast.${inner} is neither mapped nor skipped`
+        );
+        continue;
+      }
+      if (skipped.has(field)) continue;
       assert.ok(mapped.includes(field), `the cone table does not map \`${field}\``);
     }
-    for (const field of ['earliestEnd', 'averageEnd', 'latestEnd']) {
-      assert.ok(fields.has(`forecast.${field}`), `the CLI no longer emits forecast.${field}`);
+    for (const inner of forecastMapped) {
+      assert.ok(fields.has(`forecast.${inner}`), `the CLI no longer emits forecast.${inner}`);
       assert.ok(
-        mapped.includes(`forecast.${field}`) || cone().includes(field),
-        `unmapped ${field}`
+        mapped.includes(`forecast.${inner}`) || mapped.includes(inner),
+        `the cone table does not map forecast.${inner}`
       );
     }
   });
@@ -279,6 +303,28 @@ describe('cone forecast contract', () => {
       .filter((value) => /^[a-z_]+$/.test(value) && value !== 'state')
       .sort();
     assert.deepEqual(listed, emitted);
+  });
+
+  test('every state and verdict the table lists is one the deck builder accepts', () => {
+    const states = ticked(rowFor('state').split('|')[2] ?? '').filter(
+      (value) => /^[a-z_]+$/.test(value) && value !== 'state'
+    );
+    for (const state of states) {
+      assert.ok(
+        (ASK_STATES as readonly string[]).includes(state),
+        `build_requests rejects state ${state}`
+      );
+    }
+    for (const result of output.cone) {
+      assert.ok(
+        (ASK_VERDICTS as readonly string[]).includes(String(result['verdict'])),
+        `build_requests rejects verdict ${String(result['verdict'])}`
+      );
+    }
+  });
+
+  test('says what a cancelled ticket means for the ask', () => {
+    assert.match(cone(), /`cancelled` ticket was closed as Won't Do, so it was not delivered/);
   });
 
   test('lists every verdict the CLI emits, and no verdict it does not', () => {

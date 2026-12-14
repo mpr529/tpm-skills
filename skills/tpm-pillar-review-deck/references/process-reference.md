@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.9.6
+**Version:** 1.9.7
 
 ---
 
@@ -142,8 +142,9 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.9.7 | 2026-12-14 | TPM Skills Repository | Review fixes: the cone's `cancelled` state is accepted by the deck builder (status Cancelled); the `issue` and `parentChildren` rows ask for max results 1000 and the Initiative read includes Parent Link; a note on raising `INITIATIVE_CACHE_TTL` for a long loop; the contract test checks the table against the builder. Re-vendored the CLI with the 1070 review fixes. |
 | 1.9.6 | 2026-12-14 | TPM Skills Repository | Re-vendored the `initiative` CLI with the review fixes from tpm-utility-apps#1070: the walk no longer re-walks cycles, any Initiative-named type is treated as one, a stale `--input` file is started again by deleting it, and a table run says when it is incomplete. |
-| 1.9.5 | 2026-12-14 | TPM Skills Repository | Re-vendored the `initiative` CLI after tpm-utility-apps#1070 merged master; no change to how the cone step runs. |
+| 1.9.5 | 2026-12-14 | TPM Skills Repository | Re-vendored the `initiative` CLI after master was merged into the tpm-utility-apps#1070 branch; no change to how the cone step runs. |
 | 1.9.4 | 2026-12-14 | TPM Skills Repository | Review fixes: the `--add-issues` step names the keys it searched, so a missing ticket is recorded as absent instead of looping on exit `3`; `parentChildren` runs one Initiative per add; the Setup line no longer asks for a Jira token; the sync script copies last and takes a target path; the asks test uses a far-future need-by date. |
 | 1.9.3 | 2026-12-14 | TPM Skills Repository | Re-vendored the `initiative` CLI (help and errors now use an example Jira host, which the skill hygiene check requires), allowlisted the vendored file, and made the sync script read the version from `package.json` instead of running the bundle. |
 | 1.9.2 | 2026-12-14 | TPM Skills Repository | The cone step runs the single-file `initiative` CLI, vendored as `vendor/initiative.mjs` and pinned by digest, and reads Jira through the Jira MCP instead of the TPM's token: reads issues with `jira_search_issues`, folds them into `cone --input` with `--add-*`, and repeats while the tool exits 3 with `needs`. The cone now covers nested epics and Initiatives, so the direct-tickets-only caveat is gone. The bundle comes from tpm-utility-apps#1070. |

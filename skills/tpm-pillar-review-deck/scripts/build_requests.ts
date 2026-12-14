@@ -330,6 +330,7 @@ const KT_FIELDS: readonly (readonly [KtFieldToken, KtField])[] = [
 const ASK_STATUS = {
   ticketMissing: 'Ticket missing',
   ticketNotFound: 'Ticket not found',
+  cancelled: 'Cancelled',
   deliveredLate: 'Delivered late',
   delivered: 'Delivered',
   overdue: 'Overdue',
@@ -472,16 +473,24 @@ const ASKS_IDS = copyIds('ak');
 const ASK_HEADER = ['Asked by', 'Ask', 'Need by', 'Forecast (cone)', 'Status'];
 const ASK_COLUMN_WIDTHS = [1188720, 2286000, 960120, 1737360, 1874520];
 export const ASK_MAX_ROWS = 8;
-const ASK_STATES = [
+export const ASK_STATES = [
   'forecast',
   'delivered',
   'no_children',
   'no_history',
   'not_epic',
   'not_found',
+  'cancelled',
   'no_ticket',
 ] as const;
-const ASK_VERDICTS = ['', 'on_track', 'at_risk', 'delivered', 'delivered_late', 'unknown'] as const;
+export const ASK_VERDICTS = [
+  '',
+  'on_track',
+  'at_risk',
+  'delivered',
+  'delivered_late',
+  'unknown',
+] as const;
 const ASK_RANK = {
   beyond_cone: 0,
   delivered_late: 1,
@@ -870,9 +879,9 @@ function validateAsks(
     if (it && oneOf(ASK_VERDICTS, it.verdict == null ? '' : it.verdict)) {
       const verdict = it.verdict || '';
       need(
-        !(parseDate(it.need_by) && verdict === ''),
+        !(parseDate(it.need_by) && verdict === '' && it.state !== 'cancelled'),
         `${where}.verdict`,
-        'required when need_by is set: judge the ask against it'
+        'required when need_by is set: judge the ask against it (only a cancelled ask has none)'
       );
       need(
         !(!parseDate(it.need_by) && verdict !== ''),
@@ -1602,6 +1611,7 @@ function askOverdue(it: Ask): boolean {
     it.overdue === true &&
     it.state !== 'no_ticket' &&
     it.state !== 'not_found' &&
+    it.state !== 'cancelled' &&
     !askDelivered(it) &&
     Boolean(parseDate(it.need_by))
   );
@@ -1611,6 +1621,7 @@ function askStatus(it: Ask): [string, string] {
   const verdict = it.verdict || '';
   if (it.state === 'no_ticket') return [ASK_STATUS.ticketMissing, 'ACCENT5'];
   if (it.state === 'not_found') return [ASK_STATUS.ticketNotFound, 'ACCENT5'];
+  if (it.state === 'cancelled') return [ASK_STATUS.cancelled, 'ACCENT5'];
   if (verdict === 'delivered_late') return [ASK_STATUS.deliveredLate, 'ACCENT5'];
   if (askDelivered(it)) return [ASK_STATUS.delivered, 'ACCENT3'];
   if (askOverdue(it)) return [ASK_STATUS.overdue, 'ACCENT5'];
@@ -1645,11 +1656,14 @@ function askForecast(it: Ask): string {
   if (it.state === 'no_history') return 'No done tickets yet';
   if (it.state === 'no_ticket') return 'No ticket yet';
   if (it.state === 'not_found') return 'Jira did not return it';
+  if (it.state === 'cancelled') return 'Closed, not delivered';
   return '—';
 }
 
 function askRank(it: Ask): number {
-  if (it.state === 'no_ticket' || it.state === 'not_found') return ASK_RANK.missing;
+  if (it.state === 'no_ticket' || it.state === 'not_found' || it.state === 'cancelled') {
+    return ASK_RANK.missing;
+  }
   if (askOverdue(it)) return ASK_RANK.beyond_cone;
   if (it.verdict === 'at_risk') return it.beyond_cone ? ASK_RANK.beyond_cone : ASK_RANK.at_risk;
   if (it.verdict === 'delivered_late') return ASK_RANK.delivered_late;
