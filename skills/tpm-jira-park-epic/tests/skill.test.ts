@@ -30,6 +30,14 @@ function gapFinderExclusions(): string[] {
   return [...line.matchAll(/`([^`]+)`/g)].map((m) => m[1] ?? '');
 }
 
+function stepOf(taskTitle: string, n: number): string {
+  return (
+    section({ text: BODY, title: taskTitle, level: 3 })
+      .split('\n')
+      .find((l) => l.startsWith(`${n}. `)) ?? ''
+  );
+}
+
 registerPackageSmoke(SKILL);
 
 describe('status meanings', () => {
@@ -230,11 +238,7 @@ describe('partial writes', () => {
 });
 
 describe('unpark safeguards', () => {
-  const unpark = () => section({ text: BODY, title: 'Task 2: Unpark', level: 3 });
-  const step = (n: number) =>
-    unpark()
-      .split('\n')
-      .find((l) => l.startsWith(`${n}. `)) ?? '';
+  const step = (n: number) => stepOf('Task 2: Unpark', n);
 
   test('step 1 reads resolutiondate and does not stop on the resolution Inactive set', () => {
     assert.match(step(1), /resolutiondate/);
@@ -266,17 +270,19 @@ describe('unpark safeguards', () => {
 });
 
 describe('park steps', () => {
-  const park = () => section({ text: BODY, title: 'Task 1: Park', level: 3 });
-  const step = (n: number) =>
-    park()
-      .split('\n')
-      .find((l) => l.startsWith(`${n}. `)) ?? '';
+  const step = (n: number) => stepOf('Task 1: Park', n);
 
   test('step 1 stops on a key that is not an epic or is already resolved', () => {
     assert.match(step(1), /whose issue type is not Epic, or that is already resolved/);
   });
 
-  test('step 4 never substitutes IceBox, Declined or Done for Inactive', () => {
+  test('step 2 and step 11 write every ticket as KEY (Summary)', () => {
+    assert.match(step(2), /each ticket as `KEY \(Summary\)`/);
+    assert.match(step(11), /`KEY \(Summary\)`/);
+  });
+
+  test('step 4 stops and lists statuses when no Inactive transition exists, and never substitutes another', () => {
+    assert.match(step(4), /If there is none, stop and list the available statuses/);
     assert.match(step(4), /Never substitute IceBox, Declined or Done/);
   });
 
