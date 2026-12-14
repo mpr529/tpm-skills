@@ -2829,7 +2829,7 @@ Output defaults to a table when stdout is a terminal and JSON otherwise.
 
 Environment:
   JIRA_BASE_URL           Required, and must be https:// \u2014 the token is sent on
-                          every request. e.g. https://jira.atl.workiva.net
+                          every request. e.g. https://jira.example.com
   JIRA_API_TOKEN          Required. Jira personal access token (Bearer) or
                           Atlassian API token (Basic, with JIRA_EMAIL).
   JIRA_EMAIL              Optional. Set to authenticate with Basic instead of
@@ -2920,7 +2920,7 @@ var OPTIONS = `Options:
   -h, --help              Show this help and exit.
 `;
 var ENVIRONMENT = `Environment:
-  JIRA_BASE_URL           Required, https://. e.g. https://jira.atl.workiva.net
+  JIRA_BASE_URL           Required, https://. e.g. https://jira.example.com
   JIRA_API_TOKEN          Required. Jira personal access token.
   JIRA_EMAIL              Optional. Set it to use an Atlassian API token (Basic).
 `;
@@ -3120,7 +3120,7 @@ var FIELD_ID_VARS = {
   engineeringManager: "CF_ENGINEERING_MANAGER"
 };
 var MISSING_EXAMPLES = {
-  JIRA_BASE_URL: "https://jira.atl.workiva.net",
+  JIRA_BASE_URL: "https://jira.example.com",
   JIRA_API_TOKEN: "'<jira-token>'"
 };
 var SETUP_HINT = "See apps/initiative-cli/README.md for setup.";
@@ -3132,7 +3132,7 @@ function httpsProblem(baseUrl, source) {
   try {
     parsed = new URL(baseUrl);
   } catch {
-    return `${source} must be an absolute https:// URL, for example https://jira.atl.workiva.net. ${SETUP_HINT}`;
+    return `${source} must be an absolute https:// URL, for example https://jira.example.com. ${SETUP_HINT}`;
   }
   if (parsed.protocol.toLowerCase() !== "https:") {
     return `${source} must use https://. The Jira token is sent as an Authorization header on every request, so ${parsed.protocol}// would expose it. ${SETUP_HINT}`;

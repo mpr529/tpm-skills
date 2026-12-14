@@ -8,7 +8,6 @@
  * `references/data_sources.md` ("Vendored CLI version") and bump the skill; a test fails until
  * the two agree.
  */
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -26,6 +25,8 @@ if (!existsSync(from)) {
 }
 const to = join(dirname(fileURLToPath(import.meta.url)), '..', 'vendor', 'initiative.mjs');
 copyFileSync(from, to);
-const version = spawnSync(process.execPath, [to, '--version'], { encoding: 'utf8' });
+const pkg = JSON.parse(readFileSync(join(source, 'apps/initiative-cli/package.json'), 'utf8')) as {
+  version: string;
+};
 const digest = createHash('sha256').update(readFileSync(to)).digest('hex');
-process.stdout.write(`Copied the bundle: ${version.stdout.trim()}, sha256 ${digest}\n`);
+process.stdout.write(`Copied the bundle: initiative-cli ${pkg.version}, sha256 ${digest}\n`);

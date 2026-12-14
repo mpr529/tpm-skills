@@ -33,6 +33,7 @@ describe('sync_initiative_bundle', () => {
       mkdirSync(join(checkout, 'apps/initiative-cli/bundle'), { recursive: true });
       // The bundle already vendored stands in for a newer one: copying it is a no-op on disk.
       writeFileSync(join(checkout, 'apps/initiative-cli/bundle/initiative.mjs'), before);
+      writeFileSync(join(checkout, 'apps/initiative-cli/package.json'), '{"version":"1.0.0"}');
       const run = spawnSync(process.execPath, [SCRIPT, checkout], { encoding: 'utf8' });
       assert.equal(run.status, 0, run.stderr);
       const digest = createHash('sha256').update(before).digest('hex');

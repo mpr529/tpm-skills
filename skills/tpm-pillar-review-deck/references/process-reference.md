@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.9.2
+**Version:** 1.9.3
 
 ---
 
@@ -142,6 +142,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.9.3 | 2026-12-14 | TPM Skills Repository | Re-vendored the `initiative` CLI (help and errors now use an example Jira host, which the skill hygiene check requires), allowlisted the vendored file, and made the sync script read the version from `package.json` instead of running the bundle. |
 | 1.9.2 | 2026-12-14 | TPM Skills Repository | The cone step runs the single-file `initiative` CLI, vendored as `vendor/initiative.mjs` and pinned by digest, and reads Jira through the Jira MCP instead of the TPM's token: reads issues with `jira_search_issues`, folds them into `cone --input` with `--add-*`, and repeats while the tool exits 3 with `needs`. The cone now covers nested epics and Initiatives, so the direct-tickets-only caveat is gone. The bundle comes from tpm-utility-apps#1070. |
 | 1.9.1 | 2026-12-14 | TPM Skills Repository | The cone table now lists the `cancelled` state, and a test checks the table against real `initiative cone` output (`tests/fixtures/cone-cli-output.json`), so a state, verdict, or field the CLI adds fails the test until the skill maps it. |
 | 1.9.0 | 2026-12-09 | TPM Skills Repository | New Step 13, when the TPM asks: reads the KPI dashboard's Initiatives export for the quarter, matches rows on PMO key, and hands the TPM the appendix allocation percents to type (the share of the pillar's completed work days; the skill never writes them into the deck). Leaves —% and reports any line with no matching row. Corrects the update rule: typed percents stay beside their L2 by name. The builder is unchanged. |
