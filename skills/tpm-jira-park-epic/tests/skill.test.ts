@@ -163,7 +163,11 @@ describe('l2 chain', () => {
 
   test('an L2 must be a TPMO Epic, not an Initiative or another type', () => {
     assert.match(park(), /TPMO \*\*Epic\*\* \(an L2 Capability\)/);
-    assert.match(park(), /The first TPMO issue reached is not an Epic/);
+    assert.match(
+      section({ text: REFS, title: 'Chain outcomes' }),
+      /A first TPMO issue that is not an Epic.*Ask which L2 under that Initiative it belongs to/
+    );
+    assert.match(park(), /park_references\.md` § Chain outcomes/);
     const verify = park()
       .split('\n')
       .find((l) => l.startsWith('10. '));
@@ -184,6 +188,14 @@ describe('l2 chain', () => {
 
   test('an unreadable chain stops the skill instead of counting as no L2', () => {
     assert.match(park(), /Never treat a chain you could not read as having no L2/);
+  });
+
+  test('chain outcomes keep KTLO feature work out and ask for an L2 when none is reached', () => {
+    const outcomes = section({ text: REFS, title: 'Chain outcomes' });
+    assert.match(outcomes, /Never park feature work under KTLO/);
+    assert.match(outcomes, /Ask the user for the L2 it would land under/);
+    assert.match(outcomes, /More than one L2.*Stop and ask which chain to keep/);
+    assert.match(park(), /Never park feature work under KTLO/);
   });
 
   test('the example shows a container chain kept with no new link', () => {
