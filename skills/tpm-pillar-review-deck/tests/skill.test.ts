@@ -229,7 +229,7 @@ describe('cone forecast contract', () => {
   });
 
   test('runs the vendored CLI from the Jira MCP, never from a token', () => {
-    assert.match(cone(), /scripts\/initiative\.mjs/);
+    assert.match(cone(), /vendor\/initiative\.mjs/);
     assert.doesNotMatch(cone(), /gh api/);
     assert.match(cone(), /--add-issues/);
     assert.match(cone(), /--add-children/);
@@ -242,7 +242,7 @@ describe('cone forecast contract', () => {
   });
 
   test('pins the vendored CLI by digest, so an edit to it fails here', () => {
-    const file = new URL('../scripts/initiative.mjs', import.meta.url);
+    const file = new URL('../vendor/initiative.mjs', import.meta.url);
     const digest = createHash('sha256').update(readFileSync(file)).digest('hex');
     assert.ok(
       cone().includes(`sha256 \`${digest}\``),
@@ -256,7 +256,7 @@ describe('cone forecast contract', () => {
     const run = spawnSync(
       process.execPath,
       [
-        new URL('../scripts/initiative.mjs', import.meta.url).pathname,
+        new URL('../vendor/initiative.mjs', import.meta.url).pathname,
         'cone',
         ...['F-1:2027-06-30', 'F-1:2026-11-02', 'D-1:2026-12-01', 'D-1:2026-10-01', 'C-1'],
         ...['N-1:2099-01-01', 'H-1', 'T-1', 'X-9'],

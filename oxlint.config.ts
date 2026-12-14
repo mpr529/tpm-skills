@@ -48,7 +48,7 @@ const config = workiva({
     '**/node_modules/**',
     '**/.pnpm-store/**',
     // A vendored esbuild bundle of the initiative CLI; copied whole, never edited here.
-    'skills/tpm-pillar-review-deck/scripts/initiative.mjs',
+    'skills/tpm-pillar-review-deck/vendor/initiative.mjs',
   ],
 });
 

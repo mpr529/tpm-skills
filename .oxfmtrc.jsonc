@@ -14,6 +14,6 @@
   "ignorePatterns": [
     "pnpm-lock.yaml",
     "automations/*/PROMPT.md",
-    "skills/tpm-pillar-review-deck/scripts/initiative.mjs"
+    "skills/tpm-pillar-review-deck/vendor/initiative.mjs"
   ]
 }
