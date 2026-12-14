@@ -38,6 +38,19 @@ The Gap Finder counts an epic linked to both KTLO (TPMO-817 or a capability belo
 - Creating: `jira_create_issue_link` with `issue` = the epic, `relation` = `partly makes up`, `target_issue` = the L2.
 - Reversed link: delete it by id, check the `Contents` type's inward and outward text with `jira_get_link_types`, and create it again from the other side (`issue` = the L2, `target_issue` = the epic, with the phrase that makes the epic the child). Read it back; if it is still wrong, stop and tell the user to make the link by hand.
 
+## Chain outcomes
+
+What to do once the chain walk in SKILL.md Task 1 step 3 has finished. The walk and the 8-hop cap are in § Contents link.
+
+| The chain reaches | Do |
+| --- | --- |
+| Exactly one non-KTLO TPMO **Epic** (an L2 Capability), directly or through a container | Keep that chain and add no link |
+| No TPMO issue | Ask the user for the L2 it would land under. Check that the key they give is a TPMO issue of type Epic, and read its `Contents` parents the same way |
+| A first TPMO issue that is not an Epic (an Initiative linked directly, or a TPMO Task or Story) | Stop and show it. Ask which L2 under that Initiative it belongs to |
+| More than one L2 | Stop and ask which chain to keep |
+| KTLO (TPMO-817, or an L2 whose parent is TPMO-817) | Ask the user to confirm the work is maintenance or support. If it is feature work, propose moving the link to the right L2. Never park feature work under KTLO |
+| A failed parent lookup, or the 8-hop cap | Stop and say so. Never treat a chain you could not read as having no L2 |
+
 ## Undo
 
 | Change | Undo |

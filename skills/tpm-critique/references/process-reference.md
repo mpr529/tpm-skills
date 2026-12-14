@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.2.2
+**Version:** 1.2.3
 
 ---
 
@@ -162,6 +162,7 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.3 | 2026-12-14 | TPM Skills Repository | Task detection routes stress-testing a finished artifact, such as a status report, to tpm-critique only. |
 | 1.2.2 | 2026-12-11 | TPM Skills Repository | Name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.2.1 | 2026-12-04 | TPM Skills Repository | Step 9 stops when check_flags.ts --themes prints no problem: line, since exit 3 can remain for a review left unusable or a quote left out. Adds a by-hand Flags check when Node 26 is missing, and defines <skill-dir>. |
 | 1.2.0 | 2026-12-04 | TPM Skills Repository | Each persona sub-agent reads its own prompt file, its calibration block and the artifact file instead of receiving them pasted; a pasted artifact is written once to a work folder. Every review ends with a Flags table, and the new scripts/check_flags.ts checks each review is usable, that every quoted phrase is in the artifact, and builds the synthesis table with priorities from the Flags. The 38 KB reference is split into per-persona prompt files and artifact_calibrations.md; SKILL.md is shorter. With a themes file, check_flags.ts now still exits 3 for an unusable review, a quote not in the artifact or a grade mismatch, not only for a theme-grouping problem. |

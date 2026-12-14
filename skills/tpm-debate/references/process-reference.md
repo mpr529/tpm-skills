@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.3.1
+**Version:** 1.3.3
 
 ---
 
@@ -153,7 +153,7 @@ Offer tpm-debate-[YYYY-MM-DD].md.
 **Prompt template:**
 
 ```
-Run tpm-debate to stress-test this draft before distribution.
+Run tpm-debate on the contested claims in this draft before distribution.
 
 Draft:
 [paste document]
@@ -209,7 +209,7 @@ Output as four markdown tables matching the tpm-raid-log schema.
 - `SKILL: Stochastic Multi-Agent Consensus (TPM)`: one-shot parallel polling without multi-round rebuttal; use before debate to understand whether consensus is even plausible; see `tpm-consensus`
 - `SKILL: TPM Review Panel`: score a finished artifact through five reviewer personas; prefer it over a debate for pre-send review; see `tpm-critique`
 - `SKILL: RAID Log Management`: promote debate open questions to Issues/Assumptions, disagreements to pending Decisions, surfaced risks to the RAID risk register; see `tpm-raid-log`
-- `SKILL: Status Reporting & Program Health`: stress-test exec summary or RAG rationale with a pre-distribution debate before distribution; see `tpm-status-report`
+- `SKILL: Status Reporting & Program Health`: debate a contested RAG rationale or exec-summary decision before distribution; to review the finished report itself, use `tpm-critique`; see `tpm-status-report`
 - `SKILL: Build a Program Plan`: use debate to pressure-test milestone ordering, dependency sequencing, or scope trade-offs before baselining; see `tpm-program-plan`
 
 ---
@@ -218,6 +218,8 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.3 | 2026-12-14 | TPM Skills Repository | Related skills lines and the pre-distribution template scope to debating contested claims and point to tpm-critique for reviewing the finished report. |
+| 1.3.2 | 2026-12-14 | TPM Skills Repository | Task detection routes stress-testing a finished artifact, such as a status report, to tpm-critique only. |
 | 1.3.1 | 2026-12-04 | TPM Skills Repository | The synthesizer header names each persona that did not respond, with its round. Defines <skill-dir>. |
 | 1.3.0 | 2026-12-04 | TPM Skills Repository | Personas read the transcript from a file and write their turns to per-round files that the main agent appends with cat, instead of the transcript being pasted into every prompt; the synthesizer reads the file; inline pasting stays as the fallback. SKILL.md is shorter, with key definitions moved to debate_references.md and the file flow in transcript_flow.md. |
 | 1.2.5 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |
