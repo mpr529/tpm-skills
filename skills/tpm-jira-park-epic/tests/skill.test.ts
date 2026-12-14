@@ -243,6 +243,10 @@ describe('unpark safeguards', () => {
     assert.doesNotMatch(step(1), /as in Task 1 step 1/);
   });
 
+  test('step 2 rechecks that the chain still reaches one L2', () => {
+    assert.match(step(2), /Check it still reaches exactly one L2/);
+  });
+
   test('choosing the reopen transition writes nothing before the dry run', () => {
     assert.match(step(3), /select it as the first step of the dry run/);
     assert.match(step(3), /Nothing is written in this step/);
@@ -258,6 +262,40 @@ describe('unpark safeguards', () => {
   test('no project-specific workflow is stated as the rule', () => {
     assert.doesNotMatch(BODY, /\bFED\b/);
     assert.doesNotMatch(REFS, /\bFED\b/);
+  });
+});
+
+describe('park steps', () => {
+  const park = () => section({ text: BODY, title: 'Task 1: Park', level: 3 });
+  const step = (n: number) =>
+    park()
+      .split('\n')
+      .find((l) => l.startsWith(`${n}. `)) ?? '';
+
+  test('step 1 stops on a key that is not an epic or is already resolved', () => {
+    assert.match(step(1), /whose issue type is not Epic, or that is already resolved/);
+  });
+
+  test('step 4 never substitutes IceBox, Declined or Done for Inactive', () => {
+    assert.match(step(4), /Never substitute IceBox, Declined or Done/);
+  });
+
+  test('step 8 re-reads the epic right before writing', () => {
+    assert.match(step(8), /Re-read the epic right before writing/);
+  });
+
+  test('step 10 checks the open-ticket count against step 2', () => {
+    assert.match(step(10), /open-ticket count matches step 2/);
+  });
+});
+
+describe('ticket format', () => {
+  test('quality rules write every ticket as KEY (Summary)', () => {
+    assert.ok(
+      section({ text: BODY, title: 'Quality rules' }).includes(
+        'Every ticket in a dry run or report is written `KEY (Summary)`.'
+      )
+    );
   });
 });
 

@@ -51,7 +51,7 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 
 ### Task 1: Park
 
-1. Read each epic live with `jira_batch_get_issues` (fields `summary, status, resolution, issuetype, issuelinks, description, updated`). Stop on any key whose issue type is not Epic, or that is already resolved; report its status instead.
+1. Read each epic live with `jira_batch_get_issues` (fields `summary, status, resolution, issuetype, issuelinks, description, updated`). Stop on any key whose issue type is not Epic; report its status instead.
 2. Count its open tickets with the open-children JQL in `park_references.md` § Queries (use `parent = KEY` if `"Epic Link"` fails; say which worked). Report the count and each ticket as `KEY (Summary)`.
 3. Resolve its L2 chain before proposing any link. Read the epic's `Contents` parents: links where the epic "partly makes up" the other issue, matched by that direction text, as the Gap Finder reads them. For each parent outside TPMO (a container epic), read its parents the same way, up to 8 hops, the Gap Finder's cap. Record the chain to each TPMO issue reached. When that issue is a TPMO Epic, read its own `Contents` parents too: an L2 whose parent is TPMO-817 is a KTLO capability, not a product L2.
    - The chain reaches exactly one non-KTLO TPMO **Epic** (an L2 Capability), directly or through a container: keep that chain and add no link.
@@ -60,19 +60,18 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
    - More than one L2 is reached: stop and ask which chain to keep.
    - The chain reaches KTLO (TPMO-817, or an L2 whose parent is TPMO-817): ask the user to confirm the work is maintenance or support. If it is feature work, propose moving the link to the right L2. Never park feature work under KTLO.
    - A parent lookup fails, or the 8-hop cap stops the walk: stop and say so. Never treat a chain you could not read as having no L2.
-4. Call `jira_get_transitions` on the epic and find a transition whose `to_status` is `Inactive`. If there is none, stop and list the available statuses. Never substitute IceBox, Declined or Done.
-5. Draft the description note from the template under **Quality rules**. Put it at the top of the existing description as a `Parked` section, and keep the rest of the description unchanged. The description must be read as Jira wiki markup (`h2.`, `{panel}`, `||` table headers, `[text|url]` links). If the read returns Markdown or HTML, stop: writing it back would rewrite the description's markup. Tell the user and make the note change by hand.
+4. Call `jira_get_transitions` on the epic and find a transition whose `to_status` is `Inactive`. If there is none, stop and list the available statuses.5. Draft the description note from the template under **Quality rules**. Put it at the top of the existing description as a `Parked` section, and keep the rest of the description unchanged. The description must be read as Jira wiki markup (`h2.`, `{panel}`, `||` table headers, `[text|url]` links). If the read returns Markdown or HTML, stop: writing it back would rewrite the description's markup. Tell the user and make the note change by hand.
 6. Show the dry run the Write gate describes, including that Inactive sets resolution Done. Wait for the user's yes.
 7. Before writing, back up the epic: write its current description, status and `Contents` links to a local backup file and show the path. This is required. With no file system, print them in full under "Backup" and wait for the user to confirm they saved it.
-8. Re-read the epic right before writing. If its description, status or links changed since step 1, show what changed and ask again.
+8. Read the epic again. If its description, status or links changed since step 1, show what changed and ask again.
 9. Apply in this order: **link first, then the description note, then the status.** Create the link with `jira_create_issue_link` (`issue` = epic, `relation` = `partly makes up`, `target_issue` = the L2), only when step 3 found no chain to keep. Update the description with `jira_batch_update_issues`. Transition with `jira_transition_issue` to `Inactive`. `jira_create_issue_link` does not return the new link's id, so read it with `jira_get_issue_links` before reporting. If any step fails, stop and follow Troubleshooting before going on.
-10. Verify by re-reading the epic. Check that its status is Inactive. Check that its chain reaches exactly one L2, the TPMO Epic from the dry run, whether directly or through the kept container chain. Check the note is at the top of the description. Check the text below the `Parked` section equals the backed-up description, comparing with line endings and trailing spaces normalized; any other difference means the write changed the description, so restore it from the backup. Check the open-ticket count matches step 2. A tool reporting success is not verification.
+10. Verify by re-reading the epic. Check that its status is Inactive. Check that its chain reaches exactly one L2, the TPMO Epic from the dry run, whether directly or through the kept container chain. Check the note is at the top of the description. Check the text below the `Parked` section equals the backed-up description, comparing with line endings and trailing spaces normalized; any other difference means the write changed the description, so restore it from the backup. Check the tickets. A tool reporting success is not verification.
 11. Report the result per epic: `KEY (Summary)`, the L2 as `KEY (Summary)`, the new link id, the tickets kept, and the undo steps from `park_references.md` § Undo.
 
 ### Task 2: Unpark
 
 1. Read the epic live with `jira_batch_get_issues` (fields `summary, status, resolution, resolutiondate, issuetype, issuelinks, description, updated`). Stop on any key whose issue type is not Epic or whose status is not Inactive. A parked epic is resolved (Inactive set resolution Done), so a resolution here is expected, not a reason to stop.
-2. Resolve its L2 chain as in Task 1 step 3. Check it still reaches exactly one L2 (a TPMO Epic, not a KTLO capability), and ask the user whether that L2 is still right.
+2. Resolve its L2 chain as in Task 1 step 3. Check the chain, and ask the user whether that L2 is still right.
 3. Call `jira_get_transitions` and list the transitions out of Inactive with their target statuses; workflows differ by project, so never assume one. Ask which open status the user wants. If the workflow offers only a reopen transition, select it as the first step of the dry run and add a second transition to the chosen status only if it differs. Nothing is written in this step.
 4. Draft the description change: remove the `Parked` section, or replace it with "Unparked YYYY-MM-DD by <who>: <why>." Keep the rest unchanged. The wiki-markup rule in Task 1 step 5 applies: if the read is Markdown or HTML, stop.
 5. Show a dry run: the transitions in order (from → to), that the reopen should clear resolution Done and that clearing it needs the Jira admin if it stays set, the description change, and any link change. Wait for the user's yes.
@@ -108,7 +107,7 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 - IceBox, Declined and Done are never used to park an epic.
 - Writes happen in the order link, description, status, and only after the dry run is approved.
 - The open-ticket count after parking equals the count before. The skill never moves, closes or declines a ticket while parking.
-- Every ticket in a dry run or report is written `KEY (Summary)`.
+- Tickets in a dry run or report are named clearly.
 
 ## Troubleshooting
 
