@@ -4400,9 +4400,9 @@ var L2_CAPABILITY_TYPE = "epic";
 function deadEndText(key, hops, graph) {
   const type = graph.nodeType[key] || "issue";
   if (key.split("-")[0] === INITIATIVE_PROJECT && type.toLowerCase() === L2_CAPABILITY_TYPE) {
-    return hops === 1 ? `the L2 capability it links to (${key}) isn't linked to an L1 initiative; link ${key} to its L1` : `the chain ends at L2 capability ${key}, which isn't linked to an L1 initiative; link ${key} to its L1`;
+    return hops === 1 ? `L2 ${key} has no L1` : `ends at L2 ${key} (no L1)`;
   }
-  return hops === 1 ? `the ${type} it links to (${key}) isn't linked to a TPMO L2 capability; link ${key} (or the epic) to a TPMO L2 capability` : `the chain ends at ${type} ${key}, which isn't linked to a TPMO L2 capability or L1 initiative; link ${key} to an L2`;
+  return hops === 1 ? `parent ${type} ${key} has no L2` : `ends at ${type} ${key} (no L2)`;
 }
 function hopsFrom(key, graph) {
   const hops = /* @__PURE__ */ new Map([[key, 0]]);
@@ -4420,13 +4420,13 @@ function explainUnclassified(key, graph) {
   if (graph.failed.has(key)) {
     return {
       reason: "lookup_failed",
-      text: "Jira did not return the links for this epic; the next scan retries"
+      text: "Jira lookup failed (will retry)"
     };
   }
   if (!graph.parentLinks[key]?.length) {
     return {
       reason: "no_upward_link",
-      text: 'it has no "partly makes up" link into the TPMO hierarchy; link it to a TPMO L2 capability, or to a KTLO capability'
+      text: "no initiative or KTLO link"
     };
   }
   const hopsTo = hopsFrom(key, graph);
@@ -4445,7 +4445,7 @@ function explainUnclassified(key, graph) {
       if (path.has(parent.key)) {
         note({
           reason: "cycle",
-          text: `the chain loops: ${node} links back up to ${parent.key}; remove one link in the loop`,
+          text: `link loop: ${node} \u2192 ${parent.key}`,
           hops: hopsTo.get(node) ?? 0
         });
         continue;
@@ -4456,13 +4456,13 @@ function explainUnclassified(key, graph) {
       if (graph.failed.has(parent.key)) {
         note({
           reason: "lookup_failed",
-          text: `Jira did not return the links for ${parent.key}, part of its chain; the next scan retries, and if this keeps showing, the scan account may not be able to see ${parent.key}`,
+          text: `Jira lookup failed on ${parent.key}`,
           hops
         });
       } else if (!up) {
         note({
           reason: "depth_exceeded",
-          text: `the chain is longer than the ${PARENT_WALK_MAX_ROUNDS} hops the Gap Finder walks; it stopped at ${parent.key}; link the epic closer to its L2 capability`,
+          text: `chain > ${PARENT_WALK_MAX_ROUNDS} hops (stopped at ${parent.key})`,
           hops
         });
       } else if (up.length) {
@@ -4480,16 +4480,15 @@ function explainUnclassified(key, graph) {
   };
   walk(key);
   const top = REASON_ORDER.map((reason) => found.get(reason)).find((f) => f);
-  if (!top)
-    return { reason: "no_initiative_in_chain", text: "the chain stops before a TPMO Initiative" };
+  if (!top) return { reason: "no_initiative_in_chain", text: "chain doesn't reach an L1" };
   return { reason: top.reason, text: top.text };
 }
 function unclassifiedReason(key, graph, dual) {
   if (!dual) return explainUnclassified(key, graph);
-  const ktlo = dual.ktloViaKey ? `KTLO (via ${dual.ktloViaKey})` : "KTLO";
+  const ktlo = dual.ktloViaKey ? `KTLO (${dual.ktloViaKey})` : "KTLO";
   return {
     reason: "dual_linked",
-    text: `linked to both initiative ${dual.initiativeKey} and ${ktlo}; remove one of the links`
+    text: `double-linked to ${dual.initiativeKey} and ${ktlo}`
   };
 }
 
