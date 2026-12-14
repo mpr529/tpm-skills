@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
-  version: "1.3.1"
-  updated: "2026-12-04"
+  version: "1.3.2"
+  updated: "2026-12-14"
 ---
 
 # TPM multi-agent debate
@@ -38,7 +38,7 @@ Human context and failure modes: [`process-reference.md`](references/process-ref
 | Multi-round agent debate, "spawn a room," adversarial deliberation before a decision | → **Task 1: Full debate** |
 | Combine tpm-consensus-style framing with **rebuttal rounds** | → **Task 1** (set rounds > 1) |
 
-It also answers requests such as "debate this decision with rebuttals".
+It also answers requests such as "debate this decision with rebuttals". A finished artifact to stress-test or critique, such as a status report, goes to `tpm-critique`, not here.
 
 ## Prerequisites
 

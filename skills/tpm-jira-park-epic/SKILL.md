@@ -6,13 +6,13 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, epic, park, inactive, portfolio, hygiene, gap-finder]
-  version: "1.0.3"
-  updated: "2026-12-11"
+  version: "1.0.4"
+  updated: "2026-12-14"
 ---
 
 # tpm-jira-park-epic
 
-Reasoning and failure modes: [process-reference.md](references/process-reference.md). Status meanings, Gap Finder exclusions and JQL: [park_references.md](references/park_references.md). Read `park_references.md` before the first Jira call. Safe-write rules shared by every Jira-writing skill: [jira_write_discipline.md](references/jira_write_discipline.md). Read it before showing any dry run.
+Reasoning and failure modes: [process-reference.md](references/process-reference.md). Status meanings, Gap Finder exclusions, JQL, the `Contents` link and undo steps: [park_references.md](references/park_references.md); read it before the first Jira call. Safe-write rules for every Jira-writing skill: [jira_write_discipline.md](references/jira_write_discipline.md); read it before showing any dry run.
 
 **Tool names.** Jira tools carry the server prefix in Claude Code (`mcp__atlassian__jira_batch_get_issues`) and are the bare `jira_*` names on the Atlassian MCP server in Cursor; this file uses the bare names. Read each tool's descriptor before calling it.
 
@@ -53,7 +53,7 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 
 1. Read each epic live with `jira_batch_get_issues` (fields `summary, status, resolution, issuetype, issuelinks, description, updated`). Stop on any key whose issue type is not Epic, or that is already resolved; report its status instead.
 2. Count its open tickets with the open-children JQL in `park_references.md` § Queries (use `parent = KEY` if `"Epic Link"` fails; say which worked). Report the count and each ticket as `KEY (Summary)`.
-3. Resolve its L2 chain before proposing any link. Read the epic's `Contents` parents: links where the epic "partly makes up" the other issue, matched by that direction text, as the Gap Finder reads them. For each parent outside TPMO (a container epic), read its parents the same way, up to 8 hops, the Gap Finder's cap. Record the chain to each TPMO issue reached. When that issue is a TPMO Epic, read its own `Contents` parents too: an L2 whose parent is TPMO-817 is a KTLO capability, not a product L2.
+3. Resolve its L2 chain before proposing any link. Read the epic's `Contents` parents by direction text ("partly makes up", see `park_references.md` § Contents link). For each parent outside TPMO (a container epic), read its parents the same way, up to 8 hops, the Gap Finder's cap. Record the chain to each TPMO issue reached. When that issue is a TPMO Epic, read its own `Contents` parents too: an L2 whose parent is TPMO-817 is a KTLO capability, not a product L2.
    - The chain reaches exactly one non-KTLO TPMO **Epic** (an L2 Capability), directly or through a container: keep that chain and add no link.
    - The chain reaches no TPMO issue: ask the user for the L2 it would land under. Check that the key they give is a TPMO issue of type Epic, and read its `Contents` parents the same way.
    - The first TPMO issue reached is not an Epic (an Initiative linked directly, or a TPMO Task or Story): stop and show it. Ask which L2 under that Initiative it belongs to.
@@ -87,12 +87,12 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 **Example 1: park one epic**
 
 - Request: "Park ABC-412, we're not funding it this quarter. Sam decided, revisit at Q2 planning."
-- Result: The skill reads ABC-412 (Search Filters Phase 2), finds 4 open Backlog tickets and no L2 parent, and asks which L2 it would land under. The user says TPMO-9001 (Faster Search). The dry run shows link ABC-412 partly makes up TPMO-9001, the note "Parked 2026-12-09 by Sam: not funded this quarter. Revisit at Q2 planning; reopen under TPMO-9001 or decline.", status Backlog → Inactive, 4 tickets kept. After approval it writes the three changes in order, re-reads the epic, and reports the link id and undo steps.
+- Result: The skill reads ABC-412 (Search Filters Phase 2), finds 4 open Backlog tickets and no L2 parent, and asks for the L2. The user says TPMO-9001 (Faster Search). The dry run shows the link, the note "Parked 2026-12-09 by Sam: not funded this quarter. Revisit at Q2 planning; reopen under TPMO-9001 or decline.", status Backlog → Inactive, and 4 tickets kept. After approval it writes in order, re-reads the epic, and reports the link id and undo steps.
 
 **Example 2: the epic already reaches an L2 through a container**
 
 - Request: "Park ABC-415."
-- Result: ABC-415 (Search Filters Phase 3) has no direct TPMO link; it partly makes up ABC-400 (Search container), which partly makes up TPMO-9001 (Faster Search, an Epic). The skill keeps that chain and adds no link. The dry run shows the chain, the note, status Backlog → Inactive and the tickets kept.
+- Result: ABC-415 (Search Filters Phase 3) partly makes up ABC-400 (Search container), which partly makes up TPMO-9001 (Faster Search, an Epic). The skill keeps that chain and adds no link. The dry run shows the chain, the note, status Backlog → Inactive and the tickets kept.
 
 **Example 3: nobody wants the work**
 
@@ -114,7 +114,7 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 
 - **`jira_create_issue_link` returns an error or the wrong direction:** read the epic's links back with `jira_get_issue_links`; the epic must "partly make up" the L2. Fix a reversed link as in `park_references.md` § Contents link.
 - **The transition to Inactive fails with a required field:** read the error, ask the user for the field value (often a resolution), and retry once with that field.
-- **The transition to Inactive fails after the link and the note both landed:** stop. The epic now has the note and, if one was added, the new link, but is still open, so the Gap Finder counts it under the new parent. Report the link id, the note, and the error. Ask the user to choose: retry the transition (after supplying any required field), or undo the link by id and restore the description from the backup. Never leave it in that state without saying so.
+- **The transition to Inactive fails after the link and the note both landed:** stop. The epic is still open under the new parent. Report the link id, the note and the error, and ask the user to choose: retry the transition, or undo the link by id and restore the description from the backup (`park_references.md` § Undo). Never leave it in that state without saying so.
 
 ## Limitations
 
@@ -125,5 +125,5 @@ Writes to **Jira** only after the user approves a dry run. Show one table per ep
 
 ## Related skills
 
-- **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics with `Contents` links; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
-- **`tpm-jira-hierarchy-scan`**, **`tpm-jira-merged-sweep`**, **`tpm-jira-epic-description`**: the other Jira hygiene skills (stale-epic scan, Merged tickets, epic descriptions); see [`../tpm-jira-hierarchy-scan/SKILL.md`](../tpm-jira-hierarchy-scan/SKILL.md), [`../tpm-jira-merged-sweep/SKILL.md`](../tpm-jira-merged-sweep/SKILL.md), [`../tpm-jira-epic-description/SKILL.md`](../tpm-jira-epic-description/SKILL.md)
+- **`tpm-program-plan`**: maps a program's workstreams onto L2 and L3 epics; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- **`tpm-jira-hierarchy-scan`**, **`tpm-jira-merged-sweep`**, **`tpm-jira-epic-description`**: the other Jira hygiene skills; see [`../tpm-jira-hierarchy-scan/SKILL.md`](../tpm-jira-hierarchy-scan/SKILL.md), [`../tpm-jira-merged-sweep/SKILL.md`](../tpm-jira-merged-sweep/SKILL.md), [`../tpm-jira-epic-description/SKILL.md`](../tpm-jira-epic-description/SKILL.md)

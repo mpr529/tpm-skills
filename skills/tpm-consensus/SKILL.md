@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, cross-cutting]
-  version: "1.5.1"
-  updated: "2026-12-04"
+  version: "1.5.2"
+  updated: "2026-12-14"
 ---
 
 # TPM stochastic multi-agent consensus
@@ -38,7 +38,7 @@ Human context, prompt templates and failure modes: [`process-reference.md`](refe
 | Poll multiple agents, run consensus, or reduce hallucination on a judgment call | → **Task 1: Full consensus run** |
 | Rank options, pick a path, or strategic analysis with variance across runs | → **Task 1** (set output format to ranking or recommendation as inferred) |
 
-It also answers requests such as "poll agents on this", "multi-agent vote", "get multiple opinions on this call", "poll on topic".
+It also answers requests such as "poll agents on this", "multi-agent vote", "get multiple opinions on this call", "poll on topic". A finished artifact to stress-test or critique, such as a status report, goes to `tpm-critique`, not here.
 
 ## Prerequisites
 

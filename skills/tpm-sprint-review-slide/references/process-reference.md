@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.5.2
+**Version:** 1.5.3
 
 ---
 
@@ -86,6 +86,7 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.3 | 2026-12-14 | TPM Skills Repository | Step 4 and the quality rule scope the no-issuelinks rule to the sprint walk, and step_details.md says why tpm-jira-park-epic and tpm-jira-hierarchy-scan fetch issuelinks. |
 | 1.5.2 | 2026-12-11 | TPM Skills Repository | Name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.5.1 | 2026-12-09 | TPM Skills Repository | Related skills link tpm-jira-hierarchy-scan. |
 | 1.5.0 | 2026-12-08 | TPM Skills Repository | The request builder now rejects a goal with no status and a slide with no anchor level, as slide_json.md already requires, instead of filling in Partially met and L2; a complete slide builds the same as before. |

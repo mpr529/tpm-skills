@@ -4,7 +4,7 @@
 
 This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
 
-**Version:** 1.0.3
+**Version:** 1.0.4
 
 ---
 
@@ -70,6 +70,7 @@ At quarterly planning, list parked epics with the planning-review query in `park
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.0.4 | 2026-12-14 | TPM Skills Repository | SKILL.md trimmed to 14,706 characters (was 14,991 of 15,000) by pointing the chain read and undo detail at park_references.md; no behavior change. |
 | 1.0.3 | 2026-12-11 | TPM Skills Repository | Hands hierarchy scans to tpm-jira-hierarchy-scan; Related skills merged into one line and the open-children fallback folded into step 2, to stay under the SKILL.md cap. |
 | 1.0.2 | 2026-12-11 | TPM Skills Repository | Hands off epic descriptions to tpm-jira-epic-description; the no-Inactive example moved to the failure-modes table. |
 | 1.0.1 | 2026-12-11 | TPM Skills Repository | Hands off Merged tickets to tpm-jira-merged-sweep; the reversed-link fix moved to park_references.md; write discipline wrapped in shared-block markers. |

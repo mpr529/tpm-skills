@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.5.1
+**Version:** 1.5.2
 
 ---
 
@@ -192,6 +192,7 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.2 | 2026-12-14 | TPM Skills Repository | Task detection routes stress-testing a finished artifact, such as a status report, to tpm-critique only. |
 | 1.5.1 | 2026-12-04 | TPM Skills Repository | The process reference prompt templates give the full Choice: vocabulary, including a recommendation and n/a. |
 | 1.5.0 | 2026-12-04 | TPM Skills Repository | Each run starts its findings with a Choice: line (Go, No-go or Conditional, or the top-1 and top-2 options) so choices are counted mechanically, and each run uses no tools and only the shared context. SKILL.md is shorter; key definitions moved to consensus_references.md. |
 | 1.4.3 | 2026-12-02 | TPM Skills Repository | Prose pass 2026-12: edit the process reference wording for clarity; no change to what the skill does. |

@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
-  version: "1.2.2"
-  updated: "2026-12-11"
+  version: "1.2.3"
+  updated: "2026-12-14"
 ---
 
 # TPM Review Panel
@@ -38,7 +38,7 @@ Human context, manual use and failure modes: [`process-reference.md`](references
 | Review an artifact with all five personas | → Task 1: Full panel review |
 | Review with a single specific persona | → Task 2: Single-persona review |
 
-It also answers requests such as "gut check this update", "critique this status report", "get feedback on this draft", "stress test this document", "what would stakeholders think of this", "persona panel review", "is this ready to send", "multi-perspective feedback".
+It also answers requests such as "gut check this update", "critique this status report", "get feedback on this draft", "stress test this document", "what would stakeholders think of this", "persona panel review", "is this ready to send", "multi-perspective feedback". Stress-testing a finished artifact, such as a status report, belongs here. A decision to argue out goes to `tpm-debate`, and one judgment call to poll goes to `tpm-consensus`.
 
 ## Prerequisites
 
