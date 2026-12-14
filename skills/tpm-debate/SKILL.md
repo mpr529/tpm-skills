@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
-  version: "1.3.2"
+  version: "1.3.3"
   updated: "2026-12-14"
 ---
 
@@ -116,5 +116,5 @@ In this skill, each round is one step and the synthesizer is a step with one sub
 - [`tpm-consensus`](../tpm-consensus/SKILL.md): one-shot polling, no rebuttal rounds
 - [`tpm-critique`](../tpm-critique/SKILL.md): score a finished artifact before sending
 - [`tpm-raid-log`](../tpm-raid-log/SKILL.md): promote splits to Decisions or Risks
-- [`tpm-status-report`](../tpm-status-report/SKILL.md): stress-test an exec narrative
+- [`tpm-status-report`](../tpm-status-report/SKILL.md): debate a specific contested RAG call or exec-narrative decision; to review the finished report, use `tpm-critique`
 - [`tpm-program-plan`](../tpm-program-plan/SKILL.md): apply the outcome to milestones, dependencies or scope

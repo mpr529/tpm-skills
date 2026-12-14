@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, cross-cutting]
-  version: "1.5.2"
+  version: "1.5.3"
   updated: "2026-12-14"
 ---
 
@@ -115,6 +115,6 @@ In this skill, the step is the set of N analysis runs. A run is usable when it h
 
 - [`tpm-debate`](../tpm-debate/SKILL.md): when consensus returns a split, debate the contested dimension over rounds
 - [`tpm-critique`](../tpm-critique/SKILL.md): score a finished artifact instead of polling a question
-- [`tpm-status-report`](../tpm-status-report/SKILL.md): stress-test RAG narrative or exec summary claims
+- [`tpm-status-report`](../tpm-status-report/SKILL.md): poll on a specific contested RAG call or judgment question; to review the finished report, use `tpm-critique`
 - [`tpm-raid-log`](../tpm-raid-log/SKILL.md): promote splits to Decisions or Issues, outliers to Risks
 - [`tpm-program-plan`](../tpm-program-plan/SKILL.md): apply consensus to milestones, dependencies or scope trade-offs
