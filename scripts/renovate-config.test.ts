@@ -185,7 +185,7 @@ const REGEX_MANAGERS: Record<string, ManagerLiterals> = {
   },
   'setup.ts DEPS': { files: [SETUP_FILE_PATTERN], match: SETUP_PIN_PATTERNS },
   zizmor: {
-    files: [/^\.github\/workflows\/ci\.yml$/, /^\.github\/zizmor\.yml$/],
+    files: [/^\.github\/workflows\/ci\.yml$/],
     match: [/uvx zizmor@(?<currentValue>[^\s]+)/g],
   },
   'NVIDIA/SkillEvaluator': {
@@ -657,7 +657,7 @@ test('package.json exposes renovate:lockfile for Renovate postUpgradeTasks', () 
   assert.equal(pkg.scripts['renovate:lockfile'], 'pnpm install --no-frozen-lockfile');
 });
 
-test('renovate bumps the zizmor pin everywhere it is written', () => {
+test('renovate bumps the one zizmor pin, in ci.yml', () => {
   const renovate = readRenovateConfig();
   const zizmor = jsonataManager(renovate, 'zizmor@');
   assert.ok(zizmor, 'expected a regex manager for zizmor');
@@ -665,11 +665,12 @@ test('renovate bumps the zizmor pin everywhere it is written', () => {
   const policy = readFileSync(join(root, '.github/zizmor.yml'), 'utf8');
   const pin = (text: string): string | undefined => text.match(/zizmor@(\d+\.\d+\.\d+)/)?.[1];
   assert.ok(pin(ci));
-  assert.equal(pin(policy), pin(ci), '.github/zizmor.yml names the same zizmor as ci.yml');
-  assert.deepEqual(zizmor.managerFilePatterns, [
-    '/^\\.github/workflows/ci\\.yml$/',
-    '/^\\.github/zizmor\\.yml$/',
-  ]);
+  assert.equal(
+    pin(policy),
+    undefined,
+    '.github/zizmor.yml carries no pin, so it stays out of the manager'
+  );
+  assert.deepEqual(zizmor.managerFilePatterns, ['/^\\.github/workflows/ci\\.yml$/']);
 });
 
 test('renovate has no manager for a uv the Cloud Agent install no longer pins', () => {

@@ -7,3 +7,4 @@
 /package.json @Workiva/pmo-tools @Workiva/release-management-pp
 /pnpm-lock.yaml @Workiva/pmo-tools @Workiva/release-management-pp
 /pnpm-workspace.yaml @Workiva/pmo-tools @Workiva/release-management-pp
+/.nvmrc @Workiva/pmo-tools @Workiva/release-management-pp
