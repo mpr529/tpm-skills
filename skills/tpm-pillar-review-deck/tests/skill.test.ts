@@ -221,6 +221,18 @@ describe('cone forecast contract', () => {
     }
   });
 
+  test('runs the bundle from the Jira MCP, never from a token', () => {
+    assert.match(cone(), /bundle\/initiative\.mjs/);
+    assert.match(cone(), /--add-issues/);
+    assert.match(cone(), /--add-children/);
+    assert.match(cone(), /--add-parent-children/);
+    assert.match(cone(), /exits `3`/);
+    assert.match(cone(), /stale_input/);
+    assert.match(cone(), /never edit `fetchedAt`/);
+    assert.doesNotMatch(cone(), /JIRA_API_TOKEN/);
+    assert.doesNotMatch(cone(), /direct tickets only/);
+  });
+
   test('lists every state the CLI emits, and no state it does not', () => {
     const emitted = [...new Set(output.cone.map((r) => String(r['state'])))].sort();
     const listed = ticked(rowFor('state').split('|')[2] ?? '')

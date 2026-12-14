@@ -172,13 +172,36 @@ Keep the rows whose `Dependent Pillar` is this pillar, spelled as the sheet's `T
 
 ## Cone forecast
 
-The cone is the Cone of Probability: from the epic's child tickets, the optimistic, average, and pessimistic days it will be done. Run it for the tickets of the committed asks with the `initiative` command line tool (the `tpm-utility-apps` repo, `apps/initiative-cli`), which uses the web app's own math:
+The cone is the Cone of Probability: from the epic's child tickets, the optimistic, average, and pessimistic days it will be done. Run it for the tickets of the committed asks with the `initiative` tool's `cone` command (the `tpm-utility-apps` repo, `apps/initiative-cli`), which uses the web app's own math and walks the tree the way the web app does: an Initiative's child epics, epics nested by "is made up of" links, and each epic's tickets. It reads Jira through the Jira MCP, so no token is needed.
+
+**Get the tool.** The whole CLI is one committed file. Fetch it once per run into the work folder, with the TPM's own GitHub sign-in (never print a token):
 
 ```bash
-initiative cone <TICKET>:<YYYY-MM-DD> <TICKET>:<YYYY-MM-DD> --json > work/cone.json
+gh api repos/Workiva/tpm-utility-apps/contents/apps/initiative-cli/bundle/initiative.mjs -H 'Accept: application/vnd.github.raw' > work/initiative.mjs
 ```
 
-Pass each ask's ticket with its need-by day (`KEY:YYYY-MM-DD`); a ticket named twice with different days is fetched once. Run it from the TPM's own shell setup (`JIRA_BASE_URL` and `JIRA_API_TOKEN` already in the environment), or from a checkout: run the file that `apps/initiative-cli/package.json` lists as its `initiative` bin with `node`, followed by `cone ...`. Ask where the checkout is; never ask for, read, or print the token. The command exits `1` when a ticket is at risk, which is a result, not a failure; exit `2` is a failure to report.
+It runs with `node work/initiative.mjs ...` and needs nothing else. A TPM who already has the `initiative` command or a checkout may use that instead; it is the same tool.
+
+**Read Jira, then forecast.** `cone --input` forecasts from a file of issues, and three `--add-*` options build that file from Jira MCP results, so never write it by hand. Use `jira_search_issues` with `fields` `summary, issuetype, status, created, resolutiondate, resolution, duedate, issuelinks, subtasks, labels, customfield_10214` (add `customfield_13721`, the Epic Link, on the children search), and save each result to a file (the tool saves a large one for you):
+
+```bash
+# 1. the asks' tickets: key in (KEY1, KEY2, ...)
+node work/initiative.mjs cone --input work/cone-in.json --add-issues <result>
+# 2. forecast; exit 3 means the walk needs more, and lists it in "needs"
+node work/initiative.mjs cone <TICKET>:<YYYY-MM-DD> ... --input work/cone-in.json --json > work/cone.json
+```
+
+When it exits `3`, `needs` in the output lists what the file lacks. Read each as the MCP search it names, add it, and run step 2 again, until it exits `0` or `1`:
+
+| `needs[].kind` | Search | Add with |
+| --- | --- | --- |
+| `issue` | `key in (<keys>)` | `--add-issues <result>` |
+| `epicChildren` | `"Epic Link" in (<keys>)`, max results 1000 | `cone <keys> --input work/cone-in.json --add-children <result>`: name every epic the search covered |
+| `parentChildren` | `parent = <key>` | `cone <key> --input work/cone-in.json --add-parent-children <result>` |
+
+Batch each kind into one search per round, so a pillar's asks take a few rounds, not one per epic. The file carries the time it was read (`fetchedAt`), and the tool refuses it when it is older than 10 minutes (`stale_input`, exit `2`). If you hit that, start `work/cone-in.json` again and re-read everything; never edit `fetchedAt`.
+
+Pass each ask's ticket with its need-by day (`KEY:YYYY-MM-DD`); a ticket named twice with different days is read once. Exit `1` means a ticket is at risk, which is a result, not a failure; exit `2` is a failure to report, and exit `3` means read more.
 
 | `cone.json` `cone[]` field | `asks.items[]` field |
 | --- | --- |
@@ -192,7 +215,7 @@ Pass each ask's ticket with its need-by day (`KEY:YYYY-MM-DD`); a ticket named t
 
 **The rule.** On track means the cone's average day is on or before the need-by day. At risk means it is after it. Where the optimistic day still reaches the need-by day the status says needs optimistic (amber), and where even that misses it says beyond cone (red); the need-by day is highlighted in the same colours. A need-by day that has already passed on an open ticket is Overdue (red), even for an epic with no child tickets, because no date can still meet it. The skill copies the verdict; it never recomputes it or types a date.
 
-**What the cone cannot say.** An epic with no child tickets (`no_children`) has no forecast: say so, because the work has not been broken down yet. An epic with no done tickets (`no_history`) has no velocity. A Task or Story (`not_epic`) has no cone, so its due date is used. The command reads an epic's direct tickets only, so for a nested epic or an Initiative open its `coneUrl`. A `cancelled` ticket was closed as Won't Do or a duplicate, so it was not delivered: say so and ask the TPM what replaces it. A ticket that is not found, or a `warnings` line about done tickets with no resolution date, goes to the TPM before the summary. Without the tool or the credentials, ask the TPM whether to continue without verdicts: every ask then gets `verdict` `unknown` and `note` `Cone not run`.
+**What the cone cannot say.** An epic with no child tickets (`no_children`) has no forecast: say so, because the work has not been broken down yet. An epic with no done tickets (`no_history`) has no velocity. A Task or Story (`not_epic`) has no cone, so its due date is used. A `warnings` line about epics linked only as a dependency means they are not counted, as in the web app. A `cancelled` ticket was closed as Won't Do or a duplicate, so it was not delivered: say so and ask the TPM what replaces it. A ticket that is not found, or a `warnings` line about done tickets with no resolution date, goes to the TPM before the summary. Without the tool, or when the Jira MCP is unavailable, ask the TPM whether to continue without verdicts: every ask then gets `verdict` `unknown` and `note` `Cone not run`.
 
 ## Board update deck
 

@@ -145,5 +145,5 @@ The full text of the quality rules that [SKILL.md](../SKILL.md#quality-rules) st
 - **`check_deck.ts` exits 3:** fix `review.json` for each slide it names and update the deck in place; never patch elements by hand. Exit 2: read the deck again and save the result unchanged.
 - **A sub-agent does not answer, or reports a file it could not read:** send its brief once more; after that, say which meeting or deck is missing and continue without it (`source_agents.md`). Where the host has no sub-agents, use each brief's fallback.
 - **A fill stopped part way, or the title already exists:** see [Partial fills](#partial-fills) and Step 10.
-- **The `initiative` tool or `cone` command is unavailable:** the asks slide still builds with every verdict Unknown (`data_sources.md#cone-forecast`).
+- **The `initiative` tool, the Jira MCP, or the cone read is unavailable:** the asks slide still builds with every verdict Unknown (`data_sources.md#cone-forecast`).
 - **A source read fails or the data fails validation:** name the failing source (Jira, a sheet or the last deck), validate the rows before the TPM approves them, and mark the section as unavailable instead of inventing content.

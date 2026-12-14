@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
-  version: "1.9.1"
+  version: "1.9.2"
   updated: "2026-12-14"
 ---
 
@@ -39,7 +39,7 @@ It also answers requests such as "pillar review deck", "prep the pillar review",
 - View permission on the template, `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY` ("Pillar Review Template (1.4.1)").
 - Node 26 or newer, which runs the TypeScript scripts directly. Nothing is installed.
 - Sub-agents (Claude Code: Agent tool; Cursor: Task tool) for reading prep meetings and the board deck and for the trace check; without them, the main agent does the same reading one source at a time ([source_agents.md](references/source_agents.md)).
-- For the asks slide (optional): read access to the P&T Pillar to Pillar Asks List, and the `initiative` tool's `cone` command run from the TPM's own shell ([data_sources.md](references/data_sources.md#cone-forecast)). Never ask for, read, or print the Jira token.
+- For the asks slide (optional): read access to the P&T Pillar to Pillar Asks List, and the Jira MCP, which the `initiative` tool's `cone` command reads through ([data_sources.md](references/data_sources.md#cone-forecast)). The cone needs no Jira token; never ask for, read, or print one.
 
 ## Write gate
 
