@@ -3,6 +3,8 @@
  * `describe` block below pins a rule the skill defines, so a doc edit that drops one fails here.
  */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
@@ -166,7 +168,12 @@ describe('cone forecast contract', () => {
    */
   const output = JSON.parse(
     readFileSync(new URL('./fixtures/cone-cli-output.json', import.meta.url), 'utf8')
-  ) as { schemaVersion: number; cone: Array<Record<string, unknown>> };
+  ) as {
+    schemaVersion: number;
+    generatedAt: string;
+    source: { cache: object };
+    cone: Array<Record<string, unknown>>;
+  };
   const cone = (): string =>
     section({ text: SKILL.read('references/data_sources.md'), title: 'Cone forecast' });
   const ticked = (text: string): string[] =>
@@ -221,8 +228,9 @@ describe('cone forecast contract', () => {
     }
   });
 
-  test('runs the bundle from the Jira MCP, never from a token', () => {
-    assert.match(cone(), /bundle\/initiative\.mjs/);
+  test('runs the vendored CLI from the Jira MCP, never from a token', () => {
+    assert.match(cone(), /scripts\/initiative\.mjs/);
+    assert.doesNotMatch(cone(), /gh api/);
     assert.match(cone(), /--add-issues/);
     assert.match(cone(), /--add-children/);
     assert.match(cone(), /--add-parent-children/);
@@ -231,6 +239,38 @@ describe('cone forecast contract', () => {
     assert.match(cone(), /never edit `fetchedAt`/);
     assert.doesNotMatch(cone(), /JIRA_API_TOKEN/);
     assert.doesNotMatch(cone(), /direct tickets only/);
+  });
+
+  test('pins the vendored CLI by digest, so an edit to it fails here', () => {
+    const file = new URL('../scripts/initiative.mjs', import.meta.url);
+    const digest = createHash('sha256').update(readFileSync(file)).digest('hex');
+    assert.ok(
+      cone().includes(`sha256 \`${digest}\``),
+      `data_sources.md must pin sha256 ${digest}; sync with scripts/sync_initiative_bundle.ts`
+    );
+    const version = spawnSync(process.execPath, [file.pathname, '--version'], { encoding: 'utf8' });
+    assert.match(cone(), new RegExp(`Vendored CLI: \`${version.stdout.trim()}\``));
+  });
+
+  test('the vendored CLI still answers the recorded input with the recorded verdicts', () => {
+    const run = spawnSync(
+      process.execPath,
+      [
+        new URL('../scripts/initiative.mjs', import.meta.url).pathname,
+        'cone',
+        ...['F-1:2027-06-30', 'F-1:2026-11-02', 'D-1:2026-12-01', 'D-1:2026-10-01', 'C-1'],
+        ...['N-1:2099-01-01', 'H-1', 'T-1', 'X-9'],
+        ...['--input', new URL('./fixtures/cone-cli-input.json', import.meta.url).pathname],
+        '--json',
+      ],
+      { encoding: 'utf8', env: { INITIATIVE_CACHE_TTL: '0' } }
+    );
+    assert.equal(run.status, 1, run.stderr);
+    const got = JSON.parse(run.stdout) as { cone: Array<Record<string, unknown>> };
+    // Dates move with the clock, so compare what the skill reads: fields, states, verdicts.
+    const shape = (rows: Array<Record<string, unknown>>) =>
+      rows.map((r) => [r['key'], r['state'], r['verdict'], Object.keys(r).join()]);
+    assert.deepEqual(shape(got.cone), shape(output.cone));
   });
 
   test('lists every state the CLI emits, and no state it does not', () => {

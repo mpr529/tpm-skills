@@ -174,21 +174,15 @@ Keep the rows whose `Dependent Pillar` is this pillar, spelled as the sheet's `T
 
 The cone is the Cone of Probability: from the epic's child tickets, the optimistic, average, and pessimistic days it will be done. Run it for the tickets of the committed asks with the `initiative` tool's `cone` command (the `tpm-utility-apps` repo, `apps/initiative-cli`), which uses the web app's own math and walks the tree the way the web app does: an Initiative's child epics, epics nested by "is made up of" links, and each epic's tickets. It reads Jira through the Jira MCP, so no token is needed.
 
-**Get the tool.** The whole CLI is one committed file. Fetch it once per run into the work folder, with the TPM's own GitHub sign-in (never print a token):
-
-```bash
-gh api repos/Workiva/tpm-utility-apps/contents/apps/initiative-cli/bundle/initiative.mjs -H 'Accept: application/vnd.github.raw' > work/initiative.mjs
-```
-
-It runs with `node work/initiative.mjs ...` and needs nothing else. A TPM who already has the `initiative` command or a checkout may use that instead; it is the same tool.
+**The tool is vendored.** The skill carries the whole CLI as one file, `<skill-dir>/scripts/initiative.mjs`, and runs it with `node`: nothing is fetched or installed, and a change in the `tpm-utility-apps` repo never reaches a run until a tpm-skills PR replaces the file. Never edit it here. Vendored CLI: `initiative-cli 1.0.0`, sha256 `e0f4d8dde18204c3ea01dc3e0bb1115f60b93a4453fae8529e6246052f98e930`. To update it, check out `tpm-utility-apps`, run `node <skill-dir>/scripts/sync_initiative_bundle.ts <checkout>`, put the digest it prints above, and bump the skill; a test fails until the digest matches the file.
 
 **Read Jira, then forecast.** `cone --input` forecasts from a file of issues, and three `--add-*` options build that file from Jira MCP results, so never write it by hand. Use `jira_search_issues` with `fields` `summary, issuetype, status, created, resolutiondate, resolution, duedate, issuelinks, subtasks, labels, customfield_10214` (add `customfield_13721`, the Epic Link, on the children search), and save each result to a file (the tool saves a large one for you):
 
 ```bash
 # 1. the asks' tickets: key in (KEY1, KEY2, ...)
-node work/initiative.mjs cone --input work/cone-in.json --add-issues <result>
+node <skill-dir>/scripts/initiative.mjs cone --input work/cone-in.json --add-issues <result>
 # 2. forecast; exit 3 means the walk needs more, and lists it in "needs"
-node work/initiative.mjs cone <TICKET>:<YYYY-MM-DD> ... --input work/cone-in.json --json > work/cone.json
+node <skill-dir>/scripts/initiative.mjs cone <TICKET>:<YYYY-MM-DD> ... --input work/cone-in.json --json > work/cone.json
 ```
 
 When it exits `3`, `needs` in the output lists what the file lacks. Read each as the MCP search it names, add it, and run step 2 again, until it exits `0` or `1`:

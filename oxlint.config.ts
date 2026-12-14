@@ -44,7 +44,12 @@ const config = workiva({
       rules: { 'eslint/max-params': 'off' },
     },
   ],
-  ignorePatterns: ['**/node_modules/**', '**/.pnpm-store/**'],
+  ignorePatterns: [
+    '**/node_modules/**',
+    '**/.pnpm-store/**',
+    // A vendored esbuild bundle of the initiative CLI; copied whole, never edited here.
+    'skills/tpm-pillar-review-deck/scripts/initiative.mjs',
+  ],
 });
 
 // The preset's `OxlintConfig` type omits `$schema`, so it is added after the call.
