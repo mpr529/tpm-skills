@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -138,6 +138,56 @@ export function setupDepsSummary(changed: PinMap): string {
   return `Install ${Object.entries(changed)
     .map(([name, pin]) => `${name} ${pin}`)
     .join(' and ')} at build.`;
+}
+
+/**
+ * Refreshes INTEGRITY and patch-bumps every skill whose setup.ts DEPS pins differ from HEAD, and
+ * returns every file the caller must format. setup.ts is returned whenever its pins changed, even
+ * when the changelog already records the bump (`bumpSkillRelease` returns null): Renovate runs the
+ * task again on a grouped branch, and the rewrite below is unformatted.
+ */
+export function refreshSetupDepsSkills({
+  skillsDir,
+  pinsAtHead,
+  integrityFor = npmIntegrity,
+  dependenciesFor,
+  options = {},
+}: {
+  skillsDir: string;
+  pinsAtHead: (relativePath: string) => PinMap;
+  integrityFor?: (name: string, version: string) => string;
+  dependenciesFor?: (name: string, version: string) => string;
+  options?: BumpOptions;
+}): string[] {
+  const files: string[] = [];
+  for (const skill of readdirSync(skillsDir).sort()) {
+    const setupPath = join(skillsDir, skill, 'scripts', 'setup.ts');
+    if (!existsSync(setupPath)) continue;
+    const text = readFileSync(setupPath, 'utf8');
+    const current = setupDepsPins(text);
+    const previous = pinsAtHead(`skills/${skill}/scripts/setup.ts`);
+    const changed = Object.fromEntries(
+      Object.entries(current).filter(([name, pin]) => previous[name] !== pin)
+    );
+    if (Object.keys(changed).length === 0) {
+      console.log(`${skill}: setup.ts pins unchanged; not bumping`);
+      continue;
+    }
+    const integrity = setupDepsIntegrity(text);
+    for (const [name, pin] of Object.entries(changed)) {
+      assertNoDependencies(name, pin, dependenciesFor);
+      integrity[name] = integrityFor(name, pin);
+    }
+    writeFileSync(setupPath, withSetupIntegrity(text, integrity));
+    files.push(setupPath);
+    const release = bumpSkillRelease({
+      skillRoot: join(skillsDir, skill),
+      summary: setupDepsSummary(changed),
+      options,
+    });
+    if (release) files.push(...release.files);
+  }
+  return files;
 }
 
 export function shippedSkillChanges(paths: string[]): string[] {
