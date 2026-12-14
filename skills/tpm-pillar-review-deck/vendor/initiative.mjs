@@ -3483,7 +3483,10 @@ var TreeWalk = class {
     }
     const issues = [];
     for (const [nodeId, issue] of this.raw) {
-      if (rootEpicIds.includes(nodeId) || this.epicChildrenSet.has(nodeId)) issues.push(issue);
+      const type = issue.fields?.issuetype?.name;
+      if (this.epicChildrenSet.has(nodeId) && !isEpicIssueTypeName(type) && !isInitiativeIssueType(type)) {
+        issues.push(issue);
+      }
     }
     return {
       issues,

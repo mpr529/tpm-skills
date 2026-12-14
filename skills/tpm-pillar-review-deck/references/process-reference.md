@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.9.7
+**Version:** 1.9.8
 
 ---
 
@@ -142,6 +142,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.9.8 | 2026-12-14 | TPM Skills Repository | Re-vendored the `initiative` CLI: an epic, an Initiative and a child epic no longer count as tickets of the cone forecast, so only the tickets under them do. |
 | 1.9.7 | 2026-12-14 | TPM Skills Repository | Review fixes: the cone's `cancelled` state is accepted by the deck builder (status Cancelled); the `issue` and `parentChildren` rows ask for max results 1000 and the Initiative read includes Parent Link; a note on raising `INITIATIVE_CACHE_TTL` for a long loop; the contract test checks the table against the builder. Re-vendored the CLI with the 1070 review fixes. |
 | 1.9.6 | 2026-12-14 | TPM Skills Repository | Re-vendored the `initiative` CLI with the review fixes from tpm-utility-apps#1070: the walk no longer re-walks cycles, any Initiative-named type is treated as one, a stale `--input` file is started again by deleting it, and a table run says when it is incomplete. |
 | 1.9.5 | 2026-12-14 | TPM Skills Repository | Re-vendored the `initiative` CLI after master was merged into the tpm-utility-apps#1070 branch; no change to how the cone step runs. |
