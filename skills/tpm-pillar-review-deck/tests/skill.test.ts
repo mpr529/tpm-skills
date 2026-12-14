@@ -3,7 +3,6 @@
  * `describe` block below pins a rule the skill defines, so a doc edit that drops one fails here.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { numberedItems, registerPackageSmoke, section, Skill, tableHeader } from './skill-smoke.ts';
