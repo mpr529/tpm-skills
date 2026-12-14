@@ -26,7 +26,7 @@ import { parseArgs } from 'node:util';
 
 import { isRecord } from './json-file.ts';
 
-const STAGE_EXCLUDED_DIRS = new Set(['scripts', 'tests', 'node_modules']);
+const STAGE_EXCLUDED_DIRS = new Set(['scripts', 'tests', 'node_modules', 'vendor']);
 export const POLICY_PATH = join(import.meta.dirname, 'skill_evaluator_policy.yaml');
 const MIN_SCORE = 80;
 const PASSES: ReadonlyArray<readonly [string, readonly string[]]> = [

@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,26 +25,31 @@ describe('sync_initiative_bundle', () => {
     assert.match(empty.stderr, /No bundle at/);
   });
 
-  test('copies the bundle over the vendored file and prints its digest', () => {
-    const before = readFileSync(VENDORED);
-    const mode = statSync(VENDORED).mode;
-    try {
-      const checkout = mkdtempSync(join(tmpdir(), 'sync-'));
-      mkdirSync(join(checkout, 'apps/initiative-cli/bundle'), { recursive: true });
-      // The bundle already vendored stands in for a newer one: copying it is a no-op on disk.
-      writeFileSync(join(checkout, 'apps/initiative-cli/bundle/initiative.mjs'), before);
-      writeFileSync(join(checkout, 'apps/initiative-cli/package.json'), '{"version":"1.0.0"}');
-      const run = spawnSync(process.execPath, [SCRIPT, checkout], { encoding: 'utf8' });
-      assert.equal(run.status, 0, run.stderr);
-      const digest = createHash('sha256').update(before).digest('hex');
-      assert.match(
-        run.stdout,
-        new RegExp(`Copied the bundle: initiative-cli \\d+\\.\\d+\\.\\d+, sha256 ${digest}`)
-      );
-      assert.deepEqual(readFileSync(VENDORED), before);
-    } finally {
-      writeFileSync(VENDORED, before);
-      chmodSync(VENDORED, mode);
-    }
+  test('copies the bundle to the target file and prints its digest', () => {
+    const bundle = readFileSync(VENDORED);
+    const checkout = mkdtempSync(join(tmpdir(), 'sync-'));
+    mkdirSync(join(checkout, 'apps/initiative-cli/bundle'), { recursive: true });
+    writeFileSync(join(checkout, 'apps/initiative-cli/bundle/initiative.mjs'), bundle);
+    writeFileSync(join(checkout, 'apps/initiative-cli/package.json'), '{"version":"1.0.0"}');
+    const target = join(checkout, 'copy.mjs');
+    const run = spawnSync(process.execPath, [SCRIPT, checkout, target], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    const digest = createHash('sha256').update(bundle).digest('hex');
+    assert.match(
+      run.stdout,
+      new RegExp(`Copied the bundle: initiative-cli 1\\.0\\.0, sha256 ${digest}`)
+    );
+    assert.deepEqual(readFileSync(target), bundle);
+  });
+
+  test('leaves the target alone when the checkout has no package.json', () => {
+    const checkout = mkdtempSync(join(tmpdir(), 'sync-'));
+    mkdirSync(join(checkout, 'apps/initiative-cli/bundle'), { recursive: true });
+    writeFileSync(join(checkout, 'apps/initiative-cli/bundle/initiative.mjs'), 'x');
+    const target = join(checkout, 'copy.mjs');
+    writeFileSync(target, 'keep');
+    const run = spawnSync(process.execPath, [SCRIPT, checkout, target], { encoding: 'utf8' });
+    assert.notEqual(run.status, 0);
+    assert.equal(readFileSync(target, 'utf8'), 'keep');
   });
 });

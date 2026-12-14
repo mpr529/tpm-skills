@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.9.3
+**Version:** 1.9.4
 
 ---
 
@@ -81,7 +81,7 @@ The script exists because the tables and appendix lists need exact character ran
 - Node 26 or newer, which runs the TypeScript script `scripts/build_requests.ts` directly, with no package install and no build step. `scripts/package.json` keeps the scripts ES modules under any host project's `package.json`.
 - View access to the template deck (`1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY`, "Pillar Review Template (1.4.1)"). It is shared with all of Workiva as Viewer. Copying needs view access only. Skill 1.4.0 and earlier copied `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo`. Skill 1.1.1 and earlier copied `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`; that file is unchanged for those versions.
 - Read access to the Product Review Sign-Up Sheet and to the previous review's deck.
-- For the asks slide: read access to the P&T Pillar to Pillar Asks List, and the `initiative` command line tool from `tpm-utility-apps` (`apps/initiative-cli`, with its `cone` command) run with `JIRA_BASE_URL` and `JIRA_API_TOKEN` in the TPM's own shell. Without the tool the slide builds with every verdict Unknown.
+- For the asks slide: read access to the P&T Pillar to Pillar Asks List, and the vendored `initiative` command line tool (`vendor/initiative.mjs`, its `cone` command) and the Jira MCP, which supplies the issues; no Jira token is needed. Without them the slide builds with every verdict Unknown.
 - Write access to the pillar's Drive folder (`data_sources.md`, Pillar folder), so the deck lands there under the review's year.
 - For drafted key topics: read access to each prep meeting's Gemini notes (with transcript) and pre-read deck. Gemini saves notes in the meeting organizer's Drive and shares them with invitees; the transcript is only there when transcription was on, so ask organizers to turn it on.
 
@@ -142,6 +142,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.9.4 | 2026-12-14 | TPM Skills Repository | Review fixes: the `--add-issues` step names the keys it searched, so a missing ticket is recorded as absent instead of looping on exit `3`; `parentChildren` runs one Initiative per add; the Setup line no longer asks for a Jira token; the sync script copies last and takes a target path; the asks test uses a far-future need-by date. |
 | 1.9.3 | 2026-12-14 | TPM Skills Repository | Re-vendored the `initiative` CLI (help and errors now use an example Jira host, which the skill hygiene check requires), allowlisted the vendored file, and made the sync script read the version from `package.json` instead of running the bundle. |
 | 1.9.2 | 2026-12-14 | TPM Skills Repository | The cone step runs the single-file `initiative` CLI, vendored as `vendor/initiative.mjs` and pinned by digest, and reads Jira through the Jira MCP instead of the TPM's token: reads issues with `jira_search_issues`, folds them into `cone --input` with `--add-*`, and repeats while the tool exits 3 with `needs`. The cone now covers nested epics and Initiatives, so the direct-tickets-only caveat is gone. The bundle comes from tpm-utility-apps#1070. |
 | 1.9.1 | 2026-12-14 | TPM Skills Repository | The cone table now lists the `cancelled` state, and a test checks the table against real `initiative cone` output (`tests/fixtures/cone-cli-output.json`), so a state, verdict, or field the CLI adds fails the test until the skill maps it. |

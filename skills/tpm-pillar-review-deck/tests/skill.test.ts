@@ -258,7 +258,7 @@ describe('cone forecast contract', () => {
       [
         new URL('../vendor/initiative.mjs', import.meta.url).pathname,
         'cone',
-        ...['F-1:2027-06-30', 'F-1:2026-11-02', 'D-1:2026-12-01', 'D-1:2026-10-01', 'C-1'],
+        ...['F-1:2099-06-30', 'F-1:2026-11-02', 'D-1:2026-12-01', 'D-1:2026-10-01', 'C-1'],
         ...['N-1:2099-01-01', 'H-1', 'T-1', 'X-9'],
         ...['--input', new URL('./fixtures/cone-cli-input.json', import.meta.url).pathname],
         '--json',

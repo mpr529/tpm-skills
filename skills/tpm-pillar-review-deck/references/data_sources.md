@@ -179,8 +179,8 @@ The cone is the Cone of Probability: from the epic's child tickets, the optimist
 **Read Jira, then forecast.** `cone --input` forecasts from a file of issues, and three `--add-*` options build that file from Jira MCP results, so never write it by hand. Use `jira_search_issues` with `fields` `summary, issuetype, status, created, resolutiondate, resolution, duedate, issuelinks, subtasks, labels, customfield_10214` (add `customfield_13721`, the Epic Link, on the children search), and save each result to a file (the tool saves a large one for you):
 
 ```bash
-# 1. the asks' tickets: key in (KEY1, KEY2, ...)
-node <skill-dir>/vendor/initiative.mjs cone --input work/cone-in.json --add-issues <result>
+# 1. the asks' tickets: key in (KEY1, KEY2, ...); name the same keys, so a ticket Jira did not return is recorded as absent
+node <skill-dir>/vendor/initiative.mjs cone KEY1 KEY2 ... --input work/cone-in.json --add-issues <result>
 # 2. forecast; exit 3 means the walk needs more, and lists it in "needs"
 node <skill-dir>/vendor/initiative.mjs cone <TICKET>:<YYYY-MM-DD> ... --input work/cone-in.json --json > work/cone.json
 ```
@@ -189,11 +189,11 @@ When it exits `3`, `needs` in the output lists what the file lacks. Read each as
 
 | `needs[].kind` | Search | Add with |
 | --- | --- | --- |
-| `issue` | `key in (<keys>)` | `--add-issues <result>` |
+| `issue` | `key in (<keys>)` | `cone <keys> --input work/cone-in.json --add-issues <result>`: name every key searched; one Jira did not return is recorded as absent, or it is asked for again every round |
 | `epicChildren` | `"Epic Link" in (<keys>)`, max results 1000 | `cone <keys> --input work/cone-in.json --add-children <result>`: name every epic the search covered |
 | `parentChildren` | `parent = <key>` | `cone <key> --input work/cone-in.json --add-parent-children <result>` |
 
-Batch each kind into one search per round, so a pillar's asks take a few rounds, not one per epic. The file carries the time it was read (`fetchedAt`), and the tool refuses it when it is older than 10 minutes (`stale_input`, exit `2`). If you hit that, start `work/cone-in.json` again and re-read everything; never edit `fetchedAt`.
+Batch `issue` and `epicChildren` into one search per round, so a pillar's asks take a few rounds, not one per epic. `parentChildren` takes exactly one Initiative key per add (`parent = <key>`), so run it once per Initiative. The file carries the time it was read (`fetchedAt`), and the tool refuses it when it is older than 10 minutes (`stale_input`, exit `2`). If you hit that, start `work/cone-in.json` again and re-read everything; never edit `fetchedAt`.
 
 Pass each ask's ticket with its need-by day (`KEY:YYYY-MM-DD`); a ticket named twice with different days is read once. Exit `1` means a ticket is at risk, which is a result, not a failure; exit `2` is a failure to report, and exit `3` means read more.
 
