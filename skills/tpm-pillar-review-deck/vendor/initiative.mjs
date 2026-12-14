@@ -2860,7 +2860,7 @@ Errors:
   on stderr. With --json they print one JSON object instead:
   {"error":{"code":"usage","message":"...","usage":"...","example":"..."}}
   Codes: usage, missing_credentials, invalid_config, identity_unavailable,
-  request_failed. Notes about the data ("Note: ...") stay plain text.
+  invalid_input, stale_input, request_failed. Notes about the data ("Note: ...") stay plain text.
 
 Examples:
   initiative hygiene mine --json
@@ -3360,6 +3360,9 @@ var WALK_FIELDS = [
   "duedate"
 ];
 var SEARCH_LIMIT = 1e3;
+function isInitiativeIssueType(issueType) {
+  return /initiative/i.test(issueType || "");
+}
 function isMissing(err) {
   return err instanceof JiraError && err.code === "HTTP_ERROR" && /does not exist/i.test(err.message);
 }
@@ -3420,7 +3423,7 @@ function parseIssue(issue) {
     description: fields["description"] || "",
     status: fields["status"] ? fields["status"].name : "Unknown",
     statusCategory: category ? category.name : null,
-    isComplete: category ? category.name === "Done" : false,
+    isComplete: category ? category.name === "Done" || category.key === "done" : false,
     issueType: fields["issuetype"] ? fields["issuetype"].name : "Unknown",
     ...points !== void 0 && { points },
     effortPoints: points || 0,
@@ -3451,6 +3454,8 @@ var TreeWalk = class {
   skippedDependencyEpicKeys = /* @__PURE__ */ new Set();
   skippedDependencyEpics = [];
   warnings = [];
+  /** The last query's answer was absent from a file-backed source. */
+  lastQueryMissing = false;
   constructor(source) {
     this.source = source;
   }
@@ -3466,14 +3471,14 @@ var TreeWalk = class {
     const rootNode = await this.populateNode(key);
     let rootEpicIds;
     let initiativeEpicKeys = [];
-    if (rootNode.issueType === "Initiative") {
-      const epics = await this.loadInitiativeChildEpics(key);
+    if (isInitiativeIssueType(rootNode.issueType)) {
+      const epics = await this.loadInitiativeChildEpics(rootNode.nodeId);
       rootEpicIds = epics.map((epic) => epic.nodeId);
       initiativeEpicKeys = rootEpicIds;
       for (const id of rootEpicIds) await this.walk(id);
     } else {
-      await this.walk(key);
-      rootEpicIds = [key];
+      await this.walk(rootNode.nodeId);
+      rootEpicIds = [rootNode.nodeId];
     }
     const issues = [];
     for (const [nodeId, issue] of this.raw) {
@@ -3493,13 +3498,18 @@ var TreeWalk = class {
   }
   cache(issues) {
     return issues.map((issue) => {
+      const id = String(issue.key ?? "").toUpperCase();
+      const known = this.nodes.get(id);
+      if (known) return known;
       const node = parseIssue(issue);
-      this.nodes.set(node.nodeId, node);
-      this.raw.set(node.nodeId, issue);
+      node.nodeId = id;
+      this.nodes.set(id, node);
+      this.raw.set(id, issue);
       return node;
     });
   }
-  async populateNode(key) {
+  async populateNode(rawKey) {
+    const key = rawKey.toUpperCase();
     const cached = this.nodes.get(key);
     if (cached) return cached;
     const issue = await this.source.getIssue(key);
@@ -3508,6 +3518,7 @@ var TreeWalk = class {
   }
   async query(jql, kind, context) {
     const result2 = await this.source.query(jql, SEARCH_LIMIT, kind);
+    this.lastQueryMissing = !!result2.missing;
     if (result2.capped) {
       this.warnings.push(
         `${context} has more tickets than the fetch limit (${SEARCH_LIMIT}), so the forecast is partial.`
@@ -3536,6 +3547,7 @@ var TreeWalk = class {
       { type: "parent-children", key: initiativeKey },
       `The child issues of ${initiativeKey}`
     );
+    if (this.lastQueryMissing) return [];
     let selection = selectInitiativeChildEpics({
       parentJqlEpics: epicIssuesFromSearch(parentNodes)
     });
@@ -3608,7 +3620,7 @@ var TreeWalk = class {
         await this.walk(epic.nodeId);
       }
     }
-    if (node.issueType === "Initiative") {
+    if (isInitiativeIssueType(node.issueType)) {
       const epics = await this.loadInitiativeChildEpics(node.nodeId);
       for (const epic of epics) {
         this.addParent(this.nodes.get(epic.nodeId) || epic, node);
@@ -3781,13 +3793,22 @@ function buildConeResult({
     state = "delivered";
     deliveredOn = resolutionDayOf(fields.resolutiondate);
     if (!deliveredOn) reasonOverride = UNDATED_DELIVERY_REASON;
-  } else if (root && !isEpicIssueTypeName(issueType) && issueType !== "Initiative") {
+  } else if (root && !isEpicIssueTypeName(issueType) && !isInitiativeIssueType(issueType)) {
     state = "not_epic";
   } else if (root) {
+    for (const note of scope && scope.warnings || []) warnings.push(note);
+    const skipped = scope && scope.skippedDependencyEpics || [];
+    if (skipped.length) {
+      const shown = skipped.slice(0, 5).map((entry) => entry.key).join(", ");
+      const more = skipped.length > 5 ? ` and ${skipped.length - 5} more` : "";
+      warnings.push(
+        `${skipped.length} epic(s) linked only as a dependency (${shown}${more}) are not counted, as in the web app.`
+      );
+    }
     const summary = computeTicketPointsSummary(children.map(parseIssue));
     if (!summary.ticketsWithDates.length) {
       state = "no_children";
-      if (issueType === "Initiative" && !(scope && scope.initiativeEpicKeys.length)) {
+      if (isInitiativeIssueType(issueType) && !(scope && scope.initiativeEpicKeys.length)) {
         reasonOverride = INITIATIVE_NO_EPICS_REASON;
       }
     } else {
@@ -3807,15 +3828,6 @@ function buildConeResult({
       if (response.completeNoResolutionDateCount > 0) {
         warnings.push(
           `${response.completeNoResolutionDateCount} done ticket(s) have no resolution date, so they are not counted in velocity. The web app dates them from their history; open the cone for that.`
-        );
-      }
-      for (const note of scope && scope.warnings || []) warnings.push(note);
-      const skipped = scope && scope.skippedDependencyEpics || [];
-      if (skipped.length) {
-        const shown = skipped.slice(0, 5).map((entry) => entry.key).join(", ");
-        const more = skipped.length > 5 ? ` and ${skipped.length - 5} more` : "";
-        warnings.push(
-          `${skipped.length} epic(s) linked only as a dependency (${shown}${more}) are not counted, as in the web app.`
         );
       }
       if (cone.averageEnd) {
@@ -3851,7 +3863,7 @@ function buildConeResult({
     summary: fields.summary || "",
     issueType,
     status: fields.status && fields.status.name || "",
-    browseUrl: `${config.baseUrl}/browse/${target.key}`,
+    browseUrl: config.baseUrl ? `${config.baseUrl}/browse/${target.key}` : "",
     coneUrl: `${coneAppUrl("exec", CONE_APP_URLS)}#forecast/${target.key}`,
     state,
     reason: reasonOverride || REASONS[state] || "",
@@ -3875,7 +3887,7 @@ async function coneResultsFromSource(source, targets, config, today) {
     let scope;
     if (root && !isDone(root)) {
       const issueType = root.fields && root.fields.issuetype && root.fields.issuetype.name || "";
-      if (isEpicIssueTypeName(issueType) || issueType === "Initiative") {
+      if (isEpicIssueTypeName(issueType) || isInitiativeIssueType(issueType)) {
         const walk = new TreeWalk(source);
         walk.seed(root);
         scope = await walk.scope(key);
@@ -7400,24 +7412,48 @@ function parseConeInput(text) {
       `The --input file needs "fetchedAt", the time the issues were read from Jira (ISO 8601): ${SHAPE}.`
     );
   }
+  const isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
   for (const [key, entry] of Object.entries(tickets)) {
     const ticket = entry;
-    const lists = ticket ? [ticket.children, ticket.parentChildren] : [];
-    if (!ticket || typeof ticket !== "object" || lists.some((v) => v !== void 0 && !Array.isArray(v))) {
-      return invalid(`--input ticket ${key} must be an object whose children are arrays.`);
+    if (!isObject(ticket)) {
+      return invalid(`--input ticket ${key} must be an object.`);
+    }
+    const { issue, children, parentChildren } = ticket;
+    if (issue !== void 0 && issue !== null && !isObject(issue)) {
+      return invalid(`--input ticket ${key}: "issue" must be an issue object or null.`);
+    }
+    for (const list of [children, parentChildren]) {
+      if (list !== void 0 && (!Array.isArray(list) || !list.every(isObject))) {
+        return invalid(
+          `--input ticket ${key}: "children" and "parentChildren" must be arrays of issue objects.`
+        );
+      }
     }
   }
   const input = { fetchedAt: String(fetchedAt), tickets };
-  const self = Object.values(input.tickets).map((entry) => entry.issue && entry.issue.self).find((value) => typeof value === "string");
-  const match = self ? /^(https?:\/\/[^/]+(?:\/[^/]+)*?)\/rest\/api\//.exec(self) : null;
-  return { ok: true, input, fetchedAtMs, baseUrl: match ? match[1] : "" };
+  return { ok: true, input, fetchedAtMs, baseUrl: baseUrlOf(input) };
 }
+function baseUrlOf(input) {
+  for (const entry of Object.values(input.tickets)) {
+    const issues = [entry.issue, ...entry.children ?? [], ...entry.parentChildren ?? []];
+    for (const issue of issues) {
+      const self = issue && issue.self;
+      const match = typeof self === "string" ? /^(https?:\/\/[^/]+(?:\/[^/]+)*?)\/rest\/api\//.exec(self) : null;
+      if (match) return match[1];
+    }
+  }
+  return "";
+}
+var FUTURE_SLACK_MS = 5 * 60 * 1e3;
 function staleInputProblem(fetchedAtMs, nowMs, windowMs) {
   if (windowMs <= 0) return "";
   const ageMs = nowMs - fetchedAtMs;
+  if (ageMs < -FUTURE_SLACK_MS) {
+    return `The --input "fetchedAt" (${new Date(fetchedAtMs).toISOString()}) is in the future. Set it to the time the issues were read from Jira.`;
+  }
   if (ageMs <= windowMs) return "";
   const minutes = (ms) => String(Math.round(ms / 6e4 * 10) / 10);
-  return `The --input data was read from Jira ${minutes(ageMs)} min ago, past the ${minutes(windowMs)} min window. Read the issues again, set a new "fetchedAt", and rerun.`;
+  return `The --input data was read from Jira ${minutes(ageMs)} min ago, past the ${minutes(windowMs)} min window. Read the issues again into a new file (delete this one first, since adding keeps the oldest time), and rerun.`;
 }
 function createInputTreeSource(input, needs) {
   const byKey2 = new Map(
@@ -7443,7 +7479,11 @@ function createInputTreeSource(input, needs) {
       }
       if (kind.type === "parent-children") {
         if (!entry || entry.parentChildren === void 0) need(kind.key, "parentChildren");
-        return { issues: entry && entry.parentChildren || [], capped: false };
+        return {
+          issues: entry && entry.parentChildren || [],
+          capped: !!(entry && entry.parentChildrenCapped),
+          missing: !entry || entry.parentChildren === void 0
+        };
       }
       return { issues: [], capped: false };
     }
@@ -8287,7 +8327,12 @@ function slimIssue(issue) {
     if (!v || typeof v !== "object") return v;
     return {
       name: v.name,
-      ...v.statusCategory && { statusCategory: { name: v.statusCategory.name } }
+      ...v.statusCategory && {
+        statusCategory: {
+          name: v.statusCategory.name,
+          ...v.statusCategory.key !== void 0 && { key: v.statusCategory.key }
+        }
+      }
     };
   };
   for (const name of ["issuetype", "status", "resolution"]) {
@@ -8362,6 +8407,8 @@ function addToInput({
   } else if (kind === "parentChildren") {
     const target = entry(wanted[0]);
     target.parentChildren = slim;
+    if (capped) target.parentChildrenCapped = true;
+    else delete target.parentChildrenCapped;
     summary = `${slim.length} child issue(s) of ${wanted[0]}`;
   } else {
     const grouped = new Map(wanted.map((key) => [key, []]));
@@ -9268,7 +9315,10 @@ async function runConeAdd({
   let existingText = null;
   try {
     existingText = await readFile2(options.coneInput);
-  } catch {
+  } catch (err) {
+    if (err?.code !== "ENOENT") {
+      return fail(`Could not read ${options.coneInput}.`);
+    }
     existingText = null;
   }
   const existing = readExisting(existingText);
@@ -9302,7 +9352,7 @@ async function runConeAdd({
     cacheTtlMs(env)
   );
   stdout(
-    `Added ${outcome.summary} to ${options.coneInput}.${problem ? ` Note: the file is already stale (read ${outcome.input.fetchedAt}); read everything again before the forecast.` : ""}
+    `Added ${outcome.summary} to ${options.coneInput}.${problem ? ` Note: the file is already stale (read ${outcome.input.fetchedAt}); delete the file and read everything again before the forecast (adding keeps the oldest time).` : ""}
 `
   );
   return EXIT_CLEAN;
@@ -9354,11 +9404,20 @@ async function runConeFromInput({
     localDay(now)
   );
   const report = buildConeReport({ results, config, now, needs });
+  const asTable = resolveFormat(options.format, isTty) === "table";
   stdout(
-    resolveFormat(options.format, isTty) === "table" ? renderTable({ source: report.source, cone: report.cone }) : `${JSON.stringify(report, null, 2)}
+    asTable ? renderTable({ source: report.source, cone: report.cone }) : `${JSON.stringify(report, null, 2)}
 `
   );
-  if (needs.length) return EXIT_INCOMPLETE;
+  if (needs.length) {
+    if (asTable) {
+      stderr(
+        `Incomplete: the --input file lacks ${needs.map((n) => `${n.kind} ${n.key}`).join(", ")}. Run again with --json for the list to add.
+`
+      );
+    }
+    return EXIT_INCOMPLETE;
+  }
   return hasMisses(results) ? EXIT_FINDINGS : EXIT_CLEAN;
 }
 async function run({
