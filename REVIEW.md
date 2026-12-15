@@ -267,6 +267,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `SHASUMS256.txt`, and a uv or Python install on the VM. `setup.sh` reads `devEngines` with
   `sed` because it runs before Node is installed. Push back on bringing back `.nvmrc` or a
   top-level `packageManager`: `devEngines` is the one place Node and pnpm versions live.
+  Its `version` keys stay last in each object, with no trailing comma, or Rosie's bump rewrites them.
 - A `pull_request` `branches` filter in `ci.yml` is `['**']`, never `['*']`: `*` stops at `/`, so
   a pull request stacked on a `cursor/...` branch would get no CI. `scripts/workflows.test.ts`
   checks it.
