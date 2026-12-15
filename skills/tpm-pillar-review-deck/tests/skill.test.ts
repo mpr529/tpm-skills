@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { numberedItems, registerPackageSmoke, section, Skill, tableHeader } from './skill-smoke.ts';
 import { ASK_STATES, ASK_VERDICTS } from '../scripts/build_requests.ts';
+import { numberedItems, registerPackageSmoke, section, Skill, tableHeader } from './skill-smoke.ts';
 import { hasFields, isArrayOf, isNumber, isRecord, readJson } from './test-json.ts';
 
 const SKILL = new Skill(import.meta.filename);
