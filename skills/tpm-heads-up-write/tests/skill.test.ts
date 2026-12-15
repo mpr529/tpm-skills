@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { validate } from '../scripts/validate_rows.ts';
 import {
   defined,
   fencedBlocks,
@@ -9,7 +10,6 @@ import {
   Skill,
   tableWith,
 } from './skill-smoke.ts';
-import { validate } from '../scripts/validate_rows.ts';
 
 type Row = Record<string, string>;
 

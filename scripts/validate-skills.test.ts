@@ -15,6 +15,19 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
+import { defined } from './assert-defined.ts';
+import { splitFrontmatter, splitFrontmatterRaw } from './frontmatter.ts';
+import {
+  COMMAND_INTERCEPTION_RE,
+  DESCRIPTION_CLAUSE_SPLIT_RE,
+  EVALUATOR_BUILTIN_COMMANDS,
+  fontLocationErrors,
+  pythonFileErrors,
+  runScriptErrors,
+  shadowedCommands,
+  variationSelectorErrors,
+} from './skill-package-rules.ts';
+import { TS_HARNESS_TEMPLATE } from './skill-test-coverage.ts';
 import {
   collectErrorsAndWarnings,
   crossSkillFileErrors,
@@ -44,20 +57,7 @@ import {
   versionBumpErrors,
   versionSkipTrailers,
 } from './validate-skills.ts';
-import { TS_HARNESS_TEMPLATE } from './skill-test-coverage.ts';
 import type { CollectOptions } from './validate-skills.ts';
-import { splitFrontmatter, splitFrontmatterRaw } from './frontmatter.ts';
-import { defined } from './assert-defined.ts';
-import {
-  COMMAND_INTERCEPTION_RE,
-  DESCRIPTION_CLAUSE_SPLIT_RE,
-  EVALUATOR_BUILTIN_COMMANDS,
-  fontLocationErrors,
-  pythonFileErrors,
-  runScriptErrors,
-  shadowedCommands,
-  variationSelectorErrors,
-} from './skill-package-rules.ts';
 
 function makeTmp(prefix: string): string {
   return realpathSync(mkdtempSync(join(tmpdir(), prefix)));

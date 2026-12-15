@@ -8,15 +8,6 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
-  clean,
-  numberedItems,
-  registerPackageSmoke,
-  section,
-  Skill,
-  tableHeader,
-  tableWith,
-} from './skill-smoke.ts';
-import {
   ALL_CHECKS,
   CHECK_CLOSED_WITH_OPEN,
   CHECK_COUNTED_TWICE,
@@ -27,6 +18,15 @@ import {
   LINK_UP,
   MAX_HOPS,
 } from '../scripts/check_hierarchy.ts';
+import {
+  clean,
+  numberedItems,
+  registerPackageSmoke,
+  section,
+  Skill,
+  tableHeader,
+  tableWith,
+} from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const BODY = SKILL.read();
