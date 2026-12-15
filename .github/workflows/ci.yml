@@ -108,7 +108,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.11.1
+      - uses: Workiva/gha-ts/setup-node@v1.12.0
         with:
           run-install: true
 
@@ -175,7 +175,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.11.1
+      - uses: Workiva/gha-ts/setup-node@v1.12.0
         with:
           run-install: true
 
@@ -200,7 +200,7 @@ jobs:
   checks:
     needs: bump-gate
     if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.11.1
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.12.0
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
@@ -225,7 +225,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/python@v3.0.9
+      - uses: Workiva/gha-setup-credentials/python@v3.0.10
         with:
           package-manager: uv
 
@@ -322,7 +322,7 @@ jobs:
           path: tpm-skills
           persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/git@v3.0.9
+      - uses: Workiva/gha-setup-credentials/git@v3.0.10
 
       - name: Clone Workiva/ai-marketplace master
         run: git clone --depth 1 --branch master git@github.com:Workiva/ai-marketplace.git ai-marketplace
@@ -330,7 +330,7 @@ jobs:
       - name: Guard ai-marketplace pnpm config
         run: bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace
 
-      - uses: Workiva/gha-setup-credentials/javascript@v3.0.9
+      - uses: Workiva/gha-setup-credentials/javascript@v3.0.10
         with:
           package-manager: pnpm
 
