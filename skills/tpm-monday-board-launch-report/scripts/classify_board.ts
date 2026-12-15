@@ -342,15 +342,15 @@ function rowDates(
   item: Item,
   cols: Columns
 ): { start?: string; end?: string; kind: 'timeline' | 'date' | 'none' } {
-  const date = cols.date ? cellDates(item.cells.get(cols.date)) : {};
-  if (date.end) return { ...date, kind: 'date' };
   const timeline = cols.timeline ? cellDates(item.cells.get(cols.timeline)) : {};
   if (timeline.end) return { ...timeline, kind: 'timeline' };
+  const date = cols.date ? cellDates(item.cells.get(cols.date)) : {};
+  if (date.end) return { ...date, kind: 'date' };
   return { kind: 'none' };
 }
 
 function sortKey(name: string): string {
-  if (name === UNASSIGNED) return '';
+  if (name === UNASSIGNED) return '￿';
   const parts = name.trim().split(/\s+/);
   return `${(parts[parts.length - 1] ?? '').toLowerCase()} ${name.toLowerCase()}`;
 }
@@ -373,8 +373,8 @@ export function buildReport(roots: Item[], opt: Options): Report {
     item.url ?? (opt.boardUrl ? `${opt.boardUrl.replace(/\/$/, '')}/pulses/${item.id}` : undefined);
   const visit = (item: Item, cols: Columns, parent: Item | undefined): void => {
     counts.items += 1;
-    const status = cellText(item.cells.get(cols.status)).trim().replaceAll('’', "'");
-    const terminal = cols.terminal.some((l) => l.trim().replaceAll('’', "'") === status);
+    const status = norm(cellText(item.cells.get(cols.status)));
+    const terminal = cols.terminal.some((l) => norm(l) === status);
     if (item.children.length) {
       if (terminal) {
         counts.terminalParents += 1;
@@ -395,7 +395,7 @@ export function buildReport(roots: Item[], opt: Options): Report {
     const dates = rowDates(item, cols);
     const result = classify(
       dates,
-      cols.active.some((l) => l.trim().replaceAll('’', "'") === status),
+      cols.active.some((l) => norm(l) === status),
       opt.today
     );
     if (!result) return;
@@ -432,7 +432,7 @@ export function render(rows: Row[], opt: Options): string {
   for (const r of rows) titles.set(r.title, (titles.get(r.title) ?? 0) + 1);
   const people = new Map<string, Row[]>();
   for (const r of rows) for (const o of r.owners) people.set(o, [...(people.get(o) ?? []), r]);
-  const board = opt.boardName;
+  const board = opt.boardUrl ? `[${opt.boardName}](${opt.boardUrl})` : opt.boardName;
   const out = [
     `# ${opt.boardName}: launch board report`,
     '',
