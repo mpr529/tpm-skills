@@ -302,7 +302,7 @@ describe('sections (quality rules 4 to 6)', () => {
             column_values: {
               status: 'DONE',
               person: 'Ana Diaz',
-              timeline: '2026-12-01 - 2026-12-20',
+              timeline: '2026-11-20 - 2026-12-01',
             },
           },
           {
@@ -326,7 +326,7 @@ describe('sections (quality rules 4 to 6)', () => {
                 name: 'Shouted closed child',
                 url: 'https://northwind.example.com/boards/1002/pulses/5',
                 column_values: {
-                  status_sub: "WON'T DO",
+                  status_sub: 'WON’T DO',
                   person_sub: 'Bo Chen',
                   date0: '2026-12-01',
                 },
@@ -411,12 +411,22 @@ describe('assignee blocks (quality rules 7 and 8)', () => {
               timeline: '2026-12-01 - 2026-12-20',
             },
           },
+          {
+            id: 3,
+            name: 'Owned late in the alphabet',
+            url: 'https://northwind.example.com/boards/1001/pulses/3',
+            column_values: {
+              status: 'In Progress',
+              person: 'Wen Young',
+              timeline: '2026-12-01 - 2026-12-20',
+            },
+          },
         ],
       },
     ]);
     const md = buildReport(roots, options()).markdown;
     const names = [...md.matchAll(/^### (.*)$/gm)].map((m) => m[1]);
-    assert.deepEqual(names, ['Ana Diaz', 'Unassigned']);
+    assert.deepEqual(names, ['Ana Diaz', 'Wen Young', 'Unassigned']);
     assert.ok(
       block(md, 'Unassigned').includes(
         '[Ownerless](https://northwind.example.com/boards/1001/pulses/2)'
