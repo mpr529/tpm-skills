@@ -331,6 +331,20 @@ test('renovate.json syncs devEngines.packageManager.version via JSONata', () => 
   assert.ok(pnpmGroup, 'expected a pnpm groupName packageRule in renovate.json');
 });
 
+test('only the top-level version line looks like the one Rosie bumps', () => {
+  // Rosie's release event rewrites every package.json line its pattern matches. In 0.2.276 a
+  // devEngines "version" line with a trailing comma matched too, and got the package version.
+  const lines = readFileSync(join(root, 'package.json'), 'utf8').split('\n');
+  const topLevel = lines.filter((line) => /^ {2}"version": ".*"/.test(line));
+  assert.equal(topLevel.length, 1, 'expected exactly one top-level "version" line');
+  const looksBumpable = lines.filter((line) => /^\s*"version": ".*",$/.test(line));
+  assert.deepEqual(
+    looksBumpable,
+    topLevel,
+    'keep "version" the last key of each devEngines object, so its line has no trailing comma'
+  );
+});
+
 test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   const renovate = readRenovateConfig();
   const runtimeManager = jsonataManager(renovate, 'devEngines.runtime');
