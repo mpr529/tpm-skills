@@ -120,7 +120,7 @@ export interface Report {
 
 /** Normalizes a label for matching: case, surrounding space and curly apostrophes do not count. */
 export function norm(label: string): string {
-  return label.replaceAll('’', "'");
+  return label.trim().toLowerCase().replaceAll('’', "'");
 }
 
 function parseMaybeJson(value: unknown): unknown {
@@ -373,8 +373,8 @@ export function buildReport(roots: Item[], opt: Options): Report {
     item.url ?? (opt.boardUrl ? `${opt.boardUrl.replace(/\/$/, '')}/pulses/${item.id}` : undefined);
   const visit = (item: Item, cols: Columns, parent: Item | undefined): void => {
     counts.items += 1;
-    const status = norm(cellText(item.cells.get(cols.status)));
-    const terminal = cols.terminal.some((l) => norm(l) === status);
+    const status = cellText(item.cells.get(cols.status)).trim().replaceAll('’', "'");
+    const terminal = cols.terminal.some((l) => l.trim().replaceAll('’', "'") === status);
     if (item.children.length) {
       if (terminal) {
         counts.terminalParents += 1;
@@ -395,7 +395,7 @@ export function buildReport(roots: Item[], opt: Options): Report {
     const dates = rowDates(item, cols);
     const result = classify(
       dates,
-      cols.active.some((l) => norm(l) === status),
+      cols.active.some((l) => l.trim().replaceAll('’', "'") === status),
       opt.today
     );
     if (!result) return;
