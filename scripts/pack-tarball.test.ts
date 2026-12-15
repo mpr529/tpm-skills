@@ -18,7 +18,6 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, test, type TestContext } from 'node:test';
 
-import { parseManifest } from './validate-marketplace.ts';
 import {
   hasFields,
   isArrayOf,
@@ -28,6 +27,7 @@ import {
   parseJson,
   readJson,
 } from './test-json.ts';
+import { parseManifest } from './validate-marketplace.ts';
 
 const REPO_ROOT = join(import.meta.dirname, '..');
 const SKILLS = join(REPO_ROOT, 'skills');

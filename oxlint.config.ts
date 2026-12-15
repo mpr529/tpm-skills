@@ -1,5 +1,5 @@
-import type { OxlintConfig } from 'oxlint';
 import workiva from '@workiva/oxlint-config';
+import type { OxlintConfig } from 'oxlint';
 
 const config = workiva({
   formatJs: false,

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
+import { defined } from './assert-defined.ts';
 import {
   allowlistErrors,
   bundleErrors,
@@ -20,7 +21,6 @@ import {
   networkErrors,
   skillFiles,
 } from './skill-hygiene.ts';
-import { defined } from './assert-defined.ts';
 import { hasFields, isRecordOf, isString, optional, readJson } from './test-json.ts';
 
 /** Built from parts so the call names never appear whole in this file. */

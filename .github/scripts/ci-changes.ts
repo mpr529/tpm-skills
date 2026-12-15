@@ -44,7 +44,6 @@ function matches(path: string, rules: readonly string[]): boolean {
 /** What `.cursor/setup.sh` and the job's read-back check install from. */
 export const CLOUD_AGENT_PATHS = [
   '.cursor/',
-  '.nvmrc',
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
@@ -74,7 +73,7 @@ export const EVALUATOR_FULL_SCAN_PATHS = [
   'scripts/skill-evaluator-gate.ts',
   'scripts/json-file.ts',
   'scripts/install-skill-evaluator.sh',
-  '.nvmrc',
+  'package.json',
   '.github/workflows/ci.yml',
 ] as const;
 

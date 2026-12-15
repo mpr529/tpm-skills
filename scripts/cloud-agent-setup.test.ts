@@ -568,7 +568,7 @@ function runPnpm({
   }
   writeFileSync(
     join(repo, 'package.json'),
-    JSON.stringify({ packageManager: `pnpm@${PNPM_VERSION}+sha512.abc` })
+    JSON.stringify({ devEngines: { packageManager: { name: 'pnpm', version: PNPM_VERSION } } })
   );
   const result = runShell({
     dir,
@@ -941,7 +941,7 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 });
 
-describe('ensure_node installs the .nvmrc major from nodejs.org', () => {
+describe('ensure_node installs the devEngines.runtime major from nodejs.org', () => {
   /** Runs install_node_from_tarball against the fake root, which starts with a real Node file. */
   function installNodeOnDisk({
     t,
@@ -1117,20 +1117,30 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
     assert.match(setupSource, /\nensure_pnpm\npnpm install --frozen-lockfile\n$/);
   });
 
-  test('setup.sh reads the pnpm version with sed, before Node is installed', () => {
-    const line = setupSource.split('\n').find((row) => row.startsWith('PNPM_VERSION='));
-    assert.ok(line, 'expected a PNPM_VERSION assignment');
-    assert.doesNotMatch(line, /\bnode\b/);
-    const result = spawnSync(BASH, ['-c', `cd "${root}" && ${line} && printf %s "$PNPM_VERSION"`], {
-      env: { PATH: '/usr/bin:/bin' },
-      encoding: 'utf8',
-    });
-    const manager = readJson(
+  test('setup.sh reads the Node major and pnpm version from devEngines with sed, before Node is installed', () => {
+    const versioned = hasFields<{ version: string }>({ version: isString });
+    const devEngines = readJson(
       join(root, 'package.json'),
-      hasFields<{ packageManager: string }>({ packageManager: isString }),
+      hasFields<{
+        devEngines: { runtime: { version: string }; packageManager: { version: string } };
+      }>({ devEngines: hasFields({ runtime: versioned, packageManager: versioned }) }),
       'package.json'
-    ).packageManager;
-    assert.equal(result.stdout, manager.split('@')[1]?.split('+')[0]);
+    ).devEngines;
+    const expected: [string, string | undefined][] = [
+      ['NODE_MAJOR', devEngines.runtime.version.match(/\d+/)?.[0]],
+      ['PNPM_VERSION', devEngines.packageManager.version],
+    ];
+    for (const [name, want] of expected) {
+      const line = setupSource.split('\n').find((row) => row.startsWith(`${name}=`));
+      assert.ok(line, `expected a ${name} assignment`);
+      assert.doesNotMatch(line, /\bnode\b/);
+      const result = spawnSync(BASH, ['-c', `cd "${root}" && ${line} && printf %s "$${name}"`], {
+        env: { PATH: '/usr/bin:/bin' },
+        encoding: 'utf8',
+      });
+      assert.ok(want, `devEngines has no value for ${name}`);
+      assert.equal(result.stdout, want, name);
+    }
   });
 
   test('setup.sh rejects a malformed Node major or pnpm version before either reaches sudo', () => {

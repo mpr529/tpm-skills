@@ -48,7 +48,7 @@ jobs:
 
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: package.json
           package-manager-cache: false
 
       - name: Check whether this push only bumps the version
@@ -83,7 +83,7 @@ jobs:
 
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: package.json
           package-manager-cache: false
 
       - name: Choose the jobs this change needs
@@ -108,7 +108,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.11.1
+      - uses: Workiva/gha-ts/setup-node@v1.12.0
         with:
           run-install: true
 
@@ -175,7 +175,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.11.1
+      - uses: Workiva/gha-ts/setup-node@v1.12.0
         with:
           run-install: true
 
@@ -200,7 +200,7 @@ jobs:
   checks:
     needs: bump-gate
     if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.11.1
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.12.0
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
@@ -225,7 +225,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/python@v3.0.9
+      - uses: Workiva/gha-setup-credentials/python@v3.0.10
         with:
           package-manager: uv
 
@@ -260,7 +260,7 @@ jobs:
 
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: package.json
           package-manager-cache: false
 
       - name: Install pinned SkillEvaluator, SkillSpector, Semgrep and Gitleaks
@@ -322,7 +322,7 @@ jobs:
           path: tpm-skills
           persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/git@v3.0.9
+      - uses: Workiva/gha-setup-credentials/git@v3.0.10
 
       - name: Clone Workiva/ai-marketplace master
         run: git clone --depth 1 --branch master git@github.com:Workiva/ai-marketplace.git ai-marketplace
@@ -330,7 +330,7 @@ jobs:
       - name: Guard ai-marketplace pnpm config
         run: bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace
 
-      - uses: Workiva/gha-setup-credentials/javascript@v3.0.9
+      - uses: Workiva/gha-setup-credentials/javascript@v3.0.10
         with:
           package-manager: pnpm
 
@@ -435,8 +435,8 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="/usr/local/cargo/bin:/usr/local/bin:${PATH}"
-          want_node="$(tr -d '[:space:]' < .nvmrc)"
-          want_pnpm="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
+          want_node="$(node -p "require('./package.json').devEngines.runtime.version.match(/\\d+/)[0]")"
+          want_pnpm="$(node -p "require('./package.json').devEngines.packageManager.version")"
           node --version | grep -q "^v${want_node}\\." || { echo "node is $(node --version), not v${want_node}" >&2; exit 1; }
           [ "$(pnpm --version)" = "$want_pnpm" ] || { echo "pnpm is $(pnpm --version), not ${want_pnpm}" >&2; exit 1; }
           readlink -f "$(command -v pnpm)" | grep -q "/pnpm-${want_pnpm}/pnpm$" || { echo "pnpm did not come from the Artifactory install" >&2; exit 1; }

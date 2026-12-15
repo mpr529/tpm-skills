@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Slack Digest" runs this prompt as written; see automations/slack-digest/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills weekday PR digest (promptVersion: slack-digest/10)
+# tpm-skills weekday PR digest (promptVersion: slack-digest/11)
 
 You are posting the weekday PR digest for the GitHub repo Workiva/tpm-skills to Slack.
 
@@ -42,8 +42,8 @@ Needs more eyes — Infrastructure (any one of these is enough):
 - Adding, removing, or renaming a skill: a new or deleted skills/<name>/ folder, or any change to marketplace.yaml.
 - .github/** (workflows, .github/scripts, CODEOWNERS, zizmor.yml). Exception: .github/ISSUE_TEMPLATE/** and .github/pull_request_template.md count as docs.
 - .cursor/** (environment.json, install.sh, lib.sh, setup.sh, wk-auth.sh, start.sh). Exception: .cursor/BUGBOT.md counts as docs.
-- Build, tooling, and dependency config: package.json, pnpm-lock.yaml, pnpm-workspace.yaml, renovate.json, knip.jsonc, oxlint.config.mjs, oxlint.config.ts, tsconfig*.json, .oxfmtrc.jsonc, aviary.yaml, .husky/**, .lintstagedrc.json, .lintstagedrc.ts, .nvmrc, .gitignore.
-- Repo scripts that are not tests: scripts/** (validate-skills.ts, validate-marketplace.ts, validate_skills.config.json, new-skill.mjs or new-skill.ts, bump-*.mjs or bump-*.ts, run_*.sh, ci-format.mjs or ci-format.ts, sync-nvmrc.mjs or sync-nvmrc.ts; the repo is moving its scripts from .mjs to TypeScript, so either name counts). A change only to scripts/*.test.mjs, or scripts/*.test.ts is a test change.
+- Build, tooling, and dependency config: package.json, pnpm-lock.yaml, pnpm-workspace.yaml, renovate.json, knip.jsonc, oxlint.config.mjs, oxlint.config.ts, tsconfig*.json, .oxfmtrc.jsonc, aviary.yaml, .husky/**, .lintstagedrc.json, .lintstagedrc.ts, .gitignore.
+- Repo scripts that are not tests: scripts/** (validate-skills.ts, validate-marketplace.ts, validate_skills.config.json, new-skill.mjs or new-skill.ts, bump-*.mjs or bump-*.ts, run_*.sh, ci-format.mjs or ci-format.ts; the repo is moving its scripts from .mjs to TypeScript, so either name counts). A change only to scripts/*.test.mjs, or scripts/*.test.ts is a test change.
 - The new-skill scaffold: templates/skill/**.
 - Code that runs inside a skill: skills/*/scripts/**, and code files under skills/*/references/ (*.mjs, *.js, *.ts, for example tpm-highlights-video's assemble.ts, synth.mjs or synth.ts, composition/reel.js).
 - Cursor automation prompts: automations/** (PROMPT.md files run unattended, so a prompt change changes what an automation does). A change only to an automation's README.md (automations/*/README.md) or a test file is docs or tests.

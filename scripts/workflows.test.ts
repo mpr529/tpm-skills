@@ -14,8 +14,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { parse } from 'yaml';
 
@@ -290,7 +290,7 @@ test('skill-evaluator job blocks and holds no credentials', () => {
   const setupNode = steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
   assert.ok(setupNode !== -1 && setupNode < install, 'setup-node runs before the installer');
   assert.deepEqual(steps[setupNode]?.with, {
-    'node-version-file': '.nvmrc',
+    'node-version-file': 'package.json',
     'package-manager-cache': false,
   });
   for (const run of runs) {

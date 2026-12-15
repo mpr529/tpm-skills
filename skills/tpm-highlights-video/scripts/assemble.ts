@@ -52,7 +52,7 @@ export const EXIT_TOOLCHAIN = 2;
 export const EXIT_MANIFEST = 3;
 export const EXIT_RENDER = 4;
 
-export const HYPERFRAMES_VERSION = '0.10.20';
+export const HYPERFRAMES_VERSION = '0.10.21';
 export const NODE_MIN_MAJOR = 26;
 
 const HERE = import.meta.dirname;

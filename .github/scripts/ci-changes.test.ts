@@ -71,7 +71,7 @@ describe('planFor', () => {
     'scripts/skill-evaluator-gate.ts',
     'scripts/json-file.ts',
     'scripts/install-skill-evaluator.sh',
-    '.nvmrc',
+    'package.json',
     '.github/workflows/ci.yml',
   ]) {
     test(`${path} scans every skill`, () => {
@@ -84,7 +84,6 @@ describe('planFor', () => {
   for (const path of [
     '.cursor/setup.sh',
     '.cursor/environment.json',
-    '.nvmrc',
     'package.json',
     'pnpm-lock.yaml',
     '.github/workflows/ci.yml',

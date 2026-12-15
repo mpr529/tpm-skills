@@ -15,6 +15,8 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+
+import { splitFrontmatter } from '../../../scripts/frontmatter.ts';
 import {
   assertCredentialBan,
   assertDataNotInstructions,
@@ -36,7 +38,6 @@ import {
   repoHas,
   sliceBetween,
 } from '../../prompt_checks.ts';
-import { splitFrontmatter } from '../../../scripts/frontmatter.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const { prompt: PROMPT, readme: README } = loadAutomation('skill-review');
