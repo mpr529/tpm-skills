@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { hyperframesPin, setupDepsIntegrity, setupDepsPins } from './bump-skill-release.ts';
 import {
@@ -62,8 +62,8 @@ interface PackageJson {
   packageManager?: string;
   engines?: { node?: string };
   devEngines?: {
-    packageManager?: { name?: string; version?: string };
-    runtime?: { name?: string; version?: string };
+    packageManager?: { name?: string; version?: string; onFail?: string };
+    runtime?: { name?: string; version?: string; onFail?: string };
   };
   scripts: Record<string, string>;
 }
@@ -101,12 +101,6 @@ function jsonataManager(
   );
 }
 
-function majorFromNodeRange(range: string): string | undefined {
-  const match = range.match(/\^?(\d+)/);
-  assert.ok(match, `expected Node semver range: ${range}`);
-  return match[1];
-}
-
 const isRenovateConfig = hasFields<RenovateConfig>({
   customManagers: optional(isArrayOf(isRecord)),
   lockFileMaintenance: optional(isRecord),
@@ -129,7 +123,6 @@ const STATIC_ALLOWED_COMMANDS = [
   '^pnpm install --frozen-lockfile$',
   '^pnpm run renovate:lockfile$',
   '^pnpm run format$',
-  '^pnpm run sync:nvmrc$',
 ];
 
 function expectedAllowedCommands(): string[] {
@@ -325,10 +318,11 @@ test('renovate.json syncs devEngines.packageManager.version via JSONata', () => 
   const pkg = readPackageJson();
   assert.equal(pkg.devEngines?.packageManager?.name, 'pnpm');
   assert.match(pkg.devEngines?.packageManager?.version ?? '', PNPM_SEMVER_RE);
+  assert.equal(pkg.devEngines?.packageManager?.onFail, 'download');
   assert.equal(
     pkg.packageManager,
-    `pnpm@${pkg.devEngines?.packageManager?.version}`,
-    'packageManager should match devEngines.packageManager.version'
+    undefined,
+    'devEngines.packageManager is the one pnpm pin; the top-level packageManager field is legacy'
   );
 
   const pnpmGroup = renovate.packageRules.find(
@@ -361,23 +355,17 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   assert.deepEqual(enginesManager.managerFilePatterns, ['/package.json/']);
   assert.deepEqual(enginesManager.matchStrings, [ENGINES_NODE_JSONATA]);
 
-  const nvmrc = readFileSync(join(root, '.nvmrc'), 'utf8').trim();
-  assert.equal(
-    nvmrc.split('\n')[0],
-    majorFromNodeRange(runtimeVersion),
-    '.nvmrc major should match devEngines.runtime'
-  );
+  // "download" would lock a pnpm-managed Node into pnpm-lock.yaml and run every script on it;
+  // "error" would fail Renovate's post-upgrade tasks, which gha-renovate runs on Node 24.
+  assert.equal(pkg.devEngines?.runtime?.onFail, 'warn');
+  assert.equal(existsSync(join(root, '.nvmrc')), false, 'devEngines.runtime is the one Node pin');
 
   const nodeGroup = renovate.packageRules.find(
     (rule) => rule.matchPackageNames?.includes('node') && rule.groupName === 'node'
   );
   assert.ok(nodeGroup, 'expected a node groupName packageRule in renovate.json');
   assert.equal(nodeGroup.description, 'One PR for devEngines.runtime + engines.node bumps');
-  assert.deepEqual(nodeGroup.postUpgradeTasks, {
-    commands: ['pnpm run sync:nvmrc'],
-    fileFilters: ['.nvmrc', 'package.json'],
-    executionMode: 'update',
-  });
+  assert.equal(nodeGroup.postUpgradeTasks, undefined);
 });
 
 test('renovate holds every package for 7 days, including the pnpm plugin', () => {
@@ -645,11 +633,6 @@ test('renovate reformats and patch-bumps touched skills after Oxfmt bumps', () =
   assert.ok(rule.postUpgradeTasks?.fileFilters?.includes('**/*.{js,mjs,ts,md,yml,yaml}'));
   const pkg = readPackageJson();
   assert.equal(pkg.scripts['bump:oxfmt-skills'], 'node scripts/bump-oxfmt-skills.ts');
-});
-
-test('package.json exposes sync:nvmrc for Renovate node postUpgradeTasks', () => {
-  const pkg = readPackageJson();
-  assert.equal(pkg.scripts['sync:nvmrc'], 'node scripts/sync-nvmrc.ts');
 });
 
 test('package.json exposes renovate:lockfile for Renovate postUpgradeTasks', () => {

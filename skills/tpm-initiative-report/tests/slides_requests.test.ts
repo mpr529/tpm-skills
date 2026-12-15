@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 
+import type { Slide } from '../scripts/slides_api.ts';
 import * as generate from '../scripts/slides_requests.ts';
 import type { Curated, LiveData } from '../scripts/slides_requests.ts';
-import type { Slide } from '../scripts/slides_api.ts';
 import { hasFields, isArrayOf, isNumber, isString, isUnknown, readJson } from './test-json.ts';
 
 const SKILL = join(import.meta.dirname, '..');

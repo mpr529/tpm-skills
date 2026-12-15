@@ -1,9 +1,9 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 
-import { resolveOutDir, writeOutputFile } from './slides_api.ts';
-import type { CellLocation, Dimension, TextRange } from './slides_api.ts';
 import { KT_PLACEHOLDERS, TEMPLATE_PAGES } from './deck_constants.ts';
 import type { KtFieldToken } from './deck_constants.ts';
+import { resolveOutDir, writeOutputFile } from './slides_api.ts';
+import type { CellLocation, Dimension, TextRange } from './slides_api.ts';
 
 const USAGE = [
   'Usage: node scripts/build_requests.ts --data <review.json> --out-dir <dir>',
