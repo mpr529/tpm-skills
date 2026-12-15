@@ -5,6 +5,7 @@
   "trailingComma": "es5",
   "sortPackageJson": false,
   "embeddedLanguageFormatting": "off",
+  "sortImports": true,
   "overrides": [
     {
       "files": ["skills/**/*.md", "AGENTS.md"],

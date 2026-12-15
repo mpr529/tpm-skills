@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { defined } from './assert-defined.ts';
 import {
   collectErrors,
   installableSkills,
@@ -14,7 +15,6 @@ import {
   parseManifest,
   pyRepr,
 } from './validate-marketplace.ts';
-import { defined } from './assert-defined.ts';
 
 const VALID_MANIFEST = `# comment line
 version: 1

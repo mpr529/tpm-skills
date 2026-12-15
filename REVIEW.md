@@ -264,8 +264,9 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   the `node` link last; pnpm comes from Artifactory (`npm pack` of `pnpm` and
   `@pnpm/exe.<platform>`) the same way. Push back on nvm, Corepack, a GitHub release for pnpm, an
   install that writes over the live copy, a Node checksum taken from anywhere but the release's
-  `SHASUMS256.txt`, and a uv or Python install on the VM. `setup.sh` reads `packageManager` with
-  `sed` because it runs before Node is installed.
+  `SHASUMS256.txt`, and a uv or Python install on the VM. `setup.sh` reads `devEngines` with
+  `sed` because it runs before Node is installed. Push back on bringing back `.nvmrc` or a
+  top-level `packageManager`: `devEngines` is the one place Node and pnpm versions live.
 - A `pull_request` `branches` filter in `ci.yml` is `['**']`, never `['*']`: `*` stops at `/`, so
   a pull request stacked on a `cursor/...` branch would get no CI. `scripts/workflows.test.ts`
   checks it.

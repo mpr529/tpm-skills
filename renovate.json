@@ -104,7 +104,7 @@
   ],
   "packageRules": [
     {
-      "description": "One PR for Corepack packageManager + devEngines pnpm",
+      "description": "One PR for every devEngines.packageManager pnpm bump",
       "matchPackageNames": ["pnpm"],
       "groupName": "pnpm"
     },
@@ -149,12 +149,7 @@
     {
       "description": "One PR for devEngines.runtime + engines.node bumps",
       "matchPackageNames": ["node"],
-      "groupName": "node",
-      "postUpgradeTasks": {
-        "commands": ["pnpm run sync:nvmrc"],
-        "fileFilters": [".nvmrc", "package.json"],
-        "executionMode": "update"
-      }
+      "groupName": "node"
     },
     {
       "description": "Reformat markdown/YAML after Oxfmt bumps (pre-1.0 output can change), then patch-bump every skill the reformat touched",
