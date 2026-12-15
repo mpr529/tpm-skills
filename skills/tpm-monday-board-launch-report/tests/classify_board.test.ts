@@ -224,10 +224,141 @@ describe('sections (quality rules 4 to 6)', () => {
     assert.deepEqual(cellDates(''), {});
   });
 
+  test('a subitem timeline wins over its date column, in both directions', () => {
+    const roots = readItems([
+      {
+        items: [
+          {
+            id: 1,
+            name: 'Parent',
+            url: 'https://northwind.example.com/boards/1001/pulses/1',
+            column_values: { status: 'Not Started', person: 'Pat Lee' },
+            subitems: [
+              {
+                id: 2,
+                name: 'Timed child',
+                url: 'https://northwind.example.com/boards/1002/pulses/2',
+                column_values: {
+                  status_sub: 'Stuck',
+                  person_sub: 'Pat Lee',
+                  timeline_sub: '2026-12-07 - 2026-12-12',
+                  date0: '2026-12-01',
+                },
+              },
+              {
+                id: 3,
+                name: 'Late timed child',
+                url: 'https://northwind.example.com/boards/1002/pulses/3',
+                column_values: {
+                  status_sub: 'Stuck',
+                  person_sub: 'Pat Lee',
+                  timeline_sub: '2026-11-20 - 2026-12-01',
+                  date0: '2026-12-10',
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    const r = buildReport(
+      roots,
+      options({
+        sub: {
+          status: 'status_sub',
+          owner: 'person_sub',
+          timeline: 'timeline_sub',
+          date: 'date0',
+          active: ['Working on it'],
+          terminal: ['Done', "Won't do"],
+        },
+      })
+    );
+    const byId = (id: string) => r.rows.find((row) => row.id === id);
+    assert.equal(byId('2')?.section, 'upcoming');
+    assert.equal(byId('2')?.dates, '2026-12-07 to 2026-12-12');
+    assert.equal(byId('3')?.section, 'past-due');
+    assert.equal(byId('3')?.dates, '2026-11-20 to 2026-12-01');
+  });
+
+  test('active and terminal labels match across case, spaces and apostrophes', () => {
+    const roots = readItems([
+      {
+        items: [
+          {
+            id: 1,
+            name: 'Shouted active parent',
+            url: 'https://northwind.example.com/boards/1001/pulses/1',
+            column_values: {
+              status: '  in progress  ',
+              person: 'Ana Diaz',
+              timeline: '2026-12-01 - 2026-12-20',
+            },
+          },
+          {
+            id: 2,
+            name: 'Shouted done parent',
+            url: 'https://northwind.example.com/boards/1001/pulses/2',
+            column_values: {
+              status: 'DONE',
+              person: 'Ana Diaz',
+              timeline: '2026-12-01 - 2026-12-20',
+            },
+          },
+          {
+            id: 3,
+            name: 'Parent',
+            url: 'https://northwind.example.com/boards/1001/pulses/3',
+            column_values: { status: 'Not Started', person: 'Bo Chen' },
+            subitems: [
+              {
+                id: 4,
+                name: 'Shouted active child',
+                url: 'https://northwind.example.com/boards/1002/pulses/4',
+                column_values: {
+                  status_sub: '  WORKING ON IT ',
+                  person_sub: 'Bo Chen',
+                  date0: '2026-12-10',
+                },
+              },
+              {
+                id: 5,
+                name: 'Shouted closed child',
+                url: 'https://northwind.example.com/boards/1002/pulses/5',
+                column_values: {
+                  status_sub: "WON'T DO",
+                  person_sub: 'Bo Chen',
+                  date0: '2026-12-01',
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    const r = buildReport(roots, options());
+    assert.deepEqual(
+      r.rows.map((row) => row.id),
+      ['1', '4']
+    );
+    assert.ok(r.rows.every((row) => row.section === 'in-progress'));
+  });
+
   test('the report states today and the week window once, as ISO dates', () => {
     const md = report().markdown;
     const line = 'Today: 2026-12-09. Week window: 2026-12-07 (Monday) to 2026-12-13 (Sunday).';
     assert.equal(md.split(line).length, 2);
+  });
+
+  test('the header names the board and links the board URL', () => {
+    const prefix =
+      '# Northwind Launch (Jan 15th): launch board report\n\n' +
+      'Board: [Northwind Launch (Jan 15th)](https://northwind.example.com/boards/1001)\n\n' +
+      'Today: 2026-12-09. Week window: 2026-12-07 (Monday) to 2026-12-13 (Sunday).\n';
+    assert.ok(report().markdown.startsWith(prefix));
+    assert.ok(
+      report({ boardUrl: undefined }).markdown.includes('\nBoard: Northwind Launch (Jan 15th)\n')
+    );
   });
 });
 
@@ -254,6 +385,43 @@ describe('assignee blocks (quality rules 7 and 8)', () => {
     const md = report().markdown;
     assert.ok(block(md, 'Ana Diaz').includes(link));
     assert.ok(block(md, 'Bo Chen').includes(link));
+  });
+
+  test('a row with no owner is listed under Unassigned, last', () => {
+    const roots = readItems([
+      {
+        items: [
+          {
+            id: 1,
+            name: 'Owned',
+            url: 'https://northwind.example.com/boards/1001/pulses/1',
+            column_values: {
+              status: 'In Progress',
+              person: 'Ana Diaz',
+              timeline: '2026-12-01 - 2026-12-20',
+            },
+          },
+          {
+            id: 2,
+            name: 'Ownerless',
+            url: 'https://northwind.example.com/boards/1001/pulses/2',
+            column_values: {
+              status: 'In Progress',
+              person: '',
+              timeline: '2026-12-01 - 2026-12-20',
+            },
+          },
+        ],
+      },
+    ]);
+    const md = buildReport(roots, options()).markdown;
+    const names = [...md.matchAll(/^### (.*)$/gm)].map((m) => m[1]);
+    assert.deepEqual(names, ['Ana Diaz', 'Unassigned']);
+    assert.ok(
+      block(md, 'Unassigned').includes(
+        '[Ownerless](https://northwind.example.com/boards/1001/pulses/2)'
+      )
+    );
   });
 
   test('blocks sort by surname and empty subsections say *none*', () => {

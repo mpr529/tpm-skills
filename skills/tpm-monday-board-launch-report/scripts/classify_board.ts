@@ -120,7 +120,7 @@ export interface Report {
 
 /** Normalizes a label for matching: case, surrounding space and curly apostrophes do not count. */
 export function norm(label: string): string {
-  return label.trim().toLowerCase().replaceAll('’', "'");
+  return label.replaceAll('’', "'");
 }
 
 function parseMaybeJson(value: unknown): unknown {
@@ -342,15 +342,15 @@ function rowDates(
   item: Item,
   cols: Columns
 ): { start?: string; end?: string; kind: 'timeline' | 'date' | 'none' } {
-  const timeline = cols.timeline ? cellDates(item.cells.get(cols.timeline)) : {};
-  if (timeline.end) return { ...timeline, kind: 'timeline' };
   const date = cols.date ? cellDates(item.cells.get(cols.date)) : {};
   if (date.end) return { ...date, kind: 'date' };
+  const timeline = cols.timeline ? cellDates(item.cells.get(cols.timeline)) : {};
+  if (timeline.end) return { ...timeline, kind: 'timeline' };
   return { kind: 'none' };
 }
 
 function sortKey(name: string): string {
-  if (name === UNASSIGNED) return '￿';
+  if (name === UNASSIGNED) return '';
   const parts = name.trim().split(/\s+/);
   return `${(parts[parts.length - 1] ?? '').toLowerCase()} ${name.toLowerCase()}`;
 }
@@ -432,7 +432,7 @@ export function render(rows: Row[], opt: Options): string {
   for (const r of rows) titles.set(r.title, (titles.get(r.title) ?? 0) + 1);
   const people = new Map<string, Row[]>();
   for (const r of rows) for (const o of r.owners) people.set(o, [...(people.get(o) ?? []), r]);
-  const board = opt.boardUrl ? `[${opt.boardName}](${opt.boardUrl})` : opt.boardName;
+  const board = opt.boardName;
   const out = [
     `# ${opt.boardName}: launch board report`,
     '',
