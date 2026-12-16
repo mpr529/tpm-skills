@@ -1024,9 +1024,10 @@ test('the README gives the UTC cron and the Central time it targets', () => {
 
 test('the scope fence is extended regex and lets a Hard rule 10 validator file through', () => {
   const fence = prompt.match(/`git diff --name-only origin\/master \| (grep -v -E '[^`]+)`/);
-  assert.ok(fence, 'the first fence is not a grep -v -E');
+  const command = fence?.[1];
+  assert.ok(command, 'the first fence is not a grep -v -E');
   const run = (paths: string[]) =>
-    spawnSync('sh', ['-c', fence[1].replace('<skill>', 'tpm-x')], {
+    spawnSync('sh', ['-c', command.replace('<skill>', 'tpm-x')], {
       input: paths.join('\n') + '\n',
       encoding: 'utf8',
     }).stdout.trim();
@@ -1040,7 +1041,11 @@ test('the scope fence is extended regex and lets a Hard rule 10 validator file t
     ''
   );
   assert.equal(
-    run(['scripts/skill-evaluator-gate.ts', '.github/workflows/ci.yml', 'scripts/frontmatter.test.ts']),
+    run([
+      'scripts/skill-evaluator-gate.ts',
+      '.github/workflows/ci.yml',
+      'scripts/frontmatter.test.ts',
+    ]),
     'scripts/skill-evaluator-gate.ts\n.github/workflows/ci.yml\nscripts/frontmatter.test.ts'
   );
 });
