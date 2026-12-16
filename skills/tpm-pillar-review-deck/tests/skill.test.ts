@@ -346,9 +346,9 @@ describe('cone forecast contract', () => {
       assert.equal(file.tickets['GONE-1']?.issue, null);
       assert.ok(file.tickets['E-1']?.issue);
 
-      const cone = run(dir, 'cone', 'E-1:2099-01-01', '--input', 'in.json', '--json');
-      assert.equal(cone.status, 3, cone.stderr);
-      const out = JSON.parse(cone.stdout) as { needs: Array<{ kind: string; keys?: string[] }> };
+      const result = run(dir, 'cone', 'E-1:2099-01-01', '--input', 'in.json', '--json');
+      assert.equal(result.status, 3, result.stderr);
+      const out = JSON.parse(result.stdout) as { needs: Array<{ kind: string; keys?: string[] }> };
       assert.equal(out.needs[0]?.kind, 'epicChildren');
     });
 
@@ -356,9 +356,9 @@ describe('cone forecast contract', () => {
       const dir = workDir(t);
       const old = { fetchedAt: '2020-01-01T00:00:00.000Z', tickets: {} };
       writeFileSync(join(dir, 'in.json'), JSON.stringify(old));
-      const cone = run(dir, 'cone', 'E-1:2099-01-01', '--input', 'in.json', '--json');
-      assert.equal(cone.status, 2);
-      assert.match(cone.stdout + cone.stderr, /stale_input/);
+      const result = run(dir, 'cone', 'E-1:2099-01-01', '--input', 'in.json', '--json');
+      assert.equal(result.status, 2);
+      assert.match(result.stdout + result.stderr, /stale_input/);
     });
   });
 
