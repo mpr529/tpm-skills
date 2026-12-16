@@ -9,7 +9,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
-import { ASK_STATES, ASK_VERDICTS } from '../scripts/build_requests.ts';
+import {
+  ASK_STATES,
+  ASK_VERDICTS,
+  BOARD_CALLS,
+  DECK_TOKENS,
+  KT_TOKENS,
+  L1_TOKENS,
+} from '../scripts/build_requests.ts';
+import { TEMPLATE_PAGES } from '../scripts/deck_constants.ts';
 import { DEPS, INTEGRITY } from '../scripts/setup.ts';
 import { numberedItems, registerPackageSmoke, section, Skill, tableHeader } from './skill-smoke.ts';
 import { hasFields, isArrayOf, isNumber, isRecord, isString, readJson } from './test-json.ts';
@@ -425,6 +433,103 @@ describe('cone forecast contract', () => {
       ),
     ].sort();
     assert.deepEqual(listed, emitted);
+  });
+});
+
+describe('cross-file contracts', () => {
+  const tickedIn = (text: string): string[] =>
+    [...text.matchAll(/`([^`]*)`/g)].map((m) => m[1] ?? '');
+  const contract = (): string => SKILL.read('references/template_contract.md');
+
+  test('the template contract lists every token the builder replaces, grouped as the script groups them', () => {
+    const tokens = section({ text: contract(), title: 'Tokens' });
+    const group = (pattern: RegExp): string[] => tickedIn(tokens.match(pattern)?.[1] ?? '');
+    const deckWide = group(/Deck-wide, replaced everywhere in one pass: ([^.]+)\./);
+    const perTopic = group(/Per key topic page, replaced with[^:]*: ([^.]+)\./);
+    const perL1 = group(/Per appendix page: ([^.]+)\./);
+    assert.ok(deckWide.length > 0, 'no deck-wide token list in template_contract.md');
+    assert.ok(perTopic.length > 0, 'no key topic token list in template_contract.md');
+    assert.ok(perL1.length > 0, 'no appendix token list in template_contract.md');
+    assert.deepEqual(deckWide, [...DECK_TOKENS]);
+    assert.deepEqual(perTopic, [...KT_TOKENS]);
+    assert.deepEqual(perL1, [...L1_TOKENS]);
+  });
+
+  test('the template contract slide table lists the template pages in script order', () => {
+    const table = section({ text: contract(), title: 'Slides, in order' });
+    const listed = tickedIn(table).filter((v) => /^s\d+_pg$|^kt\d_pg$|^dm_pg$/.test(v));
+    assert.deepEqual(listed, [...TEMPLATE_PAGES]);
+  });
+
+  test('the template file id agrees in SKILL.md, the process reference and the contract', () => {
+    const inSkill = SKILL.read().match(/template, `([^`]+)`/)?.[1];
+    const inProcess = SKILL.read('references/process-reference.md').match(
+      /template deck \(`([^`]+)`/
+    )?.[1];
+    const inContract = contract().match(/file id `([^`]+)`/)?.[1];
+    assert.ok(inSkill, 'SKILL.md names no template file id');
+    assert.equal(inProcess, inSkill);
+    assert.equal(inContract, inSkill);
+  });
+
+  test('every board call the builder accepts is listed in data_sources.md and review_json.md', () => {
+    const calls = Object.keys(BOARD_CALLS).sort();
+    const rows = section({
+      text: SKILL.read('references/data_sources.md'),
+      title: 'Board roadmap rows',
+    });
+    const callsTable = rows.split('| `board.items[]` field')[0] ?? '';
+    const listed = [...callsTable.matchAll(/^\| `([^`]+)` \|/gm)]
+      .map((m) => m[1] ?? '')
+      .filter((v) => v !== 'call')
+      .sort();
+    assert.deepEqual(listed, calls);
+    const sentence =
+      SKILL.read('references/review_json.md').match(/`call`: one of ([^.]+)\./)?.[1] ?? '';
+    assert.deepEqual(tickedIn(sentence).sort(), calls);
+  });
+
+  test('the pillar Jira labels agree between data_sources.md and the process reference', () => {
+    const table = section({
+      text: SKILL.read('references/data_sources.md'),
+      title: 'Pillar → Jira label',
+    });
+    const labels: Record<string, string> = {};
+    for (const m of table.matchAll(/^\| ([^|]+) \| `([a-z_]+)` \|/gm)) {
+      labels[(m[1] ?? '').trim()] = m[2] ?? '';
+    }
+    assert.ok(Object.keys(labels).length > 0, 'no pillar labels in data_sources.md');
+    const sentence = SKILL.read('references/process-reference.md').match(
+      /carrying the pillar's Jira label \(([^;]+); the table is in/
+    )?.[1];
+    assert.ok(sentence, 'the process reference names no pillar labels');
+    const restated: Record<string, string> = {};
+    for (const part of sentence.split(', ')) {
+      const m = part.match(/^([^`]+) `([^`]+)`$/);
+      assert.ok(m, `cannot read pillar label "${part}"`);
+      restated[(m[1] ?? '').trim()] = m[2] ?? '';
+    }
+    assert.deepEqual(restated, labels);
+  });
+
+  test('the template contract enumerates the asks copy wherever it enumerates the other copies', () => {
+    const text = contract();
+    const gray = text.match(/Batch 1 deletes the gray note[^.]+\./)?.[0] ?? '';
+    assert.match(gray, /`ak_nt`/, 'the gray notes paragraph omits the asks copy note');
+    const update = section({ text, title: 'Update mode' });
+    assert.match(update, /`ak_pg` may be missing/, 'update mode omits the asks copy');
+    assert.match(update, /key efforts, and asks slides/, 'update mode omits the asks slide shapes');
+    const style = section({ text, title: 'Style map' });
+    const redRow = style.split('\n').find((line) => line.includes('Ask status beyond cone')) ?? '';
+    for (const state of ['ticket missing', 'ticket not found', 'cancelled']) {
+      assert.ok(redRow.includes(state), `the style map red ask statuses omit ${state}`);
+      assert.ok(
+        section({ text, title: 'Asks of the pillar (`ak_pg`)' }).includes(state),
+        `the asks colour summary omits ${state}`
+      );
+    }
+    const shorter = section({ text, title: 'Shorter slide text' });
+    assert.match(shorter, /^\| `ak_pg` \|/m, 'the shorter slide text table omits the asks copy');
   });
 });
 
