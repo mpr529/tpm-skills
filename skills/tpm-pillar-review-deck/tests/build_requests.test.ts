@@ -2931,6 +2931,7 @@ test('the usage text names the TypeScript script', () => {
     const cases: Ask[] = [
       { ...base, state: 'no_ticket', ticket: '', verdict: 'unknown' },
       { ...base, state: 'not_found', ticket: '', verdict: 'unknown' },
+      { ...base, state: 'cancelled', verdict: '' },
       { ...base, state: 'delivered', verdict: 'delivered_late', delivered_on: '2026-11-25' },
       { ...base, state: 'forecast', verdict: 'on_track', forecast },
       { ...base, state: 'forecast', verdict: 'at_risk', forecast },
