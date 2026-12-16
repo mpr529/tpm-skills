@@ -264,7 +264,8 @@ describe('cone forecast contract', () => {
 
   test('installs the pinned CLI and runs it from the Jira MCP, never from a token', () => {
     assert.match(cone(), /node <skill-dir>\/scripts\/setup\.ts --deps work\/deps/);
-    assert.match(cone(), /@workiva\/initiative-cli\/bundle\/initiative\.mjs/);
+    assert.match(cone(), /@workiva\/initiative-cli/);
+    assert.match(cone(), /node <cone-cli> cone/);
     assert.doesNotMatch(cone(), /vendor\/initiative/);
     assert.doesNotMatch(cone(), /gh api/);
     assert.match(cone(), /--add-issues/);
@@ -279,7 +280,12 @@ describe('cone forecast contract', () => {
 
   test(
     'pins a published version of the CLI with its integrity',
-    { todo: 'fill in the pin once @workiva/initiative-cli is published (tpm-utility-apps#1089)' },
+    {
+      skip:
+        DEPS['@workiva/initiative-cli'] === '0.0.0'
+          ? 'placeholder pin: fill it in once @workiva/initiative-cli is published (tpm-utility-apps#1089)'
+          : false,
+    },
     () => {
       const pin = DEPS['@workiva/initiative-cli'] ?? '';
       assert.notEqual(pin, '0.0.0');

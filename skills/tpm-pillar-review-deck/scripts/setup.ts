@@ -437,6 +437,8 @@ export function main(argv: readonly string[], options: MainOptions = {}): number
       runner: options.runner,
     });
     out(`setup.ts: ${pinsSummary()} in ${modules}`);
+    const [name = '', file = ''] = REQUIRED_FILES[0] ?? [];
+    out(`setup.ts: run the CLI with: node ${path.join(modules, name, file)}`);
     return EXIT_OK;
   } catch (error) {
     if (!(error instanceof SetupError)) throw error;
