@@ -189,7 +189,7 @@ function timeOf(value: string): number {
 
 /** The app's order: Materialized, Raised to L1, Priority, then `last_updated` oldest first. */
 export function compareRisks(a: Shaped, b: Shaped): number {
-  const rank = (r: Shaped) => PRIORITY_ORDER.indexOf(r.priority as (typeof PRIORITY_ORDER)[number]);
+  const rank = (r: Shaped) => PRIORITY_ORDER.findIndex((p) => p === r.priority);
   return (
     Number(b.materialized) - Number(a.materialized) ||
     Number(b.raised) - Number(a.raised) ||
@@ -382,9 +382,15 @@ function scopeFrom(values: Flags): Scope {
 }
 
 function filtersFrom(values: string[]): Filter[] {
-  const bad = values.filter((v) => !(FILTERS as readonly string[]).includes(v));
+  const filters: Filter[] = [];
+  const bad: string[] = [];
+  for (const v of values) {
+    const filter = FILTERS.find((f) => f === v);
+    if (filter === undefined) bad.push(v);
+    else filters.push(filter);
+  }
   if (bad.length > 0) throw new InputError(`--only ${bad.join(', ')}: use ${FILTERS.join(', ')}`);
-  return values as Filter[];
+  return filters;
 }
 
 /** Valid JSON, compact for an agent to read: one line per top-level field and one per risk. */

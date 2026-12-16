@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
-  version: "1.4.0"
-  updated: "2026-12-04"
+  version: "1.5.3"
+  updated: "2026-12-14"
 ---
 
 # Sprint review slide
@@ -58,7 +58,7 @@ Run Steps 1 to 8 in order. Before each of Steps 2 to 8, read its section in [ref
 1. **Ask which team.** Ask first, as a single-choice question, unless the user already named a team, project key, or board. Offer the teams in [references/team_projects.md](references/team_projects.md) plus "Other" (any Jira project keys, or a board URL whose `rapidView=<id>` is the board id).
 2. **Resolve field ids and find the sprint.** `jira_get_fields` for the Sprint, Epic Link and points ids; `jira_search_issues` with `sprint in openSprints()` only to discover sprints (`sprint_tools.ts sprints` on a saved file). One ACTIVE sprint → use it; several → ask; none → offer the latest CLOSED one.
 3. **Pull the sprint's work.** `jira_search_issues` with `sprint = <id> ORDER BY key`, paginated. Save every page unchanged to a file (use the saved file; write an inline result unchanged) and run `node $SK/scripts/sprint_tools.ts summarize <page files…>`. Never tally tickets by hand. Ask the user about every ticket in a `no-epic` or `parent:<KEY>` group.
-4. **Walk up to the L2 and L1.** Follow `partly makes up` links up to the TPMO Initiative, at most 4 hops, reusing chains already resolved. Never batch-get TPMO issues with `issuelinks`. Show an unlinked epic as "Not linked to an L2"; `TPMO-817` is KTLO.
+4. **Walk up to the L2 and L1.** Follow `partly makes up` links up to the TPMO Initiative, at most 4 hops, reusing chains already resolved. In this walk, never batch-get TPMO issues with `issuelinks`. Show an unlinked epic as "Not linked to an L2"; `TPMO-817` is KTLO.
 5. **Sprint goals.** Split the sprint goal into 1–4 goals; if it is empty, ask the user to paste goals or approve drafts labeled as drafts. Map each goal to its epics and tickets and show the mapping.
 6. **Results and approval.** Done / total per goal from the Step 3 counts, never points; status `met`, `partial` or `missed`; result text ≤ 110 characters. Search Drive for the folder and title, show the goal | L2 | status | done/total | result table, and ask the approval question. Do not continue without a yes.
 7. **Choose the anchor.** `L2`, `L1` or `team` by where the non-KTLO goals sit; description 1–2 sentences, at most 300 characters, from the issue's Vision or Scope.
@@ -100,7 +100,7 @@ Run Steps 1 to 8 in order. Before each of Steps 2 to 8, read its section in [ref
 1. Step 1 asks for the team before any Jira call, unless the request already named one.
 2. Exactly one sprint is pinned (`sprint = <id>`) before Step 3; `openSprints()` is used only to discover sprints.
 3. Every goal on the slide maps to an L2, to KTLO, or to "Not linked to an L2".
-4. No TPMO issue is fetched with `issuelinks`.
+4. No TPMO issue is fetched with `issuelinks` in the Step 4 walk.
 5. Drafted goals are labeled as drafts until the user approves them.
 6. Every result's done / total matches the counts `sprint_tools.ts summarize` printed in Step 3; none was tallied by hand.
 7. Nothing is created in Drive before the user approves the Step 6 table, and an existing file with the same title is never overwritten.
@@ -110,3 +110,4 @@ Run Steps 1 to 8 in order. Before each of Steps 2 to 8, read its section in [ref
 ## Related skills
 
 - **`tpm-async-standup-threads`** — groups the same active sprint by epic for daily async standups. See [`../tpm-async-standup-threads/SKILL.md`](../tpm-async-standup-threads/SKILL.md).
+- **`tpm-jira-hierarchy-scan`** — finds and fixes the epics this slide shows as "Not linked to an L2". See [`../tpm-jira-hierarchy-scan/SKILL.md`](../tpm-jira-hierarchy-scan/SKILL.md).

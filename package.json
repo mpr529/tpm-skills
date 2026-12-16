@@ -1,9 +1,8 @@
 {
   "name": "@workiva/tpm-skills",
-  "version": "0.2.229",
+  "version": "0.2.279",
   "description": "Workiva TPM skills for the Workiva AI Marketplace, plus repo tooling.",
   "type": "module",
-  "packageManager": "pnpm@12.24.0",
   "engines": {
     "node": "^26.0.0"
   },
@@ -27,7 +26,6 @@
     "test": "pnpm run test:node && pnpm run test:skills",
     "test:node": "REQUIRE_PNPM=1 node --test ${TEST_REPORTS_DIR:+--test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=$TEST_REPORTS_DIR/node.xml} scripts/*.test.ts automations/*.test.ts automations/*/tests/*.test.ts .github/scripts/*.test.ts",
     "test:skills": "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh",
-    "sync:nvmrc": "node scripts/sync-nvmrc.ts",
     "renovate:lockfile": "pnpm install --no-frozen-lockfile",
     "bump:skill": "node scripts/bump-skill.ts",
     "bump:hyperframes-skill": "node scripts/bump-hyperframes-skill.ts",
@@ -46,7 +44,7 @@
     "husky": "^9.1.7",
     "knip": "^6.23.0",
     "lint-staged": "^17.0.8",
-    "oxfmt": "^0.80.0",
+    "oxfmt": "^0.82.0",
     "oxlint": "^1.83.0",
     "typescript": "^6.0.3",
     "yaml": "^2.9.1"
@@ -54,10 +52,12 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.24.0"
+      "onFail": "download",
+      "version": "12.28.0"
     },
     "runtime": {
       "name": "node",
+      "onFail": "warn",
       "version": "^26.0.0"
     }
   }

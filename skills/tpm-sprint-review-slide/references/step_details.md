@@ -27,7 +27,7 @@ The helper puts tickets it cannot place in a leftover group: `no-epic` (no Epic 
 
 For each epic, run `jira_search_issues` with `issue in linkedIssues("<KEY>", "partly makes up")` (fields summary, issuetype, project) and repeat on each parent until it reaches `project = TPMO AND issuetype = Initiative`, at most 4 hops. The first TPMO Epic on the way up is the L2; the Initiative is the L1. Remember each issue's parent by key: when a walk reaches an issue already resolved for another epic, reuse its chain instead of searching again.
 
-- Never batch-get TPMO issues with `issuelinks`. An L2 or L1 can carry 1,000+ links and return megabytes.
+- In this walk, never batch-get TPMO issues with `issuelinks`. An L2 or L1 can carry 1,000+ links and return megabytes, and a sprint walk climbs from many epics. `tpm-jira-park-epic` reads one named epic's links, and `tpm-jira-hierarchy-scan` reads a team's epics and their parents, so they fetch `issuelinks` by design; the rule here does not apply to them.
 - An epic with no upward link is "Not linked to an L2". Show it; never hide it.
 - `TPMO-817` is the KTLO L1. Treat its goals as KTLO, not a capability.
 

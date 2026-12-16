@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.2.0
+**Version:** 1.2.2
 
 ---
 
@@ -56,6 +56,8 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.2 | 2026-12-11 | TPM Skills Repository | Tighten TypeScript types in query_risks.ts and the shared sheet_rows script and name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
+| 1.2.1 | 2026-12-07 | TPM Skills Repository | Wraps the severity table in the shared heads-up-severity-table block |
 | 1.2.0 | 2026-12-04 | TPM Skills Repository | query_risks.ts lists open risks whose last_updated is blank or not a date under undated, also under --only update-due, which hides them from risks while the other --only filters still apply; computed_rules.md says how they are treated. The key state comes from the shared keyState in sheet_rows.ts, so it matches tpm-heads-up-onboarding. process-reference.md points to computed_rules.md for the Priority and stale rules. |
 | 1.1.0 | 2026-12-04 | TPM Skills Repository | Added scripts/query_risks.ts, which reads the saved Ledgers and Risks tabs and prints counts plus the 10 most urgent risks for an initiative, capability, R-ID or the whole company. A read-only sub-agent does the reads only for company-wide or multi-initiative questions; a single R-ID needs none. SKILL.md is shorter, with detail moved to references/, an Available Scripts table and scripts/package.json. |
 | 1.0.2 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, added a Related skills section with sibling links to SKILL.md, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings Replaced emoji that carried a variation selector (U+FE0F) with plain-emoji equivalents in the chat display tables. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |

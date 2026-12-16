@@ -5,8 +5,6 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
 
-import * as generate from '../scripts/slides_requests.ts';
-import type { Capability } from '../scripts/slides_requests.ts';
 import type {
   CellLocation,
   Deck,
@@ -18,6 +16,8 @@ import type {
   TextRange,
   TextStyle,
 } from '../scripts/slides_api.ts';
+import * as generate from '../scripts/slides_requests.ts';
+import type { Capability } from '../scripts/slides_requests.ts';
 import { defined } from './assert-defined.ts';
 import {
   hasFields,

@@ -26,6 +26,7 @@ import {
   type NpmExec,
   npmIntegrity,
   npmView,
+  refreshSetupDepsSkills,
   setupDepsIntegrity,
   setupDepsPins,
   setupDepsSummary,
@@ -486,4 +487,42 @@ test('bumpSkillRelease refuses a SKILL.md whose metadata has no version', () => 
     /no metadata\.version/
   );
   rmSync(root, { recursive: true, force: true });
+});
+
+test('refreshSetupDepsSkills hands setup.ts to the formatter even when the changelog already records the bump', () => {
+  const skillsDir = mkdtempSync(join(tmpdir(), 'bump-setup-deps-'));
+  const fixture = skillFixture();
+  const skillRoot = join(skillsDir, 'example');
+  mkdirSync(join(skillRoot, 'references'), { recursive: true });
+  mkdirSync(join(skillRoot, 'scripts'), { recursive: true });
+  for (const file of ['SKILL.md', join('references', 'process-reference.md')]) {
+    copyFileSync(join(fixture, file), join(skillRoot, file));
+  }
+  const setupPath = join(skillRoot, 'scripts', 'setup.ts');
+  writeFileSync(
+    setupPath,
+    "export const DEPS = {\n  gsap: '3.15.2',\n};\n\nexport const INTEGRITY = {\n  gsap: 'old',\n};\n"
+  );
+  const run = () =>
+    refreshSetupDepsSkills({
+      skillsDir,
+      pinsAtHead: () => ({ gsap: '3.15.1' }),
+      integrityFor: () => GSAP_SHA,
+      dependenciesFor: () => '',
+      options: { today: '2026-10-06' },
+    });
+  const processPath = join(skillRoot, 'references', 'process-reference.md');
+
+  const first = run();
+  assert.ok(first.includes(setupPath));
+  assert.ok(first.includes(processPath));
+  assert.match(readFileSync(processPath, 'utf8'), /Install gsap 3\.15\.2 at build\./);
+
+  const second = run();
+  assert.deepEqual(second, [setupPath]);
+  assert.match(readFileSync(setupPath, 'utf8'), new RegExp(GSAP_SHA.replace(/\+/g, '\\+')));
+  assert.equal(readFileSync(processPath, 'utf8').match(/Install gsap/g)?.length, 1);
+
+  rmSync(skillsDir, { recursive: true, force: true });
+  rmSync(fixture, { recursive: true, force: true });
 });

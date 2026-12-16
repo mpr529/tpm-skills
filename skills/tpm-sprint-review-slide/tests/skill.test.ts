@@ -5,10 +5,10 @@
  */
 
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { registerPackageSmoke, section, Skill } from './skill-smoke.ts';
+import { registerPackageSmoke, section, Skill, tableWith } from './skill-smoke.ts';
 import { isArrayOf, isString, parseJson } from './test-json.ts';
 
 const SKILL = new Skill(import.meta.filename);
@@ -23,6 +23,29 @@ const brief = (): string => section({ text: flow(), title: 'Sub-agent brief' });
 test('SKILL.md links the sample slide.json it ships as an asset', () => {
   assert.ok(existsSync(SKILL.path('assets/example_slide.json')));
   assert.ok(SKILL.read().includes('[assets/example_slide.json](assets/example_slide.json)'));
+});
+
+describe('the files the docs name exist and are listed', () => {
+  test('the Available Scripts table names every script in scripts/', () => {
+    const table = section({ text: SKILL.read(), title: 'Available Scripts' });
+    const shipped = readdirSync(SKILL.path('scripts')).filter((file) => file.endsWith('.ts'));
+    assert.ok(shipped.length > 0);
+    for (const file of shipped) {
+      assert.ok(
+        table.includes(`scripts/${file}`),
+        `Available Scripts does not name scripts/${file}`
+      );
+    }
+  });
+
+  test('every team preset has a File label, with no slash in it', () => {
+    const rows = tableWith(SKILL.read('references/team_projects.md'), 'Team', 'File label');
+    assert.ok(rows.length > 0);
+    for (const row of rows) {
+      const label = row['File label'] ?? '';
+      assert.ok(label && !label.includes('/'), `${row['Team'] ?? '?'} has File label "${label}"`);
+    }
+  });
 });
 
 describe('ticket counts come from sprint_tools.ts, never a hand tally', () => {

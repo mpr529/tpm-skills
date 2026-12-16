@@ -412,3 +412,14 @@ describe('classify step', () => {
     assert.ok(rows.some((r) => (r['Script'] ?? '').includes('scripts/classify_board.ts')));
   });
 });
+
+describe('status report hand-off', () => {
+  test('task detection hands a RAG-rated section from a supplied summary to tpm-status-report', () => {
+    const detection = section({ text: BODY, title: 'Task detection' });
+    assert.match(detection, /reads the board live through the Monday MCP and reports by assignee/);
+    assert.match(
+      detection,
+      /A RAG-rated workstream health section built from a board summary the user supplies goes to `tpm-status-report` \(Task 4\)/
+    );
+  });
+});

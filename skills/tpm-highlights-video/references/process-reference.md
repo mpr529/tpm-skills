@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.4
+**Version:** 2.6.17
 
 ## Overview
 
@@ -153,6 +153,19 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.17 | 2026-12-15 | TPM Skills Repository | Bump hyperframes to 0.10.25. |
+| 2.6.16 | 2026-12-15 | TPM Skills Repository | Bump hyperframes to 0.10.21. |
+| 2.6.15 | 2026-12-14 | TPM Skills Repository | Reformat with oxfmt 0.82.0. |
+| 2.6.14 | 2026-12-14 | TPM Skills Repository | Bump hyperframes to 0.10.20. |
+| 2.6.13 | 2026-12-13 | TPM Skills Repository | Install @fontsource/source-sans-3 5.3.2 at build. |
+| 2.6.12 | 2026-12-11 | TPM Skills Repository | Bump hyperframes to 0.10.15. |
+| 2.6.11 | 2026-12-11 | TPM Skills Repository | Bump hyperframes to 0.10.14. |
+| 2.6.10 | 2026-12-11 | TPM Skills Repository | Bump hyperframes to 0.10.12. |
+| 2.6.9 | 2026-12-10 | TPM Skills Repository | Bump hyperframes to 0.10.10. |
+| 2.6.8 | 2026-12-09 | TPM Skills Repository | Bump hyperframes to 0.10.8. |
+| 2.6.7 | 2026-12-08 | TPM Skills Repository | Reformat with oxfmt 0.81.0. |
+| 2.6.6 | 2026-12-08 | TPM Skills Repository | Bump hyperframes to 0.10.4. |
+| 2.6.5 | 2026-12-07 | TPM Skills Repository | Bump hyperframes to 0.10.0. |
 | 2.6.4 | 2026-12-06 | TPM Skills Repository | escapeHtml in assemble.ts maps each special character through one lookup table instead of five chained replaceAll calls; output is unchanged |
 | 2.6.3 | 2026-12-06 | TPM Skills Repository | Bump hyperframes to 0.9.106. |
 | 2.6.2 | 2026-12-04 | TPM Skills Repository | Bump hyperframes to 0.9.104. |

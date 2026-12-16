@@ -17,7 +17,7 @@ const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' 
 
 test('the repo tracks no Python, ruff or uv files', () => {
   const offenders = tracked.filter((file) =>
-    /(^|\/)(pyproject\.toml|uv\.lock|ruff\.toml|requirements[^/]*\.txt)$|\.py$/.test(file)
+    /(^|\/)(pyproject\.toml|uv\.lock|ruff\.toml|requirements[^/]*\.txt)$|\.py[cod]?$/.test(file)
   );
   assert.deepEqual(offenders, []);
 });

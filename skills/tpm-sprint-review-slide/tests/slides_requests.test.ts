@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 
+import type { SlidesRequest } from '../scripts/slides_api.ts';
 import * as generate from '../scripts/slides_requests.ts';
 import type { SlideData } from '../scripts/slides_requests.ts';
-import type { SlidesRequest } from '../scripts/slides_api.ts';
 import { hasFields, isArrayOf, isNumber, isRecord, isString, readJson } from './test-json.ts';
 
 const SKILL = join(import.meta.dirname, '..');
@@ -377,6 +377,11 @@ test('validateData names each missing required field', () => {
       (d) => delete (goal(d, 0) as Partial<SlideData['goals'][0]>).result,
       'goals[1].result is required',
     ],
+    [
+      (d) => delete (goal(d, 0) as Partial<SlideData['goals'][0]>).status,
+      'goals[1].status is required',
+    ],
+    [(d) => delete (d.anchor as Partial<SlideData['anchor']>).level, 'anchor.level is required'],
     [(d) => (d.team = '  '), 'team is required'],
   ];
   for (const [mutate, message] of cases) {

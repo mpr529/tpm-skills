@@ -406,11 +406,11 @@ async function mapBounded<T, R>({
 
 const USAGE =
   'usage: skill-evaluator-gate.ts [-h] [--skills-dir SKILLS_DIR] [--out OUT] [--workers WORKERS]\n' +
-  '                               [--policy POLICY] [--min-score MIN_SCORE]';
+  '                               [--policy POLICY] [--min-score MIN_SCORE] [--only SKILLS]';
 
 const HELP = `${USAGE}
 
-Run SkillEvaluator Tier 1 (no LLM) on every skill and fail on any non-pass.
+Run SkillEvaluator Tier 1 (no LLM) on every skill, or only on --only, and fail on any non-pass.
 
 options:
   -h, --help            show this help message and exit
@@ -418,7 +418,9 @@ options:
   --out OUT
   --workers WORKERS
   --policy POLICY
-  --min-score MIN_SCORE`;
+  --min-score MIN_SCORE
+  --only SKILLS         scan only these skill folders (names separated by spaces or commas);
+                        an unknown name is an error`;
 
 class UsageError extends Error {}
 
@@ -441,6 +443,7 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
         workers: { type: 'string', default: '4' },
         policy: { type: 'string', default: POLICY_PATH },
         'min-score': { type: 'string', default: String(MIN_SCORE) },
+        only: { type: 'string' },
       },
       strict: true,
       allowPositionals: false,
@@ -455,6 +458,7 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
       workers: toInt('--workers', values.workers),
       policy: values.policy,
       minScore: toInt('--min-score', values['min-score']),
+      only: values.only === undefined ? undefined : values.only.split(/[\s,]+/).filter(Boolean),
     };
   } catch (error) {
     console.error(
@@ -467,7 +471,21 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
     console.error('skillevaluator is not on PATH; run scripts/install-skill-evaluator.sh');
     return 2;
   }
-  const skills = discoverSkills(args.skillsDir);
+  let skills = discoverSkills(args.skillsDir);
+  if (args.only !== undefined) {
+    const known = new Set(skills.map((skill) => basename(skill)));
+    const unknown = args.only.filter((name) => !known.has(name));
+    if (unknown.length > 0 || args.only.length === 0) {
+      console.error(
+        `${USAGE}\nskill-evaluator-gate.ts: error: argument --only: ` +
+          (unknown.length > 0
+            ? `no skill named ${unknown.join(', ')} under ${args.skillsDir}`
+            : 'no skill names given')
+      );
+      return 2;
+    }
+    skills = skills.filter((skill) => args.only?.includes(basename(skill)));
+  }
   if (skills.length === 0) {
     console.error(`no skills found under ${args.skillsDir}`);
     return 2;

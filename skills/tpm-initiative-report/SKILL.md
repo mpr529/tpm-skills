@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
-  version: "2.6.1"
-  updated: "2026-12-04"
+  version: "2.6.3"
+  updated: "2026-12-11"
 ---
 
 # TPMO Initiative Report Generator
@@ -39,7 +39,7 @@ Writes to **Google Drive** only: one new Google Slides file in the user's My Dri
 ## Prerequisites
 
 - The Atlassian MCP server for Jira (Claude Code: `mcp__atlassian__<tool>`; Cursor: the same tool name on the Atlassian MCP server). Take parameter names from the tool schemas.
-- The Google Drive and Google Slides MCPs, to create and fill the deck.
+- The Google Drive and Google Slides MCPs, to create and fill the deck. Check both are present and signed in before Step 1; if either is not, stop before fetching Jira (see Troubleshooting).
 - Node 26 or newer to run the scripts in `scripts/` directly; nothing is installed.
 - Sub-agents (Claude Code: the Agent tool; Cursor: the Task tool) to send and check the slides; without them the main agent does it slide by slide.
 - Optional: a small JSON file mapping brand image names to public `https` URLs, for logos and backgrounds (Step 1).
@@ -69,6 +69,7 @@ Run Steps 1 to 6 in order from this skill directory. Do not edit `scripts/` or `
 
 ## Troubleshooting
 
+- **The Google Drive or Google Slides MCP is missing or not signed in:** stop and tell the user before fetching Jira; there is no PPTX fallback.
 - **The Atlassian MCP server is missing or a Jira call fails:** stop and tell the user. Do not build a deck from `tests/fixtures/live_data_sample.json` or from data left over from an earlier run.
 - **`extract_live_data.ts` exits 3 or 2:** exit 3 lists keys to fetch; exit 2 names an unusable input (fetch with `status` and `issuelinks`, or fix the Status Update field id).
 - **`scripts/slides_requests.ts` exits non-zero:** nothing was written. Fix the data and re-run; never work around a failure by editing a script ([details](references/run_details.md#step-5-build-the-slides-requests)).

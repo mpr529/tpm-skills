@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { hyperframesPin, setupDepsIntegrity, setupDepsPins } from './bump-skill-release.ts';
 import {
@@ -62,8 +62,8 @@ interface PackageJson {
   packageManager?: string;
   engines?: { node?: string };
   devEngines?: {
-    packageManager?: { name?: string; version?: string };
-    runtime?: { name?: string; version?: string };
+    packageManager?: { name?: string; version?: string; onFail?: string };
+    runtime?: { name?: string; version?: string; onFail?: string };
   };
   scripts: Record<string, string>;
 }
@@ -101,12 +101,6 @@ function jsonataManager(
   );
 }
 
-function majorFromNodeRange(range: string): string | undefined {
-  const match = range.match(/\^?(\d+)/);
-  assert.ok(match, `expected Node semver range: ${range}`);
-  return match[1];
-}
-
 const isRenovateConfig = hasFields<RenovateConfig>({
   customManagers: optional(isArrayOf(isRecord)),
   lockFileMaintenance: optional(isRecord),
@@ -129,7 +123,6 @@ const STATIC_ALLOWED_COMMANDS = [
   '^pnpm install --frozen-lockfile$',
   '^pnpm run renovate:lockfile$',
   '^pnpm run format$',
-  '^pnpm run sync:nvmrc$',
 ];
 
 function expectedAllowedCommands(): string[] {
@@ -185,7 +178,7 @@ const REGEX_MANAGERS: Record<string, ManagerLiterals> = {
   },
   'setup.ts DEPS': { files: [SETUP_FILE_PATTERN], match: SETUP_PIN_PATTERNS },
   zizmor: {
-    files: [/^\.github\/workflows\/ci\.yml$/, /^\.github\/zizmor\.yml$/],
+    files: [/^\.github\/workflows\/ci\.yml$/],
     match: [/uvx zizmor@(?<currentValue>[^\s]+)/g],
   },
   'NVIDIA/SkillEvaluator': {
@@ -325,16 +318,31 @@ test('renovate.json syncs devEngines.packageManager.version via JSONata', () => 
   const pkg = readPackageJson();
   assert.equal(pkg.devEngines?.packageManager?.name, 'pnpm');
   assert.match(pkg.devEngines?.packageManager?.version ?? '', PNPM_SEMVER_RE);
+  assert.equal(pkg.devEngines?.packageManager?.onFail, 'download');
   assert.equal(
     pkg.packageManager,
-    `pnpm@${pkg.devEngines?.packageManager?.version}`,
-    'packageManager should match devEngines.packageManager.version'
+    undefined,
+    'devEngines.packageManager is the one pnpm pin; the top-level packageManager field is legacy'
   );
 
   const pnpmGroup = renovate.packageRules.find(
     (rule) => rule.matchPackageNames?.includes('pnpm') && rule.groupName === 'pnpm'
   );
   assert.ok(pnpmGroup, 'expected a pnpm groupName packageRule in renovate.json');
+});
+
+test('only the top-level version line looks like the one Rosie bumps', () => {
+  // Rosie's release event rewrites every package.json line its pattern matches. In 0.2.276 a
+  // devEngines "version" line with a trailing comma matched too, and got the package version.
+  const lines = readFileSync(join(root, 'package.json'), 'utf8').split('\n');
+  const topLevel = lines.filter((line) => /^ {2}"version": ".*"/.test(line));
+  assert.equal(topLevel.length, 1, 'expected exactly one top-level "version" line');
+  const looksBumpable = lines.filter((line) => /^\s*"version": ".*",$/.test(line));
+  assert.deepEqual(
+    looksBumpable,
+    topLevel,
+    'keep "version" the last key of each devEngines object, so its line has no trailing comma'
+  );
 });
 
 test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
@@ -361,23 +369,17 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   assert.deepEqual(enginesManager.managerFilePatterns, ['/package.json/']);
   assert.deepEqual(enginesManager.matchStrings, [ENGINES_NODE_JSONATA]);
 
-  const nvmrc = readFileSync(join(root, '.nvmrc'), 'utf8').trim();
-  assert.equal(
-    nvmrc.split('\n')[0],
-    majorFromNodeRange(runtimeVersion),
-    '.nvmrc major should match devEngines.runtime'
-  );
+  // "download" would lock a pnpm-managed Node into pnpm-lock.yaml and run every script on it;
+  // "error" would fail Renovate's post-upgrade tasks, which gha-renovate runs on Node 24.
+  assert.equal(pkg.devEngines?.runtime?.onFail, 'warn');
+  assert.equal(existsSync(join(root, '.nvmrc')), false, 'devEngines.runtime is the one Node pin');
 
   const nodeGroup = renovate.packageRules.find(
     (rule) => rule.matchPackageNames?.includes('node') && rule.groupName === 'node'
   );
   assert.ok(nodeGroup, 'expected a node groupName packageRule in renovate.json');
   assert.equal(nodeGroup.description, 'One PR for devEngines.runtime + engines.node bumps');
-  assert.deepEqual(nodeGroup.postUpgradeTasks, {
-    commands: ['pnpm run sync:nvmrc'],
-    fileFilters: ['.nvmrc', 'package.json'],
-    executionMode: 'update',
-  });
+  assert.equal(nodeGroup.postUpgradeTasks, undefined);
 });
 
 test('renovate holds every package for 7 days, including the pnpm plugin', () => {
@@ -647,17 +649,12 @@ test('renovate reformats and patch-bumps touched skills after Oxfmt bumps', () =
   assert.equal(pkg.scripts['bump:oxfmt-skills'], 'node scripts/bump-oxfmt-skills.ts');
 });
 
-test('package.json exposes sync:nvmrc for Renovate node postUpgradeTasks', () => {
-  const pkg = readPackageJson();
-  assert.equal(pkg.scripts['sync:nvmrc'], 'node scripts/sync-nvmrc.ts');
-});
-
 test('package.json exposes renovate:lockfile for Renovate postUpgradeTasks', () => {
   const pkg = readPackageJson();
   assert.equal(pkg.scripts['renovate:lockfile'], 'pnpm install --no-frozen-lockfile');
 });
 
-test('renovate bumps the zizmor pin everywhere it is written', () => {
+test('renovate bumps the one zizmor pin, in ci.yml', () => {
   const renovate = readRenovateConfig();
   const zizmor = jsonataManager(renovate, 'zizmor@');
   assert.ok(zizmor, 'expected a regex manager for zizmor');
@@ -665,11 +662,12 @@ test('renovate bumps the zizmor pin everywhere it is written', () => {
   const policy = readFileSync(join(root, '.github/zizmor.yml'), 'utf8');
   const pin = (text: string): string | undefined => text.match(/zizmor@(\d+\.\d+\.\d+)/)?.[1];
   assert.ok(pin(ci));
-  assert.equal(pin(policy), pin(ci), '.github/zizmor.yml names the same zizmor as ci.yml');
-  assert.deepEqual(zizmor.managerFilePatterns, [
-    '/^\\.github/workflows/ci\\.yml$/',
-    '/^\\.github/zizmor\\.yml$/',
-  ]);
+  assert.equal(
+    pin(policy),
+    undefined,
+    '.github/zizmor.yml carries no pin, so it stays out of the manager'
+  );
+  assert.deepEqual(zizmor.managerFilePatterns, ['/^\\.github/workflows/ci\\.yml$/']);
 });
 
 test('renovate has no manager for a uv the Cloud Agent install no longer pins', () => {

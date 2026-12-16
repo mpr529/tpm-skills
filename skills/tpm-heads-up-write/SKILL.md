@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, risk, heads-up, drafts, program-management]
-  version: "1.2.1"
-  updated: "2026-12-04"
+  version: "1.2.3"
+  updated: "2026-12-11"
 ---
 
 # Heads Up: draft risks

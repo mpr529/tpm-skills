@@ -54,6 +54,12 @@ describe('algorithm', () => {
     assert.ok(rule(8).includes('Bare thread-starters only'));
   });
 
+  test('step 3b previews the lanes and waits for an explicit go', () => {
+    const step = section({ text: ALGORITHM, title: 'Step 3b', level: 3 });
+    assert.ok(step.includes('**Do not post yet.**'));
+    assert.ok(step.includes('Wait for an explicit go before Step 4'));
+  });
+
   test('posts are sequential top level messages', () => {
     const step = section({ text: ALGORITHM, title: 'Step 4', level: 3 });
     assert.ok(step.includes('no thread/reply parameter set'));
@@ -115,6 +121,24 @@ describe('quality rules', () => {
     assert.ok(rule(3).includes('explicit go'));
     assert.ok(BODY.includes('(quality rule 2)'));
     assert.ok(BODY.includes('(rule 3)'));
+  });
+
+  test('saved results are read in full, never approximated', () => {
+    assert.ok(rule(7).includes('read a saved result in full, never approximate it'));
+  });
+
+  test('epic names are never shortened', () => {
+    assert.ok(rule(9).includes('Full epic names, no shortening'));
+  });
+
+  test('the board order caveat is stated and never implied away', () => {
+    assert.ok(rule(11).includes('State the ordering limitation'));
+    assert.ok(rule(11).includes('never imply the posted order matches the live board'));
+  });
+
+  test('re-runs are warned to duplicate threads', () => {
+    assert.ok(rule(12).includes('Warn that re-runs duplicate threads'));
+    assert.ok(rule(12).includes('old top-level messages stay'));
   });
 
   test('scheduled mode only when the prompt declares it', () => {
@@ -185,6 +209,12 @@ describe('description', () => {
 });
 
 describe('lane grouping', () => {
+  test('lane order is stated the same way in SKILL.md and jira_lanes.md', () => {
+    const order = '[lead lane] + epic lanes sorted by descending ticket count';
+    assert.ok(section({ text: ALGORITHM, title: 'Step 3 —', level: 3 }).includes(order));
+    assert.ok(LANES.includes(order));
+  });
+
   test('the saved-file command runs group_lanes.ts with the field id then every page file', () => {
     const block = fencedBlocks(LANES).find((b) => b.includes('group_lanes.ts'));
     assert.ok(block, 'no group_lanes.ts command in jira_lanes.md');

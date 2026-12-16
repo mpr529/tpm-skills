@@ -162,7 +162,11 @@ interface GateRun {
 }
 
 describe('gate run', () => {
-  function runGate(t: TestContext, extraEnv: Record<string, string> = {}): GateRun {
+  function runGate(
+    t: TestContext,
+    extraEnv: Record<string, string> = {},
+    extraArgs: string[] = []
+  ): GateRun {
     const root = tempDir(t);
     for (const name of ['tpm-one', 'tpm-two']) {
       write(join(root, 'skills', name, 'SKILL.md'));
@@ -179,7 +183,16 @@ describe('gate run', () => {
     const summary = join(root, 'step-summary.md');
     const done = spawnSync(
       process.execPath,
-      [GATE, '--skills-dir', join(root, 'skills'), '--out', join(root, 'out'), '--workers', '2'],
+      [
+        GATE,
+        '--skills-dir',
+        join(root, 'skills'),
+        '--out',
+        join(root, 'out'),
+        '--workers',
+        '2',
+        ...extraArgs,
+      ],
       {
         encoding: 'utf8',
         env: {
@@ -258,6 +271,34 @@ describe('gate run', () => {
     assert.ok(text.includes('1 of 2 skills pass'));
     assert.ok(text.includes('| `tpm-two` | 85 | pass | FAIL (exit 1) | 1 |'), text);
     assert.ok(done.stdout.includes('::error title=skill-evaluator::tpm-two security pass failed'));
+  });
+
+  test('--only scans just the named skills', (t) => {
+    const { done, root, summary, logs } = runGate(t, {}, ['--only', 'tpm-two']);
+    assert.equal(done.status, 0, done.stdout + done.stderr);
+    assert.ok(readFileSync(summary, 'utf8').includes('1 of 1 skills pass'));
+    assert.ok(existsSync(join(logs, 'checks-tpm-two')));
+    assert.ok(!existsSync(join(logs, 'checks-tpm-one')));
+    assert.ok(!existsSync(join(root, 'out', 'tpm-one')));
+    assert.deepEqual(readdirSync(join(root, 'out', JUNIT_DIR)).sort(), [
+      'tpm-two-checks.xml',
+      'tpm-two-security.xml',
+    ]);
+  });
+
+  test('--only takes names separated by spaces or commas', (t) => {
+    const { done, summary } = runGate(t, {}, ['--only', 'tpm-one tpm-two,tpm-one']);
+    assert.equal(done.status, 0, done.stdout + done.stderr);
+    assert.ok(readFileSync(summary, 'utf8').includes('2 of 2 skills pass'));
+  });
+
+  test('--only with an unknown or empty list is a usage error that runs nothing', (t) => {
+    for (const only of ['tpm-one,tpm-missing', 'not-a-skill', '']) {
+      const { done, logs } = runGate(t, {}, ['--only', only]);
+      assert.equal(done.status, 2, only);
+      assert.ok(done.stderr.includes('argument --only'), done.stderr);
+      assert.deepEqual(readdirSync(logs), [], 'no pass ran');
+    }
   });
 
   test('missing skillevaluator is a usage error', (t) => {

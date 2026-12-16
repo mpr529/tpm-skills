@@ -140,7 +140,6 @@ import {
   type Toolchain,
   type Which,
 } from '../scripts/assemble.ts';
-import { hasFields, isArrayOf, isBoolean, isRecord, isString, parseJson } from './test-json.ts';
 import {
   DEPS,
   INTEGRITY,
@@ -149,6 +148,7 @@ import {
   type NpmResult,
   type NpmRunner,
 } from '../scripts/setup.ts';
+import { hasFields, isArrayOf, isBoolean, isRecord, isString, parseJson } from './test-json.ts';
 
 const PINS_PATTERN = /gsap@\d+\.\d+\.\d+, @fontsource\/source-sans-3@\d+\.\d+\.\d+/;
 

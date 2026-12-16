@@ -5,9 +5,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
 
-import * as sr from '../scripts/slides_requests.ts';
 import { rgbColor } from '../scripts/slides_api.ts';
 import type { RgbColor, Slide } from '../scripts/slides_api.ts';
+import * as sr from '../scripts/slides_requests.ts';
 import { defined } from './assert-defined.ts';
 import { isRecord, isUnknown, parseJson, readJson } from './test-json.ts';
 

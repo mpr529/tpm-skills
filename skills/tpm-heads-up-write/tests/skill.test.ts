@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { validate } from '../scripts/validate_rows.ts';
 import {
   defined,
   fencedBlocks,
@@ -9,7 +10,6 @@ import {
   Skill,
   tableWith,
 } from './skill-smoke.ts';
-import { validate } from '../scripts/validate_rows.ts';
 
 type Row = Record<string, string>;
 
@@ -445,7 +445,7 @@ describe('cross-file', () => {
     const rows = tableWith(
       section({ text: WRITING, title: 'Severity and likelihood' }),
       'Severity',
-      'Timeline'
+      'Timeline & Delivery'
     );
     assert.deepEqual(
       rows.map((row) => row['Severity']),
@@ -471,5 +471,18 @@ describe('cross-file', () => {
     for (const query of ['?l2=', '?l1=', '?risk=']) {
       assert.ok(links.includes(`APP_URL${query}`), query);
     }
+  });
+});
+
+describe('shared severity table', () => {
+  test('writing_risks.md holds the severity table in the heads-up-severity-table shared block', () => {
+    const block = WRITING.match(
+      /^<!-- shared-block:heads-up-severity-table -->\n([\s\S]*?)^<!-- \/shared-block:heads-up-severity-table -->$/m
+    )?.[1];
+    assert.ok(block, 'writing_risks.md has no heads-up-severity-table block');
+    assert.match(
+      block,
+      /^\| Severity \| Timeline & Delivery \| Customer Value \| Cost & Liability \|$/m
+    );
   });
 });
