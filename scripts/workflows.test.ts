@@ -143,6 +143,15 @@ const BUMP_TAG_KEEP_IF =
 const gatedIf = (output: string, extra = ''): string =>
   `\${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && needs.changes.outputs.${output} != 'false'${extra} }}`;
 
+/**
+ * Without a status function in `if`, a job's implicit `success()` also checks the jobs its needs
+ * wait on, and `bump-gate` is skipped on every pull request, so the job would never run there.
+ * Checking the install job's own result runs the sync only when that job succeeded: a skipped
+ * install (`changes` says false, a version bump, a tag) or a failed one skips it.
+ */
+const MARKETPLACE_SYNC_IF =
+  "${{ !cancelled() && needs.marketplace-sync-install.result == 'success' }}";
+
 /** The jobs `changes` can skip, with the output that gates each. */
 const CHANGES_GATED = {
   'cloud-agent': 'cloud-agent',
@@ -1069,7 +1078,7 @@ test('marketplace-sync job runs their scripts with no credentials', () => {
   const sync = job(ci, 'marketplace-sync');
   assert.equal(sync.name, 'checks / marketplace-sync');
   assert.equal(sync.needs, 'marketplace-sync-install');
-  assert.equal(sync.if, undefined);
+  assert.equal(sync.if, MARKETPLACE_SYNC_IF);
   assert.deepEqual(sync.permissions, {});
   assert.equal(sync.env, undefined);
   assert.equal(sync.secrets, undefined);
@@ -1202,8 +1211,9 @@ test('every other ci.yml job waits on bump-gate and runs when it is skipped or f
   for (const [name, entry] of Object.entries(ci.jobs)) {
     if (name === 'bump-gate') continue;
     if (name === 'marketplace-sync') {
-      // Follows marketplace-sync-install through `needs`.
+      // Follows marketplace-sync-install through `needs` and its result, not bump-gate's.
       assert.equal(entry.needs, 'marketplace-sync-install');
+      assert.equal(entry.if, MARKETPLACE_SYNC_IF);
       continue;
     }
     if (name === 'skill-evaluator-report') {

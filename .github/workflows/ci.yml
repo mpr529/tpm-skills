@@ -373,6 +373,7 @@ jobs:
   marketplace-sync:
     name: checks / marketplace-sync
     needs: marketplace-sync-install
+    if: ${{ !cancelled() && needs.marketplace-sync-install.result == 'success' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions: {}
