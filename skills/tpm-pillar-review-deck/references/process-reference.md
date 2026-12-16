@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.9.3
+**Version:** 1.9.4
 
 ---
 
@@ -142,6 +142,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.9.4 | 2026-12-15 | TPM Skills Repository | Review fixes: the documented cone loop is now run on the vendored CLI in tests (`--add-issues` records an unreturned key as absent, a missing epic gives exit 3 with `needs`, an old file gives `stale_input`); every `cone` call must pass `--input`; the data sources record the `tpm-utility-apps` commit the bundle came from, and the sync script reminds you to; the sync script fails cleanly on a checkout with no version. |
 | 1.9.3 | 2026-12-15 | TPM Skills Repository | The cone step runs the single-file `initiative` CLI, vendored as `vendor/initiative.mjs` and pinned by digest (the bundle merged in tpm-utility-apps#1070), and reads Jira through the Jira MCP instead of the TPM's token: reads issues with `jira_search_issues`, folds them into `cone --input` with `--add-*`, and repeats while the tool exits 3 with `needs`. The cone covers nested epics and Initiatives, so the direct-tickets-only caveat is gone; an epic, an Initiative and a child epic do not count as tickets of the forecast. |
 | 1.9.2 | 2026-12-15 | TPM Skills Repository | The cone table lists the `cancelled` state, and the deck builder accepts it (status Cancelled, no verdict needed). A contract test checks the table, every listed state and verdict, and each `forecast.*` field against real `initiative cone` output (`tests/fixtures/cone-cli-output.json`, placeholder cone host), so a state, verdict, or field the CLI adds fails the test until the skill maps it. |
 | 1.9.1 | 2026-12-15 | TPM Skills Repository | Sort the imports in scripts/build_requests.ts, now that Oxfmt sorts imports. |

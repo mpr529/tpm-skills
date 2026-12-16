@@ -97,6 +97,16 @@ describe('stage skill', () => {
     ]);
     assert.equal(relative(join(tmp, 'stage'), staged), 'tpm-demo');
   });
+
+  test('stage skips an allowlisted vendored bundle, not other vendor files', (t) => {
+    const tmp = tempDir(t);
+    const skill = join(tmp, 'skills', 'tpm-pillar-review-deck');
+    write(join(skill, 'SKILL.md'), '# demo');
+    write(join(skill, 'vendor', 'initiative.mjs'));
+    write(join(skill, 'vendor', 'other.mjs'));
+    const staged = stageSkill(skill, join(tmp, 'stage'));
+    assert.deepEqual(filesUnder(staged), ['SKILL.md', 'vendor/other.mjs']);
+  });
 });
 
 describe('check skill', () => {

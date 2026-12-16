@@ -5,7 +5,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
 import { ASK_STATES, ASK_VERDICTS } from '../scripts/build_requests.ts';
@@ -295,6 +297,69 @@ describe('cone forecast contract', () => {
     const shape = (rows: Array<Record<string, unknown>>) =>
       rows.map((r) => [r['key'], r['state'], r['verdict'], Object.keys(r).join()]);
     assert.deepEqual(shape(got.cone), shape(output.cone));
+  });
+
+  describe('the documented loop, run on the vendored CLI', () => {
+    const cli = new URL('../vendor/initiative.mjs', import.meta.url).pathname;
+    const issue = (key: string, type: string) => ({
+      key,
+      self: 'https://jira.example.com/rest/api/2/issue/1',
+      fields: {
+        summary: key,
+        issuetype: { name: type },
+        status: { name: 'Open', statusCategory: { name: 'To Do', key: 'new' } },
+        created: '2026-09-01T10:00:00.000+0000',
+      },
+    });
+    const run = (dir: string, ...args: string[]) =>
+      spawnSync(process.execPath, [cli, ...args], {
+        encoding: 'utf8',
+        cwd: dir,
+        env: { INITIATIVE_CACHE_TTL: '600' },
+      });
+    const workDir = (t: { after: (fn: () => void) => void }) => {
+      const dir = mkdtempSync(join(tmpdir(), 'cone-loop-'));
+      t.after(() => rmSync(dir, { recursive: true, force: true }));
+      return dir;
+    };
+
+    test('--add-issues records a key Jira did not return as absent, and exit 3 asks for the epic children', (t) => {
+      const dir = workDir(t);
+      writeFileSync(
+        join(dir, 'r.json'),
+        JSON.stringify({ total: 1, issues: [issue('E-1', 'Epic')] })
+      );
+      const added = run(
+        dir,
+        'cone',
+        'E-1',
+        'GONE-1',
+        '--input',
+        'in.json',
+        '--add-issues',
+        'r.json'
+      );
+      assert.equal(added.status, 0, added.stderr);
+      const file = JSON.parse(readFileSync(join(dir, 'in.json'), 'utf8')) as {
+        tickets: Record<string, { issue?: unknown }>;
+      };
+      assert.equal(file.tickets['GONE-1']?.issue, null);
+      assert.ok(file.tickets['E-1']?.issue);
+
+      const cone = run(dir, 'cone', 'E-1:2099-01-01', '--input', 'in.json', '--json');
+      assert.equal(cone.status, 3, cone.stderr);
+      const out = JSON.parse(cone.stdout) as { needs: Array<{ kind: string; keys?: string[] }> };
+      assert.equal(out.needs[0]?.kind, 'epicChildren');
+    });
+
+    test('refuses a file older than the cache window with stale_input, exit 2', (t) => {
+      const dir = workDir(t);
+      const old = { fetchedAt: '2020-01-01T00:00:00.000Z', tickets: {} };
+      writeFileSync(join(dir, 'in.json'), JSON.stringify(old));
+      const cone = run(dir, 'cone', 'E-1:2099-01-01', '--input', 'in.json', '--json');
+      assert.equal(cone.status, 2);
+      assert.match(cone.stdout + cone.stderr, /stale_input/);
+    });
   });
 
   test('lists every state the CLI emits, and no state it does not', () => {

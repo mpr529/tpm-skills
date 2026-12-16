@@ -49,7 +49,8 @@ describe('sync_initiative_bundle', () => {
     const target = join(checkout, 'copy.mjs');
     writeFileSync(target, 'keep');
     const run = spawnSync(process.execPath, [SCRIPT, checkout, target], { encoding: 'utf8' });
-    assert.notEqual(run.status, 0);
+    assert.equal(run.status, 2);
+    assert.match(run.stderr, /No version in .*package\.json/);
     assert.equal(readFileSync(target, 'utf8'), 'keep');
   });
 });

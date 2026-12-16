@@ -16,6 +16,20 @@ import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+function readVersion(path: string): string | undefined {
+  try {
+    const pkg: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    const version = isRecord(pkg) ? pkg['version'] : undefined;
+    return typeof version === 'string' && version ? version : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function main(argv: string[]): number {
   const source = argv[0];
   if (!source) {
@@ -31,14 +45,20 @@ function main(argv: string[]): number {
     );
     return 2;
   }
-  const pkg = JSON.parse(
-    readFileSync(join(source, 'apps/initiative-cli/package.json'), 'utf8')
-  ) as { version: string };
+  const version = readVersion(join(source, 'apps/initiative-cli/package.json'));
+  if (!version) {
+    console.error(`No version in ${join(source, 'apps/initiative-cli/package.json')}.`);
+    return 2;
+  }
   const to =
     argv[1] ?? join(dirname(fileURLToPath(import.meta.url)), '..', 'vendor', 'initiative.mjs');
   copyFileSync(from, to);
   const digest = createHash('sha256').update(readFileSync(to)).digest('hex');
-  process.stdout.write(`Copied the bundle: initiative-cli ${pkg.version}, sha256 ${digest}\n`);
+  process.stdout.write(`Copied the bundle: initiative-cli ${version}, sha256 ${digest}\n`);
+  process.stdout.write(
+    `Record the commit this came from next to the digest: git -C ${source} rev-parse HEAD ` +
+      '(vendor only from a clean checkout of master).\n'
+  );
   return 0;
 }
 
