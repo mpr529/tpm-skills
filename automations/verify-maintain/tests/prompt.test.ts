@@ -505,7 +505,11 @@ test('shared-harness bugs are fixed in the same pull request, not just reported'
       .split('\n')
       .find((line) => line.includes('**Harness bugs:**')) ?? '';
   assert.ok(harness.includes('shared harness template (`templates/skill/tests/`)'));
-  assert.ok(harness.includes('A bug in the repo `scripts/` or a CI workflow is not yours to fix'));
+  assert.ok(
+    harness.includes(
+      'A bug in any other file of the repo `scripts/` or a CI workflow is not yours to fix'
+    )
+  );
   assert.ok(harness.includes('a failing test first'));
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
   assert.ok(ship.includes('Under `Harness bugs`, name each shared-harness fix'));
@@ -575,9 +579,11 @@ test('shared-harness paths the run may edit are the ones Step 5 allows and that 
   }
   assert.ok(ship.includes('need no skill version bump'));
   assert.ok(
-    status.includes('The repo `scripts/` and anything under `.github/` are never on this list')
+    status.includes(
+      'Every other file in the repo `scripts/` and anything under `.github/` are never on this list'
+    )
   );
-  assert.doesNotMatch(status.slice(0, status.indexOf('The repo')), /scripts\//);
+  assert.doesNotMatch(status.slice(0, status.indexOf('The validator files')), /scripts\//);
 });
 
 test('the run leaves lint, every suite, and validation to CI on the draft pull request', () => {
@@ -699,59 +705,83 @@ test('the fail path resets every path the run may touch, not just the skill', ()
   }
 });
 
-test('the repo scripts/, CI workflows, and everything under .github/ are not in the write set', () => {
+test('only the named validator files under scripts/ are in the write set, and .github/ is not', () => {
   const rules = section(prompt, 'Hard rules');
   const rule3 = rules.split('\n').find((line) => line.startsWith('3. ')) ?? '';
   const rule5 = rules.split('\n').find((line) => line.startsWith('5. ')) ?? '';
+  const rule10 = rules.split('\n').find((line) => line.startsWith('10. ')) ?? '';
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
   const status = ship.split('\n').find((line) => line.includes('git status --porcelain')) ?? '';
 
   const mayEdit = rule3.slice(0, rule3.indexOf('Never edit any other skill'));
-  const paths = [...mayEdit.matchAll(/`([^`]+)`/g)].map((m) => m[1] ?? '');
-  const writeSet = paths.filter((path) => path.includes('/') || path.endsWith('.md'));
-  for (const approved of [
-    'skills/<skill>/tests/',
-    'skills/<skill>/scripts/',
-    'templates/skill/tests/',
-    'REVIEW.md',
-  ]) {
-    assert.ok(writeSet.includes(approved), `rule 3 lost ${approved}`);
-  }
-  for (const path of writeSet) {
-    assert.ok(
-      [
-        'skills/<skill>/tests/',
-        'tests/fixtures/',
-        'SKILL.md',
-        'process-reference.md',
-        'references/',
-        'skills/<skill>/scripts/',
-        'templates/skill/tests/',
-        'REVIEW.md',
-      ].includes(path),
-      `rule 3 allows ${path}, which is outside the approved write set`
-    );
-  }
   assert.doesNotMatch(mayEdit, /\.github|workflow/i);
-  assert.ok(!writeSet.includes('scripts/'), 'rule 3 allows the repo scripts/');
-  assert.ok(rule3.includes('the repo `scripts/` (validators, runners, and CI helpers'));
-
-  const allowedStatus = status.slice(0, status.indexOf('The repo `scripts/`'));
-  assert.ok(allowedStatus.length > 0);
-  assert.doesNotMatch(allowedStatus, /\.github|workflow|scripts\//i);
-
-  assert.doesNotMatch(rule5, /CI workflows\)/);
-  assert.ok(
-    rule5.includes('every bug in the repo `scripts/` (validators, runners, coverage checks)')
-  );
-  assert.ok(rule5.includes('every bug in a CI workflow or anything else under `.github/`'));
-  assert.doesNotMatch(rule5, /repo `scripts\/` validators and runners\) is fixed/);
+  assert.ok(mayEdit.includes('(Hard rule 10)'), 'rule 3 does not point at rule 10');
+  assert.ok(!/`scripts\/`/.test(mayEdit), 'rule 3 allows all of the repo scripts/');
+  assert.ok(rule3.includes('every other file in the repo `scripts/`'));
   assert.ok(rule3.includes('anything under `.github/`'));
   assert.doesNotMatch(prompt, /\.github\/workflows/);
 
+  const validators = [
+    'validate-skills',
+    'skill-package-rules',
+    'skill-hygiene',
+    'skill-test-coverage',
+    'docs-lib',
+    'json-file',
+    'junit-group-by-file',
+    'frontmatter',
+  ];
+  const validatorTests = [
+    'validate-skills',
+    'skill-hygiene',
+    'skill-test-coverage',
+    'docs-lib',
+    'json-file',
+    'junit-group-by-file',
+  ];
+  for (const name of validators) {
+    assert.ok(rule10.includes(`scripts/${name}.ts`) || rule10.includes(`\`${name}.ts\``), name);
+    assert.ok(
+      existsSync(join(repoRoot, `scripts/${name}.ts`)),
+      `scripts/${name}.ts does not exist`
+    );
+  }
+  for (const name of validatorTests) {
+    assert.ok(rule10.includes(`scripts/${name}.test.ts`), `${name}.test.ts`);
+    assert.ok(
+      existsSync(join(repoRoot, `scripts/${name}.test.ts`)),
+      `scripts/${name}.test.ts does not exist`
+    );
+  }
+  for (const banned of ['shell scripts', 'SkillEvaluator', 'marketplace', 'bump-']) {
+    const list = rule10.slice(rule10.indexOf('Every other file in `scripts/`'));
+    assert.ok(list.includes(banned), `rule 10 stops naming ${banned} as report-only`);
+  }
+  for (const guard of [
+    'proved by reading',
+    'A failing test goes in first',
+    'removes no check, rule, or test',
+    'adds no network call',
+    'reads no credential',
+    'about 40 lines',
+  ]) {
+    assert.ok(rule10.includes(guard), `rule 10 lost: ${guard}`);
+  }
+
+  assert.ok(
+    status.includes('Every other file in the repo `scripts/` and anything under `.github/`')
+  );
+  assert.ok(ship.includes('scripts/(validate-skills|skill-package-rules|skill-hygiene'));
+  assert.doesNotMatch(ship, /scripts\/\.\*|scripts\/\[\^\/\]\*\\\.ts/);
+
+  assert.ok(
+    rule5.includes('every bug in the repo `scripts/` outside the validator files of Hard rule 10')
+  );
+  assert.ok(rule5.includes('every bug in a CI workflow or anything else under `.github/`'));
+
   const reviewBullet = (
     read('REVIEW.md').split('automations/verify-maintain/` holds')[1] ?? ''
-  ).slice(0, 1200);
+  ).slice(0, 1500);
   const docs: [string, string][] = [
     ['README', readme],
     ['REVIEW.md', reviewBullet],
@@ -759,8 +789,9 @@ test('the repo scripts/, CI workflows, and everything under .github/ are not in 
   for (const [name, text] of docs) {
     assert.doesNotMatch(text, /\.github\/workflows/, `${name} lists workflows as editable`);
   }
-  assert.ok(readme.includes('It never edits the repo `scripts/` or anything under `.github/`'));
-  assert.ok(reviewBullet.includes('touches the repo `scripts/`, `.github/`'));
+  assert.ok(readme.includes('under Hard rule 10'));
+  assert.ok(readme.includes('never edits any other file in `scripts/`'));
+  assert.ok(reviewBullet.includes('a `scripts/` file other than'));
 });
 
 test('rule 2 bans every other tool and allows only the Slack posting tool, for the Slack section', () => {
@@ -923,7 +954,7 @@ test('the README describes the v3 write set, not a tests-only PR', () => {
     '`templates/skill/tests/`',
     "skill bugs in that skill's docs and scripts",
     'a change under the skill outside `tests/` bumps its version',
-    'never edits the repo `scripts/`, anything under `.github/`, or InfoSec-owned files',
+    'never edits any other file in the repo `scripts/`, anything under `.github/`, or InfoSec-owned files',
     'change the prompt and bump its `promptVersion` together',
   ]) {
     assert.ok(paragraph.includes(required), `README In short paragraph lacks: ${required}`);
