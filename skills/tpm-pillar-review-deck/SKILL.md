@@ -36,7 +36,7 @@ It also answers requests such as "pillar review deck", "prep the pillar review",
 ## Prerequisites
 
 - Google Drive, Google Slides, and Google Sheets MCPs, signed in, and the Atlassian MCP for Jira.
-- View permission on the template, `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY` ("Pillar Review Template (1.4.1)").
+- View permission on the template, `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwX` ("Pillar Review Template (1.4.1)").
 - Node 26 or newer, which runs the TypeScript scripts directly. Nothing is installed.
 - Sub-agents (Claude Code: Agent tool; Cursor: Task tool) for reading prep meetings and the board deck and for the trace check; without them, the main agent does the same reading one source at a time ([source_agents.md](references/source_agents.md)).
 - For the asks slide (optional): read access to the P&T Pillar to Pillar Asks List, and the `initiative` tool's `cone` command run from the TPM's own shell ([data_sources.md](references/data_sources.md#cone-forecast)). Never ask for, read, or print the Jira token.

@@ -15,7 +15,7 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`sc
 | 3 | `s03_pg` | Milestones achieved since previous review | `s03_tb`: 4 columns, header row plus 1 placeholder row; batch 1 inserts a use case column on the left |
 | 4 | `s04_pg` | Action items from previous review | `s04_tb`: 4 columns, header row plus 1 placeholder row |
 | 5–7 | `kt1_pg` | Key topics 1–3 (`kt2_pg`, `kt3_pg`) | tokens only, scoped to each page |
-| 8 | `s10_pg` | Product review rollup | `s10_tb`: 5 columns, header row plus 1 placeholder row |
+| 8 | `s10_px` | Product review rollup | `s10_tb`: 5 columns, header row plus 1 placeholder row |
 | 9 | `dm_pg` | Demo candidates for All P&T Product Reveals | `dm_tb`: 5 columns, header row plus 1 placeholder row |
 | 10 | `s11_pg` | Actions & next steps from current review | tokens only; `s11_tb` is left for the meeting |
 | 11 | `s12_pg` | Appendix divider | tokens only |
@@ -70,7 +70,7 @@ Each copy gets ids `l1_NN_<suffix>`, where `NN` is the L1's 1-based position, fo
 
 ## Tokens
 
-Deck-wide, replaced everywhere in one pass: `PILLAR_UPPER`, `PILLAR`, `REVIEW_DATE_LONG`, `REVIEW_DATE_SHORT`, `SESSION_DATE`, `PREV_REVIEW_DATE`, `JIRA_AS_OF`, `QUARTER`, `PM_LEAD`, `ENG_LEAD`, `UX_LEAD`, `TPM_LEAD`, `LEADERSHIP`, `KEY_TOPIC_LIST`, `APPENDIX_SLIDES`.
+Deck-wide, replaced everywhere in one pass: `PILLAR_UPPER`, `PILLAR`, `REVIEW_DATE_LONG`, `REVIEW_DATE_SHORT`, `SESSION_DATE`, `PREV_REVIEW_DATE`, `JIRA_AS_OF`, `QUARTER`, `PM_LEAD`, `ENG_LEAD`, `UX_LEAD`, `TPM_LEAD`, `LEADERSHIP`, `KEY_TOPIC_LIST`, `APPENDIX_SLIDE`.
 
 Per key topic page, replaced with the approved `key_topics[]` text, or with bracketed prompts for the TPM where a field or the whole topic is missing: `KT_TITLE`, `KT_HORIZON`, `KT_OWNER`, `KT_RELATED`, `KT_CONTEXT`, `KT_OPTIONS`, `KT_ASK`. `KT_CONTEXT`, `KT_OPTIONS`, and `KT_ASK` sit in the `kt<N>_c0`, `_c1`, and `_c2` cards (9 pt, about 2.8 × 3.2 in).
 
