@@ -338,7 +338,10 @@ describe('cross-file contracts', () => {
       title: 'Board roadmap rows',
     });
     const callsTable = rows.split('| `board.items[]` field')[0] ?? '';
-    const listed = [...callsTable.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1] ?? '').sort();
+    const listed = [...callsTable.matchAll(/^\| `([^`]+)` \|/gm)]
+      .map((m) => m[1] ?? '')
+      .filter((v) => v !== 'call')
+      .sort();
     assert.deepEqual(listed, calls);
     const sentence =
       SKILL.read('references/review_json.md').match(/`call`: one of ([^.]+)\./)?.[1] ?? '';
