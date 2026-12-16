@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.9.2
+**Version:** 1.9.3
 
 ---
 
@@ -53,7 +53,7 @@ The board deck is a hand-picked cross-section, so a lot of a pillar's work, some
 
 The key topic slides are the most pressing items for the pillar to raise with senior leadership, and choosing them is the TPM's call. With prep meetings in the window, the agent proposes up to five candidates, each with the transcript timestamps or deck slide it came from; the TPM picks up to three and approves each draft. Each slide has Where we are, Options, and Ask of leadership cards plus a time horizon, owner, and the solution or launch it supports. The agent writes a field only from what the meetings said; anything else, and any slide without a topic, keeps its bracketed prompt (such as `[Owner]`) for the TPM to write in the deck. With no prep meetings, all three slides are prompts.
 
-The appendix starts with the TPMO Initiatives carrying the pillar's Jira label (Intelligence `pxf`, Platform `platform`, GRC `grc`, Sustainability `sx`, Data Foundation `data_foundation`; the table is in `data_sources.md#pillar--jira-label`). It then adds an L1 owned by another pillar when an L2 carries this pillar's label and rolls up to that L1. The slide lists every such L2, including one that also sits under a pillar L1, and the tagline names the owning pillar. An L2's Customer Zero date comes from the `Customer Zero Date` heading in its Jira description; EAP and GA come from their date fields.
+The appendix starts with the TPMO Initiatives carrying the pillar's Jira label (Intelligence `pxf`, Platform `platform`, GRC `grc`, Sustainability `sm`, Data Foundation `data_foundation`; the table is in `data_sources.md#pillar--jira-label`). It then adds an L1 owned by another pillar when an L2 carries this pillar's label and rolls up to that L1. The slide lists every such L2, including one that also sits under a pillar L1, and the tagline names the owning pillar. An L2's Customer Zero date comes from the `Customer Zero Date` heading in its Jira description; EAP and GA come from their date fields.
 
 ## How the deck is built
 
@@ -142,6 +142,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.9.3 | 2026-12-16 | TPM Skills Repository | The template contract now lists the asks slide copy alongside the board and key efforts copies in its shorter slide text table, its gray notes list, and its update mode missing slides. |
 | 1.9.2 | 2026-12-15 | TPM Skills Repository | The cone table lists the `cancelled` state, and the deck builder accepts it (status Cancelled, no verdict needed). A contract test checks the table, every listed state and verdict, and each `forecast.*` field against real `initiative cone` output (`tests/fixtures/cone-cli-output.json`, placeholder cone host), so a state, verdict, or field the CLI adds fails the test until the skill maps it. |
 | 1.9.1 | 2026-12-15 | TPM Skills Repository | Sort the imports in scripts/build_requests.ts, now that Oxfmt sorts imports. |
 | 1.9.0 | 2026-12-09 | TPM Skills Repository | New Step 13, when the TPM asks: reads the KPI dashboard's Initiatives export for the quarter, matches rows on PMO key, and hands the TPM the appendix allocation percents to type (the share of the pillar's completed work days; the skill never writes them into the deck). Leaves —% and reports any line with no matching row. Corrects the update rule: typed percents stay beside their L2 by name. The builder is unchanged. |

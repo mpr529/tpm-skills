@@ -228,7 +228,7 @@ One row for every tile in the pillar's row band (and every other area's tile tha
 | `Move up` | Jira or a prep meeting puts the item in an earlier month than the board deck: say the new month |
 | `Hold` | Keep the board's date for now while an open decision or dependency settles: say what settles it and when |
 | `Dependency` | Another team's board item waits on the pillar's work, and that work is at risk |
-| `Added` | A pillar launch or gate in the next two months that the board deck does not show |
+| `Add` | A pillar launch or gate in the next two months that the board deck does not show |
 | `Shipped` | A board item delivered since the last board update |
 | `On plan` | Everything matches |
 
