@@ -42,7 +42,6 @@ test('runs no repo code and installs nothing', () => {
     'bump:skill',
     'pick.mjs',
     'validate_skills.py',
-    'validate-skills.ts',
     'skill_evaluator_gate',
     'skill-evaluator-gate',
     'install-skill-evaluator',
@@ -54,6 +53,14 @@ test('runs no repo code and installs nothing', () => {
   ]) {
     assert.ok(!prompt.includes(gone), `the prompt still names ${gone}`);
   }
+  const outsideRule10 = prompt
+    .split('\n')
+    .filter((line) => !line.startsWith('10. '))
+    .join('\n');
+  assert.ok(
+    !outsideRule10.includes('validate-skills.ts'),
+    'validate-skills.ts may be named only in Hard rule 10, as a file to edit'
+  );
   assertIncludes(readme, 'The run executes no code from the repository checkout');
   assertIncludes(readme, 'merged code could read them');
 });

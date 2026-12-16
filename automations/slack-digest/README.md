@@ -1,6 +1,6 @@
 # Slack Digest automation
 
-A weekday digest of open pull requests in Workiva/tpm-skills, posted as one message to #pmo-app-alerts (channel ID `C0C8F5G6DDJ`). It groups human PRs by what they change (skill behavior, infrastructure, smaller), lists bot PRs apart, shows stacks together, and calls out merge conflicts. It is read-only on GitHub.
+A weekday digest of open pull requests in Workiva/tpm-skills, posted as one message to #pmo-app-alerts (channel ID `C0C8F5G6DDJ`). It lists human PRs first, then bot PRs under their own heading, shows stacks together, and calls out merge conflicts, and uses no emoji or UI / infrastructure grouping. It is read-only on GitHub.
 
 ## Setup
 
@@ -29,14 +29,12 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                   | Purpose                                                                                                                                                                                                                                                                                        |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                                                                         |
-| `tests/prompt.test.ts` | Checks that the prompt is standalone and names this repo only, the weekend check and read-only rules, both `gh` bot-author spellings, that every root config file and repo script it names still exists, the section order, the credential bans, and that this README shows the paste-in text. |
+| File                   | Purpose                                                                                                                                                                                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                               |
+| `tests/prompt.test.ts` | Checks that the prompt is standalone and names this repo only, the weekend check and read-only rules, both `gh` bot-author spellings, the human-then-bot list order and no emoji, the credential bans, and that this README shows the paste-in text. |
 
 The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts).
-
-The classification rules name repo files. When you rename or add a root config file, a repo script, or a folder those rules mention, update `PROMPT.md` in the same PR and bump `promptVersion`; `tests/prompt.test.ts` fails on a path that no longer exists. Renamed paths are named in both spellings (for example `new-skill.mjs` and `new-skill.ts`), and a rule passes while either exists, so the prompt holds before and after the repo's move from `.mjs` to TypeScript; once only the new spelling is left, drop the old one from the prompt and from `ALTERNATIVE_GROUPS` in the test.
 
 ## Tests
 
