@@ -337,7 +337,8 @@ describe('cross-file contracts', () => {
       text: SKILL.read('references/data_sources.md'),
       title: 'Board roadmap rows',
     });
-    const listed = [...rows.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1] ?? '').sort();
+    const callsTable = rows.split('| `board.items[]` field')[0] ?? '';
+    const listed = [...callsTable.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1] ?? '').sort();
     assert.deepEqual(listed, calls);
     const sentence =
       SKILL.read('references/review_json.md').match(/`call`: one of ([^.]+)\./)?.[1] ?? '';
