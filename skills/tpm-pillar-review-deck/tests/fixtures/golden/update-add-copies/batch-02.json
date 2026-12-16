@@ -1,1 +1,36 @@
-[{"replaceAllText":{"containsText":{"text":"Product Reviews","matchCase":true},"replaceText":"Board Roadmap Check","pageObjectIds":["bd_pg"]}},{"replaceAllText":{"containsText":{"text":"Since Oct 7, 2026: the gate, the decision, the outcome.","matchCase":true},"replaceText":"Pillar work represented on the Oct BoD update.","pageObjectIds":["bd_pg"]}},{"replaceAllText":{"containsText":{"text":"Product Reviews","matchCase":true},"replaceText":"Key Efforts by Solution","pageObjectIds":["sl_pg"]}},{"replaceAllText":{"containsText":{"text":"Since Oct 7, 2026: the gate, the decision, the outcome.","matchCase":true},"replaceText":"Pillar work the Oct BoD update doesn't show.","pageObjectIds":["sl_pg"]}}]
+[
+  {
+    "replaceAllText": {
+      "containsText": { "text": "Product Reviews", "matchCase": true },
+      "replaceText": "Board Roadmap Check",
+      "pageObjectIds": ["bd_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": {
+        "text": "Since Oct 7, 2026: the gate, the decision, the outcome.",
+        "matchCase": true
+      },
+      "replaceText": "Pillar work represented on the Oct BoD update.",
+      "pageObjectIds": ["bd_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": { "text": "Product Reviews", "matchCase": true },
+      "replaceText": "Key Efforts by Solution",
+      "pageObjectIds": ["sl_pg"]
+    }
+  },
+  {
+    "replaceAllText": {
+      "containsText": {
+        "text": "Since Oct 7, 2026: the gate, the decision, the outcome.",
+        "matchCase": true
+      },
+      "replaceText": "Pillar work the Oct BoD update doesn't show.",
+      "pageObjectIds": ["sl_pg"]
+    }
+  }
+]

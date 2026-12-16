@@ -95,32 +95,21 @@
       "slide": "kt1_pg",
       "title": "ISSB disclosures EAP needs a data partner",
       "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns",
-      "prompts": [
-        "options"
-      ]
+      "prompts": ["options"]
     }
   ],
   "groups": [
     {
       "name": "Regulatory reporting",
-      "board": [
-        "CSRD report builder",
-        "ISSB disclosures"
-      ],
-      "keyEfforts": [
-        "Double materiality rework"
-      ],
+      "board": ["CSRD report builder", "ISSB disclosures"],
+      "keyEfforts": ["Double materiality rework"],
       "notShown": []
     },
     {
       "name": "Carbon accounting",
       "board": [],
-      "keyEfforts": [
-        "Supplier emissions intake"
-      ],
-      "notShown": [
-        "TPMO-1106"
-      ]
+      "keyEfforts": ["Supplier emissions intake"],
+      "notShown": ["TPMO-1106"]
     }
   ],
   "asks": {
@@ -478,28 +467,19 @@
     {
       "file": "batch-02.json",
       "label": "agenda",
-      "pages": [
-        "s02_pg"
-      ],
+      "pages": ["s02_pg"],
       "requests": 24
     },
     {
       "file": "batch-03.json",
       "label": "asks table",
-      "pages": [
-        "ak_pg"
-      ],
+      "pages": ["ak_pg"],
       "requests": 79
     },
     {
       "file": "batch-04.json",
       "label": "row groups",
-      "pages": [
-        "s03_pg",
-        "bd_pg",
-        "sl_pg",
-        "ak_pg"
-      ],
+      "pages": ["s03_pg", "bd_pg", "sl_pg", "ak_pg"],
       "requests": 5
     }
   ]

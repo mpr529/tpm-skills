@@ -1,1 +1,47 @@
-[{"deleteText":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"textRange":{"type":"ALL"}}},{"insertText":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"insertionIndex":0,"text":"EAP · Jan\nOn Track"}},{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":0,"endIndex":9},"style":{"fontFamily":"Inter","bold":false,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"DARK2"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}},{"updateTextStyle":{"objectId":"bd_tb","cellLocation":{"rowIndex":2,"columnIndex":2},"textRange":{"type":"FIXED_RANGE","startIndex":9,"endIndex":18},"style":{"fontFamily":"Inter","bold":true,"italic":false,"foregroundColor":{"opaqueColor":{"themeColor":"ACCENT1"}},"fontSize":{"magnitude":8.5,"unit":"PT"}},"fields":"fontFamily,bold,italic,foregroundColor,fontSize"}}]
+[
+  {
+    "deleteText": {
+      "objectId": "bd_tb",
+      "cellLocation": { "rowIndex": 2, "columnIndex": 2 },
+      "textRange": { "type": "ALL" }
+    }
+  },
+  {
+    "insertText": {
+      "objectId": "bd_tb",
+      "cellLocation": { "rowIndex": 2, "columnIndex": 2 },
+      "insertionIndex": 0,
+      "text": "EAP · Jan\nOn Track"
+    }
+  },
+  {
+    "updateTextStyle": {
+      "objectId": "bd_tb",
+      "cellLocation": { "rowIndex": 2, "columnIndex": 2 },
+      "textRange": { "type": "FIXED_RANGE", "startIndex": 0, "endIndex": 9 },
+      "style": {
+        "fontFamily": "Inter",
+        "bold": false,
+        "italic": false,
+        "foregroundColor": { "opaqueColor": { "themeColor": "DARK2" } },
+        "fontSize": { "magnitude": 8.5, "unit": "PT" }
+      },
+      "fields": "fontFamily,bold,italic,foregroundColor,fontSize"
+    }
+  },
+  {
+    "updateTextStyle": {
+      "objectId": "bd_tb",
+      "cellLocation": { "rowIndex": 2, "columnIndex": 2 },
+      "textRange": { "type": "FIXED_RANGE", "startIndex": 9, "endIndex": 18 },
+      "style": {
+        "fontFamily": "Inter",
+        "bold": true,
+        "italic": false,
+        "foregroundColor": { "opaqueColor": { "themeColor": "ACCENT1" } },
+        "fontSize": { "magnitude": 8.5, "unit": "PT" }
+      },
+      "fields": "fontFamily,bold,italic,foregroundColor,fontSize"
+    }
+  }
+]

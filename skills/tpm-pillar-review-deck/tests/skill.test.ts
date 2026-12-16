@@ -378,6 +378,15 @@ describe('cross-file contracts', () => {
     const update = section({ text, title: 'Update mode' });
     assert.match(update, /`ak_pg` may be missing/, 'update mode omits the asks copy');
     assert.match(update, /key efforts, and asks slides/, 'update mode omits the asks slide shapes');
+    const style = section({ text, title: 'Style map' });
+    const redRow = style.split('\n').find((line) => line.includes('Ask status beyond cone')) ?? '';
+    for (const state of ['ticket missing', 'ticket not found', 'cancelled']) {
+      assert.ok(redRow.includes(state), `the style map red ask statuses omit ${state}`);
+      assert.ok(
+        section({ text, title: 'Asks of the pillar (`ak_pg`)' }).includes(state),
+        `the asks colour summary omits ${state}`
+      );
+    }
     const shorter = section({ text, title: 'Shorter slide text' });
     assert.match(shorter, /^\| `ak_pg` \|/m, 'the shorter slide text table omits the asks copy');
   });
