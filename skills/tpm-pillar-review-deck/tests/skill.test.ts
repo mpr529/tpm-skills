@@ -4,17 +4,25 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
 import { ASK_STATES, ASK_VERDICTS } from '../scripts/build_requests.ts';
+import { DEPS, INTEGRITY } from '../scripts/setup.ts';
 import { numberedItems, registerPackageSmoke, section, Skill, tableHeader } from './skill-smoke.ts';
 import { hasFields, isArrayOf, isNumber, isRecord, isString, readJson } from './test-json.ts';
 
 const SKILL = new Skill(import.meta.filename);
+
+// The CLI is an installed package, not part of the skill. Point INITIATIVE_CLI_BUNDLE at an installed
+// `@workiva/initiative-cli/bundle/initiative.mjs` (`node scripts/setup.ts --deps <dir>`) to run the
+// tests that execute it; without it they are skipped.
+const CLI_BUNDLE = process.env['INITIATIVE_CLI_BUNDLE'];
+const NEEDS_CLI = {
+  skip: CLI_BUNDLE ? false : 'set INITIATIVE_CLI_BUNDLE to run the installed CLI',
+};
 
 registerPackageSmoke(SKILL);
 
@@ -254,8 +262,10 @@ describe('cone forecast contract', () => {
     }
   });
 
-  test('runs the vendored CLI from the Jira MCP, never from a token', () => {
-    assert.match(cone(), /vendor\/initiative\.mjs/);
+  test('installs the pinned CLI and runs it from the Jira MCP, never from a token', () => {
+    assert.match(cone(), /node <skill-dir>\/scripts\/setup\.ts --deps work\/deps/);
+    assert.match(cone(), /@workiva\/initiative-cli\/bundle\/initiative\.mjs/);
+    assert.doesNotMatch(cone(), /vendor\/initiative/);
     assert.doesNotMatch(cone(), /gh api/);
     assert.match(cone(), /--add-issues/);
     assert.match(cone(), /--add-children/);
@@ -267,40 +277,47 @@ describe('cone forecast contract', () => {
     assert.doesNotMatch(cone(), /direct tickets only/);
   });
 
-  test('pins the vendored CLI by digest, so an edit to it fails here', () => {
-    const file = new URL('../vendor/initiative.mjs', import.meta.url);
-    const digest = createHash('sha256').update(readFileSync(file)).digest('hex');
-    assert.ok(
-      cone().includes(`sha256 \`${digest}\``),
-      `data_sources.md must pin sha256 ${digest}; sync with scripts/sync_initiative_bundle.ts`
-    );
-    const version = spawnSync(process.execPath, [file.pathname, '--version'], { encoding: 'utf8' });
-    assert.match(cone(), new RegExp(`Vendored CLI: \`${version.stdout.trim()}\``));
-  });
+  test(
+    'pins a published version of the CLI with its integrity',
+    { todo: 'fill in the pin once @workiva/initiative-cli is published (tpm-utility-apps#1089)' },
+    () => {
+      const pin = DEPS['@workiva/initiative-cli'] ?? '';
+      assert.notEqual(pin, '0.0.0');
+      assert.match(pin, /^\d+\.\d+\.\d+$/);
+      assert.match(
+        INTEGRITY['@workiva/initiative-cli'] ?? '',
+        /^sha512-(?!0+==$)[A-Za-z0-9+/]{86}==$/
+      );
+    }
+  );
 
-  test('the vendored CLI still answers the recorded input with the recorded verdicts', () => {
-    const run = spawnSync(
-      process.execPath,
-      [
-        new URL('../vendor/initiative.mjs', import.meta.url).pathname,
-        'cone',
-        ...['F-1:2099-06-30', 'F-1:2026-11-02', 'D-1:2026-12-01', 'D-1:2026-10-01', 'C-1'],
-        ...['N-1:2099-01-01', 'H-1', 'T-1', 'X-9'],
-        ...['--input', new URL('./fixtures/cone-cli-input.json', import.meta.url).pathname],
-        '--json',
-      ],
-      { encoding: 'utf8', env: { INITIATIVE_CACHE_TTL: '0' } }
-    );
-    assert.equal(run.status, 1, run.stderr);
-    const got = JSON.parse(run.stdout) as { cone: Array<Record<string, unknown>> };
-    // Dates move with the clock, so compare what the skill reads: fields, states, verdicts.
-    const shape = (rows: Array<Record<string, unknown>>) =>
-      rows.map((r) => [r['key'], r['state'], r['verdict'], Object.keys(r).join()]);
-    assert.deepEqual(shape(got.cone), shape(output.cone));
-  });
+  test(
+    'the installed CLI still answers the recorded input with the recorded verdicts',
+    NEEDS_CLI,
+    () => {
+      const run = spawnSync(
+        process.execPath,
+        [
+          CLI_BUNDLE ?? '',
+          'cone',
+          ...['F-1:2099-06-30', 'F-1:2026-11-02', 'D-1:2026-12-01', 'D-1:2026-10-01', 'C-1'],
+          ...['N-1:2099-01-01', 'H-1', 'T-1', 'X-9'],
+          ...['--input', new URL('./fixtures/cone-cli-input.json', import.meta.url).pathname],
+          '--json',
+        ],
+        { encoding: 'utf8', env: { INITIATIVE_CACHE_TTL: '0' } }
+      );
+      assert.equal(run.status, 1, run.stderr);
+      const got = JSON.parse(run.stdout) as { cone: Array<Record<string, unknown>> };
+      // Dates move with the clock, so compare what the skill reads: fields, states, verdicts.
+      const shape = (rows: Array<Record<string, unknown>>) =>
+        rows.map((r) => [r['key'], r['state'], r['verdict'], Object.keys(r).join()]);
+      assert.deepEqual(shape(got.cone), shape(output.cone));
+    }
+  );
 
-  describe('the documented loop, run on the vendored CLI', () => {
-    const cli = new URL('../vendor/initiative.mjs', import.meta.url).pathname;
+  describe('the documented loop, run on the installed CLI', NEEDS_CLI, () => {
+    const cli = CLI_BUNDLE ?? '';
     const issue = (key: string, type: string) => ({
       key,
       self: 'https://jira.example.com/rest/api/2/issue/1',

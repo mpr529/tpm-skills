@@ -27,18 +27,6 @@ import { parseArgs } from 'node:util';
 import { isRecord } from './json-file.ts';
 
 const STAGE_EXCLUDED_DIRS = new Set(['scripts', 'tests', 'node_modules']);
-const VALIDATE_CONFIG_PATH = join(import.meta.dirname, 'validate_skills.config.json');
-
-/**
- * `<skill>/<path inside the skill>` of each vendored bundle the repo allows (the same list
- * `skill-hygiene.ts` enforces). The staged security scan skips these files only, so any other
- * `vendor/` file is still scanned. The bundle is pinned by digest and is too large for the scan.
- */
-function allowedBundles(): ReadonlySet<string> {
-  const config: unknown = JSON.parse(readFileSync(VALIDATE_CONFIG_PATH, 'utf8'));
-  const allowed = isRecord(config) ? config['third_party_bundles_allowed'] : undefined;
-  return new Set(isRecord(allowed) ? Object.keys(allowed) : []);
-}
 export const POLICY_PATH = join(import.meta.dirname, 'skill_evaluator_policy.yaml');
 const MIN_SCORE = 80;
 const PASSES: ReadonlyArray<readonly [string, readonly string[]]> = [
@@ -110,14 +98,12 @@ function isTextFile(path: string): boolean {
 export function stageSkill(skill: string, destination: string): string {
   const staged = join(destination, basename(skill));
   const paths = readdirSync(skill, { recursive: true, encoding: 'utf8' }).sort();
-  const bundles = allowedBundles();
   for (const relativePath of paths) {
     const path = join(skill, relativePath);
     const parts = relativePath.split(sep);
     const stat = lstatSync(path);
     if (!stat.isFile()) continue;
     if (STAGE_EXCLUDED_DIRS.has(parts[0] ?? '')) continue;
-    if (bundles.has(`${basename(skill)}/${parts.join('/')}`)) continue;
     if (!isTextFile(path)) continue;
     const target = join(staged, relativePath);
     mkdirSync(dirname(target), { recursive: true });

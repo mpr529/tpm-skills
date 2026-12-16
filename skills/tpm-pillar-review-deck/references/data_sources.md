@@ -174,15 +174,15 @@ Keep the rows whose `Dependent Pillar` is this pillar, spelled as the sheet's `T
 
 The cone is the Cone of Probability: from the epic's child tickets, the optimistic, average, and pessimistic days it will be done. Run it for the tickets of the committed asks with the `initiative` tool's `cone` command (the `tpm-utility-apps` repo, `apps/initiative-cli`), which uses the web app's own math and walks the tree the way the web app does: an Initiative's child epics, epics nested by "is made up of" links, and each epic's tickets. It reads Jira through the Jira MCP, so no token is needed.
 
-**The tool is vendored.** The skill carries the whole CLI as one file, `<skill-dir>/vendor/initiative.mjs`, and runs it with `node`: nothing is fetched or installed, and a change in the `tpm-utility-apps` repo never reaches a run until a tpm-skills PR replaces the file. Never edit it here. Vendored CLI: `initiative-cli 1.0.0`, sha256 `4d15d950c7e02d2e046a3f6792a4ca5a61da560f98e72540eb3435232e7a73bb`, built from `tpm-utility-apps` commit `ebb6d8f74ce609ae44ce3529a065663f53d14f28` (the merge of #1070). To update it, check out `tpm-utility-apps`, run `node <skill-dir>/scripts/sync_initiative_bundle.ts <checkout>`, put the digest it prints above (and the `tpm-utility-apps` commit it tells you to record), and bump the skill; a test fails until the digest matches the file.
+**The tool is installed, pinned.** Install it once into the work folder with `node <skill-dir>/scripts/setup.ts --deps work/deps`. That runs `npm ci --ignore-scripts` for the one exact version of `@workiva/initiative-cli` in `DEPS` in `scripts/setup.ts`, and npm refuses a tarball whose sha512 differs from `INTEGRITY` there, so nothing else is fetched and no package runs a script. It needs a working `wk login` for the Workiva npm registry. Every cone command below runs the installed bundle, `work/deps/node_modules/@workiva/initiative-cli/bundle/initiative.mjs`, written `<cone-cli>` from here on. Renovate bumps the version and its integrity, so the skill never edits or copies the CLI.
 
 **Read Jira, then forecast.** Every `cone` call here includes `--input`: without it the tool reads Jira with a token and the network, which this skill never does. `cone --input` forecasts from a file of issues, and three `--add-*` options build that file from Jira MCP results, so never write it by hand. Use `jira_search_issues` with `fields` `summary, issuetype, status, created, resolutiondate, resolution, duedate, issuelinks, subtasks, labels, customfield_10214` (add `customfield_13721`, the Epic Link, on the children search), and save each result to a file (the tool saves a large one for you):
 
 ```bash
 # 1. the asks' tickets: key in (KEY1, KEY2, ...); name the same keys, so a ticket Jira did not return is recorded as absent
-node <skill-dir>/vendor/initiative.mjs cone KEY1 KEY2 ... --input work/cone-in.json --add-issues <result>
+node <cone-cli> cone KEY1 KEY2 ... --input work/cone-in.json --add-issues <result>
 # 2. forecast; exit 3 means the walk needs more, and lists it in "needs"
-node <skill-dir>/vendor/initiative.mjs cone <TICKET>:<YYYY-MM-DD> ... --input work/cone-in.json --json > work/cone.json
+node <cone-cli> cone <TICKET>:<YYYY-MM-DD> ... --input work/cone-in.json --json > work/cone.json
 ```
 
 When it exits `3`, `needs` in the output lists what the file lacks. Read each as the MCP search it names, add it, and run step 2 again, until it exits `0` or `1`:

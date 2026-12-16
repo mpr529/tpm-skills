@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
-  version: "1.9.4"
-  updated: "2026-12-15"
+  version: "1.9.3"
+  updated: "2026-12-16"
 ---
 
 # tpm-pillar-review-deck
@@ -52,8 +52,7 @@ Writes to **Google Drive** only. A new deck is one Google Slides file, a `copy_f
 | [`scripts/build_requests.ts`](scripts/build_requests.ts) | Builds the Google Slides requests for the Pillar Review deck, or the edits for an existing deck |
 | [`scripts/check_deck.ts`](scripts/check_deck.ts) | Flags leftover `{{TOKENS}}` and template placeholders in a filled deck read back from Slides |
 | [`scripts/deck_constants.ts`](scripts/deck_constants.ts) | Template slide ids and key topic prompts, shared by the builder and `check_deck.ts` |
-| [`vendor/initiative.mjs`](vendor/initiative.mjs) | The `initiative` CLI as one vendored file (never edited here); the asks slide's cone forecast runs it |
-| [`scripts/sync_initiative_bundle.ts`](scripts/sync_initiative_bundle.ts) | Maintainers: copies a newer CLI bundle from a tpm-utility-apps checkout into the skill |
+| [`scripts/setup.ts`](scripts/setup.ts) | Installs the pinned `@workiva/initiative-cli` package into the work folder, checking its sha512; the asks slide's cone forecast runs it |
 | [`scripts/slides_api.ts`](scripts/slides_api.ts) | Drawing helper the builder uses (identical copy in each Slides skill) |
 | `scripts/package.json`, `scripts/tsconfig.json` | Module marker, strict TS settings |
 

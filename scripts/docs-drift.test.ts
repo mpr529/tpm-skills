@@ -220,8 +220,7 @@ test('every skill with TypeScript scripts states the engines.node floor', () => 
       for (const [name = ''] of text.matchAll(/[\w.-]+\.(?:mjs|mts|js|ts|py)\b/g)) {
         if (/(?:^|\.)test\.\w+$/.test(name) || name === 'Node.js') continue;
         const reference = globSync(`skills/${skill}/references/**/${name}`, { cwd: root });
-        const vendored = globSync(`skills/${skill}/vendor/${name}`, { cwd: root });
-        if (!scripts.includes(name) && reference.length === 0 && vendored.length === 0) {
+        if (!scripts.includes(name) && reference.length === 0) {
           problems.push(`${file}: ${name} is not in scripts/ or references/`);
         }
       }
@@ -229,7 +228,7 @@ test('every skill with TypeScript scripts states the engines.node floor', () => 
   }
   assertNoProblems(
     problems,
-    `Say "${floor}" in SKILL.md and process-reference.md, name the .ts scripts (or a file under vendor/), or list the skill as pending with its phase.`
+    `Say "${floor}" in SKILL.md and process-reference.md, name the .ts scripts, or list the skill as pending with its phase.`
   );
 });
 

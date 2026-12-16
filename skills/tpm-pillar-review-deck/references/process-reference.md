@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.9.4
+**Version:** 1.9.3
 
 ---
 
@@ -81,7 +81,7 @@ The script exists because the tables and appendix lists need exact character ran
 - Node 26 or newer, which runs the TypeScript script `scripts/build_requests.ts` directly, with no package install and no build step. `scripts/package.json` keeps the scripts ES modules under any host project's `package.json`.
 - View access to the template deck (`1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY`, "Pillar Review Template (1.4.1)"). It is shared with all of Workiva as Viewer. Copying needs view access only. Skill 1.4.0 and earlier copied `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo`. Skill 1.1.1 and earlier copied `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`; that file is unchanged for those versions.
 - Read access to the Product Review Sign-Up Sheet and to the previous review's deck.
-- For the asks slide: read access to the P&T Pillar to Pillar Asks List, and the vendored `initiative` command line tool (`vendor/initiative.mjs`, its `cone` command) and the Jira MCP, which supplies the issues; no Jira token is needed. Without them the slide builds with every verdict Unknown.
+- For the asks slide: read access to the P&T Pillar to Pillar Asks List, and the pinned `initiative` command line tool (installed by `scripts/setup.ts`, which needs `wk login`; its `cone` command) and the Jira MCP, which supplies the issues; no Jira token is needed. Without them the slide builds with every verdict Unknown.
 - Write access to the pillar's Drive folder (`data_sources.md`, Pillar folder), so the deck lands there under the review's year.
 - For drafted key topics: read access to each prep meeting's Gemini notes (with transcript) and pre-read deck. Gemini saves notes in the meeting organizer's Drive and shares them with invitees; the transcript is only there when transcription was on, so ask organizers to turn it on.
 
@@ -142,8 +142,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.9.4 | 2026-12-15 | TPM Skills Repository | Review fixes: the documented cone loop is now run on the vendored CLI in tests (`--add-issues` records an unreturned key as absent, a missing epic gives exit 3 with `needs`, an old file gives `stale_input`); every `cone` call must pass `--input`; the data sources record the `tpm-utility-apps` commit the bundle came from, and the sync script reminds you to; the sync script fails cleanly on a checkout with no version. |
-| 1.9.3 | 2026-12-15 | TPM Skills Repository | The cone step runs the single-file `initiative` CLI, vendored as `vendor/initiative.mjs` and pinned by digest (the bundle merged in tpm-utility-apps#1070), and reads Jira through the Jira MCP instead of the TPM's token: reads issues with `jira_search_issues`, folds them into `cone --input` with `--add-*`, and repeats while the tool exits 3 with `needs`. The cone covers nested epics and Initiatives, so the direct-tickets-only caveat is gone; an epic, an Initiative and a child epic do not count as tickets of the forecast. |
+| 1.9.3 | 2026-12-16 | TPM Skills Repository | The cone step installs the pinned `@workiva/initiative-cli` package with `scripts/setup.ts` (`npm ci --ignore-scripts`, sha512 integrity; needs `wk login`) and runs its bundle, and reads Jira through the Jira MCP instead of the TPM's token: reads issues with `jira_search_issues`, folds them into `cone --input` with `--add-*`, and repeats while the tool exits 3 with `needs`. The cone covers nested epics and Initiatives, so the direct-tickets-only caveat is gone; an epic, an Initiative and a child epic do not count as tickets of the forecast. The pin in `scripts/setup.ts` is a placeholder until the package is published (Workiva/tpm-utility-apps#1089). |
 | 1.9.2 | 2026-12-15 | TPM Skills Repository | The cone table lists the `cancelled` state, and the deck builder accepts it (status Cancelled, no verdict needed). A contract test checks the table, every listed state and verdict, and each `forecast.*` field against real `initiative cone` output (`tests/fixtures/cone-cli-output.json`, placeholder cone host), so a state, verdict, or field the CLI adds fails the test until the skill maps it. |
 | 1.9.1 | 2026-12-15 | TPM Skills Repository | Sort the imports in scripts/build_requests.ts, now that Oxfmt sorts imports. |
 | 1.9.0 | 2026-12-09 | TPM Skills Repository | New Step 13, when the TPM asks: reads the KPI dashboard's Initiatives export for the quarter, matches rows on PMO key, and hands the TPM the appendix allocation percents to type (the share of the pillar's completed work days; the skill never writes them into the deck). Leaves —% and reports any line with no matching row. Corrects the update rule: typed percents stay beside their L2 by name. The builder is unchanged. |
