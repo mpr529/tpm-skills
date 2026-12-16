@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+
 import {
   assertCredentialBan,
   assertDataNotInstructions,
@@ -100,7 +101,6 @@ const ALTERNATIVE_GROUPS: string[][] = [
   ['.cursor/lib.sh', '.cursor/wk-auth.sh'],
   ['scripts/new-skill.mjs', 'scripts/new-skill.ts'],
   ['scripts/ci-format.mjs', 'scripts/ci-format.ts'],
-  ['scripts/sync-nvmrc.mjs', 'scripts/sync-nvmrc.ts'],
   ['skills/tpm-highlights-video/scripts/synth.mjs', 'skills/tpm-highlights-video/scripts/synth.ts'],
 ];
 
@@ -136,7 +136,7 @@ test('names root config files and repo scripts that exist, in either spelling', 
   assert.ok(listed, 'no parenthesized script list');
   const names = namedPaths(listed);
   const exact = names.filter((item) => !item.includes('*'));
-  assert.ok(exact.length >= 8, `only ${exact.length} scripts: ${exact.join(', ')}`);
+  assert.ok(exact.length >= 7, `only ${exact.length} scripts: ${exact.join(', ')}`);
   for (const name of exact) {
     assert.ok(existsOrHasAlternative(`scripts/${name}`), `scripts/${name} is missing`);
   }

@@ -14,8 +14,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { parse } from 'yaml';
 
@@ -129,12 +129,27 @@ function packageJsonScripts(): Record<string, string> {
   ).scripts;
 }
 
-/** The condition every ci.yml job but bump-gate, validate and marketplace-sync-install uses to skip on a version bump. */
+/** The condition every ci.yml job but bump-gate, validate and the `changes`-gated jobs uses to skip on a version bump. */
 const BUMP_SKIP_IF = "${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}";
 
 /** Skips on a bump push to master but runs on the bump tag, which the release pipeline checks. */
 const BUMP_TAG_KEEP_IF =
   "${{ !cancelled() && (needs.bump-gate.outputs.bump-only != 'true' || github.ref_type == 'tag') }}";
+
+/**
+ * The condition of a job that `changes` can skip. It stays `!= 'false'`, so an empty output
+ * (the job failed) runs the job.
+ */
+const gatedIf = (output: string, extra = ''): string =>
+  `\${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && needs.changes.outputs.${output} != 'false'${extra} }}`;
+
+/** The jobs `changes` can skip, with the output that gates each. */
+const CHANGES_GATED = {
+  'cloud-agent': 'cloud-agent',
+  'marketplace-sync-install': 'marketplace',
+  'workflow-lint': 'workflow-lint',
+  'skill-evaluator': 'evaluator',
+} as const;
 
 const MARKETPLACE_GUARD_COMMAND =
   'bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace';
@@ -252,6 +267,9 @@ test('ci smoke-tests a skill script from the packed tarball before storing it', 
   assert.ok(smoke < store, 'a tarball that fails the smoke is never stored');
 });
 
+const SKILL_EVALUATOR_GATE_RUN =
+  'node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports ${ONLY_SKILLS:+--only "$ONLY_SKILLS"}';
+
 test('skill-evaluator job blocks and holds no credentials', () => {
   const evaluator = job(ci, 'skill-evaluator');
   assert.equal(evaluator.name, 'checks / skill-evaluator');
@@ -266,13 +284,13 @@ test('skill-evaluator job blocks and holds no credentials', () => {
   }
   const runs = steps.map((step) => step.run ?? '');
   const install = runs.indexOf('bash scripts/install-skill-evaluator.sh');
-  const gate = runs.indexOf('node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports');
+  const gate = runs.indexOf(SKILL_EVALUATOR_GATE_RUN);
   assert.ok(install !== -1 && gate !== -1, runs.join(' | '));
   assert.ok(install < gate, 'the installer runs before the gate');
   const setupNode = steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
   assert.ok(setupNode !== -1 && setupNode < install, 'setup-node runs before the installer');
   assert.deepEqual(steps[setupNode]?.with, {
-    'node-version-file': '.nvmrc',
+    'node-version-file': 'package.json',
     'package-manager-cache': false,
   });
   for (const run of runs) {
@@ -651,7 +669,13 @@ test('installer retry stops after the last attempt with its status', () => {
 });
 
 test('ci grants id-token per job only', () => {
-  for (const name of ['validate', 'checks', 'workflow-lint', 'skill-evaluator-report']) {
+  for (const name of [
+    'validate',
+    'skill-tests',
+    'checks',
+    'workflow-lint',
+    'skill-evaluator-report',
+  ]) {
     assert.equal(job(ci, name).permissions?.['id-token'], 'write', name);
   }
 });
@@ -733,51 +757,108 @@ test('the gha-ts additional checks run no test suite and none runs check:vendor'
   );
 });
 
-test('each test suite runs once, in checks / skills, and uploads JUnit to Skynet', () => {
+/** The lines of a step's script, trimmed. */
+const scriptLines = (step: WorkflowStep | undefined): string[] =>
+  (step?.run ?? '')
+    .trim()
+    .split('\n')
+    .map((line) => line.trim());
+
+test('each test suite runs once, in its own job, and uploads JUnit to Skynet', () => {
   const runs = [...allSteps()].filter(
     ({ step }) =>
       runsScript(step.run ?? '', 'test:node') || runsScript(step.run ?? '', 'test:skills')
   );
   assert.deepEqual(
-    runs.map(({ where }) => where),
-    ['ci.yml validate']
+    runs.map(({ where, step }) => [where, scriptLines(step).at(-1)]),
+    [
+      ['ci.yml validate', 'pnpm run test:node'],
+      ['ci.yml skill-tests', 'pnpm run test:skills'],
+    ],
+    'the repo suite and the skill suites run in parallel jobs, a failure in one never hides the other'
   );
-  const steps = jobSteps(ci, 'validate');
-  const tests = steps.findIndex((step) => runsScript(step.run ?? '', 'test:node'));
-  const run = steps[tests]?.run ?? '';
-  const lines = run
-    .trim()
-    .split('\n')
-    .map((line) => line.trim());
-  for (const name of ['test:node', 'test:skills']) {
+  const suites = [
+    { name: 'validate', report: 'node.xml', script: 'test:node', upload: undefined },
+    { name: 'skill-tests', report: 'skills.xml', script: 'test:skills', upload: 'skill-tests' },
+  ];
+  for (const { name, report, script, upload } of suites) {
+    const steps = jobSteps(ci, name);
+    const tests = steps.findIndex((step) => runsScript(step.run ?? '', script));
+    assert.equal(steps[tests]?.env?.['TEST_REPORTS_DIR'], 'test-reports', name);
+    assert.deepEqual(scriptLines(steps[tests]), [
+      'mkdir -p "$TEST_REPORTS_DIR"',
+      `pnpm run ${script}`,
+    ]);
+    const setupNode = steps.findIndex((step) =>
+      step.uses?.startsWith('Workiva/gha-ts/setup-node@')
+    );
+    assert.ok(setupNode !== -1 && setupNode < tests, `${name}: the suite runs after the install`);
+
+    const uploadIndex = steps.findIndex((step) =>
+      step.uses?.startsWith('Workiva/gha-upload-test-reports@')
+    );
+    assert.equal(uploadIndex, steps.length - 1, `${name}: the upload is the last step`);
+    assert.equal(
+      steps[uploadIndex]?.if,
+      '${{ !cancelled() }}',
+      'a failed run uploads its reports too'
+    );
+    const group = steps.findIndex(
+      (step) => step.run === `node scripts/junit-group-by-file.ts test-reports/${report}`
+    );
+    assert.ok(
+      group > tests && group < uploadIndex,
+      `${name}: Skynet drops cases outside a <testsuite>, so the report is grouped before the upload`
+    );
+    assert.equal(steps[group]?.if, '${{ !cancelled() }}', 'a failed run is grouped too');
     assert.deepEqual(
-      lines.filter((line) => runsScript(line, name)),
-      [`pnpm run ${name} || status=1`],
-      'a failing suite still lets the other one run'
+      steps[uploadIndex]?.with,
+      upload ? { name: upload, 'test-reports': 'test-reports' } : { 'test-reports': 'test-reports' }
     );
   }
-  assert.equal(lines.at(-1), 'exit "$status"');
-  assert.equal(steps[tests]?.env?.['TEST_REPORTS_DIR'], 'test-reports');
-  const setupNode = steps.findIndex((step) => step.uses?.startsWith('Workiva/gha-ts/setup-node@'));
-  assert.ok(setupNode !== -1 && setupNode < tests, 'the suites run after the install');
-
-  const upload = steps.findIndex((step) =>
-    step.uses?.startsWith('Workiva/gha-upload-test-reports@')
-  );
-  assert.equal(upload, steps.length - 1, 'the upload is the last step');
-  assert.equal(steps[upload]?.if, '${{ !cancelled() }}', 'a failed run uploads its reports too');
-  const group = steps.findIndex(
-    (step) =>
-      step.run ===
-      'node scripts/junit-group-by-file.ts test-reports/node.xml test-reports/skills.xml'
-  );
-  assert.ok(
-    group > tests && group < upload,
-    'Skynet drops cases outside a <testsuite>, so both reports are grouped before the upload'
-  );
-  assert.equal(steps[group]?.if, '${{ !cancelled() }}', 'a failed run is grouped too');
-  assert.deepEqual(steps[upload]?.with, { 'test-reports': 'test-reports' });
   assert.ok(read('.gitignore').split('\n').includes('test-reports/'));
+});
+
+test('the skill suites skip on a bump tag: the merge commit already tested that tree', () => {
+  assert.equal(job(ci, 'skill-tests').name, 'checks / skill-tests');
+  assert.equal(job(ci, 'skill-tests').needs, 'bump-gate');
+  assert.equal(job(ci, 'skill-tests').if, BUMP_SKIP_IF);
+  assert.equal(
+    job(ci, 'validate').if,
+    BUMP_TAG_KEEP_IF,
+    'the build and result the release reads stay'
+  );
+});
+
+test('changes job reads the diff without credentials and feeds every gated job', () => {
+  const changes = job(ci, 'changes');
+  assert.equal(changes.name, 'checks / changes');
+  assert.equal(changes.needs, 'bump-gate');
+  assert.equal(changes.if, BUMP_SKIP_IF);
+  assert.deepEqual(changes.permissions, { contents: 'read' });
+  const steps = jobSteps(ci, 'changes');
+  const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@'));
+  assert.equal(checkout?.with?.['fetch-depth'], 0, 'the merge base needs the history');
+  const plan = steps.find((step) => step.id === 'plan');
+  assert.equal(plan?.run, 'node .github/scripts/ci-changes.ts');
+  assert.deepEqual(Object.keys(plan.env ?? {}).sort(), ['PR_BASE_SHA', 'PR_HEAD_SHA']);
+  for (const step of steps) {
+    assert.doesNotMatch(step.run ?? '', /\b(pnpm|npm) (install|ci)\b/, 'the job installs nothing');
+  }
+  const outputs = Object.keys(changes.outputs ?? {}).sort();
+  assert.deepEqual(outputs, [
+    'cloud-agent',
+    'evaluator',
+    'evaluator-skills',
+    'marketplace',
+    'workflow-lint',
+  ]);
+  for (const output of outputs) {
+    assert.equal(changes.outputs?.[output], `\${{ steps.plan.outputs.${output} }}`);
+  }
+  for (const [name, output] of Object.entries(CHANGES_GATED)) {
+    assert.ok(outputs.includes(output), `${name} reads an output changes writes`);
+  }
 });
 
 test('no job runs Ruff or a Python test', () => {
@@ -849,14 +930,14 @@ test('install-check job removed', () => {
   assert.ok(!text.includes('scripts/install.sh'));
 });
 
-test('cloud-agent job runs the real install script on every PR', () => {
+test('cloud-agent job runs the real install script on every PR that can change it', () => {
   const agent = job(ci, 'cloud-agent');
   assert.equal(agent.name, 'checks / cloud-agent');
   // bump-gate is skipped on PRs and the condition runs the job when it is.
-  assert.equal(agent.needs, 'bump-gate');
-  assert.equal(agent.if, BUMP_SKIP_IF);
+  assert.deepEqual(agent.needs, ['bump-gate', 'changes']);
+  assert.equal(agent.if, gatedIf('cloud-agent'));
   assert.ok(ci.on?.pull_request, 'ci.yml runs on pull_request');
-  assert.equal(ci.on.pull_request.paths, undefined);
+  assert.equal(ci.on.pull_request.paths, undefined, 'a workflow-level paths filter can hang Rosie');
   assert.deepEqual(agent.permissions, { contents: 'read' });
   assert.equal(agent.env?.['CLOUD_AGENT_CI'], '1', 'the CI shim skips only the hostname check');
   const environment = parseJson(
@@ -909,10 +990,8 @@ const MARKETPLACE_INSTALL_ALLOWED = [
 test('marketplace-sync-install job holds the credentials and runs no scripts', () => {
   const install = job(ci, 'marketplace-sync-install');
   assert.equal(install.name, 'checks / marketplace-sync-install');
-  assert.equal(
-    install.if,
-    "${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && github.ref_type != 'tag' }}"
-  );
+  assert.deepEqual(install.needs, ['bump-gate', 'changes']);
+  assert.equal(install.if, gatedIf('marketplace', " && github.ref_type != 'tag'"));
   assert.deepEqual(install.permissions, { contents: 'read', 'id-token': 'write' });
   const steps = jobSteps(ci, 'marketplace-sync-install');
   const uses = steps.map((step) => step.uses ?? '');
@@ -1132,11 +1211,16 @@ test('every other ci.yml job waits on bump-gate and runs when it is skipped or f
       assert.equal(entry.needs, 'skill-evaluator');
       continue;
     }
-    assert.equal(entry.needs, 'bump-gate', name);
+    const gatedOutput = CHANGES_GATED[name as keyof typeof CHANGES_GATED];
+    if (gatedOutput) {
+      assert.deepEqual(entry.needs, ['bump-gate', 'changes'], name);
+    } else {
+      assert.equal(entry.needs, 'bump-gate', name);
+    }
     // `!cancelled()` makes the job run when bump-gate is skipped (PRs) or fails.
     assert.match(entry.if ?? '', /^\$\{\{ !cancelled\(\) && /, name);
     if (name === 'validate' || name === 'marketplace-sync-install') continue;
-    assert.equal(entry.if, BUMP_SKIP_IF, name);
+    assert.equal(entry.if, gatedOutput ? gatedIf(gatedOutput) : BUMP_SKIP_IF, name);
   }
 });
 
@@ -1154,6 +1238,7 @@ test('validate uploads the Skynet result the release checks on the bump tag', ()
     .map(([name, entry]) => [name, entry.if]);
   assert.deepEqual(uploaders, [
     ['validate', BUMP_TAG_KEEP_IF],
+    ['skill-tests', BUMP_SKIP_IF],
     ['skill-evaluator-report', "${{ !cancelled() && needs.skill-evaluator.result != 'skipped' }}"],
   ]);
 });
@@ -1182,5 +1267,10 @@ test('skill-evaluator-report uploads the scan JUnit to Skynet and runs no repo c
   const gate = jobSteps(ci, 'skill-evaluator').find((step) =>
     (step.run ?? '').includes('skill-evaluator-gate.ts')
   );
-  assert.equal(gate?.run, 'node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports');
+  assert.equal(gate?.run, SKILL_EVALUATOR_GATE_RUN);
+  assert.deepEqual(
+    gate.env,
+    { ONLY_SKILLS: '${{ needs.changes.outputs.evaluator-skills }}' },
+    'the skill list reaches the shell through env, never through the script text'
+  );
 });

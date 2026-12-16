@@ -10,14 +10,15 @@ source "${CURSOR_DIR}/wk-auth.sh"
 # cloud_agent_vm (wk-auth.sh) also passes under the `checks / cloud-agent` CI shim.
 cloud_agent_vm || { echo "refusing: not a Cloud Agent VM" >&2; exit 1; }
 
-NODE_MAJOR="$(tr -d '[:space:]' < .nvmrc)"
-# Both values reach sudo paths, a URL, and an npm pack spec, so reject anything but a plain number.
-[[ "${NODE_MAJOR}" =~ ^[0-9]+$ ]] || { echo ".nvmrc must hold a Node major such as 22, got: ${NODE_MAJOR}" >&2; exit 1; }
 # Parsed with sed: Node may be the wrong major or missing on a stock runner, and a
-# Node bump is exactly what this script has to survive. Drops any +sha suffix.
-PNPM_VERSION="$(sed -n 's/^[[:space:]]*"packageManager":[[:space:]]*"[^@"]*@\([^"+]*\).*/\1/p' package.json)"
-[ -n "${PNPM_VERSION}" ] || { echo "no pnpm version in package.json packageManager" >&2; exit 1; }
-[[ "${PNPM_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "packageManager pnpm version must be X.Y.Z, got: ${PNPM_VERSION}" >&2; exit 1; }
+# Node bump is exactly what this script has to survive. Only devEngines holds a
+# "runtime" or "packageManager" object in package.json.
+NODE_MAJOR="$(sed -n '/"runtime":[[:space:]]*{/,/}/s/^[[:space:]]*"version":[[:space:]]*"[^0-9"]*\([0-9][0-9]*\).*/\1/p' package.json)"
+# Both values reach sudo paths, a URL, and an npm pack spec, so reject anything but a plain number.
+[[ "${NODE_MAJOR}" =~ ^[0-9]+$ ]] || { echo "devEngines.runtime.version must start with a Node major such as ^22.0.0, got: ${NODE_MAJOR}" >&2; exit 1; }
+PNPM_VERSION="$(sed -n '/"packageManager":[[:space:]]*{/,/}/s/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' package.json)"
+[ -n "${PNPM_VERSION}" ] || { echo "no pnpm version in package.json devEngines.packageManager" >&2; exit 1; }
+[[ "${PNPM_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "devEngines.packageManager.version must be X.Y.Z, got: ${PNPM_VERSION}" >&2; exit 1; }
 
 # Residual: NODE_MAJOR and PNPM_VERSION are read from the checkout and reach the sudo paths
 # below. The two patterns above admit only digits and dots, so a value cannot add a path

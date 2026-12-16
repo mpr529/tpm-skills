@@ -1,6 +1,7 @@
 // Tests for automations/nightwatch/PROMPT.md and its README.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+
 import {
   assertCredentialBan,
   assertDataNotInstructions,

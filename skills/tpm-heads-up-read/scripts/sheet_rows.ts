@@ -44,12 +44,16 @@ export function readJsonFile(path: string, what: string): unknown {
   try {
     text = readFileSync(path, 'utf8');
   } catch (error) {
-    throw new InputError(`cannot read ${what} ${path}: ${(error as Error).message}`);
+    throw new InputError(
+      `cannot read ${what} ${path}: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
   try {
     return JSON.parse(text) as unknown;
   } catch (error) {
-    throw new InputError(`${what} ${path} is not JSON: ${(error as Error).message}`);
+    throw new InputError(
+      `${what} ${path} is not JSON: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
 }
 
@@ -62,8 +66,12 @@ function textPayload(data: unknown): unknown {
       return data;
     }
   }
-  if (Array.isArray(data) && data.length > 0 && data.every((d) => isRecord(d) && 'text' in d)) {
-    return textPayload(data.map((d) => String((d as Record<string, unknown>)['text'])).join(''));
+  if (
+    Array.isArray(data) &&
+    data.length > 0 &&
+    data.every((d): d is Record<string, unknown> => isRecord(d) && 'text' in d)
+  ) {
+    return textPayload(data.map((d) => String(d['text'])).join(''));
   }
   return data;
 }
@@ -294,7 +302,7 @@ export function flags({
   try {
     return parseArgs({ args: argv, options, strict: true, allowPositionals: false }).values;
   } catch (error) {
-    throw new InputError(`${(error as Error).message}\n${usage}`);
+    throw new InputError(`${error instanceof Error ? error.message : String(error)}\n${usage}`);
   }
 }
 

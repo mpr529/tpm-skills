@@ -46,9 +46,9 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: package.json
           package-manager-cache: false
 
       - name: Check whether this push only bumps the version
@@ -58,6 +58,40 @@ jobs:
           # Checkout keeps no credentials, and a tag run fetches master to prove the tag is on it.
           GIT_AUTH_TOKEN: ${{ github.ref_type == 'tag' && github.token || '' }}
         run: node .github/scripts/ci-bump-only.ts
+
+  # On a pull request, works out from the changed files which optional jobs can be affected.
+  # Anything it cannot work out leaves its outputs empty or true, and the jobs run.
+  changes:
+    name: checks / changes
+    needs: bump-gate
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    runs-on: xs-al2023
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      cloud-agent: ${{ steps.plan.outputs.cloud-agent }}
+      marketplace: ${{ steps.plan.outputs.marketplace }}
+      workflow-lint: ${{ steps.plan.outputs.workflow-lint }}
+      evaluator: ${{ steps.plan.outputs.evaluator }}
+      evaluator-skills: ${{ steps.plan.outputs.evaluator-skills }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Choose the jobs this change needs
+        id: plan
+        env:
+          PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+          PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
+        run: node .github/scripts/ci-changes.ts
 
   validate:
     name: checks / skills
@@ -74,21 +108,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.10.0
+      - uses: Workiva/gha-ts/setup-node@v1.13.0
         with:
           run-install: true
 
-      # TEST_REPORTS_DIR makes both suites add a JUnit reporter beside the spec output. Both run
-      # even if the first fails, so Skynet gets every result.
-      - name: Run the test suites
+      # TEST_REPORTS_DIR makes the suite add a JUnit reporter beside the spec output. The skill
+      # suites run in checks / skill-tests, beside this job.
+      - name: Run the repo test suite
         env:
           TEST_REPORTS_DIR: test-reports
         run: |
           mkdir -p "$TEST_REPORTS_DIR"
-          status=0
-          pnpm run test:node || status=1
-          pnpm run test:skills || status=1
-          exit "$status"
+          pnpm run test:node
 
       - name: Validate skills and marketplace manifest
         env:
@@ -119,7 +150,7 @@ jobs:
       # describe() directly under <testsuites>.
       - name: Group top-level JUnit cases by file
         if: ${{ !cancelled() }}
-        run: node scripts/junit-group-by-file.ts test-reports/node.xml test-reports/skills.xml
+        run: node scripts/junit-group-by-file.ts test-reports/node.xml
 
       - name: Upload test reports to Skynet
         if: ${{ !cancelled() }}
@@ -127,10 +158,49 @@ jobs:
         with:
           test-reports: test-reports
 
+  # The skill suites beside the repo suite, so the two no longer run one after the other. A bump
+  # tag skips it: the merge commit's run already tested the same tree, and the release needs only
+  # the build and Skynet result from checks / skills.
+  skill-tests:
+    name: checks / skill-tests
+    needs: bump-gate
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    runs-on: small-al2023
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: Workiva/gha-ts/setup-node@v1.13.0
+        with:
+          run-install: true
+
+      - name: Run the skill test suites
+        env:
+          TEST_REPORTS_DIR: test-reports
+        run: |
+          mkdir -p "$TEST_REPORTS_DIR"
+          pnpm run test:skills
+
+      - name: Group top-level JUnit cases by file
+        if: ${{ !cancelled() }}
+        run: node scripts/junit-group-by-file.ts test-reports/skills.xml
+
+      - name: Upload test reports to Skynet
+        if: ${{ !cancelled() }}
+        uses: Workiva/gha-upload-test-reports@v2.0.54
+        with:
+          name: skill-tests
+          test-reports: test-reports
+
   checks:
     needs: bump-gate
     if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.10.0
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.13.0
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
@@ -143,8 +213,8 @@ jobs:
   # gha-ts additional-checks PATH (Node's python3, no pip) cannot bootstrap uv.
   workflow-lint:
     name: checks / workflow-lint
-    needs: bump-gate
-    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    needs: [bump-gate, changes]
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && needs.changes.outputs.workflow-lint != 'false' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -155,13 +225,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/python@v3.0.9
+      - uses: Workiva/gha-setup-credentials/python@v3.0.10
         with:
           package-manager: uv
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: 0.13.10
+          version: 0.13.13
 
       - name: Lint workflows (zizmor)
         run: uvx zizmor@1.33.1 --offline --config .github/zizmor.yml .github/workflows
@@ -170,8 +240,8 @@ jobs:
   # where a release asset is downloaded) and holds no credentials, so no OIDC or secrets here.
   skill-evaluator:
     name: checks / skill-evaluator
-    needs: bump-gate
-    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    needs: [bump-gate, changes]
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && needs.changes.outputs.evaluator != 'false' }}
     runs-on: small-al2023
     timeout-minutes: 20
     permissions:
@@ -184,20 +254,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: 0.13.10
+          version: 0.13.13
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: package.json
           package-manager-cache: false
 
       - name: Install pinned SkillEvaluator, SkillSpector, Semgrep and Gitleaks
         run: bash scripts/install-skill-evaluator.sh
 
+      # A pull request scans only the skills it changes; every other run, and a change to the
+      # scanner or its policy, scans them all.
       - name: Validate skills (SkillEvaluator Tier 1, no LLM)
-        run: node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports
+        env:
+          ONLY_SKILLS: ${{ needs.changes.outputs.evaluator-skills }}
+        run: node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports ${ONLY_SKILLS:+--only "$ONLY_SKILLS"}
 
       - name: Upload SkillEvaluator reports
         if: ${{ !cancelled() }}
@@ -235,8 +309,8 @@ jobs:
 
   marketplace-sync-install:
     name: checks / marketplace-sync-install
-    needs: bump-gate
-    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && github.ref_type != 'tag' }}
+    needs: [bump-gate, changes]
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && needs.changes.outputs.marketplace != 'false' && github.ref_type != 'tag' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -248,7 +322,7 @@ jobs:
           path: tpm-skills
           persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/git@v3.0.9
+      - uses: Workiva/gha-setup-credentials/git@v3.0.10
 
       - name: Clone Workiva/ai-marketplace master
         run: git clone --depth 1 --branch master git@github.com:Workiva/ai-marketplace.git ai-marketplace
@@ -256,7 +330,7 @@ jobs:
       - name: Guard ai-marketplace pnpm config
         run: bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace
 
-      - uses: Workiva/gha-setup-credentials/javascript@v3.0.9
+      - uses: Workiva/gha-setup-credentials/javascript@v3.0.10
         with:
           package-manager: pnpm
 
@@ -264,7 +338,7 @@ jobs:
         with:
           package_json_file: ai-marketplace/package.json
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ai-marketplace/package.json
           package-manager-cache: false
@@ -311,7 +385,7 @@ jobs:
       - name: Unpack the prepared checkout
         run: tar -xzf "$RUNNER_TEMP/ai-marketplace.tgz"
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ai-marketplace/package.json
           package-manager-cache: false
@@ -327,15 +401,16 @@ jobs:
         working-directory: ai-marketplace
         run: node scripts/validate-marketplace.ts
 
-  # Runs the real Cloud Agent install on a clean runner. CLOUD_AGENT_CI=1 skips only
+  # Runs the real Cloud Agent install on a clean runner when a change touches what it installs
+  # from (see CLOUD_AGENT_PATHS in .github/scripts/ci-changes.ts). CLOUD_AGENT_CI=1 skips only
   # the Cursor-VM hostname check; the wk install and `wk login` run as on the VM, with
   # the job's GITHUB_TOKEN as the gh token, and setup.sh packs pnpm from Artifactory
-  # with the credentials wk writes. It needs only `bump-gate`, which PRs skip, so it runs
+  # with the credentials wk writes. It waits only for the quick `changes` job, so it runs
   # beside lint and tests.
   cloud-agent:
     name: checks / cloud-agent
-    needs: bump-gate
-    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
+    needs: [bump-gate, changes]
+    if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' && needs.changes.outputs.cloud-agent != 'false' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -360,8 +435,8 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="/usr/local/cargo/bin:/usr/local/bin:${PATH}"
-          want_node="$(tr -d '[:space:]' < .nvmrc)"
-          want_pnpm="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
+          want_node="$(node -p "require('./package.json').devEngines.runtime.version.match(/\\d+/)[0]")"
+          want_pnpm="$(node -p "require('./package.json').devEngines.packageManager.version")"
           node --version | grep -q "^v${want_node}\\." || { echo "node is $(node --version), not v${want_node}" >&2; exit 1; }
           [ "$(pnpm --version)" = "$want_pnpm" ] || { echo "pnpm is $(pnpm --version), not ${want_pnpm}" >&2; exit 1; }
           readlink -f "$(command -v pnpm)" | grep -q "/pnpm-${want_pnpm}/pnpm$" || { echo "pnpm did not come from the Artifactory install" >&2; exit 1; }

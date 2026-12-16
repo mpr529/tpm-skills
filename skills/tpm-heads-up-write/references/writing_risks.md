@@ -42,12 +42,16 @@ What is causing it; pick one.
 
 Both are optional. Set them from what the source gives, translated as in [Translating other scales](#translating-other-scales) and confirmed by the user; otherwise leave them blank for the person to rate.
 
-| Severity | Timeline | Customer | Cost |
+<!-- shared-block:heads-up-severity-table -->
+
+| Severity | Timeline & Delivery | Customer Value | Cost & Liability |
 | --- | --- | --- | --- |
 | Minor | Milestone slips under 2 weeks, absorbable | Small friction; workaround exists | Negligible cost or exposure |
 | Moderate | Slips 2 to 6 weeks; no downstream commitment missed | A secondary capability is degraded or delayed | Noticeable cost or effort; contained |
 | Major | Slips over 6 weeks, or a downstream commitment is missed | A core capability fails to deliver value or adoption | Material cost, contractual or reputational exposure |
 | Critical | L1 milestone slips over 1 quarter, or an external commitment is missed | The L2's core value proposition fails | Legal or compliance breach, major revenue loss, or exec-level reputational harm |
+
+<!-- /shared-block:heads-up-severity-table -->
 
 **Likelihood:** Unlikely (under 20%) · Possible (20 to 50%) · Likely (50 to 80%) · Almost certain (over 80%).
 

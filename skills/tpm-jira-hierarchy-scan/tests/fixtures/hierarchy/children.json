@@ -1,0 +1,219 @@
+[
+  {
+    "key": "ABC-201",
+    "fields": {
+      "summary": "Ticket ABC-201",
+      "issuetype": {
+        "name": "Story"
+      },
+      "status": {
+        "name": "Backlog"
+      },
+      "resolution": null,
+      "resolutiondate": null,
+      "updated": "2026-12-01T10:00:00.000Z",
+      "assignee": {
+        "displayName": "Sam Rivera"
+      },
+      "issuelinks": [],
+      "customfield_13721": "ABC-20"
+    }
+  },
+  {
+    "key": "ABC-202",
+    "fields": {
+      "summary": "Ticket ABC-202",
+      "issuetype": {
+        "name": "Story"
+      },
+      "status": {
+        "name": "In Progress"
+      },
+      "resolution": null,
+      "resolutiondate": null,
+      "updated": "2026-12-01T10:00:00.000Z",
+      "assignee": {
+        "displayName": "Sam Rivera"
+      },
+      "issuelinks": [],
+      "customfield_13721": "ABC-20"
+    }
+  },
+  {
+    "key": "ABC-203",
+    "fields": {
+      "summary": "Ticket ABC-203",
+      "issuetype": {
+        "name": "Story"
+      },
+      "status": {
+        "name": "Done"
+      },
+      "resolution": {
+        "name": "Done"
+      },
+      "resolutiondate": null,
+      "updated": "2026-12-01T10:00:00.000Z",
+      "assignee": {
+        "displayName": "Sam Rivera"
+      },
+      "issuelinks": [],
+      "customfield_13721": "ABC-20"
+    }
+  },
+  {
+    "key": "ABC-211",
+    "fields": {
+      "summary": "Ticket ABC-211",
+      "issuetype": {
+        "name": "Story"
+      },
+      "status": {
+        "name": "Backlog"
+      },
+      "resolution": null,
+      "resolutiondate": null,
+      "updated": "2026-12-01T10:00:00.000Z",
+      "assignee": {
+        "displayName": "Sam Rivera"
+      },
+      "issuelinks": [],
+      "customfield_13721": "ABC-21"
+    }
+  },
+  {
+    "key": "ABC-221",
+    "fields": {
+      "summary": "Ticket ABC-221",
+      "issuetype": {
+        "name": "Story"
+      },
+      "status": {
+        "name": "Backlog"
+      },
+      "resolution": null,
+      "resolutiondate": null,
+      "updated": "2026-12-01T10:00:00.000Z",
+      "assignee": {
+        "displayName": "Sam Rivera"
+      },
+      "issuelinks": [],
+      "customfield_13721": "ABC-22"
+    }
+  },
+  {
+    "key": "ABC-311",
+    "fields": {
+      "summary": "Ticket ABC-311",
+      "issuetype": {
+        "name": "Story"
+      },
+      "status": {
+        "name": "Backlog"
+      },
+      "resolution": null,
+      "resolutiondate": null,
+      "updated": "2026-08-01T10:00:00.000Z",
+      "assignee": {
+        "displayName": "Sam Rivera"
+      },
+      "issuelinks": [],
+      "customfield_13721": "ABC-31"
+    }
+  },
+  {
+    "key": "ABC-312",
+    "fields": {
+      "summary": "Ticket ABC-312",
+      "issuetype": {
+        "name": "Story"
+      },
+      "status": {
+        "name": "New"
+      },
+      "resolution": null,
+      "resolutiondate": null,
+      "updated": "2026-07-01T10:00:00.000Z",
+      "assignee": {
+        "displayName": "Sam Rivera"
+      },
+      "issuelinks": [],
+      "customfield_13721": "ABC-31"
+    }
+  },
+  {
+    "key": "ABC-321",
+    "fields": {
+      "summary": "Ticket ABC-321",
+      "issuetype": {
+        "name": "Story"
+      },
+      "status": {
+        "name": "In Progress"
+      },
+      "resolution": null,
+      "resolutiondate": null,
+      "updated": "2026-08-01T10:00:00.000Z",
+      "assignee": {
+        "displayName": "Sam Rivera"
+      },
+      "issuelinks": [],
+      "customfield_13721": "ABC-32"
+    }
+  },
+  {
+    "key": "ABC-341",
+    "fields": {
+      "summary": "Ticket ABC-341",
+      "issuetype": {
+        "name": "Story"
+      },
+      "status": {
+        "name": "Backlog"
+      },
+      "resolution": null,
+      "resolutiondate": null,
+      "updated": "2026-08-01T10:00:00.000Z",
+      "assignee": {
+        "displayName": "Sam Rivera"
+      },
+      "issuelinks": [],
+      "customfield_13721": "ABC-34"
+    }
+  },
+  {
+    "key": "ABC-351",
+    "fields": {
+      "summary": "Ticket ABC-351",
+      "issuetype": {
+        "name": "Story"
+      },
+      "status": {
+        "name": "Backlog"
+      },
+      "resolution": null,
+      "resolutiondate": null,
+      "updated": "2026-11-20T10:00:00.000Z",
+      "assignee": {
+        "displayName": "Sam Rivera"
+      },
+      "issuelinks": [],
+      "customfield_13721": "ABC-35"
+    }
+  },
+  {
+    "key": "ABC-136",
+    "fields": {
+      "summary": "Bucket ticket",
+      "issuetype": {
+        "name": "Task"
+      },
+      "status": {
+        "name": "In Progress"
+      },
+      "resolution": null,
+      "updated": "2026-12-02T10:00:00.000Z",
+      "customfield_13721": "ABC-36"
+    }
+  }
+]

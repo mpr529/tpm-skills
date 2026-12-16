@@ -120,3 +120,19 @@ describe('Slides flow: sub-agents send and check, the main agent keeps a checkli
     }
   });
 });
+
+describe('a missing Google MCP stops the run before Jira is fetched', () => {
+  test('Troubleshooting stops before fetching Jira, with no PPTX fallback', () => {
+    assert.match(
+      section({ text: SKILL.read(), title: 'Troubleshooting' }),
+      /\*\*The Google Drive or Google Slides MCP is missing or not signed in:\*\* stop and tell the user before fetching Jira; there is no PPTX fallback\./
+    );
+  });
+
+  test('Prerequisites check both servers before Step 1', () => {
+    assert.match(
+      section({ text: SKILL.read(), title: 'Prerequisites' }),
+      /Check both are present and signed in before Step 1; if either is not, stop before fetching Jira/
+    );
+  });
+});

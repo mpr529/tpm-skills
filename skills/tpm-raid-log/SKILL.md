@@ -1,13 +1,13 @@
 ---
 name: tpm-raid-log
 description: >-
-  Triggers: "create a RAID log", "/tpm-raid-log". Creates, triages and summarizes a RAID log. Not
-  for: full program status reports (tpm-status-report).
+  Triggers: "create a RAID log", "/tpm-raid-log". Creates and triages a standalone RAID log. Not for:
+  Heads Up risks (tpm-heads-up-read).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, risk, saas, cross-cutting]
-  version: "1.5.1"
-  updated: "2026-12-04"
+  version: "1.5.3"
+  updated: "2026-12-11"
 ---
 
 # TPM RAID Log Management
@@ -38,6 +38,8 @@ Identify the user's intent from their request and execute the matching task:
 | Close out a program's RAID log | → Task 5: Program close-out summary |
 
 It also answers requests such as "update RAID log", "triage risks", "review the RAID log", "what risks to log", "summarize RAID for status report".
+
+A full program status report goes to `tpm-status-report`; Task 4 here writes only the RAID summary to paste into it.
 
 ---
 

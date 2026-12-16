@@ -368,7 +368,9 @@ function readText(path: string, what: string): string {
   try {
     return readFileSync(path, 'utf8');
   } catch (e) {
-    throw new InputError(`cannot read ${what} ${path}: ${(e as Error).message}`);
+    throw new InputError(
+      `cannot read ${what} ${path}: ${e instanceof Error ? e.message : String(e)}`
+    );
   }
 }
 

@@ -109,3 +109,17 @@ describe('quality rules', () => {
     assert.equal(short.length, 13);
   });
 });
+
+describe('the Slides tools paragraph is the shared copy', () => {
+  test('the Tools paragraph sits inside the google-slides-tools shared block', () => {
+    const block = flow().match(
+      /^<!-- shared-block:google-slides-tools -->\n([\s\S]*?)^<!-- \/shared-block:google-slides-tools -->$/m
+    )?.[1];
+    assert.ok(block, 'slides_flow.md has no google-slides-tools block');
+    assert.match(block, /^\*\*Tools\.\*\* Google Drive MCP `create_file`/m);
+    assert.match(
+      block,
+      /If either server is missing or not signed in, stop and tell the user\. Do not fall back to a PPTX\./
+    );
+  });
+});

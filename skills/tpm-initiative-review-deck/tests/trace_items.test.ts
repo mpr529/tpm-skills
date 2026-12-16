@@ -18,7 +18,7 @@ const AUTHORED = join(FIXTURES, 'authored.json');
 const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8')) as unknown;
 
 function trace(): Item[] {
-  return buildTrace(read(EXTRACT), read(AUTHORED))['items'] as Item[];
+  return buildTrace(read(EXTRACT), read(AUTHORED)).items;
 }
 const at = (items: Item[], path: string): Item => {
   const item = items.find((i) => i.path === path);

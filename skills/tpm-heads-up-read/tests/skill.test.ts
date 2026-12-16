@@ -380,3 +380,16 @@ describe('config', () => {
     assert.ok(CONFIG.includes('already ends in `/exec`'));
   });
 });
+
+describe('shared severity table', () => {
+  test('definitions.md holds the severity table in the heads-up-severity-table shared block', () => {
+    const block = DEFINITIONS.match(
+      /^<!-- shared-block:heads-up-severity-table -->\n([\s\S]*?)^<!-- \/shared-block:heads-up-severity-table -->$/m
+    )?.[1];
+    assert.ok(block, 'definitions.md has no heads-up-severity-table block');
+    assert.match(
+      block,
+      /^\| Severity \| Timeline & Delivery \| Customer Value \| Cost & Liability \|$/m
+    );
+  });
+});

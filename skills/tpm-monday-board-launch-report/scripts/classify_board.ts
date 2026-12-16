@@ -245,21 +245,18 @@ function itemsList(page: unknown): Dict[] {
 export function readItems(pages: unknown[]): Item[] {
   const byId = new Map<string, Item>();
   const parentOf = new Map<string, string>();
-  const order: string[] = [];
   for (const page of pages) {
     for (const raw of itemsList(page)) {
       const id = String(raw['id']);
       if (raw['id'] === undefined || byId.has(id)) continue;
       byId.set(id, toItem(raw));
-      order.push(id);
       const parent = raw['parent_item_id'] ?? raw['parentItemId'];
       if (parent !== undefined && parent !== null && parent !== '')
         parentOf.set(id, String(parent));
     }
   }
   const roots: Item[] = [];
-  for (const id of order) {
-    const item = byId.get(id) as Item;
+  for (const [id, item] of byId) {
     const parent = byId.get(parentOf.get(id) ?? '');
     if (!parent) {
       roots.push(item);
@@ -465,7 +462,9 @@ function readJson(path: string, what: string): unknown {
   try {
     return JSON.parse(readFileSync(path, 'utf8')) as unknown;
   } catch (e) {
-    throw new InputError(`cannot read ${what} ${path}: ${(e as Error).message}`);
+    throw new InputError(
+      `cannot read ${what} ${path}: ${e instanceof Error ? e.message : String(e)}`
+    );
   }
 }
 
@@ -521,8 +520,9 @@ export function optionsFrom(flags: Map<string, string[]>, info: BoardInfo): Opti
     throw new InputError('--today must be an ISO date (YYYY-MM-DD)');
   const parent = columns(flags, 'parent', info);
   if (!parent) throw new InputError('--parent-status and --parent-owner are required');
-  const only = flags.get('--only')?.[0];
-  if (only !== undefined && !(SECTIONS as readonly string[]).includes(only))
+  const onlyFlag = flags.get('--only')?.[0];
+  const only = SECTIONS.find((s) => s === onlyFlag);
+  if (onlyFlag !== undefined && only === undefined)
     throw new InputError(`--only must be one of ${SECTIONS.join(', ')}`);
   const boardName = flags.get('--board-name')?.[0] ?? info.name;
   if (!boardName) throw new InputError('board info has no name; pass --board-name');
@@ -530,7 +530,7 @@ export function optionsFrom(flags: Map<string, string[]>, info: BoardInfo): Opti
     today,
     parent,
     sub: columns(flags, 'sub', info),
-    only: only as Section | undefined,
+    only,
     notes: flags.get('--note') ?? [],
     boardName,
     boardUrl: flags.get('--board-url')?.[0] ?? info.url,
@@ -556,7 +556,9 @@ export function main(argv: string[]): number {
         .filter((f) => f.endsWith('.json'))
         .sort();
     } catch (e) {
-      throw new InputError(`cannot read pages folder ${dir}: ${(e as Error).message}`);
+      throw new InputError(
+        `cannot read pages folder ${dir}: ${e instanceof Error ? e.message : String(e)}`
+      );
     }
     if (!files.length) throw new InputError(`no saved page files (*.json) in ${dir}`);
     const roots = readItems(files.map((f) => readJson(join(dir, f), 'page')));

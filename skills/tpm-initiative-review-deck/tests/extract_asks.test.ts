@@ -13,8 +13,8 @@ import {
   readAsks,
   summarize,
 } from '../scripts/extract_asks.ts';
-import { isRecord, isString, readJson } from './test-json.ts';
 import { scan } from '../scripts/finalize_deck.ts';
+import { isRecord, isString, readJson } from './test-json.ts';
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'extract_asks.ts');
 const TODAY = '2026-11-18';

@@ -18,7 +18,7 @@ const TODAY = '2026-12-04';
 function report(log: unknown = readJson(FIXTURE, isRecord), today = TODAY) {
   const out = checkRaid(log, today);
   return {
-    findings: out['findings'] as Finding[],
+    findings: out.findings,
     counts: out['counts'] as Record<string, Record<string, unknown>>,
   };
 }
