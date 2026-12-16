@@ -377,6 +377,7 @@ describe('cross-file contracts', () => {
     assert.match(gray, /`ak_nt`/, 'the gray notes paragraph omits the asks copy note');
     const update = section({ text, title: 'Update mode' });
     assert.match(update, /`ak_pg` may be missing/, 'update mode omits the asks copy');
+    assert.match(update, /key efforts, and asks slides/, 'update mode omits the asks slide shapes');
     const shorter = section({ text, title: 'Shorter slide text' });
     assert.match(shorter, /^\| `ak_pg` \|/m, 'the shorter slide text table omits the asks copy');
   });
