@@ -143,7 +143,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.9.2 | 2026-12-15 | TPM Skills Repository | Task detection, Not for, and Related skills send questions about past pillar reviews to tpm-pillar-review-expert. |
+| 1.9.2 | 2026-12-16 | TPM Skills Repository | Task detection, Not for, and Related skills send questions about past pillar reviews to tpm-pillar-review-expert. |
 | 1.9.1 | 2026-12-15 | TPM Skills Repository | Sort the imports in scripts/build_requests.ts, now that Oxfmt sorts imports. |
 | 1.9.0 | 2026-12-09 | TPM Skills Repository | New Step 13, when the TPM asks: reads the KPI dashboard's Initiatives export for the quarter, matches rows on PMO key, and hands the TPM the appendix allocation percents to type (the share of the pillar's completed work days; the skill never writes them into the deck). Leaves —% and reports any line with no matching row. Corrects the update rule: typed percents stay beside their L2 by name. The builder is unchanged. |
 | 1.8.1 | 2026-12-04 | TPM Skills Repository | The template copy goes in the year folder approved in Step 10. check_deck.ts runs on a read taken after the speaker notes are in. The sub-agent brief names the writeControl parameter, commands run from <WORK>, and the Step 10 command is no longer an indented code block. |
