@@ -1021,3 +1021,32 @@ test('the README gives the UTC cron and the Central time it targets', () => {
   }
   assert.doesNotMatch(trigger, /time ?zone:? `?America\/Chicago/i);
 });
+
+test('the scope fence is extended regex and lets a Hard rule 10 validator file through', () => {
+  const fence = prompt.match(/`git diff --name-only origin\/master \| (grep -v -E '[^`]+)`/);
+  assert.ok(fence, 'the first fence is not a grep -v -E');
+  const run = (paths: string[]) =>
+    spawnSync('sh', ['-c', fence[1].replace('<skill>', 'tpm-x')], {
+      input: paths.join('\n') + '\n',
+      encoding: 'utf8',
+    }).stdout.trim();
+  assert.equal(
+    run([
+      'skills/tpm-x/SKILL.md',
+      'scripts/validate-skills.ts',
+      'scripts/docs-lib.test.ts',
+      'REVIEW.md',
+    ]),
+    ''
+  );
+  assert.equal(
+    run(['scripts/skill-evaluator-gate.ts', '.github/workflows/ci.yml', 'scripts/frontmatter.test.ts']),
+    'scripts/skill-evaluator-gate.ts\n.github/workflows/ci.yml\nscripts/frontmatter.test.ts'
+  );
+});
+
+test('the proof commit stages the Hard rule 10 validator paths by name', () => {
+  const add = prompt.match(/`git add -- skills\/<skill>`[^,]*,/)?.[0] ?? '';
+  assert.ok(add.includes('Hard rule 10'), 'git add omits the validator files');
+  assert.ok(add.includes('never `git add -A`'), 'git add may stage everything');
+});
