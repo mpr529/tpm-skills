@@ -173,7 +173,7 @@ You are a technical program manager defining program governance.
 
 For the program below, produce:
 1. A stakeholder map (role, name if known, primary interest/concern)
-2. A RACI table for these decisions: program plan approval, scope change >1 sprint, committed date change, launch go/no-go, executive escalation of RAID items
+2. A RACI table for these decisions: program plan baseline approval, material scope change, committed date change, launch go/no-go, RAID executive escalation
 3. Three sentences on **decision rights**: what can TPM decide vs. must go to sponsor vs. steerco
 
 Program summary:
@@ -339,7 +339,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.6.5 | 2026-12-17 | TPM Skills Repository | Aligns the schema RACI list with the five template decisions. |
+| 1.6.5 | 2026-12-17 | TPM Skills Repository | Aligns the RACI decision lists in the schema, the Task 3 steps and the governance prompt with the five template decisions. |
 | 1.6.4 | 2026-12-11 | TPM Skills Repository | Name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.6.3 | 2026-12-11 | TPM Skills Repository | Related skills link tpm-jira-hierarchy-scan, and the Not for: line hands Jira audits to it. |
 | 1.6.2 | 2026-12-10 | TPM Skills Repository | Related skills links `tpm-jira-park-epic`. |

@@ -62,7 +62,7 @@ After drafting, a fresh-context sub-agent checks that §2, §3, §6 and §9 hold
 **Required inputs:** program summary; the list of involved functions (TPM, Product, Eng, Design, Legal, Security, Support, etc.).
 
 1. Produce a **stakeholder map** table: Role, Name (or TBD), Interest.
-2. Produce a **RACI** for: program plan approval; material scope change; committed date change; launch go/no-go; executive RAID escalation. Use **named individuals** for Accountable where provided; otherwise role + `[TBD Name]`.
+2. Produce a **RACI** for: program plan baseline approval; material scope change; committed date change; launch go/no-go; RAID executive escalation. Use **named individuals** for Accountable where provided; otherwise role + `[TBD Name]`.
 3. Write **three sentences** on decision rights: what the TPM decides vs. the sponsor vs. the steerco.
 
 ## Task 4: Operationalize tooling

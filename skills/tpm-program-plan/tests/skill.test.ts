@@ -184,26 +184,48 @@ describe('schema', () => {
     assert.deepEqual([...referenced].sort(), [...kinds].sort());
   });
 
-  test('schema RACI list names every decision in the RACI template', () => {
-    const normalize = (text: string): string =>
+  test('every restated RACI list names the template decisions in order', () => {
+    const decision = (text: string): string =>
       text
         .toLowerCase()
-        .replace(/\*\*/g, '')
-        .replace(/\(material\)/g, '')
+        .replace(/^(.*?)\s*\((\w+)\)$/, '$2 $1')
         .replace(/\s*\/\s*/g, '/')
         .replace(/\s+/g, ' ')
         .trim();
-    const rows = tableWith(REFERENCES, 'Activity / deliverable', 'Sponsor');
-    assert.equal(rows.length, 5, 'the RACI template covers five program decisions');
-    const schemaSection = normalize(section({ text: SCHEMA, title: '4. Stakeholders' }));
-    for (const row of rows) {
-      const activity = normalize(clean(row['Activity / deliverable'] ?? ''));
-      assert.ok(schemaSection.includes(activity), `schema section 4 omits ${activity}`);
+    const template = tableWith(REFERENCES, 'Activity / deliverable', 'Sponsor').map((row) =>
+      decision(clean(row['Activity / deliverable'] ?? ''))
+    );
+    assert.equal(template.length, 5, 'the RACI template covers five program decisions');
+    const lists: [string, string, RegExp][] = [
+      [
+        'program_plan_schema.md §4',
+        section({ text: SCHEMA, title: '4. Stakeholders' }),
+        /^- \*\*RACI\*\* — For: (.+?) \(use the RACI template/m,
+      ],
+      [
+        'task_steps.md Task 3',
+        section({ text: SKILL.read('references/task_steps.md'), title: 'Task 3' }),
+        /\*\*RACI\*\* for: (.+?)\. Use/,
+      ],
+      [
+        'process-reference.md prompt 3',
+        section({
+          text: SKILL.read('references/process-reference.md'),
+          title: '3. Build RACI',
+          level: 3,
+        }),
+        /A RACI table for these decisions: (.+)$/m,
+      ],
+    ];
+    for (const [name, text, pattern] of lists) {
+      const list = text.match(pattern)?.[1];
+      assert.ok(list, `${name} has no RACI decision list`);
+      assert.deepEqual(list.split(/[;,]\s*/).map(decision), template, name);
     }
   });
 
   test('RACI template gives each decision exactly one Accountable', () => {
-    const columns = ['Sponsor', 'Product', 'Engineering', 'TPM', 'Legal/Sec (if applicable)'];
+    const columns = tableHeader(REFERENCES, 'Activity / deliverable', 'Sponsor').slice(1);
     const rows = tableWith(REFERENCES, 'Activity / deliverable', 'Sponsor');
     assert.ok(rows.length > 0, 'the RACI template has no decisions');
     for (const row of rows) {
@@ -345,7 +367,7 @@ describe('task steps moved to references', () => {
       [
         'Task 3:',
         [
-          'program plan approval; material scope change; committed date change; launch go/no-go; executive RAID escalation',
+          'program plan baseline approval; material scope change; committed date change; launch go/no-go; RAID executive escalation',
           '`[TBD Name]`',
           '**three sentences**',
         ],
