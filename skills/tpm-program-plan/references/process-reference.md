@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.6.4
+**Version:** 1.6.5
 
 ---
 
@@ -339,6 +339,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.6.5 | 2026-12-17 | TPM Skills Repository | Aligns the schema RACI list with the five template decisions. |
 | 1.6.4 | 2026-12-11 | TPM Skills Repository | Name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.6.3 | 2026-12-11 | TPM Skills Repository | Related skills link tpm-jira-hierarchy-scan, and the Not for: line hands Jira audits to it. |
 | 1.6.2 | 2026-12-10 | TPM Skills Repository | Related skills links `tpm-jira-park-epic`. |

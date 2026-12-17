@@ -155,7 +155,7 @@ Use for **program-level** decisions only. Expand in wiki if needed.
 
 | Activity / deliverable | Sponsor | Product | Engineering | TPM | Legal/Sec (if applicable) |
 | --- | --- | --- | --- | --- | --- |
-| Program plan baseline approval | A | A | C | R | I |
+| Program plan baseline approval | A | C | C | R | I |
 | Scope change (material) | A | R | C | R | C |
 | Committed date change | A | C | R | R | I |
 | Launch go / no-go | A | R | R | R | C |
