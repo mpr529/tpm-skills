@@ -195,9 +195,7 @@ describe('schema', () => {
         .trim();
     const rows = tableWith(REFERENCES, 'Activity / deliverable', 'Sponsor');
     assert.equal(rows.length, 5, 'the RACI template covers five program decisions');
-    const schemaSection = normalize(
-      section({ text: SCHEMA, title: '4. Stakeholders' })
-    );
+    const schemaSection = normalize(section({ text: SCHEMA, title: '4. Stakeholders' }));
     for (const row of rows) {
       const activity = normalize(clean(row['Activity / deliverable'] ?? ''));
       assert.ok(schemaSection.includes(activity), `schema section 4 omits ${activity}`);
