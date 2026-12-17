@@ -183,6 +183,41 @@ describe('schema', () => {
     assert.ok(kinds.length > 0, 'the register Type column lists no kinds');
     assert.deepEqual([...referenced].sort(), [...kinds].sort());
   });
+
+  test('schema RACI list names every decision in the RACI template', () => {
+    const normalize = (text: string): string =>
+      text
+        .toLowerCase()
+        .replace(/\*\*/g, '')
+        .replace(/\(material\)/g, '')
+        .replace(/\s*\/\s*/g, '/')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const rows = tableWith(REFERENCES, 'Activity / deliverable', 'Sponsor');
+    assert.equal(rows.length, 5, 'the RACI template covers five program decisions');
+    const schemaSection = normalize(
+      section({ text: SCHEMA, title: '4. Stakeholders' })
+    );
+    for (const row of rows) {
+      const activity = normalize(clean(row['Activity / deliverable'] ?? ''));
+      assert.ok(schemaSection.includes(activity), `schema section 4 omits ${activity}`);
+    }
+  });
+
+  test('RACI template gives each decision exactly one Accountable', () => {
+    const columns = ['Sponsor', 'Product', 'Engineering', 'TPM', 'Legal/Sec (if applicable)'];
+    const rows = tableWith(REFERENCES, 'Activity / deliverable', 'Sponsor');
+    assert.ok(rows.length > 0, 'the RACI template has no decisions');
+    for (const row of rows) {
+      const activity = clean(row['Activity / deliverable'] ?? '');
+      const accountable = columns.filter((column) => clean(row[column] ?? '') === 'A');
+      assert.equal(
+        accountable.length,
+        1,
+        `${activity} has ${accountable.length} Accountable columns, expected one`
+      );
+    }
+  });
 });
 
 describe('monday import', () => {
