@@ -166,6 +166,11 @@
       }
     },
     {
+      "description": "tpm-utility-apps releases @workiva/initiative-cli on every merge, so batch its bumps into one weekly PR (the 7-day minimumReleaseAge still applies)",
+      "matchPackageNames": ["@workiva/initiative-cli"],
+      "schedule": ["before 9am on monday"]
+    },
+    {
       "description": "Patch-bump each skill whose scripts/setup.ts DEPS pins changed",
       "matchFileNames": ["skills/*/scripts/setup.ts"],
       "postUpgradeTasks": {
