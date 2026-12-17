@@ -1,2 +1,6 @@
 configDependencies:
   '@workiva/pnpm-plugin-config': 3.1.0
+
+# Artifactory can return HTTP 504 for a tarball for minutes at a time, and pnpm's
+# default of 2 retries then fails every job that is mid-install at once.
+fetchRetries: 5
