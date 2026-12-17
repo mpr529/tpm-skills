@@ -142,7 +142,7 @@ jobs:
       # workiva-tpm-skills-<version>.tgz. Keep this glob in step with
       # the package name in package.json.
       - name: Store Build Artifacts
-        uses: Workiva/gha-store-artifacts@v2.0.69
+        uses: Workiva/gha-store-artifacts@v2.0.70
         with:
           NPM: workiva-tpm-skills-*.tgz
 
