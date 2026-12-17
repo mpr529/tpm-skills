@@ -108,7 +108,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.13.0
+      - uses: Workiva/gha-ts/setup-node@v1.13.3
         with:
           run-install: true
 
@@ -142,7 +142,7 @@ jobs:
       # workiva-tpm-skills-<version>.tgz. Keep this glob in step with
       # the package name in package.json.
       - name: Store Build Artifacts
-        uses: Workiva/gha-store-artifacts@v2.0.70
+        uses: Workiva/gha-store-artifacts@v2.0.72
         with:
           NPM: workiva-tpm-skills-*.tgz
 
@@ -175,7 +175,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.13.0
+      - uses: Workiva/gha-ts/setup-node@v1.13.3
         with:
           run-install: true
 
@@ -200,7 +200,7 @@ jobs:
   checks:
     needs: bump-gate
     if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.13.0
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.13.3
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
