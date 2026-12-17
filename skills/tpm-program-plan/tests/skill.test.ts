@@ -238,6 +238,26 @@ describe('schema', () => {
       );
     }
   });
+
+  test('the granularity guide never suggests a count outside the milestone rule', () => {
+    const rule = SKILL.read().match(/a milestone plan has (\d+)–(\d+) entries/);
+    assert.ok(rule, 'SKILL.md states no milestone count rule');
+    const [low, high] = [Number(rule[1]), Number(rule[2])];
+    const rows = tableWith(REFERENCES, 'Program length (indicative)', 'Typical milestone count');
+    assert.ok(rows.length > 0, 'the granularity guide has no rows');
+    for (const row of rows) {
+      const length = clean(row['Program length (indicative)'] ?? '');
+      const counts = clean(row['Typical milestone count'] ?? '')
+        .split('–')
+        .map(Number);
+      for (const count of counts) {
+        assert.ok(
+          Number.isInteger(count) && count >= low && count <= high,
+          `${length} suggests ${count} milestones, outside ${low}–${high}`
+        );
+      }
+    }
+  });
 });
 
 describe('monday import', () => {
