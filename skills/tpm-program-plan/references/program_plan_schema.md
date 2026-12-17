@@ -49,7 +49,7 @@ The program plan must include **all** sections below. Optional subsections are m
 ## 4. Stakeholders & governance
 
 - **Stakeholder map** — Role, name, interest (table)
-- **RACI** — For: program plan approval, scope change approval, milestone acceptance, go/no-go launch, RAID escalation to exec (use the RACI template in `program_plan_references.md`)
+- **RACI** — For: program plan baseline approval, material scope change, committed date change, launch go/no-go, RAID executive escalation (use the RACI template in `program_plan_references.md`)
 - **Decision rights** — Who can approve date slip, scope add, or resource trade-off at each tier
 
 ## 5. Workstreams & Epic mapping
