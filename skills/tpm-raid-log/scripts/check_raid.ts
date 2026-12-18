@@ -30,7 +30,17 @@ export const PRIORITY_MATRIX: Record<string, Record<string, string>> = {
   Low: { Low: 'P3', Medium: 'P3', High: 'P2' },
 };
 
+const CATEGORIES = new Set([
+  'Schedule',
+  'Scope',
+  'Resource',
+  'Technical',
+  'Dependency',
+  'Compliance',
+]);
+const PRIORITIES = new Set(['P1', 'P2', 'P3']);
 const CLOSED_STATUSES = new Set(['Resolved', 'Accepted']);
+const LEVEL_VALUES = new Set<string>(LEVELS);
 const RISK_STATUSES = new Set(['Open', 'In progress', 'Resolved', 'Accepted']);
 const ASSUMPTION_STATUSES = new Set(['Unvalidated', 'Confirmed', 'Invalidated']);
 
@@ -160,6 +170,13 @@ function checkRiskOrIssue({
   const open = !CLOSED_STATUSES.has(status);
   ownerField({ entry, id, field: 'owner', out });
   if (open) dateField({ entry, id, field: 'target_date', required: true, out });
+  if (!CATEGORIES.has(text(entry['category'])))
+    out.push({
+      id,
+      check: 'bad_value',
+      field: 'category',
+      detail: `category "${text(entry['category'])}" must be ${[...CATEGORIES].join(', ')}`,
+    });
   let priority = text(entry['priority']);
   if (kind === 'risk') {
     const derived = derivedPriority(entry['probability'], entry['impact']);
@@ -179,6 +196,21 @@ function checkRiskOrIssue({
       });
       priority = derived;
     }
+  } else {
+    if (!LEVEL_VALUES.has(text(entry['impact'])))
+      out.push({
+        id,
+        check: 'bad_value',
+        field: 'impact',
+        detail: `impact "${text(entry['impact'])}" must be ${LEVELS.join(', ')}`,
+      });
+    if (!PRIORITIES.has(priority))
+      out.push({
+        id,
+        check: 'bad_value',
+        field: 'priority',
+        detail: `priority "${priority}" must be P1, P2 or P3`,
+      });
   }
   const plan = kind === 'risk' ? 'mitigation' : 'resolution';
   const noPlan = blank(entry[plan]) || TBD.test(text(entry[plan]));
