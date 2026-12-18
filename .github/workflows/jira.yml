@@ -35,7 +35,7 @@ jobs:
 
       # create-jira-pr-ticket.ts is TypeScript that Node runs with type stripping and
       # imports only Node built-ins, so this step installs nothing.
-      - uses: Workiva/gha-ts/setup-node@v1.13.3
+      - uses: Workiva/gha-ts/setup-node@v1.13.4
 
       - name: Assign PR; create TPMO ticket and prepend key when not draft
         env:
