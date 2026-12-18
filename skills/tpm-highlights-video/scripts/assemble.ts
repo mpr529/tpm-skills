@@ -115,6 +115,8 @@ const TICK_OFFSET = 0.25;
 const TITLE_CHIME_OFFSET = 0.95;
 const END_THUD_OFFSET = 0.9;
 const END_CHIME_OFFSET = 1.6;
+const POSTER_DRAFT_CRF = '23';
+const POSTER_DELIVERY_CRF = '16';
 const TITLE_SNAP_MIN = 0.5;
 const TITLE_SNAP_BACKOFF = 0.8;
 const SECTION_SNAP_MIN = 0.3;
@@ -2660,11 +2662,13 @@ export function posterCommand({
   rendered,
   poster,
   output,
+  quality = 'delivery',
 }: {
   tools: Pick<MediaTools, 'ffmpeg'>;
   rendered: string;
   poster: string;
   output: string;
+  quality?: Quality;
 }): Command {
   const argv = [
     tools.ffmpeg,
@@ -2687,10 +2691,10 @@ export function posterCommand({
     '1:v',
     '-c:v:0',
     'libx264',
-    '-crf',
-    '16',
-    '-preset',
-    'medium',
+    '-crf:v:0',
+    quality === 'draft' ? POSTER_DRAFT_CRF : POSTER_DELIVERY_CRF,
+    '-preset:v:0',
+    quality === 'draft' ? 'veryfast' : 'medium',
     '-pix_fmt:v:0',
     'yuv420p',
     '-c:a',
@@ -3981,6 +3985,7 @@ function renderBody({
   });
 
   const posterDir = path.join(buildDir, 'poster');
+  rmSync(posterDir, { recursive: true, force: true });
   steps.execute({
     command: {
       label: 'poster',
@@ -4002,7 +4007,7 @@ function renderBody({
   const poster = pngsIn(posterDir)[0];
   if (poster) {
     steps.execute({
-      command: posterCommand({ tools: tc.media, rendered, poster, output }),
+      command: posterCommand({ tools: tc.media, rendered, poster, output, quality }),
       log,
       verbose,
     });
