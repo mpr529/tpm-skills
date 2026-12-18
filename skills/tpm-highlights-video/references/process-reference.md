@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.20
+**Version:** 2.6.21
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.21 | 2026-12-18 | TPM Skills Repository | Every render, draft or delivery, bakes the settled title card in as frame 0 and embeds it as the file's cover picture, so a thumbnail is never a blank stage; the fly-in that follows is unchanged. |
 | 2.6.20 | 2026-12-18 | TPM Skills Repository | Bump hyperframes to 0.10.33. |
 | 2.6.19 | 2026-12-17 | TPM Skills Repository | Bump hyperframes to 0.10.31. |
 | 2.6.18 | 2026-12-16 | TPM Skills Repository | Bump hyperframes to 0.10.29. |

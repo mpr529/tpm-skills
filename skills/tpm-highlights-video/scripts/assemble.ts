@@ -2650,7 +2650,11 @@ export function posterTime(plan: readonly Segment[]): number {
   );
 }
 
-/** Bake a settled title frame in as frame 0, so thumbnails aren't a blank card. */
+/**
+ * Bake a settled title frame in as frame 0 and embed it as the container's cover picture, so a
+ * thumbnail taken from frame 0 or from the file's cover art is the finished title card. Only
+ * frame 0 changes: every later frame, and the audio, are the render's.
+ */
 export function posterCommand({
   tools,
   rendered,
@@ -2679,16 +2683,22 @@ export function posterCommand({
     '[v]',
     '-map',
     '0:a?',
-    '-c:v',
+    '-map',
+    '1:v',
+    '-c:v:0',
     'libx264',
     '-crf',
     '16',
     '-preset',
     'medium',
-    '-pix_fmt',
+    '-pix_fmt:v:0',
     'yuv420p',
     '-c:a',
     'copy',
+    '-c:v:1',
+    'png',
+    '-disposition:v:1',
+    'attached_pic',
     '-movflags',
     '+faststart',
     output,
@@ -3970,39 +3980,35 @@ function renderBody({
     what: 'hyperframes render',
   });
 
-  if (quality === 'draft') {
-    copyFileSync(rendered, output);
-  } else {
-    const posterDir = path.join(buildDir, 'poster');
+  const posterDir = path.join(buildDir, 'poster');
+  steps.execute({
+    command: {
+      label: 'poster',
+      argv: hyperframesArgv(
+        tc.render,
+        'snapshot',
+        '--at',
+        general(posterTime(plan)),
+        '--no-end',
+        '--output',
+        posterDir
+      ),
+      cwd: comp,
+    },
+    log,
+    verbose,
+    what: 'hyperframes snapshot',
+  });
+  const poster = pngsIn(posterDir)[0];
+  if (poster) {
     steps.execute({
-      command: {
-        label: 'poster',
-        argv: hyperframesArgv(
-          tc.render,
-          'snapshot',
-          '--at',
-          general(posterTime(plan)),
-          '--no-end',
-          '--output',
-          posterDir
-        ),
-        cwd: comp,
-      },
+      command: posterCommand({ tools: tc.media, rendered, poster, output }),
       log,
       verbose,
-      what: 'hyperframes snapshot',
     });
-    const poster = pngsIn(posterDir)[0];
-    if (poster) {
-      steps.execute({
-        command: posterCommand({ tools: tc.media, rendered, poster, output }),
-        log,
-        verbose,
-      });
-    } else {
-      log.warn('poster frame was not captured — frame 0 is the first title frame');
-      copyFileSync(rendered, output);
-    }
+  } else {
+    log.warn('poster frame was not captured — frame 0 is the first title frame');
+    copyFileSync(rendered, output);
   }
 
   const info = probeClip({ tools: tc.media, clip: output, runner: steps.runner });

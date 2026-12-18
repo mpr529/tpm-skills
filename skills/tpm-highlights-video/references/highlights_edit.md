@@ -137,7 +137,7 @@ The finished reel is measured with `ebur128`; a result more than 3 LU from the t
 4. **`hyperframes check`** runs lint, runtime, layout, motion, and contrast. Any error stops the render with the findings listed (exit 4). Warnings go to the log.
 5. **`--snapshots`** captures the review frames.
 6. **`hyperframes render`**: draft uses JPEG frame extraction and draft encode; delivery uses PNG extraction (crisp UI text) at delivery quality.
-7. **Poster frame** (delivery only). A settled title frame is snapshotted and baked in as frame 0, so Slack and Drive thumbnails aren't a blank stage.
+7. **Poster frame** (draft and delivery). A settled title frame is snapshotted and baked in as frame 0, and embedded as the file's cover picture, so a thumbnail taken from frame 0 or from the cover art is the finished title card, not a blank stage. Only frame 0 changes; the fly-in plays exactly as built.
 8. **Verify.** Duration within 0.25 s of the plan, an audio stream when one is expected, and integrated loudness.
 
 HyperFrames runs through `npx` at the pinned version — no global install. The pin is `HYPERFRAMES_VERSION` in [`scripts/assemble.ts`](../scripts/assemble.ts).
