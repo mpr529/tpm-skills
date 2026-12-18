@@ -255,7 +255,8 @@ describe('check_raid command line', () => {
     assert.equal(result.status, 0, result.stderr);
     const written = parseJson(result.stdout, isRecord, 'report');
     assert.equal(written['today'], TODAY);
-    const counts = written['counts'] as Record<string, unknown>;
+    const counts = written['counts'];
+    assert.ok(isRecord(counts), 'report has counts');
     assert.deepEqual(counts['decisions'], { logged: 1 });
   });
 
@@ -329,6 +330,18 @@ describe('check_raid in the docs', () => {
     const rule = clean(row['Rule it covers'] ?? '');
     assert.ok(rule.includes('validation date for an Unvalidated assumption'), rule);
     assert.ok(rule.includes('optional on assumptions'), rule);
+    const noDate = report({
+      assumptions: [
+        {
+          id: 'A-9',
+          owner: 'Pat Example',
+          validation_method: 'Pat confirms the date',
+          validation_date: '2026-12-31',
+          status: 'Unvalidated',
+        },
+      ],
+    }).findings;
+    assert.deepEqual(checksFor(noDate, 'A-9'), []);
   });
 
   test('triage steps 1-3, 5 and 6 read the script findings', () => {
