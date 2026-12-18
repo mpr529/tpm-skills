@@ -143,6 +143,63 @@ describe('check_raid rules', () => {
     assert.deepEqual(checksFor(report(risk({ impact: 'Severe' })).findings, 'R-9'), ['bad_value']);
   });
 
+  test('a status outside the schema is bad_value for a risk and an assumption', () => {
+    assert.deepEqual(checksFor(report(risk({ status: 'Pending' })).findings, 'R-9'), [
+      'bad_value',
+    ]);
+    const assumptions = report({
+      assumptions: [
+        {
+          id: 'A-9',
+          owner: 'Pat Example',
+          validation_method: 'Pat confirms the date',
+          validation_date: '2026-12-31',
+          status: 'Pending',
+          last_updated: '2026-12-01',
+        },
+      ],
+    }).findings;
+    assert.deepEqual(checksFor(assumptions, 'A-9'), ['bad_value']);
+  });
+
+  test('an issue impact outside Low, Medium or High is bad_value', () => {
+    const issues = report({
+      issues: [
+        {
+          id: 'I-9',
+          impact: 'Severe',
+          priority: 'P2',
+          owner: 'Pat Example',
+          resolution: 'Pat restores the service',
+          target_date: '2026-12-31',
+          status: 'Open',
+          last_updated: '2026-12-01',
+          escalation: 'No',
+        },
+      ],
+    }).findings;
+    assert.deepEqual(checksFor(issues, 'I-9'), ['bad_value']);
+  });
+
+  test('an Unvalidated assumption stale at 14 days is reported only when last_updated is present', () => {
+    const base = {
+      owner: 'Pat Example',
+      validation_method: 'Pat confirms the date',
+      validation_date: '2026-12-31',
+      status: 'Unvalidated',
+    };
+    const findings = report({
+      assumptions: [
+        { ...base, id: 'A-9', last_updated: '2026-11-20' },
+        { ...base, id: 'A-10' },
+        { ...base, id: 'A-11', last_updated: '2026-11-21' },
+      ],
+    }).findings;
+    assert.deepEqual(checksFor(findings, 'A-9'), ['stale']);
+    assert.deepEqual(checksFor(findings, 'A-10'), []);
+    assert.deepEqual(checksFor(findings, 'A-11'), []);
+  });
+
   test('a TBD mitigation counts as no plan for a P1', () => {
     const findings = report(
       risk({ probability: 'High', impact: 'High', priority: 'P1', mitigation: 'TBD' })
@@ -193,6 +250,15 @@ describe('check_raid command line', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  test('without --out the report is printed to stdout', () => {
+    const result = run('--log', FIXTURE, '--today', TODAY);
+    assert.equal(result.status, 0, result.stderr);
+    const written = parseJson(result.stdout, isRecord, 'report');
+    assert.equal(written['today'], TODAY);
+    const counts = written['counts'] as Record<string, unknown>;
+    assert.deepEqual(counts['decisions'], { logged: 1 });
   });
 
   test('bad input exits 2 with the usage line', () => {
@@ -252,6 +318,19 @@ describe('check_raid in the docs', () => {
       )
     );
     assert.ok(TASKS.includes(`${STALE_DAYS} or more days before today`));
+  });
+
+  test('the missing_date row says last_updated is optional on assumptions', () => {
+    const rows = tableWith(
+      section({ text: TASKS, title: 'Checking the log with check_raid.ts' }),
+      'check',
+      'Rule it covers'
+    );
+    const row = rows.find((r) => clean(r['check'] ?? '') === 'missing_date');
+    assert.ok(row, 'missing_date row exists');
+    const rule = clean(row['Rule it covers'] ?? '');
+    assert.ok(rule.includes('validation date for an Unvalidated assumption'), rule);
+    assert.ok(rule.includes('optional on assumptions'), rule);
   });
 
   test('triage steps 1-3, 5 and 6 read the script findings', () => {

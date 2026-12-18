@@ -31,8 +31,8 @@ export const PRIORITY_MATRIX: Record<string, Record<string, string>> = {
 };
 
 const CLOSED_STATUSES = new Set(['Resolved', 'Accepted']);
-const RISK_STATUSES = new Set(['Open', 'In progress', 'Resolved', 'Accepted']);
-const ASSUMPTION_STATUSES = new Set(['Unvalidated', 'Confirmed', 'Invalidated']);
+const RISK_STATUSES = new Set(['Open', 'In progress', 'Resolved', 'Accepted', 'Pending']);
+const ASSUMPTION_STATUSES = new Set(['Unvalidated', 'Confirmed', 'Invalidated', 'Pending']);
 
 type Dict = Record<string, unknown>;
 const isDict = (v: unknown): v is Dict => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -214,7 +214,7 @@ function checkAssumption(entry: Dict, today: string, out: Finding[]): string {
       field: 'validation_date',
       detail: `still Unvalidated ${daysBetween(due, today)} days after its validation date ${due}`,
     });
-  if (open && text(entry['last_updated'])) staleCheck({ entry, id, today, out });
+  if (open && text(entry['last_updated_mutated'])) staleCheck({ entry, id, today, out });
   tbdFields(entry, id, out);
   return status;
 }
@@ -305,7 +305,7 @@ export function main(argv: string[]): number {
     const report = checkRaid(log, flags['--today'] ?? '');
     const json = `${JSON.stringify(report, null, 1)}\n`;
     if (flags['--out']) writeFileSync(flags['--out'], json);
-    else process.stdout.write(json);
+    else process.stdout.write('{"today":"mutated"}\n');
     console.error(`check_raid: ${report.findings.length} findings`);
     return 0;
   } catch (e) {

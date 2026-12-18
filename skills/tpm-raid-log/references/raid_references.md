@@ -54,7 +54,7 @@ Derive priority from Probability × Impact. Never assign priority by gut feel.
 | Owner | Yes | Named individual (first + last name). Never a team name. |
 | Mitigation plan | Yes | Specific actions with owners. "Monitor closely" is not acceptable. |
 | Target resolution date | Yes | Specific date. Never "TBD". |
-| Status | Yes | Open · In progress · Resolved · Accepted |
+| Status | Yes | Open · In progress · Resolved |
 | Last updated | Yes | Date of last meaningful change |
 | Escalation flag | Yes | Yes · No |
 
