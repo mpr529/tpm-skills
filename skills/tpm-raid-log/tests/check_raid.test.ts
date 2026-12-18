@@ -109,6 +109,7 @@ describe('check_raid rules', () => {
     risks: [
       {
         id: 'R-9',
+        category: 'Technical',
         probability: 'Low',
         impact: 'Low',
         priority: 'P3',
@@ -165,6 +166,7 @@ describe('check_raid rules', () => {
       issues: [
         {
           id: 'I-9',
+          category: 'Technical',
           impact: 'Severe',
           priority: 'P2',
           owner: 'Pat Example',
@@ -177,6 +179,40 @@ describe('check_raid rules', () => {
       ],
     }).findings;
     assert.deepEqual(checksFor(issues, 'I-9'), ['bad_value']);
+  });
+
+  test('a category outside the schema is bad_value for a risk', () => {
+    assert.deepEqual(checksFor(report(risk({ category: 'Weather' })).findings, 'R-9'), [
+      'bad_value',
+    ]);
+    assert.deepEqual(checksFor(report(risk({ category: undefined })).findings, 'R-9'), [
+      'bad_value',
+    ]);
+  });
+
+  test('an issue priority outside P1, P2 or P3 and a bad category are bad_value', () => {
+    const issue = (extra: Record<string, unknown>) => ({
+      issues: [
+        {
+          id: 'I-9',
+          category: 'Technical',
+          impact: 'High',
+          priority: 'P2',
+          owner: 'Pat Example',
+          resolution: 'Pat restores the service',
+          target_date: '2026-12-31',
+          status: 'Open',
+          last_updated: '2026-12-01',
+          escalation: 'No',
+          ...extra,
+        },
+      ],
+    });
+    assert.deepEqual(checksFor(report(issue({})).findings, 'I-9'), []);
+    assert.deepEqual(checksFor(report(issue({ priority: 'P4' })).findings, 'I-9'), ['bad_value']);
+    assert.deepEqual(checksFor(report(issue({ category: 'Weather' })).findings, 'I-9'), [
+      'bad_value',
+    ]);
   });
 
   test('an Unvalidated assumption stale at 14 days is reported only when last_updated is present', () => {
