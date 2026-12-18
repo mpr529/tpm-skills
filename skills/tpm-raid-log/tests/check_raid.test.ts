@@ -144,9 +144,7 @@ describe('check_raid rules', () => {
   });
 
   test('a status outside the schema is bad_value for a risk and an assumption', () => {
-    assert.deepEqual(checksFor(report(risk({ status: 'Pending' })).findings, 'R-9'), [
-      'bad_value',
-    ]);
+    assert.deepEqual(checksFor(report(risk({ status: 'Pending' })).findings, 'R-9'), ['bad_value']);
     const assumptions = report({
       assumptions: [
         {
