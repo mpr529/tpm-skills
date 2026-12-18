@@ -54,7 +54,7 @@ Derive priority from Probability × Impact. Never assign priority by gut feel.
 | Owner | Yes | Named individual (first + last name). Never a team name. |
 | Mitigation plan | Yes | Specific actions with owners. "Monitor closely" is not acceptable. |
 | Target resolution date | Yes | Specific date. Never "TBD". |
-| Status | Yes | Open · In progress · Resolved |
+| Status | Yes | Open · In progress · Resolved · Accepted |
 | Last updated | Yes | Date of last meaningful change |
 | Escalation flag | Yes | Yes · No |
 
@@ -78,6 +78,7 @@ Same schema as Risk, with these differences:
 | Validation method | Yes | How and when will this be confirmed or disproven? |
 | Validation date | Yes | Target date for confirmation |
 | Status | Yes | Unvalidated · Confirmed · Invalidated |
+| Last updated | No | Date of last meaningful change (optional in JSON; checked for staleness when present) |
 | Notes | No | If Invalidated: describe impact and link to resulting Risk or Issue entry |
 
 ### Decision entry

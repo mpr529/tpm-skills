@@ -24,7 +24,7 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file holds the full 
 | `check` | Rule it covers |
 | --- | --- |
 | `missing_owner` | Quality rule 1: every Risk, Issue and Assumption has an owner; every Decision has `made_by` |
-| `missing_date` | Quality rule 2: an open item has a target date (validation date for an Unvalidated assumption) and a `last_updated` date |
+| `missing_date` | Quality rule 2: an open item has a target date (validation date for an Unvalidated assumption) and a `last_updated` date (optional on assumptions) |
 | `tbd` | Quality rule 2: any field written as "TBD" |
 | `bad_value` | A date that is not `YYYY-MM-DD`, or a probability, impact or status outside the schema values |
 | `priority_mismatch` | Quality rule 3: the priority of a risk is not the Risk Priority Matrix value for its probability and impact |

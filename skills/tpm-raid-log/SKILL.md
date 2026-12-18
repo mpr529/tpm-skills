@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, risk, saas, cross-cutting]
-  version: "1.5.3"
-  updated: "2026-12-11"
+  version: "1.6.0"
+  updated: "2026-12-18"
 ---
 
 # TPM RAID Log Management

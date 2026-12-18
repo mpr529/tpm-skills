@@ -31,8 +31,9 @@ export const PRIORITY_MATRIX: Record<string, Record<string, string>> = {
 };
 
 const CLOSED_STATUSES = new Set(['Resolved', 'Accepted']);
-const RISK_STATUSES = new Set(['Open', 'In progress', 'Resolved', 'Accepted', 'Pending']);
-const ASSUMPTION_STATUSES = new Set(['Unvalidated', 'Confirmed', 'Invalidated', 'Pending']);
+const LEVEL_VALUES = new Set<string>(LEVELS);
+const RISK_STATUSES = new Set(['Open', 'In progress', 'Resolved', 'Accepted']);
+const ASSUMPTION_STATUSES = new Set(['Unvalidated', 'Confirmed', 'Invalidated']);
 
 type Dict = Record<string, unknown>;
 const isDict = (v: unknown): v is Dict => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -179,6 +180,13 @@ function checkRiskOrIssue({
       });
       priority = derived;
     }
+  } else if (!LEVEL_VALUES.has(text(entry['impact']))) {
+    out.push({
+      id,
+      check: 'bad_value',
+      field: 'impact',
+      detail: `impact "${text(entry['impact'])}" must be ${LEVELS.join(', ')}`,
+    });
   }
   const plan = kind === 'risk' ? 'mitigation' : 'resolution';
   const noPlan = blank(entry[plan]) || TBD.test(text(entry[plan]));
@@ -214,7 +222,7 @@ function checkAssumption(entry: Dict, today: string, out: Finding[]): string {
       field: 'validation_date',
       detail: `still Unvalidated ${daysBetween(due, today)} days after its validation date ${due}`,
     });
-  if (open && text(entry['last_updated_mutated'])) staleCheck({ entry, id, today, out });
+  if (open && text(entry['last_updated'])) staleCheck({ entry, id, today, out });
   tbdFields(entry, id, out);
   return status;
 }
@@ -305,7 +313,7 @@ export function main(argv: string[]): number {
     const report = checkRaid(log, flags['--today'] ?? '');
     const json = `${JSON.stringify(report, null, 1)}\n`;
     if (flags['--out']) writeFileSync(flags['--out'], json);
-    else process.stdout.write('{"today":"mutated"}\n');
+    else process.stdout.write(json);
     console.error(`check_raid: ${report.findings.length} findings`);
     return 0;
   } catch (e) {
