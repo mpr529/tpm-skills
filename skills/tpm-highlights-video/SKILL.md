@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
-  version: "2.6.23"
-  updated: "2026-12-18"
+  version: "2.6.24"
+  updated: "2026-12-19"
 ---
 
 # TPM Highlights Video
