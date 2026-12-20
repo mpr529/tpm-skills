@@ -1,11 +1,8 @@
 /**
  * Shared smoke-test helpers for a skill's own tests.
  *
- * Every skill keeps an identical copy of this file in its `tests/` folder, next to
- * `skill.test.ts`; `scripts/skill-test-coverage.ts` fails `pnpm validate:skills` when a copy
- * drifts, and `scripts/new-skill.test.ts` byte-compares the copy `pnpm run new:skill` writes. Node
- * built-ins only, no network, no credentials. Edit the copy in `templates/skill/tests/` and sync the
- * rest.
+ * Every skill's `tests/skill.test.ts` imports this file from `../../../scripts/skill-smoke.ts`;
+ * skills do not ship a copy. Node built-ins only, no network, no credentials.
  *
  * `Skill` reads a skill folder and parses the Markdown the way an agent host sees it.
  * `registerPackageSmoke` registers the tests every skill must keep true: the files exist, the

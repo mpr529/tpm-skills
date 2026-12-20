@@ -32,6 +32,7 @@
     "new:skill": "node scripts/new-skill.ts",
     "new:skill-script": "node scripts/new-skill-script.ts",
     "release-notes": "node scripts/skill-release-notes.ts",
+    "sync:copies": "node scripts/sync-shared-copies.ts",
     "ci:verify": "pnpm run lint && pnpm run depcheck && pnpm run typecheck && pnpm test && pnpm validate:skills",
     "ci": "pnpm install --frozen-lockfile && node scripts/ci-format.ts && pnpm run ci:verify"
   },

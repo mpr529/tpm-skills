@@ -3,6 +3,7 @@ import { globSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { driftedCopies, SHARED_FILES } from './sync-shared-copies.ts';
 import { installableSkills } from './validate-marketplace.ts';
 import { CHANGELOG_HEADING_RE, collectErrorsAndWarnings, nextH2From } from './validate-skills.ts';
 
@@ -136,78 +137,22 @@ describe('shared blocks', () => {
 });
 
 describe('shipped copies', () => {
-  const SLIDES_SKILLS = [
-    'tpm-initiative-report',
-    'tpm-initiative-review-deck',
-    'tpm-pillar-review-deck',
-    'tpm-sprint-review-slide',
-  ];
-  const SLIDES_TS = new Set([
-    'tpm-initiative-report',
-    'tpm-initiative-review-deck',
-    'tpm-pillar-review-deck',
-    'tpm-sprint-review-slide',
-  ]);
-  const extOf = (skill: string): 'ts' | 'js' => (SLIDES_TS.has(skill) ? 'ts' : 'js');
-
-  test('every skill that ships the slides api is listed, in the language it uses', () => {
-    const shipped = ['js', 'ts'].flatMap((ext) =>
-      globSync(`skills/*/scripts/slides_api.${ext}`, { cwd: REPO_ROOT }).map((path) =>
-        path.split(sep).join('/')
-      )
-    );
-    assert.deepEqual(
-      shipped.sort(),
-      SLIDES_SKILLS.map((skill) => `skills/${skill}/scripts/slides_api.${extOf(skill)}`).sort()
-    );
-  });
-
-  test('slides api copies are identical', () => {
-    for (const ext of ['ts', 'js'] as const) {
-      const skills = SLIDES_SKILLS.filter((skill) => extOf(skill) === ext);
-      for (const rel of [`scripts/slides_api.${ext}`, `tests/slides_api.test.${ext}`]) {
-        const copies = skills.map(
-          (skill) => [`skills/${skill}/${rel}`, readFileSync(join(SKILLS, skill, rel))] as const
-        );
-        const [first, ...rest] = copies;
-        for (const [name, body] of rest) {
-          assert.ok(first && body.equals(first[1]), `${name} differs from ${first?.[0]}`);
-        }
-      }
-    }
-  });
-
-  const SHARED_SCRIPTS: Record<string, string[]> = {
-    'verify_slide.ts': [
-      'tpm-initiative-review-deck',
-      'tpm-initiative-report',
-      'tpm-sprint-review-slide',
-    ],
-    'compact_requests.ts': ['tpm-initiative-review-deck', 'tpm-initiative-report'],
-    'check_order.ts': ['tpm-initiative-review-deck', 'tpm-initiative-report'],
-    'sheet_rows.ts': ['tpm-heads-up-onboarding', 'tpm-heads-up-read', 'tpm-heads-up-write'],
-  };
-
-  for (const [script, owners] of Object.entries(SHARED_SCRIPTS)) {
-    test(`every skill that ships ${script} is listed`, () => {
-      const shipped = globSync(`skills/*/scripts/${script}`, { cwd: REPO_ROOT }).map((path) =>
+  for (const { source, copies } of SHARED_FILES) {
+    const inSkill = source.split('/').slice(2).join('/');
+    test(`every skill that ships ${inSkill} is listed`, () => {
+      const shipped = globSync(`skills/*/${inSkill}`, { cwd: REPO_ROOT }).map((path) =>
         path.split(sep).join('/')
       );
-      assert.deepEqual(
-        shipped.sort(),
-        owners.map((skill) => `skills/${skill}/scripts/${script}`).sort()
-      );
-    });
-
-    test(`${script} copies are identical`, () => {
-      const [first, ...rest] = owners.map(
-        (skill) => [skill, readFileSync(join(SKILLS, skill, 'scripts', script))] as const
-      );
-      for (const [skill, body] of rest) {
-        assert.ok(first && body.equals(first[1]), `${skill} ${script} differs from ${first?.[0]}`);
-      }
+      assert.deepEqual(shipped.sort(), [source, ...copies].sort());
     });
   }
+
+  test('every copy matches its source', () => {
+    const drifted = driftedCopies(REPO_ROOT).map(
+      ({ copy, source }) => `${copy} differs from ${source}`
+    );
+    assert.deepEqual(drifted, [], 'edit the source, then run `pnpm run sync:copies`');
+  });
 });
 
 const RELATED_SECTION = /^## Related skills[ \t]*$([\s\S]*?)(?=^## |(?![\s\S]))/gm;

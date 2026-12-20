@@ -6,7 +6,7 @@
  *
  * tpm-heads-up-read, tpm-heads-up-write and tpm-heads-up-onboarding each ship an identical copy of
  * this file in `scripts/sheet_rows.ts` (a skill never reads another skill's files at run time).
- * Change all three together.
+ * Edit the tpm-heads-up-read copy, then run `pnpm run sync:copies`.
  */
 import { readFileSync } from 'node:fs';
 import { parseArgs, type ParseArgsConfig } from 'node:util';

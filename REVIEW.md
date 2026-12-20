@@ -275,9 +275,11 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `pnpm run renovate:setup-deps-integrity` refreshes the hash. Push back on a
   range, a pin with no `INTEGRITY`, a hash edited by hand, a dropped `--ignore-scripts`, or a
   package fetched any other way.
-- The Slides skills each ship a copy of `scripts/slides_api.ts` and `tests/slides_api.test.ts` (a
-  skill never reads another skill's scripts). `scripts/skill-packages.test.ts` fails when two
-  copies drift, so edit them together.
+- A file that several skills ship (`scripts/slides_api.ts` in every Slides skill, `sheet_rows.ts`
+  in every Heads Up skill, and the rest of `SHARED_FILES` in `scripts/sync-shared-copies.ts`) has
+  one source; a skill never reads another skill's scripts, so the others are copies that
+  `pnpm run sync:copies` writes. `scripts/skill-packages.test.ts` fails when a copy differs from
+  its source. Push back on an edit to a copy instead of the source.
 - Each Slides skill's `tests/payload_snapshot.test.ts` compares everything its script writes to
   `--out-dir` for the example data with the approved copy in
   `tests/payload_snapshot.test.ts.snapshot` (Node's built-in snapshots). A PR that changes that
