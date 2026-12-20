@@ -285,6 +285,15 @@ describe('the script and the docs agree', () => {
     for (const label of STATUS_LABELS) assert.ok(imported.includes(`\`${label}\``), label);
   });
 
+  test('the board status labels in the references are the ones the script accepts', () => {
+    const lines = SKILL.read('references/program_plan_references.md').split('\n');
+    const at = lines.findIndex((line) => line.startsWith('**Status labels**'));
+    assert.ok(at >= 0, 'program_plan_references.md has no Status labels list');
+    const listed = (lines[at + 1] ?? '').split(' — ')[0] ?? '';
+    const labels = [...listed.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    assert.deepEqual(labels, STATUS_LABELS);
+  });
+
   test('the Monday export tasks run the check before showing the plan', () => {
     const body = SKILL.read();
     for (const task of ['Task 1', 'Task 2', 'Task 5', 'Task 7']) {

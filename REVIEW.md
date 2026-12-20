@@ -113,8 +113,11 @@ In order:
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/tests/*.test.ts`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
   fixes`) stay inside one `skills/<skill>/` folder plus template fixes (`templates/skill/tests/`);
-  a diff that touches the repo `scripts/`, `.github/`, `aviary.yaml`, or other InfoSec-owned files is
-  🔴, because CI and validator bugs stay report-only; a template fix must
+  a diff that touches `.github/`, `aviary.yaml`, other InfoSec-owned files, or a `scripts/` file other than
+  the validators the prompt names (`validate-skills`, `skill-package-rules`, `skill-hygiene`,
+  `skill-test-coverage`, `docs-lib`, `json-file`, `junit-group-by-file`, `frontmatter`, and their
+  existing tests) is 🔴, because CI, shell, and gate bugs stay report-only; a validator fix has a
+  test CI saw fail first and removes no check; a template fix must
   reach every skill's identical `skill-smoke.ts` copy, any change under a skill outside `tests/`
   needs a version bump (hand-edited), every fix needs a test that CI saw fail on a proof commit, the run executes no repo code and skips git hooks, the PR is a draft, and the body lists fixes under
   Tests, Drift, Harness bugs, Skill bugs. The prompt posts to Slack #pmo-app-alerts only when a PR

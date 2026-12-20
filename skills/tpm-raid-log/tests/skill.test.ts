@@ -183,6 +183,18 @@ describe('entry schema', () => {
     }
   });
 
+  test('risk statuses are the ones the schema lists', () => {
+    const statuses = (field('Risk entry', 'Status')['Acceptable values / format'] ?? '')
+      .split('·')
+      .map((value) => value.trim());
+    assert.deepEqual(statuses, ['Open', 'In progress', 'Resolved', 'Accepted']);
+  });
+
+  test('assumption last_updated is optional in the schema', () => {
+    const row = field('Assumption entry', 'Last updated');
+    assert.equal(row['Required'], 'No');
+  });
+
   test('assumption statuses are the ones the schema and triage use', () => {
     const statuses = (field('Assumption entry', 'Status')['Acceptable values / format'] ?? '')
       .split('·')

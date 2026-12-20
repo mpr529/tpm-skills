@@ -40,7 +40,7 @@ The draft renders fast and writes one PNG per key moment to `DIR/snapshots/` (ti
 node <path-to-this-skill>/scripts/assemble.ts --manifest <path>/manifest.json --output-dir DIR --output-name NAME --force
 ```
 
-Delivery quality extracts video frames as PNG so small UI text stays crisp, and bakes a settled title frame in as frame 0 so thumbnails aren't blank.
+Delivery quality extracts video frames as PNG so small UI text stays crisp. Every render, draft or delivery, bakes a settled title frame in as frame 0 and embeds it as cover art so thumbnails aren't blank; the fly-in that follows is unchanged. A draft re-encodes with a fast preset, so it stays quick; a delivery render re-encodes at the final settings.
 
 The run prints the absolute path of the output file as the **last line of stdout**. Read that line; do not guess the path. If a render fails, fix the cause and re-run the same command.
 

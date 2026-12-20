@@ -1,9 +1,6 @@
 // Tests for automations/slack-digest/PROMPT.md and its README.
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
-import { dirname, join, matchesGlob } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import {
   assertCredentialBan,
@@ -23,26 +20,11 @@ import {
   assertUtcSchedule,
   loadAutomation,
   positionOf,
-  repoHas,
   sliceBetween,
 } from '../../prompt_checks.ts';
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const { prompt, readme } = loadAutomation('slack-digest');
 const EM_SPACE = '\u2003';
-
-const SECTIONS = [
-  '🛠️ *Needs more eyes — Infrastructure* (<n>)',
-  '🧠 *Needs more eyes — UI / skill behavior* (<n>)',
-  '🧹 *Smaller behind-the-scenes* (<n>)',
-  '🤖 *Bot PRs* (<n>)',
-];
-
-function bullet(prefix: string): string {
-  const found = prompt.split('\n').find((line) => line.startsWith(`- ${prefix}`));
-  assert.ok(found, `no bullet starting with ${JSON.stringify(prefix)}`);
-  return found;
-}
 
 test('carries a prompt version', () => {
   assertPromptVersion(prompt, 'tpm-skills weekday PR digest', 'slack-digest');
@@ -92,126 +74,17 @@ test('treats gh bot authors in both spellings', () => {
   assertIncludes(prompt, 'login ends with "[bot]"');
 });
 
-// A path named in a rule passes when it exists, or when any alternative in its group exists, so the
-// rules hold both before and after the .mjs-to-TypeScript move.
-const ALTERNATIVE_GROUPS: string[][] = [
-  ['oxlint.config.mjs', 'oxlint.config.ts'],
-  ['.lintstagedrc.json', '.lintstagedrc.ts'],
-  ['.cursor/install.sh', '.cursor/setup.sh'],
-  ['.cursor/lib.sh', '.cursor/wk-auth.sh'],
-  ['scripts/new-skill.mjs', 'scripts/new-skill.ts'],
-  ['scripts/ci-format.mjs', 'scripts/ci-format.ts'],
-  ['skills/tpm-highlights-video/scripts/synth.mjs', 'skills/tpm-highlights-video/scripts/synth.ts'],
-];
-
-const GLOB_GROUPS: string[][] = [['bump-*.mjs', 'bump-*.ts'], ['run_*.sh']];
-
-function existsOrHasAlternative(path: string): boolean {
-  if (repoHas(path)) return true;
-  const group = ALTERNATIVE_GROUPS.find((names) => names.includes(path));
-  return group !== undefined && group.some((name) => repoHas(name));
-}
-
-function globHasMatch(directory: string, pattern: string): boolean {
-  return readdirSync(join(repoRoot, directory)).some((name) => matchesGlob(name, pattern));
-}
-
-function namedPaths(text: string): string[] {
-  return text
-    .split(',')
-    .flatMap((item) => item.split(' or '))
-    .map((item) => item.trim().replace(/\.+$/, ''))
-    .filter(Boolean);
-}
-
-test('names root config files and repo scripts that exist, in either spelling', () => {
-  const text = bullet('Build, tooling, and dependency config:');
-  const files = namedPaths(text.slice(text.indexOf(':') + 1)).filter((item) => !item.includes('*'));
-  assert.ok(files.length >= 10, `only ${files.length} files: ${files.join(', ')}`);
-  for (const file of files) {
-    assert.ok(existsOrHasAlternative(file), `${file} is missing`);
-  }
-  const scripts = bullet('Repo scripts that are not tests:');
-  const listed = scripts.match(/\(([^)]*)\)/)?.[1]?.split(';')[0];
-  assert.ok(listed, 'no parenthesized script list');
-  const names = namedPaths(listed);
-  const exact = names.filter((item) => !item.includes('*'));
-  assert.ok(exact.length >= 7, `only ${exact.length} scripts: ${exact.join(', ')}`);
-  for (const name of exact) {
-    assert.ok(existsOrHasAlternative(`scripts/${name}`), `scripts/${name} is missing`);
-  }
-  const globs = names.filter((item) => item.includes('*'));
-  for (const group of GLOB_GROUPS) {
-    for (const name of group) {
-      assert.ok(globs.includes(name), `${name} is not named in the script list`);
-    }
-    assert.ok(
-      group.some((name) => globHasMatch('scripts', name)),
-      `no file in scripts/ matches ${group.join(' or ')}`
-    );
-  }
-  for (const path of ['templates/skill', '.husky', '.github', '.cursor', 'marketplace.yaml']) {
-    assert.ok(repoHas(path), `${path} is missing`);
-  }
-});
-
-test('names both the old and the new spelling of every renamed path', () => {
-  const infrastructure = sliceBetween(
-    prompt,
-    'Needs more eyes — Infrastructure (any one',
-    'Needs more eyes — UI / skill behavior (any'
+test('lists human PRs, then Bot PRs, with no UI or infrastructure grouping and no emoji', () => {
+  const step5 = sliceBetween(prompt, 'STEP 5', 'NO OPEN PRS');
+  assertIncludes(step5, '*Bot PRs* (<n>)');
+  assert.ok(
+    positionOf(step5, '• <url|#N> Summary sentence.') < positionOf(step5, '*Bot PRs* (<n>)')
   );
-  const code = bullet('Code that runs inside a skill:');
-  const tests = bullet('Tests only:');
-  for (const group of ALTERNATIVE_GROUPS) {
-    assert.ok(group.some(repoHas), `none of ${group.join(', ')} exists`);
-    for (const path of group) {
-      const name = path
-        .replace(/^scripts\//, '')
-        .replace(/^skills\/tpm-highlights-video\/scripts\//, '')
-        .replace(/^\.cursor\//, '');
-      assert.ok(
-        infrastructure.includes(name) || code.includes(name),
-        `${path} is not named in the Infrastructure rules`
-      );
-    }
+  for (const gone of ['Needs more eyes', 'Infrastructure', 'Smaller behind-the-scenes']) {
+    assertExcludes(prompt, gone);
   }
-  assertIncludes(infrastructure, 'tsconfig*.json');
-  for (const pattern of ['scripts/*.test.mjs', 'scripts/*.test.ts']) {
-    assertIncludes(tests, pattern);
-    assertIncludes(infrastructure, pattern);
-  }
-  assertIncludes(code, '*.mjs, *.js, *.ts');
-  assertIncludes(infrastructure, 'either name counts');
-});
-
-test('uses the tests/ folder name and the references/process-reference.md layout', () => {
-  assert.doesNotMatch(prompt, /\btest\/(?!s)/, 'a rule still names the old test/ folder');
-  assertIncludes(bullet('Tests only:'), 'skills/*/tests/**');
-  assertIncludes(prompt, 'other than tests/ or evals/');
-  assertExcludes(prompt, 'vendor bundles');
-  assertIncludes(prompt, 'process-reference.md, the companion doc for people');
-  assert.ok(repoHas('skills/tpm-debate/references/process-reference.md'));
-});
-
-test('classifies the automations folder as infrastructure', () => {
-  const docs = bullet('Cursor automation prompts:');
-  assertIncludes(docs, 'automations/**');
-  assertIncludes(docs, 'automations/*/README.md');
-  const infra = positionOf(prompt, 'Needs more eyes — Infrastructure (any one');
-  const ui = positionOf(prompt, 'Needs more eyes — UI / skill behavior (any');
-  assert.ok(infra < positionOf(prompt, '- Cursor automation prompts:'));
-  assert.ok(positionOf(prompt, '- Cursor automation prompts:') < ui);
-});
-
-test('lists the four sections in order in step 5', () => {
-  const positions = SECTIONS.map((heading) => positionOf(prompt, heading));
-  assert.deepEqual(
-    positions,
-    [...positions].sort((a, b) => a - b)
-  );
-  assertIncludes(prompt, '1. Needs more eyes — UI / skill behavior:');
-  assertIncludes(prompt, '2. Needs more eyes — Infrastructure.');
+  assert.doesNotMatch(prompt, /\bUI\b/);
+  assert.doesNotMatch(prompt, /\p{Extended_Pictographic}/u);
 });
 
 test('starts every stacked line with exactly three EM SPACE characters', () => {
@@ -233,7 +106,7 @@ test('keeps the worked stack example and the footer', () => {
 test('keeps the escape line, the fallbacks and the length limit', () => {
   assertIncludes(prompt, 'Escape & as &amp;, < as &lt;, and > as &gt;.');
   assertIncludes(prompt, 'under 3,500 characters');
-  assertIncludes(prompt, 'No open PRs waiting today. ✅');
+  assertIncludes(prompt, 'No open PRs waiting today.');
   assertIncludes(prompt, "couldn't read open PRs from GitHub today.");
 });
 

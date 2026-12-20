@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
-**Version:** 1.5.3
+**Version:** 1.6.0
 
 ---
 
@@ -172,6 +172,7 @@ Program summary: [paste]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.6.0 | 2026-12-18 | TPM Skills Repository | check_raid.ts now reports a category outside the schema list, an issue whose impact is outside Low, Medium or High, and an issue priority outside P1, P2 or P3, and the assumption schema and missing-date rule now say last_updated is optional on assumptions. |
 | 1.5.3 | 2026-12-11 | TPM Skills Repository | Type the findings list that check_raid.ts returns instead of casting it and name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.5.2 | 2026-12-07 | TPM Skills Repository | Description hands Heads Up risks to tpm-heads-up-read; Task detection hands a full status report to tpm-status-report |
 | 1.5.1 | 2026-12-04 | TPM Skills Repository | check_raid.ts always runs in Tasks 1, 2 and 5, and in Task 4 for a log of real size. Defines the $WORK folder. |

@@ -124,8 +124,8 @@ The CSV header row, column types, and CSV rules are defined once, in `program_pl
 - **Add milestone:** Add new M-ID (next integer); append CSV row and import or add manually.
 - **Remove or merge milestone:** Mark item **Deprecated** in Status (custom label) or archive; document mapping in §12 revision history — do not reuse old M-IDs for new meaning.
 
-**Status labels (suggested set)**  
-`Not started` · `On track` · `At risk` · `Done` · `Missed` · `Deferred` — align with status report milestone language where possible.
+**Status labels**  
+`Not started` · `On track` · `At risk` · `Done` · `Missed` — the five labels schema §6a pre-creates and `check_milestones.ts` accepts. Use status report milestone language in the plan text where possible.
 
 ---
 
@@ -133,7 +133,7 @@ The CSV header row, column types, and CSV rules are defined once, in `program_pl
 
 | Program length (indicative) | Typical milestone count | Examples |
 | --- | --- | --- |
-| ≤ 6 weeks | 4–6 | Kickoff complete · Design signed · Feature complete · QA entry · Launch readiness · Launch |
+| ≤ 6 weeks | 6 | Kickoff complete · Design signed · Feature complete · QA entry · Launch readiness · Launch |
 | 2–4 months | 6–10 | Above + Beta · Security review · Legal sign-off |
 | 6+ months | 8–12 | Add phase gates per major release train; avoid >12 unless regulated phases require it |
 
