@@ -46,7 +46,7 @@ For each clip collect:
 
 > "`onboarding.mov` — who created this clip, and what does it show? Should it play whole, or start and stop somewhere?"
 
-The title card lists every clip as a numbered pill, and a pill holds **30 characters**. An `about` line of 30 characters or fewer is its own pill. For a longer one, ask for a short label before moving on, with a suggestion they can accept or change:
+The title card lists every clip as a numbered pill, and the end slate's recap card shows the same label; a pill holds **30 characters**. An `about` line of 30 characters or fewer is its own pill. For a longer one, ask for a short label before moving on, with a suggestion they can accept or change:
 
 > "On the title card this clip gets a pill that fits 30 characters. 'Row labels column configuration in Data Transformation' is 54. Would 'Row labels column config' work, or what should it say?"
 

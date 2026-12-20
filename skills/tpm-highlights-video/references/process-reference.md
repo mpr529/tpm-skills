@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.28
+**Version:** 2.7.0
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/cli_runs.test.ts` p
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.7.0 | 2026-12-20 | TPM Skills Repository | The end-slate recap cards show each clip's pill label (the about line when it has no pill), so a long about line is no longer cut off there. |
 | 2.6.28 | 2026-12-20 | TPM Skills Repository | Internal: assemble.ts is split into modules by job (core, text_format, toolchain, manifest, plan, composition, ffmpeg, cli_args, install); the HyperFrames pin now lives in core.ts. Behavior is unchanged. |
 | 2.6.27 | 2026-12-20 | TPM Skills Repository | Lower-third headings no longer clip their descenders, which failed hyperframes check on Linux; documented rendering on Cursor Cloud Agents (public-registry fallback, Node 26, Chrome) |
 | 2.6.26 | 2026-12-20 | TPM Skills Repository | Process reference describes the snapshot tests that replace the retired Python goldens. |

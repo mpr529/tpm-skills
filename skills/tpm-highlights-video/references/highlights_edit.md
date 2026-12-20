@@ -86,7 +86,7 @@ The same colour marks that clip's pill on the title card, its lower-third bar, a
 
 **Clip.** The recording plays inside a 1728 × 972 frame at `x=96, y=54` with 18 px corners, scaled to fit (`object-fit: contain`) so nothing is cropped. The lower-third is a 1180 px panel at `x=140, bottom=96`, with a 12 px section-colour bar, the `about` line (fit 42 → 30 px, two lines at most), the `NN / NN` counter, and `Created by <name>`. The progress strip runs along the bottom edge, one segment per clip.
 
-**End slate.** The recap wall is 1700 × 560 at `y=90`. The assembler picks the fewest columns whose rows still fit (`wall_layout`), up to twelve cards. Each card is a real frame from 40% into its clip with the `about` line and the creator. The lockup below carries the title (fit 72 → 44 px), the date, and the wordmark.
+**End slate.** The recap wall is 1700 × 560 at `y=90`. The assembler picks the fewest columns whose rows still fit (`wall_layout`), up to twelve cards. Each card is a real frame from 40% into its clip with its pill label (the `about` line when it has no `pill`) and the creator. The lockup below carries the title (fit 72 → 44 px), the date, and the wordmark.
 
 **Text fitting.** Browsers wrap text, so there is no character-count guess. Every element marked `data-fit` is shrunk from its maximum size in 2 px steps until it fits its box (`pickSize` in `reel.js`). `hyperframes check` then audits overflow, overlap, and WCAG contrast before anything renders.
 
@@ -160,7 +160,7 @@ HyperFrames runs through `npx` at the pinned version — no global install. The 
 | `clips[].file` | string | — | absolute, or relative to `manifest.json`; must resolve inside the manifest directory; `.mp4` `.mov` `.m4v` `.webm` `.mkv` |
 | `clips[].created_by` | string | — | required, ≤ 80 characters |
 | `clips[].about` | string | — | required, ≤ 240 characters |
-| `clips[].pill` | string | the `about` line | title-card pill label, ≤ 30 characters; required when `about` is over 30 |
+| `clips[].pill` | string | the `about` line | pill label on the title card and the end-slate recap card, ≤ 30 characters; required when `about` is over 30 |
 | `clips[].in` | float | start of file | seconds into the recording to start playing |
 | `clips[].out` | float | end of file | seconds into the recording to stop; must be after `in` and within the recording |
 | `timing.title_seconds` | float | `5.0` | title card |

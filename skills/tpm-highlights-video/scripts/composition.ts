@@ -344,7 +344,7 @@ export function endMarkup({
     const still = stills[index] ?? '';
     return (
       `<figure class="end-card"><img src="${e(still)}" alt="" />` +
-      `<figcaption class="end-card-copy"><p class="end-card-about">${e(clip.about)}</p>` +
+      `<figcaption class="end-card-copy"><p class="end-card-about">${e(pillLabel(clip))}</p>` +
       `<p class="end-card-by">${e(clip.createdBy)}</p></figcaption></figure>`
     );
   });

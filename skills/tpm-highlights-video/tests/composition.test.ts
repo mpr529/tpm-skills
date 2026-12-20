@@ -429,11 +429,14 @@ describe('composition', () => {
     assert.equal(html.split('class="pill"').length - 1, manifest.clips.length);
   });
 
-  test('the title pill shows the pill label and the cards keep the about line', () => {
+  test('the title pill and the end card show the pill label; the lower third keeps the about line', () => {
     const about = 'Subcell XBRL tagging in Data Transformation';
     const { html } = build({ about, pill: 'Subcell XBRL tagging' });
     assert.ok(html.includes('</span>Subcell XBRL tagging</span>'));
-    assert.ok(html.split(about).length - 1 >= 2);
+    const cards = [...html.matchAll(/<p class="end-card-about">([^<]*)<\/p>/g)].map((m) => m[1]);
+    assert.equal(cards[0], 'Subcell XBRL tagging');
+    assert.ok(!cards.includes(about));
+    assert.match(html, new RegExp(`<h3 class="lt-about"[^>]*>${about}</h3>`));
   });
 
   test('lower thirds off drops the callout', () => {
