@@ -40,7 +40,7 @@
     {
       "customType": "regex",
       "description": "Bump the HyperFrames version tpm-highlights-video runs through npx",
-      "managerFilePatterns": ["/^skills/tpm-highlights-video/scripts/assemble\\.ts$/"],
+      "managerFilePatterns": ["/^skills/tpm-highlights-video/scripts/core\\.ts$/"],
       "matchStrings": ["\\nexport const HYPERFRAMES_VERSION = '(?<currentValue>[^']+)';"],
       "depNameTemplate": "hyperframes",
       "datasourceTemplate": "npm"

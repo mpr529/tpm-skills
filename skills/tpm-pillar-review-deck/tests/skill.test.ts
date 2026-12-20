@@ -13,6 +13,7 @@ import {
   tableHeader,
 } from '../../../scripts/skill-smoke.ts';
 import { hasFields, isArrayOf, isNumber, isRecord, readJson } from '../../../scripts/test-json.ts';
+import { TEMPLATE_PAGES } from '../scripts/deck_constants.ts';
 import {
   ASK_STATES,
   ASK_VERDICTS,
@@ -20,8 +21,7 @@ import {
   DECK_TOKENS,
   KT_TOKENS,
   L1_TOKENS,
-} from '../scripts/build_requests.ts';
-import { TEMPLATE_PAGES } from '../scripts/deck_constants.ts';
+} from '../scripts/review_schema.ts';
 
 const SKILL = new Skill(import.meta.filename);
 

@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 
-import * as build from '../scripts/build_requests.ts';
+import { main } from '../scripts/build_requests.ts';
 
 const EXAMPLE = join(import.meta.dirname, '..', 'assets', 'example_review.json');
 
@@ -43,6 +43,6 @@ const asText = { serializers: [(text: string) => text] };
 
 test('the payload for assets/example_review.json matches the approved snapshot', (t) => {
   const outDir = join(tmpDir(t, 'pillar-snapshot-'), 'out');
-  assert.equal(build.main(['--data', EXAMPLE, '--out-dir', outDir]), 0);
+  assert.equal(main(['--data', EXAMPLE, '--out-dir', outDir]), 0);
   t.assert.snapshot(outDirText(outDir), asText);
 });

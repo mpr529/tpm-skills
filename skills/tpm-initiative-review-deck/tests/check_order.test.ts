@@ -11,7 +11,7 @@ import type { TestContext } from 'node:test';
 
 import { isRecord, readJson } from '../../../scripts/test-json.ts';
 import { compareOrder, deckSlideIds, planSlides } from '../scripts/check_order.ts';
-import * as sr from '../scripts/slides_requests.ts';
+import { orderRequests } from '../scripts/slides_requests.ts';
 
 const SCRIPT = join(import.meta.dirname, '../scripts/check_order.ts');
 const BUILDER = join(import.meta.dirname, '../scripts/slides_requests.ts');
@@ -67,7 +67,7 @@ describe('check_order confirms the final slide order against plan.json', () => {
     const { ids } = build(t);
     // Slides added the batches in arrival order; replay order.json's moves on a shuffled deck.
     const deck = [...ids].reverse();
-    for (const { updateSlidesPosition: move } of sr.orderRequests(ids)) {
+    for (const { updateSlidesPosition: move } of orderRequests(ids)) {
       const id = move.slideObjectIds[0] ?? '';
       deck.splice(deck.indexOf(id), 1);
       deck.splice(move.insertionIndex, 0, id);

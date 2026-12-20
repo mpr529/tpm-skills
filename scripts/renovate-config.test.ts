@@ -168,7 +168,7 @@ interface ManagerLiterals {
  */
 const REGEX_MANAGERS: Record<string, ManagerLiterals> = {
   hyperframes: {
-    files: [/^skills\/tpm-highlights-video\/scripts\/assemble\.ts$/],
+    files: [/^skills\/tpm-highlights-video\/scripts\/core\.ts$/],
     match: [/\nexport const HYPERFRAMES_VERSION = '(?<currentValue>[^']+)';/g],
   },
   'setup.ts DEPS': { files: [SETUP_FILE_PATTERN], match: SETUP_PIN_PATTERNS },
@@ -601,29 +601,26 @@ test('no Renovate rule bumps a skill version; validate:skills exempts Renovate c
   }
 });
 
-test('renovate finds the HyperFrames pin in assemble.ts', () => {
+test('renovate finds the HyperFrames pin in core.ts', () => {
   const renovate = readRenovateConfig();
   const manager = renovate.customManagers?.find(
     (candidate) => candidate.depNameTemplate === 'hyperframes'
   );
   assert.ok(manager, 'expected a hyperframes custom manager in renovate.json');
   assert.deepEqual(manager.managerFilePatterns, [
-    '/^skills/tpm-highlights-video/scripts/assemble\\.ts$/',
+    '/^skills/tpm-highlights-video/scripts/core\\.ts$/',
   ]);
   assert.deepEqual(manager.matchStrings, [
     "\\nexport const HYPERFRAMES_VERSION = '(?<currentValue>[^']+)';",
   ]);
   assert.equal(manager.datasourceTemplate, 'npm');
-  const assemble = readFileSync(
-    join(root, 'skills/tpm-highlights-video/scripts/assemble.ts'),
-    'utf8'
-  );
+  const coreText = readFileSync(join(root, 'skills/tpm-highlights-video/scripts/core.ts'), 'utf8');
   const [pattern] = literalsFor(manager).match;
   assert.ok(pattern);
-  const pins = renovateMatchAll(pattern, assemble);
+  const pins = renovateMatchAll(pattern, coreText);
   assert.equal(pins.length, 1);
-  assert.equal(pins[0]?.groups?.['currentValue'], hyperframesPin(assemble));
-  assert.match(hyperframesPin(assemble), PNPM_SEMVER_RE);
+  assert.equal(pins[0]?.groups?.['currentValue'], hyperframesPin(coreText));
+  assert.match(hyperframesPin(coreText), PNPM_SEMVER_RE);
 });
 
 test('renovate reformats after Oxfmt bumps', () => {

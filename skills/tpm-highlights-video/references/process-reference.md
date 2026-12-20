@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.26
+**Version:** 2.6.27
 
 ## Overview
 
@@ -10,7 +10,7 @@
 
 The assembler probes the clips, prepares their audio, writes a HyperFrames composition (HTML, CSS, and GSAP: every frame is drawn in code), optionally synthesizes a music bed in Node (`scripts/synth.ts`), checks the composition, and renders `highlights.mp4`. It uses the 2026 Workiva brand toolkit's colours, the Workiva wordmark, and a free stand-in for the brand typeface.
 
-The split matters. Conversation belongs to the agent; determinism belongs to the script. `manifest.json` is the contract between them, which is what makes "rebuild from an existing manifest" an ordinary task rather than a special case. If the assembler cannot do something, that is a change to `scripts/assemble.ts`, the composition template, or `scripts/synth.ts` (and their tests), not a hand-built command (see [SKILL.md — Quality rules](../SKILL.md#quality-rules)).
+The split matters. Conversation belongs to the agent; determinism belongs to the script. `manifest.json` is the contract between them, which is what makes "rebuild from an existing manifest" an ordinary task rather than a special case. If the assembler cannot do something, that is a change to the assembler (`scripts/assemble.ts` and the modules it imports), the composition template, or `scripts/synth.ts` (and their tests), not a hand-built command (see [SKILL.md — Quality rules](../SKILL.md#quality-rules)).
 
 ## When to use it
 
@@ -135,7 +135,7 @@ Exit codes and what the agent does for each are in [SKILL.md — Troubleshooting
 
 **Text with punctuation is safe.** Titles like `Q3: 100% done, Sam's <take> & more` render as typed. All text is HTML-escaped into the composition, and the plan data is written so nothing in it can close the script tag.
 
-To inspect the generated composition, run with `--keep-intermediates`, then preview `build/composition/` with HyperFrames at the pinned version (`HYPERFRAMES_VERSION` in `scripts/assemble.ts`) or read `build-log.txt`.
+To inspect the generated composition, run with `--keep-intermediates`, then preview `build/composition/` with HyperFrames at the pinned version (`HYPERFRAMES_VERSION` in `scripts/core.ts`) or read `build-log.txt`.
 
 ## Testing
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/cli_runs.test.ts` p
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.27 | 2026-12-20 | TPM Skills Repository | Internal: assemble.ts is split into modules by job (core, text_format, toolchain, manifest, plan, composition, ffmpeg, cli_args, install); the HyperFrames pin now lives in core.ts. Behavior is unchanged. |
 | 2.6.26 | 2026-12-20 | TPM Skills Repository | Lower-third headings no longer clip their descenders, which failed hyperframes check on Linux; documented rendering on Cursor Cloud Agents (public-registry fallback, Node 26, Chrome) |
 | 2.6.25 | 2026-12-20 | TPM Skills Repository | Process reference describes the snapshot tests that replace the retired Python goldens. |
 | 2.6.24 | 2026-12-19 | TPM Skills Repository | Bump hyperframes to 0.10.36. |

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { defaultTiming, lowerThirdWindow } from '../scripts/assemble.ts';
+import { defaultTiming, lowerThirdWindow } from '../scripts/manifest.ts';
 
 const COMPOSITION = path.join(import.meta.dirname, '..', 'references', 'composition');
 

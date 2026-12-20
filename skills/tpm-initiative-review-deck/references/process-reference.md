@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md). Slide order, naming and brand rules: `deck_contract.md`. Builder input: `review_data_format.md`. Writing guidance for each judgment field: `authoring_guide.md`.
 
-**Version:** 1.8.3
+**Version:** 1.8.4
 
 ---
 
@@ -54,7 +54,7 @@ Large reads go to sub-agents too. The Jira batch with changelog, the `Asks` tab 
 
 Because the batches arrive in any order, `order.json` puts the slides in plan order, and `check_order.ts` confirms it from one small `read_presentation` of the slide ids after the starting slide is deleted: a slide out of place, missing, or left over is named, not just noticed on a thumbnail.
 
-To change how a slide looks, edit `deck_contract.md`, `scripts/slides_requests.ts`, and the tests in the same change. `scripts/slides_api.ts` is an identical copy in each Slides skill; a change there goes into every copy.
+To change how a slide looks, edit `deck_contract.md`, the slide's builder (`scripts/slides_intro.ts`, `slides_health.ts`, `slides_risks.ts` or `slides_voice.ts`; shared helpers are in `scripts/deck_context.ts`), and the tests in the same change. `scripts/slides_api.ts` is an identical copy in each Slides skill; a change there goes into every copy.
 
 ## Why each part is shaped this way
 
@@ -101,6 +101,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](../SKILL
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.8.4 | 2026-12-20 | TPM Skills Repository | Split slides_requests.ts into modules (review model, validation, input merge, drawing adapter, and one builder per slide group over a shared context); the deck output is unchanged. |
 | 1.8.3 | 2026-12-11 | TPM Skills Repository | Tighten the TypeScript return type of trace_items.ts and name a non-Error throw in the file-read error message instead of printing undefined; no other behavior change |
 | 1.8.2 | 2026-12-07 | TPM Skills Repository | Wraps the Slides Tools paragraph in the shared google-slides-tools block |
 | 1.8.1 | 2026-12-04 | TPM Skills Repository | The Slides flow intro no longer says this skill differs from the other Slides skills, and the report step reads correctly. |

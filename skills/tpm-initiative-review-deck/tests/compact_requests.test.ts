@@ -7,21 +7,24 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
 import { compactRequests } from '../scripts/compact_requests.ts';
+import { mergeInputs } from '../scripts/merge_inputs.ts';
+import type { ReviewData } from '../scripts/review_model.ts';
 import type { SlidesRequest } from '../scripts/slides_api.ts';
-import * as sr from '../scripts/slides_requests.ts';
+import { buildDeck, orderRequests } from '../scripts/slides_requests.ts';
+import { assertReviewData, validate } from '../scripts/validate.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 const read = (rel: string): unknown => JSON.parse(readFileSync(join(FIXTURES, rel), 'utf8'));
 
-const assertReview = (data: Record<string, unknown>): sr.ReviewData => {
-  sr.assertReviewData(data, (errors) => assert.fail(errors.join('\n')));
+const assertReview = (data: Record<string, unknown>): ReviewData => {
+  assertReviewData(data, (errors) => assert.fail(errors.join('\n')));
   return data;
 };
 
-const review = (args: Parameters<typeof sr.mergeInputs>[0]): sr.ReviewData =>
-  assertReview(sr.mergeInputs(args));
+const review = (args: Parameters<typeof mergeInputs>[0]): ReviewData =>
+  assertReview(mergeInputs(args));
 
-const DECKS: [string, () => sr.ReviewData][] = [
+const DECKS: [string, () => ReviewData][] = [
   [
     'basic',
     () =>
@@ -42,7 +45,7 @@ const DECKS: [string, () => sr.ReviewData][] = [
   [
     'asks',
     () => {
-      const d = sr.mergeInputs({
+      const d = mergeInputs({
         extract: read('extract_jira_out.json'),
         authored: read('authored_asks.json'),
       });
@@ -131,8 +134,8 @@ describe('compactRequests on the example decks', () => {
   for (const [name, data] of DECKS) {
     test(`${name}: same cells, same requests otherwise, and fewer bytes`, () => {
       const d = data();
-      assert.deepEqual(sr.validate(d), []);
-      const { deck } = sr.buildDeck(d);
+      assert.deepEqual(validate(d), []);
+      const { deck } = buildDeck(d);
       let before = 0;
       let after = 0;
       for (const slide of deck.slides) {
@@ -256,7 +259,7 @@ describe('orderRequests', () => {
       ['start', ...ids],
     ]) {
       const deck = [...arrived];
-      for (const r of sr.orderRequests(ids)) {
+      for (const r of orderRequests(ids)) {
         const { slideObjectIds, insertionIndex } = r.updateSlidesPosition;
         const id = slideObjectIds[0] ?? '';
         // Slides reads insertionIndex against the order before the move.

@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
-  version: "1.9.3"
-  updated: "2026-12-16"
+  version: "1.9.4"
+  updated: "2026-12-20"
 ---
 
 # tpm-pillar-review-deck
@@ -50,6 +50,7 @@ Writes to **Google Drive** only. A new deck is one Google Slides file, a `copy_f
 | Script | Purpose |
 | --- | --- |
 | [`scripts/build_requests.ts`](scripts/build_requests.ts) | Builds the Google Slides requests for the Pillar Review deck, or the edits for an existing deck |
+| `scripts/review_schema.ts`, `scripts/text_utils.ts`, `scripts/validate.ts`, `scripts/request_utils.ts`, `scripts/table_rows.ts`, `scripts/deck_plans.ts`, `scripts/build_new.ts`, `scripts/snapshot.ts`, `scripts/build_update.ts` | Modules `build_requests.ts` imports (never run on their own): review.json types and limits, date and text helpers, validation, text-style requests, table rows, per-slide plans, the new-deck build, the deck read, and the update build |
 | [`scripts/check_deck.ts`](scripts/check_deck.ts) | Flags leftover `{{TOKENS}}` and template placeholders in a filled deck read back from Slides |
 | [`scripts/deck_constants.ts`](scripts/deck_constants.ts) | Template slide ids and key topic prompts, shared by the builder and `check_deck.ts` |
 | [`scripts/slides_api.ts`](scripts/slides_api.ts) | Drawing helper the builder uses (identical copy in each Slides skill) |

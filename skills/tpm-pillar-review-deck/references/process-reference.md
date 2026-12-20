@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.9.3
+**Version:** 1.9.4
 
 ---
 
@@ -142,6 +142,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.9.4 | 2026-12-20 | TPM Skills Repository | Internal: build_requests.ts is split into modules by job (review_schema, text_utils, validate, request_utils, table_rows, deck_plans, build_new, snapshot, build_update), with the layout numbers named so the script lint covers them. Output is byte-for-byte unchanged. |
 | 1.9.3 | 2026-12-16 | TPM Skills Repository | The template contract now lists the asks slide copy alongside the board and key efforts copies in its shorter slide text table, its gray notes list, and its update mode missing slides and rewritten shapes; its asks status colour summary and style map now list Ticket not found and Cancelled with the other red statuses. |
 | 1.9.2 | 2026-12-15 | TPM Skills Repository | The cone table lists the `cancelled` state, and the deck builder accepts it (status Cancelled, no verdict needed). A contract test checks the table, every listed state and verdict, and each `forecast.*` field against real `initiative cone` output (`tests/fixtures/cone-cli-output.json`, placeholder cone host), so a state, verdict, or field the CLI adds fails the test until the skill maps it. |
 | 1.9.1 | 2026-12-15 | TPM Skills Repository | Sort the imports in scripts/build_requests.ts, now that Oxfmt sorts imports. |

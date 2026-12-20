@@ -125,7 +125,21 @@ function hostProject({
 }
 
 test('every entry point in scripts/ is run here', () => {
-  const imported = ['cli.ts', 'compact_requests.ts', 'dates.ts', 'slides_api.ts'];
+  const imported = [
+    'cli.ts',
+    'compact_requests.ts',
+    'dates.ts',
+    'deck_context.ts',
+    'merge_inputs.ts',
+    'review_model.ts',
+    'slide_adapter.ts',
+    'slides_api.ts',
+    'slides_health.ts',
+    'slides_intro.ts',
+    'slides_risks.ts',
+    'slides_voice.ts',
+    'validate.ts',
+  ];
   const shipped = readdirSync(join(SKILL, 'scripts')).filter((f) => f.endsWith('.ts'));
   assert.deepEqual(shipped.filter((f) => !imported.includes(f)).sort(), ENTRY_POINTS);
 });

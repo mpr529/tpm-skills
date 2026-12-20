@@ -140,7 +140,7 @@ The finished reel is measured with `ebur128`; a result more than 3 LU from the t
 7. **Poster frame** (draft and delivery). A settled title frame is snapshotted and baked in as frame 0, and embedded as the file's cover picture, so a thumbnail taken from frame 0 or from the cover art is the finished title card, not a blank stage. Only frame 0 changes; the fly-in plays exactly as built.
 8. **Verify.** Duration within 0.25 s of the plan, an audio stream when one is expected, and integrated loudness.
 
-HyperFrames runs through `npx` at the pinned version — no global install. The pin is `HYPERFRAMES_VERSION` in [`scripts/assemble.ts`](../scripts/assemble.ts).
+HyperFrames runs through `npx` at the pinned version — no global install. The pin is `HYPERFRAMES_VERSION` in [`scripts/core.ts`](../scripts/core.ts).
 
 ---
 

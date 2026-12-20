@@ -66,7 +66,7 @@ metadata:
   return root;
 }
 
-test('hyperframesPin reads the assemble.ts assignment', () => {
+test('hyperframesPin reads the core.ts assignment', () => {
   assert.equal(
     hyperframesPin("const x = 1;\nexport const HYPERFRAMES_VERSION = '0.8.81';\n"),
     '0.8.81'

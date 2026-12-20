@@ -12,8 +12,10 @@ import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 
 import { compactRequests } from '../scripts/compact_requests.ts';
+import { mergeInputs } from '../scripts/merge_inputs.ts';
 import type { SlidesRequest } from '../scripts/slides_api.ts';
-import * as sr from '../scripts/slides_requests.ts';
+import { buildDeck } from '../scripts/slides_requests.ts';
+import { assertReviewData } from '../scripts/validate.ts';
 import { actualFrom, compare, expectedFrom, findPage } from '../scripts/verify_slide.ts';
 
 const SCRIPT = join(import.meta.dirname, '../scripts/verify_slide.ts');
@@ -24,12 +26,12 @@ type Dict = Record<string, unknown>;
 function batches(): SlidesRequest[][] {
   const read = (rel: string): unknown =>
     JSON.parse(readFileSync(join(FIXTURES, rel), 'utf8')) as unknown;
-  const d = sr.mergeInputs({
+  const d = mergeInputs({
     extract: read('extract_jira_out.json'),
     authored: read('authored.json'),
   });
-  sr.assertReviewData(d, (errors) => assert.fail(errors.join('\n')));
-  return sr.buildDeck(d).deck.slides.map((s) => compactRequests(s.requests));
+  assertReviewData(d, (errors) => assert.fail(errors.join('\n')));
+  return buildDeck(d).deck.slides.map((s) => compactRequests(s.requests));
 }
 
 // Splits text into runs the way Slides does: a new run at each paragraph end and mid-paragraph.

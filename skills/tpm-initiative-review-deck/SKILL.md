@@ -6,8 +6,8 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
-  version: "1.8.3"
-  updated: "2026-12-11"
+  version: "1.8.4"
+  updated: "2026-12-20"
 ---
 
 # tpm-initiative-review-deck
@@ -51,6 +51,8 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
 | [`scripts/heads_up.ts`](scripts/heads_up.ts) | Heads Up risks for the deck |
 | [`scripts/prior_review.ts`](scripts/prior_review.ts) | Focus rows from the previous deck |
 | [`scripts/slides_requests.ts`](scripts/slides_requests.ts) | Builds the Slides requests |
+| `scripts/review_model.ts`, `scripts/validate.ts`, `scripts/merge_inputs.ts`, `scripts/slide_adapter.ts` | Modules `slides_requests.ts` imports (never run on their own): the review data shape and helpers, its validation, merging the extract with the authored file, and the drawing adapter over `slides_api.ts` |
+| `scripts/deck_context.ts`, `scripts/slides_intro.ts`, `scripts/slides_health.ts`, `scripts/slides_risks.ts`, `scripts/slides_voice.ts` | The slide builders `slides_requests.ts` runs in deck order over one shared context (never run on their own) |
 | [`scripts/slides_api.ts`](scripts/slides_api.ts) | Drawing helper (identical copy in each Slides skill) |
 | [`scripts/compact_requests.ts`](scripts/compact_requests.ts) | Shrinks each batch (the builder runs it) |
 | [`scripts/verify_slide.ts`](scripts/verify_slide.ts) | Compares a slide read back with its batch |

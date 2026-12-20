@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
-  version: "2.6.26"
+  version: "2.6.27"
   updated: "2026-12-20"
 ---
 
@@ -25,6 +25,7 @@ Full human context, prerequisites, and failure modes: [process reference](refere
 | Script | Purpose |
 | --- | --- |
 | [`scripts/assemble.ts`](scripts/assemble.ts) | The assembler; the only thing that runs FFmpeg, Node, or HyperFrames. Node 26 or newer runs it directly, with no package install |
+| `scripts/core.ts`, `scripts/text_format.ts`, `scripts/toolchain.ts`, `scripts/manifest.ts`, `scripts/plan.ts`, `scripts/composition.ts`, `scripts/ffmpeg.ts`, `scripts/cli_args.ts`, `scripts/install.ts` | Modules the assembler imports (never run on their own): pins, exit codes and paths; number and text formatting; the toolchain check; manifest validation; the segment plan; the HyperFrames composition; FFmpeg commands; flag parsing; `--install` |
 | [`scripts/setup.ts`](scripts/setup.ts) | Installs the pinned GSAP and Source Sans 3 npm packages into the build folder, checking each tarball's sha512; the assembler calls its `installDeps` on every render (it does not run the script) |
 | [`scripts/synth.ts`](scripts/synth.ts) | The music bed, synthesized from scratch in Node |
 | `scripts/package.json`, `scripts/tsconfig.json` | Module marker and strict TypeScript settings |

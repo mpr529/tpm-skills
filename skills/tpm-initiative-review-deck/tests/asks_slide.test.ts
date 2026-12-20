@@ -7,9 +7,12 @@ import { test } from 'node:test';
 
 import { defined } from '../../../scripts/assert-defined.ts';
 import { isRecord, isUnknown, parseJson, readJson } from '../../../scripts/test-json.ts';
+import { httpsLink, mergeInputs } from '../scripts/merge_inputs.ts';
+import { type Ask, type Asks, trimText } from '../scripts/review_model.ts';
 import { rgbColor } from '../scripts/slides_api.ts';
 import type { RgbColor, Slide } from '../scripts/slides_api.ts';
-import * as sr from '../scripts/slides_requests.ts';
+import { buildDeck } from '../scripts/slides_requests.ts';
+import { assertReviewData, validate } from '../scripts/validate.ts';
 
 const AUTHOR_IN_PER_EMU = 13.33 / 9144000;
 
@@ -54,7 +57,7 @@ function authored(): Record<string, unknown> {
   return readJson(path.join(FIXTURES, 'authored.json'), isRecord, 'authored.json');
 }
 
-function ask(id: string, over: Partial<sr.Ask> = {}): sr.Ask {
+function ask(id: string, over: Partial<Ask> = {}): Ask {
   return {
     id,
     row: Number(id.slice(1)) || null,
@@ -76,7 +79,7 @@ function ask(id: string, over: Partial<sr.Ask> = {}): sr.Ask {
   };
 }
 
-function asksFile(rows: sr.Ask[], over: Partial<sr.Asks> = {}): sr.Asks {
+function asksFile(rows: Ask[], over: Partial<Asks> = {}): Asks {
   const file = {
     source: 'P&T Pillar to Pillar Asks List',
     sheet_url: 'https://docs.google.com/spreadsheets/d/example/edit',
@@ -112,12 +115,12 @@ const POINTS = {
   A9: 'Auth to recommit, or we drop agent permissions from Q1',
 };
 
-function data(asks?: sr.Asks, patch: Record<string, unknown> = {}): Record<string, unknown> {
+function data(asks?: Asks, patch: Record<string, unknown> = {}): Record<string, unknown> {
   const ids = new Set(
     asks ? [...asks.outbound, ...asks.inbound].map((x) => x.id) : Object.keys(POINTS)
   );
   const points = Object.fromEntries(Object.entries(POINTS).filter(([id]) => ids.has(id)));
-  const merged = sr.mergeInputs({
+  const merged = mergeInputs({
     extract: extract(),
     authored: { ...authored(), ask_points: points, ...patch },
   });
@@ -134,8 +137,8 @@ function texts(slide: Slide): string {
 }
 
 function build(d: Record<string, unknown>) {
-  sr.assertReviewData(d, (errors) => assert.fail(errors.join('\n')));
-  const { deck, slideTitles } = sr.buildDeck(d);
+  assertReviewData(d, (errors) => assert.fail(errors.join('\n')));
+  const { deck, slideTitles } = buildDeck(d);
   return { deck, slideTitles };
 }
 
@@ -226,15 +229,15 @@ test('no asks shows a plain statement instead of an empty table', () => {
 });
 
 test('a flagged ask without a talking point, or a point for an unknown ask, is refused', () => {
-  const missing = sr.validate(data(asksFile([FLAGGED]), { ask_points: {} }));
+  const missing = validate(data(asksFile([FLAGGED]), { ask_points: {} }));
   assert.ok(missing.some((e) => e.includes('ask_points.A4 is required (NOT STARTED)')));
-  const unknown = sr.validate(data(asksFile([FLAGGED]), { ask_points: { ...POINTS, A99: 'x' } }));
+  const unknown = validate(data(asksFile([FLAGGED]), { ask_points: { ...POINTS, A99: 'x' } }));
   assert.ok(unknown.some((e) => e.includes('ask_points.A99 is not an ask')));
-  const long = sr.validate(data(asksFile([FLAGGED]), { ask_points: { A4: 'x'.repeat(71) } }));
+  const long = validate(data(asksFile([FLAGGED]), { ask_points: { A4: 'x'.repeat(71) } }));
   assert.ok(long.some((e) => e.includes('keep it to 70')));
-  const wrongKey = sr.validate(data(asksFile([FLAGGED], { initiative_key: 'TPMO-1' })));
+  const wrongKey = validate(data(asksFile([FLAGGED], { initiative_key: 'TPMO-1' })));
   assert.ok(wrongKey.some((e) => e.includes('asks is for TPMO-1, not TPMO-9001')));
-  const noFile = sr.validate(data(undefined));
+  const noFile = validate(data(undefined));
   assert.ok(noFile.some((e) => e.includes('ask_points needs the asks file')));
 });
 
@@ -243,10 +246,10 @@ test('a short label replaces the trimmed ask text and is held to 70 characters',
   const { deck, slideTitles } = build(d);
   const slide = defined(deck.slides[slideTitles.indexOf('Cross-team asks')]);
   assert.match(texts(slide), /Cube support for Carbon BI/);
-  const tooLong = sr.validate(data(asksFile([FLAGGED]), { ask_short: { A4: 'y'.repeat(71) } }));
+  const tooLong = validate(data(asksFile([FLAGGED]), { ask_short: { A4: 'y'.repeat(71) } }));
   assert.ok(tooLong.some((e) => e.includes('ask_short.A4 must be 1–70 characters')));
-  assert.equal(sr.trimText('alpha beta gamma delta epsilon', 20), 'alpha beta gamma…');
-  assert.equal(sr.trimText('short enough', 20), 'short enough');
+  assert.equal(trimText('alpha beta gamma delta epsilon', 20), 'alpha beta gamma…');
+  assert.equal(trimText('short enough', 20), 'short enough');
 });
 
 test('an ask with a blank Dependency and no ticket shows a yellow bracketed box', () => {
@@ -391,9 +394,9 @@ test('a sheet link needs https and no trailing punctuation', () => {
     !linksOf('https://docs.google.com/spreadsheets/d/example/edit.').some((u) => u.endsWith('.'))
   );
   assert.equal(
-    sr.httpsLink('https://docs.google.com/spreadsheets/d/example/edit'),
+    httpsLink('https://docs.google.com/spreadsheets/d/example/edit'),
     'https://docs.google.com/spreadsheets/d/example/edit'
   );
-  assert.equal(sr.httpsLink('https://docs.google.com/spreadsheets/d/example/edit.'), null);
-  assert.equal(sr.httpsLink('http://docs.google.com/spreadsheets/d/example/edit'), null);
+  assert.equal(httpsLink('https://docs.google.com/spreadsheets/d/example/edit.'), null);
+  assert.equal(httpsLink('http://docs.google.com/spreadsheets/d/example/edit'), null);
 });

@@ -30,38 +30,34 @@ import {
   parseJson,
   readJson,
 } from '../../../scripts/test-json.ts';
+import { BuildLog, main, prepareComposition, type Steps } from '../scripts/assemble.ts';
 import {
-  BuildLog,
-  FALLBACK_FACES,
-  FONT_PACKAGE,
-  FrameTimingUnknown,
-  GSAP_FILE,
-  HYPERFRAMES_VERSION,
-  buildSegmentPlan,
-  chapterSummary,
   compositionHtml,
   cueSheet,
   fontFaces,
-  linkOrCopy,
   loadTokens,
-  main,
-  manifestToDict,
-  parseProbePayload,
-  posterTime,
-  prepareComposition,
   reelPlan,
-  snapshotTimes,
-  totalDuration,
-  validateManifest,
   type ClipAssets,
-  type ClipInfo,
-  type JsonObject,
+} from '../scripts/composition.ts';
+import {
+  FALLBACK_FACES,
+  FONT_PACKAGE,
+  GSAP_FILE,
+  HYPERFRAMES_VERSION,
   type Runner,
   type RunResult,
-  type Steps,
-  type Toolchain,
   type Which,
-} from '../scripts/assemble.ts';
+} from '../scripts/core.ts';
+import { FrameTimingUnknown, linkOrCopy, posterTime, snapshotTimes } from '../scripts/ffmpeg.ts';
+import { manifestToDict, validateManifest, type ClipInfo } from '../scripts/manifest.ts';
+import {
+  buildSegmentPlan,
+  chapterSummary,
+  parseProbePayload,
+  totalDuration,
+} from '../scripts/plan.ts';
+import { type JsonObject } from '../scripts/text_format.ts';
+import { type Toolchain } from '../scripts/toolchain.ts';
 
 /** The pinned packages in `build deps:`, by name and order; the versions are Renovate's to move. */
 const PINS_PATTERN = /gsap@\d+\.\d+\.\d+, @fontsource\/source-sans-3@\d+\.\d+\.\d+/g;
