@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.27
+**Version:** 2.6.28
 
 ## Overview
 
@@ -153,9 +153,10 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/cli_runs.test.ts` p
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 2.6.27 | 2026-12-20 | TPM Skills Repository | Internal: assemble.ts is split into modules by job (core, text_format, toolchain, manifest, plan, composition, ffmpeg, cli_args, install); the HyperFrames pin now lives in core.ts. Behavior is unchanged. |
-| 2.6.26 | 2026-12-20 | TPM Skills Repository | Lower-third headings no longer clip their descenders, which failed hyperframes check on Linux; documented rendering on Cursor Cloud Agents (public-registry fallback, Node 26, Chrome) |
-| 2.6.25 | 2026-12-20 | TPM Skills Repository | Process reference describes the snapshot tests that replace the retired Python goldens. |
+| 2.6.28 | 2026-12-20 | TPM Skills Repository | Internal: assemble.ts is split into modules by job (core, text_format, toolchain, manifest, plan, composition, ffmpeg, cli_args, install); the HyperFrames pin now lives in core.ts. Behavior is unchanged. |
+| 2.6.27 | 2026-12-20 | TPM Skills Repository | Lower-third headings no longer clip their descenders, which failed hyperframes check on Linux; documented rendering on Cursor Cloud Agents (public-registry fallback, Node 26, Chrome) |
+| 2.6.26 | 2026-12-20 | TPM Skills Repository | Process reference describes the snapshot tests that replace the retired Python goldens. |
+| 2.6.25 | 2026-12-20 | TPM Skills Repository | Bump hyperframes to 0.10.40. |
 | 2.6.24 | 2026-12-19 | TPM Skills Repository | Bump hyperframes to 0.10.36. |
 | 2.6.23 | 2026-12-18 | TPM Skills Repository | Bump hyperframes to 0.10.35. |
 | 2.6.22 | 2026-12-18 | TPM Skills Repository | The poster re-encode uses a fast preset and a higher CRF on a draft and keeps the delivery settings on delivery; the poster snapshot folder is cleared before each render so an older frame is never baked in. |
