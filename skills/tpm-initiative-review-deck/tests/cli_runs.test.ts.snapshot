@@ -1,0 +1,1709 @@
+exports[`extract_asks.ts command line > ambiguous-option 1`] = `
+status: 2
+== stderr
+usage: extract_asks.ts [-h] --extract EXTRACT --asks ASKS [--pillar PILLAR]
+                       [--teams TEAMS] [--label LABEL] [--jira [JIRA ...]]
+                       [--sheet-url SHEET_URL] [--soon-days SOON_DAYS]
+                       [--today TODAY] [--list-tickets] [--out OUT]
+extract_asks.ts: error: ambiguous option: --l could match --label, --list-tickets
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > bad-generated 1`] = `
+status: 2
+== stderr
+extract_asks: generated must be YYYY-MM-DD, got '2026-02-30'
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > bad-generated-list-tickets 1`] = `
+status: 0
+== stderr
+
+== stdout
+{"keys": [], "jql": null}
+
+`;
+
+exports[`extract_asks.ts command line > bad-label 1`] = `
+status: 2
+== stderr
+extract_asks: --label must be a single Jira label
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > bad-soon-days 1`] = `
+status: 2
+== stderr
+usage: extract_asks.ts [-h] --extract EXTRACT --asks ASKS [--pillar PILLAR]
+                       [--teams TEAMS] [--label LABEL] [--jira [JIRA ...]]
+                       [--sheet-url SHEET_URL] [--soon-days SOON_DAYS]
+                       [--today TODAY] [--list-tickets] [--out OUT]
+extract_asks.ts: error: argument --soon-days: invalid int value: 'x'
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > bad-today 1`] = `
+status: 2
+== stderr
+extract_asks: --today must be YYYY-MM-DD, got '11/18/2026'
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > bad-today-leap 1`] = `
+status: 2
+== stderr
+extract_asks: --today must be YYYY-MM-DD, got '2027-02-29'
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > basic-date-today 1`] = `
+status: 0
+== stderr
+extract_asks: warning: row 12 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 13 need-by 'end of sprint' is not a date, so the date flags were not applied
+extract_asks: warning: row 13 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 15 need-by '2/29/2027' is not a date, so the date flags were not applied
+extract_asks: warning: row 16 need-by '4/31/2026' is not a date, so the date flags were not applied
+extract_asks: warning: row 26 has no Dependency text; the slide shows '[Dependency not written on the list]'
+
+== stdout
+<out>/asks.json
+
+== asks.json
+sha256:69029c3f13b6c860da4c2fb53d5e23f7860e82fefa23d69071587b1b96f829dd (14112 characters)
+`;
+
+exports[`extract_asks.ts command line > default-out 1`] = `
+status: 0
+== stderr
+extract_asks: warning: row 12 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 13 need-by 'end of sprint' is not a date, so the date flags were not applied
+extract_asks: warning: row 13 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 15 need-by '2/29/2027' is not a date, so the date flags were not applied
+extract_asks: warning: row 16 need-by '4/31/2026' is not a date, so the date flags were not applied
+extract_asks: warning: row 26 has no Dependency text; the slide shows '[Dependency not written on the list]'
+
+== stdout
+asks.json
+
+== asks.json
+sha256:cd028f82638223b5052f52b481838c6d9c59eff13c752ebe9752dfd2cebe17b9 (14035 characters)
+`;
+
+exports[`extract_asks.ts command line > extract-not-an-extract 1`] = `
+status: 2
+== stderr
+extract_asks: --extract must be the output of extract_jira.ts
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > full 1`] = `
+status: 0
+== stderr
+extract_asks: warning: row 12 has no Dependency text; the slide shows 'Token refresh for batch jobs'
+extract_asks: warning: row 13 need-by 'end of sprint' is not a date, so the date flags were not applied
+extract_asks: warning: row 13 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 15 need-by '2/29/2027' is not a date, so the date flags were not applied
+extract_asks: warning: row 16 need-by '4/31/2026' is not a date, so the date flags were not applied
+extract_asks: warning: row 26 has no Dependency text; the slide shows '[Dependency not written on the list]'
+
+== stdout
+<out>/asks.json
+
+== asks.json
+sha256:ac2c912b92eee374d84b31e6710400a9fa38a6a9d22a5e420e07472a9dee41da (15861 characters)
+`;
+
+exports[`extract_asks.ts command line > help 1`] = `
+status: 0
+== stderr
+
+== stdout
+usage: extract_asks.ts [-h] --extract EXTRACT --asks ASKS [--pillar PILLAR]
+                       [--teams TEAMS] [--label LABEL] [--jira [JIRA ...]]
+                       [--sheet-url SHEET_URL] [--soon-days SOON_DAYS]
+                       [--today TODAY] [--list-tickets] [--out OUT]
+
+options:
+  -h, --help            show this help message and exit
+  --extract EXTRACT
+  --asks ASKS
+  --pillar PILLAR
+  --teams TEAMS
+  --label LABEL
+  --jira [JIRA ...]
+  --sheet-url SHEET_URL
+  --soon-days SOON_DAYS
+  --today TODAY         YYYY-MM-DD; defaults to the extract's generation date
+  --list-tickets
+  --out OUT
+
+`;
+
+exports[`extract_asks.ts command line > inferred-pillar-no-jira 1`] = `
+status: 0
+== stderr
+extract_asks: warning: row 12 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 13 need-by 'end of sprint' is not a date, so the date flags were not applied
+extract_asks: warning: row 13 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 15 need-by '2/29/2027' is not a date, so the date flags were not applied
+extract_asks: warning: row 16 need-by '4/31/2026' is not a date, so the date flags were not applied
+extract_asks: warning: row 26 has no Dependency text; the slide shows '[Dependency not written on the list]'
+
+== stdout
+<out>/asks.json
+
+== asks.json
+sha256:cd028f82638223b5052f52b481838c6d9c59eff13c752ebe9752dfd2cebe17b9 (14035 characters)
+`;
+
+exports[`extract_asks.ts command line > iso-week-today 1`] = `
+status: 0
+== stderr
+extract_asks: warning: row 12 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 13 need-by 'end of sprint' is not a date, so the date flags were not applied
+extract_asks: warning: row 13 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 15 need-by '2/29/2027' is not a date, so the date flags were not applied
+extract_asks: warning: row 16 need-by '4/31/2026' is not a date, so the date flags were not applied
+extract_asks: warning: row 26 has no Dependency text; the slide shows '[Dependency not written on the list]'
+
+== stdout
+<out>/asks.json
+
+== asks.json
+sha256:2aa50e75152af13eacfc18e10011f1481efb3612790ac10ce7742b8e491f7d57 (14059 characters)
+`;
+
+exports[`extract_asks.ts command line > jira-no-files 1`] = `
+status: 0
+== stderr
+extract_asks: warning: row 12 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 13 need-by 'end of sprint' is not a date, so the date flags were not applied
+extract_asks: warning: row 13 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 15 need-by '2/29/2027' is not a date, so the date flags were not applied
+extract_asks: warning: row 16 need-by '4/31/2026' is not a date, so the date flags were not applied
+extract_asks: warning: row 26 has no Dependency text; the slide shows '[Dependency not written on the list]'
+
+== stdout
+<out>/asks.json
+
+== asks.json
+sha256:cd028f82638223b5052f52b481838c6d9c59eff13c752ebe9752dfd2cebe17b9 (14035 characters)
+`;
+
+exports[`extract_asks.ts command line > leap-day-today-soon-0 1`] = `
+status: 0
+== stderr
+extract_asks: warning: row 12 has no Dependency text; the slide shows 'Token refresh for batch jobs'
+extract_asks: warning: row 13 need-by 'end of sprint' is not a date, so the date flags were not applied
+extract_asks: warning: row 13 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 15 need-by '2/29/2027' is not a date, so the date flags were not applied
+extract_asks: warning: row 16 need-by '4/31/2026' is not a date, so the date flags were not applied
+extract_asks: warning: row 26 has no Dependency text; the slide shows '[Dependency not written on the list]'
+
+== stdout
+<out>/asks.json
+
+== asks.json
+sha256:4153b63f5e8fbe09f4aee5afd1a28c1b44dc7d3849c21b35c39f230ad45f2fdd (14541 characters)
+`;
+
+exports[`extract_asks.ts command line > leap-day-window 1`] = `
+status: 0
+== stderr
+extract_asks: warning: row 12 has no Dependency text; the slide shows 'Token refresh for batch jobs'
+extract_asks: warning: row 13 need-by 'end of sprint' is not a date, so the date flags were not applied
+extract_asks: warning: row 13 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 15 need-by '2/29/2027' is not a date, so the date flags were not applied
+extract_asks: warning: row 16 need-by '4/31/2026' is not a date, so the date flags were not applied
+extract_asks: warning: row 26 has no Dependency text; the slide shows '[Dependency not written on the list]'
+
+== stdout
+<out>/asks.json
+
+== asks.json
+sha256:abd88c471a88c68a1120013a2a2635ba72c0659fd2185a8a6602e2246b33a77f (14542 characters)
+`;
+
+exports[`extract_asks.ts command line > list-tickets 1`] = `
+status: 0
+== stderr
+
+== stdout
+{"keys": ["AI-3", "AUTH-1", "AUTH-2", "AUTH-3", "AUTH-4", "AUTH-5", "AUTH-6", "CUBE-7", "CUBE-8", "FR-1", "TPMO-9105"], "jql": "labels = \\"df-ask\\""}
+
+`;
+
+exports[`extract_asks.ts command line > list-tickets-explicit-arg 1`] = `
+status: 2
+== stderr
+usage: extract_asks.ts [-h] --extract EXTRACT --asks ASKS [--pillar PILLAR]
+                       [--teams TEAMS] [--label LABEL] [--jira [JIRA ...]]
+                       [--sheet-url SHEET_URL] [--soon-days SOON_DAYS]
+                       [--today TODAY] [--list-tickets] [--out OUT]
+extract_asks.ts: error: argument --list-tickets: ignored explicit argument 'yes'
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > list-tickets-inferred-pillar 1`] = `
+status: 0
+== stderr
+
+== stdout
+{"keys": ["AI-3", "AUTH-1", "AUTH-2", "AUTH-3", "AUTH-4", "AUTH-5", "AUTH-6", "CUBE-7", "CUBE-8", "TPMO-9105"], "jql": null}
+
+`;
+
+exports[`extract_asks.ts command line > missing-asks 1`] = `
+status: 2
+== stderr
+usage: extract_asks.ts [-h] --extract EXTRACT --asks ASKS [--pillar PILLAR]
+                       [--teams TEAMS] [--label LABEL] [--jira [JIRA ...]]
+                       [--sheet-url SHEET_URL] [--soon-days SOON_DAYS]
+                       [--today TODAY] [--list-tickets] [--out OUT]
+extract_asks.ts: error: the following arguments are required: --asks
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > missing-columns 1`] = `
+status: 2
+== stderr
+extract_asks: --asks tab is missing columns: ask status, asking pillar, initiative l1 jira key, capability l2 jira key, dependency (what we need), need-by (date), dependent team, dependent pillar, dependency ticket (team l3 epic)
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > month-end-negative-soon 1`] = `
+status: 0
+== stderr
+extract_asks: warning: row 12 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 13 need-by 'end of sprint' is not a date, so the date flags were not applied
+extract_asks: warning: row 13 has no Dependency text; the slide shows '[Dependency not written on the list]'
+extract_asks: warning: row 15 need-by '2/29/2027' is not a date, so the date flags were not applied
+extract_asks: warning: row 16 need-by '4/31/2026' is not a date, so the date flags were not applied
+extract_asks: warning: row 26 has no Dependency text; the slide shows '[Dependency not written on the list]'
+
+== stdout
+<out>/asks.json
+
+== asks.json
+sha256:e4639e5a7fdeb7f19a8848009caa65be4d0496331e0a2f5efbfd7b3c616507ff (13929 characters)
+`;
+
+exports[`extract_asks.ts command line > no-args 1`] = `
+status: 2
+== stderr
+usage: extract_asks.ts [-h] --extract EXTRACT --asks ASKS [--pillar PILLAR]
+                       [--teams TEAMS] [--label LABEL] [--jira [JIRA ...]]
+                       [--sheet-url SHEET_URL] [--soon-days SOON_DAYS]
+                       [--today TODAY] [--list-tickets] [--out OUT]
+extract_asks.ts: error: the following arguments are required: --extract, --asks
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > no-header-row 1`] = `
+status: 2
+== stderr
+extract_asks: --asks file tests/fixtures/jira_initiative.json has no header row in \`values\`
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > unknown-pillar 1`] = `
+status: 2
+== stderr
+extract_asks: cannot tell which pillar TPMO-9999 is in from the list; pass --pillar
+
+== stdout
+
+`;
+
+exports[`extract_asks.ts command line > unrecognized 1`] = `
+status: 2
+== stderr
+usage: extract_asks.ts [-h] --extract EXTRACT --asks ASKS [--pillar PILLAR]
+                       [--teams TEAMS] [--label LABEL] [--jira [JIRA ...]]
+                       [--sheet-url SHEET_URL] [--soon-days SOON_DAYS]
+                       [--today TODAY] [--list-tickets] [--out OUT]
+extract_asks.ts: error: unrecognized arguments: stray
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > abbreviations-and-equals 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/x.json
+
+== x.json
+sha256:885935938eed85b4770e785d86fd8575ad7effba21066e4b9a7fe3b9c52b9aa6 (9223 characters)
+`;
+
+exports[`extract_jira.ts command line > bad-generated 1`] = `
+status: 2
+== stderr
+extract_jira: --generated and --prior-date must be YYYY-MM-DD
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > bad-prior-date 1`] = `
+status: 2
+== stderr
+extract_jira: --generated and --prior-date must be YYYY-MM-DD
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > baseline-feb-28 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:06f3ea353ba2e5b58d6278aa15f0667e6bc58e332db298194ea910f327785a20 (8453 characters)
+`;
+
+exports[`extract_jira.ts command line > default 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:885935938eed85b4770e785d86fd8575ad7effba21066e4b9a7fe3b9c52b9aa6 (9223 characters)
+`;
+
+exports[`extract_jira.ts command line > default-out 1`] = `
+status: 0
+== stderr
+
+== stdout
+extract.json
+
+== extract.json
+sha256:885935938eed85b4770e785d86fd8575ad7effba21066e4b9a7fe3b9c52b9aa6 (9223 characters)
+`;
+
+exports[`extract_jira.ts command line > double-dash 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/x.json
+
+== x.json
+sha256:885935938eed85b4770e785d86fd8575ad7effba21066e4b9a7fe3b9c52b9aa6 (9223 characters)
+`;
+
+exports[`extract_jira.ts command line > fields-not-object 1`] = `
+status: 2
+== stderr
+extract_jira: --fields keys not recognized: the file must be a JSON object; known keys: ['eap', 'eap_name', 'em', 'ga', 'ga_name', 'pm', 'rag', 'rag_names', 'status_name', 'status_update', 'ux_designer', 'ux_researcher']
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > fields-unknown-keys 1`] = `
+status: 2
+== stderr
+extract_jira: --fields keys not recognized: ['range', 'values']; known keys: ['eap', 'eap_name', 'em', 'ga', 'ga_name', 'pm', 'rag', 'rag_names', 'status_name', 'status_update', 'ux_designer', 'ux_researcher']
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > files-before-options 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:885935938eed85b4770e785d86fd8575ad7effba21066e4b9a7fe3b9c52b9aa6 (9223 characters)
+`;
+
+exports[`extract_jira.ts command line > files-split-by-option 1`] = `
+status: 2
+== stderr
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+extract_jira.ts: error: unrecognized arguments: tests/fixtures/jira_epics.json
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > grouped 1`] = `
+status: 0
+== stderr
+extract_jira: warning: \`Review Deck Groups\` line not read (write \`* <label> | <heading> | <description>\`): not a label | Broken line
+extract_jira: warning: \`Review Deck Groups\` lists the label track-a twice; the first is used
+extract_jira: warning: TPMO-9102 carries labels for more than one group (track-a, track-b); it shows under Platform work
+extract_jira: warning: no L2 carries the label track-c, so Nobody is empty
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:6347e0b8340fcdfb951546a40a12644fc4b3af82c2949165a31874a3aca3893c (9779 characters)
+`;
+
+exports[`extract_jira.ts command line > help 1`] = `
+status: 0
+== stderr
+
+== stdout
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+
+positional arguments:
+  results
+
+options:
+  -h, --help            show this help message and exit
+  --initiative-key INITIATIVE_KEY
+  --generated GENERATED
+                        review generation date, YYYY-MM-DD
+  --prior-date PRIOR_DATE
+                        date of the previous review deck, YYYY-MM-DD
+  --fields FIELDS       JSON file mapping status_update, rag, em, pm, eap, ga,
+                        ux_designer, ux_researcher to field ids
+  --out OUT
+
+`;
+
+exports[`extract_jira.ts command line > help-after-error-free-args 1`] = `
+status: 0
+== stderr
+
+== stdout
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+
+positional arguments:
+  results
+
+options:
+  -h, --help            show this help message and exit
+  --initiative-key INITIATIVE_KEY
+  --generated GENERATED
+                        review generation date, YYYY-MM-DD
+  --prior-date PRIOR_DATE
+                        date of the previous review deck, YYYY-MM-DD
+  --fields FIELDS       JSON file mapping status_update, rag, em, pm, eap, ga,
+                        ux_designer, ux_researcher to field ids
+  --out OUT
+
+`;
+
+exports[`extract_jira.ts command line > help-explicit-arg 1`] = `
+status: 0
+== stderr
+
+== stdout
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+
+positional arguments:
+  results
+
+options:
+  -h, --help            show this help message and exit
+  --initiative-key INITIATIVE_KEY
+  --generated GENERATED
+                        review generation date, YYYY-MM-DD
+  --prior-date PRIOR_DATE
+                        date of the previous review deck, YYYY-MM-DD
+  --fields FIELDS       JSON file mapping status_update, rag, em, pm, eap, ga,
+                        ux_designer, ux_researcher to field ids
+  --out OUT
+
+`;
+
+exports[`extract_jira.ts command line > help-long 1`] = `
+status: 0
+== stderr
+
+== stdout
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+
+positional arguments:
+  results
+
+options:
+  -h, --help            show this help message and exit
+  --initiative-key INITIATIVE_KEY
+  --generated GENERATED
+                        review generation date, YYYY-MM-DD
+  --prior-date PRIOR_DATE
+                        date of the previous review deck, YYYY-MM-DD
+  --fields FIELDS       JSON file mapping status_update, rag, em, pm, eap, ga,
+                        ux_designer, ux_researcher to field ids
+  --out OUT
+
+`;
+
+exports[`extract_jira.ts command line > leap-day-baseline 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:71a78db78f2117a3ba6b4a26485e5aeb79d5279e79806013bc0b7ad01c306cc4 (8145 characters)
+`;
+
+exports[`extract_jira.ts command line > leap-day-default-names 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:fbac5ccd3dc3980d47005834e125f1d6e54e72877fdcbb858cb651408d4e3489 (7199 characters)
+`;
+
+exports[`extract_jira.ts command line > missing-epics 1`] = `
+status: 3
+== stderr
+extract_jira: L2 epics missing from the inputs; fetch with expand=changelog: TPMO-9101 TPMO-9102 TPMO-9103 TPMO-9104 TPMO-9105 TPMO-9106 TPMO-9107 TPMO-9108
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > missing-generated 1`] = `
+status: 2
+== stderr
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+extract_jira.ts: error: the following arguments are required: --generated
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > missing-initiative 1`] = `
+status: 3
+== stderr
+extract_jira: TPMO-9001 is not in the inputs; fetch it with jira_batch_get_issues
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > missing-results 1`] = `
+status: 2
+== stderr
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+extract_jira.ts: error: the following arguments are required: results
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > month-end-non-leap 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:2b2d7744adc0a5787e386d080f892d1be106f3349762f4bae5f1e29c4fb0a34d (7922 characters)
+`;
+
+exports[`extract_jira.ts command line > no-args 1`] = `
+status: 2
+== stderr
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+extract_jira.ts: error: the following arguments are required: results, --initiative-key, --generated
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > not-an-initiative 1`] = `
+status: 2
+== stderr
+extract_jira: TPMO-9101 is a Epic, not an Initiative
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > option-missing-value 1`] = `
+status: 2
+== stderr
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+extract_jira.ts: error: argument --out: expected one argument
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > option-value-looks-like-option 1`] = `
+status: 2
+== stderr
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+extract_jira.ts: error: argument --initiative-key: expected one argument
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > prior-date 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:6e44ec033d08e5bafa30ad5ccf3fa6280a51383f586d1b978e40b55faa6b59c2 (9527 characters)
+`;
+
+exports[`extract_jira.ts command line > prior-leap-day 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:71a78db78f2117a3ba6b4a26485e5aeb79d5279e79806013bc0b7ad01c306cc4 (8145 characters)
+`;
+
+exports[`extract_jira.ts command line > retired-headings 1`] = `
+status: 0
+== stderr
+extract_jira: warning: TPMO-9001 has a name under the retired \`PMO Lead\` heading, which is not read; rename it to \`TPM Lead\` in Jira
+extract_jira: warning: TPMO-9001 has a name under the retired \`UX Lead\` heading, which is not read; rename it to \`UXD Lead\` in Jira
+extract_jira: warning: TPMO-9001 has a name under the retired \`Product Manager\` heading, which is not read; rename it to \`Product Lead\` in Jira
+extract_jira: warning: TPMO-9102 has a name under the retired \`Product Lead\` heading, which is not read; rename it to \`Product Manager\` in Jira
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:49f359248181933970a4e79a2d48b710ec2e7881067ec4fa780e8e5f6a3c8ff8 (9816 characters)
+`;
+
+exports[`extract_jira.ts command line > single-digit-generated 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:6026330ff67dc59dcf418654d5b70175c56a40258038008988fadf544ff4beab (8453 characters)
+`;
+
+exports[`extract_jira.ts command line > unrecognized 1`] = `
+status: 2
+== stderr
+usage: extract_jira.ts [-h] --initiative-key INITIATIVE_KEY --generated
+                       GENERATED [--prior-date PRIOR_DATE] [--fields FIELDS]
+                       [--out OUT]
+                       results [results ...]
+extract_jira.ts: error: unrecognized arguments: --bogus
+
+== stdout
+
+`;
+
+exports[`extract_jira.ts command line > year-end 1`] = `
+status: 0
+== stderr
+
+== stdout
+<out>/extract.json
+
+== extract.json
+sha256:9261367aac9385aec0e76b46ed998bb609637e73cf643dfb80bc2de52daacc9f (8121 characters)
+`;
+
+exports[`finalize_deck.ts command line > abbreviated 1`] = `
+status: 3
+== stderr
+
+== stdout
+Cleared the yellow on 4 item(s), dropped the TO DO tags, deleted 1 intro note(s).
+Cleared without a sign-off (nobody marked these confirmed):
+  slide 2: Still yellow, and long enough that the report has to shorten it to se…
+  slide 2: Pick a pilot
+  slide 3: Bring a start date
+Left for a lead (bracketed text, still yellow):
+  slide 2: [The one or two things that worry you most]
+  slide 2: [Leads: still has brackets]
+  slide 2: [Not in Heads Up yet: log it there, or delete this reason]
+  slide 3: [Dependency not written on the list]
+
+== r.json
+sha256:1c8b8b31ff1491ba0c53cafdb6083f6ef0c1b9c70310876ff4b4a494272d7331 (3662 characters)
+`;
+
+exports[`finalize_deck.ts command line > cleanup-and-report 1`] = `
+status: 0
+== stderr
+
+== stdout
+Cleared the yellow on 4 item(s), dropped the TO DO tags, deleted 1 intro note(s).
+Cleared without a sign-off (nobody marked these confirmed):
+  slide 2: Still yellow, and long enough that the report has to shorten it to se…
+  slide 2: Pick a pilot
+  slide 3: Bring a start date
+Left for a lead (bracketed text, still yellow):
+  slide 2: [The one or two things that worry you most]
+  slide 2: [Leads: still has brackets]
+  slide 2: [Not in Heads Up yet: log it there, or delete this reason]
+  slide 3: [Dependency not written on the list]
+<out>/cleanup.json
+
+== cleanup.json
+sha256:16b99ee2d4c2d4820dcbe64187aa0eef87fb82ce8fb8dbe09e055b9f392e8e83 (3776 characters)
+== report.json
+sha256:1c8b8b31ff1491ba0c53cafdb6083f6ef0c1b9c70310876ff4b4a494272d7331 (3662 characters)
+`;
+
+exports[`finalize_deck.ts command line > forced 1`] = `
+status: 0
+== stderr
+
+== stdout
+Cleared the yellow on 0 item(s), dropped the TO DO tags, deleted 0 intro note(s).
+<out>/cleanup.json
+
+== cleanup.json
+[]
+`;
+
+exports[`finalize_deck.ts command line > help 1`] = `
+status: 0
+== stderr
+
+== stdout
+sha256:32b2a41b93ffd7a3ab1344d0e288d4b260eddcc4bdd5f4bf0a12c5cb08f2cec3 (2061 characters)
+`;
+
+exports[`finalize_deck.ts command line > no-args 1`] = `
+status: 2
+== stderr
+usage: finalize_deck.ts [-h] --deck DECK [--out OUT] [--report REPORT]
+                        [--strict] [--force]
+finalize_deck.ts: error: the following arguments are required: --deck
+
+== stdout
+
+`;
+
+exports[`finalize_deck.ts command line > no-slides 1`] = `
+status: 2
+== stderr
+finalize_deck: the file has no slides; save the result of read_presentation for the deck
+
+== stdout
+
+`;
+
+exports[`finalize_deck.ts command line > not-a-review-deck 1`] = `
+status: 4
+== stderr
+finalize_deck: this does not look like an initiative review deck: the deck title "Quarterly plan" is not "<KEY> Initiative Review <YYYY-MM-DD>". Nothing was changed.
+
+== stdout
+
+`;
+
+exports[`finalize_deck.ts command line > report-only 1`] = `
+status: 0
+== stderr
+
+== stdout
+Cleared the yellow on 4 item(s), dropped the TO DO tags, deleted 1 intro note(s).
+Cleared without a sign-off (nobody marked these confirmed):
+  slide 2: Still yellow, and long enough that the report has to shorten it to se…
+  slide 2: Pick a pilot
+  slide 3: Bring a start date
+Left for a lead (bracketed text, still yellow):
+  slide 2: [The one or two things that worry you most]
+  slide 2: [Leads: still has brackets]
+  slide 2: [Not in Heads Up yet: log it there, or delete this reason]
+  slide 3: [Dependency not written on the list]
+
+`;
+
+exports[`finalize_deck.ts command line > strict-explicit-arg 1`] = `
+status: 2
+== stderr
+usage: finalize_deck.ts [-h] --deck DECK [--out OUT] [--report REPORT]
+                        [--strict] [--force]
+finalize_deck.ts: error: argument --strict: ignored explicit argument '1'
+
+== stdout
+
+`;
+
+exports[`finalize_deck.ts command line > strict-with-brackets 1`] = `
+status: 3
+== stderr
+
+== stdout
+Cleared the yellow on 4 item(s), dropped the TO DO tags, deleted 1 intro note(s).
+Cleared without a sign-off (nobody marked these confirmed):
+  slide 2: Still yellow, and long enough that the report has to shorten it to se…
+  slide 2: Pick a pilot
+  slide 3: Bring a start date
+Left for a lead (bracketed text, still yellow):
+  slide 2: [The one or two things that worry you most]
+  slide 2: [Leads: still has brackets]
+  slide 2: [Not in Heads Up yet: log it there, or delete this reason]
+  slide 3: [Dependency not written on the list]
+<out>/cleanup.json
+
+== cleanup.json
+sha256:16b99ee2d4c2d4820dcbe64187aa0eef87fb82ce8fb8dbe09e055b9f392e8e83 (3776 characters)
+`;
+
+exports[`finalize_deck.ts command line > unrecognized 1`] = `
+status: 2
+== stderr
+usage: finalize_deck.ts [-h] --deck DECK [--out OUT] [--report REPORT]
+                        [--strict] [--force]
+finalize_deck.ts: error: unrecognized arguments: extra
+
+== stdout
+
+`;
+
+exports[`heads_up.ts command line > bad-key 1`] = `
+status: 2
+== stderr
+heads_up: --l1-key 'not a key' is not a Jira key
+
+== stdout
+
+`;
+
+exports[`heads_up.ts command line > bad-today 1`] = `
+status: 2
+== stderr
+heads_up: --today must be YYYY-MM-DD
+
+== stdout
+
+`;
+
+exports[`heads_up.ts command line > bad-url 1`] = `
+status: 2
+== stderr
+heads_up: --app-url must be an https URL without a query string
+
+== stdout
+
+`;
+
+exports[`heads_up.ts command line > blocks 1`] = `
+status: 0
+== stderr
+
+== stdout
+TPMO-9001: 11 open risk(s), 1 raised to L1, 1 materialized, 3 High; 5 on the L1 view (+2 more), 2 capability ledger(s) with risks.
+<out>/hu.json
+
+== hu.json
+sha256:defec5d394b5875f18373eb5d7a16970daa0441fa46c89f887e17f4effa356ae (5313 characters)
+`;
+
+exports[`heads_up.ts command line > default 1`] = `
+status: 0
+== stderr
+
+== stdout
+TPMO-9001: 11 open risk(s), 1 raised to L1, 1 materialized, 3 High; 5 on the L1 view (+2 more), 2 capability ledger(s) with risks.
+<out>/hu.json
+
+== hu.json
+sha256:defec5d394b5875f18373eb5d7a16970daa0441fa46c89f887e17f4effa356ae (5313 characters)
+`;
+
+exports[`heads_up.ts command line > help 1`] = `
+status: 0
+== stderr
+
+== stdout
+sha256:fd9feb40b0fc2be3012368dc2d2f3237324eb22986d534e471c2fe6872f4af5e (2274 characters)
+`;
+
+exports[`heads_up.ts command line > iso-week-today 1`] = `
+status: 0
+== stderr
+
+== stdout
+TPMO-9001: 10 open risk(s), 1 raised to L1, 1 materialized, 4 High; 4 on the L1 view (+0 more), 2 capability ledger(s) with risks.
+<out>/hu.json
+
+== hu.json
+sha256:08ca7dac96a4d8d44018401f4964d6a5514b36645004ed887d0ea033773187f5 (4902 characters)
+`;
+
+exports[`heads_up.ts command line > leap-day-today 1`] = `
+status: 0
+== stderr
+
+== stdout
+TPMO-9001: 10 open risk(s), 1 raised to L1, 1 materialized, 4 High; 4 on the L1 view (+0 more), 2 capability ledger(s) with risks.
+<out>/hu.json
+
+== hu.json
+sha256:37813a43c0722ca19734fd96ef43cf2dc49fa6d836e1def8cb9face940b9cb21 (4912 characters)
+`;
+
+exports[`heads_up.ts command line > ledgers-after-risks 1`] = `
+status: 0
+== stderr
+
+== stdout
+TPMO-9001: 11 open risk(s), 1 raised to L1, 1 materialized, 3 High; 5 on the L1 view (+2 more), 2 capability ledger(s) with risks.
+<out>/hu.json
+
+== hu.json
+sha256:defec5d394b5875f18373eb5d7a16970daa0441fa46c89f887e17f4effa356ae (5313 characters)
+`;
+
+exports[`heads_up.ts command line > missing-columns 1`] = `
+status: 2
+== stderr
+heads_up: the Risks tab is missing columns: ['deleted_on', 'last_updated', 'likelihood', 'materialized', 'next_step_or_outcome', 'raised_to_l1', 'risk_id', 'severity', 'status', 'title', 'tracker_key']
+
+== stdout
+
+`;
+
+exports[`heads_up.ts command line > month-end 1`] = `
+status: 0
+== stderr
+
+== stdout
+TPMO-9001: 10 open risk(s), 1 raised to L1, 1 materialized, 4 High; 4 on the L1 view (+0 more), 2 capability ledger(s) with risks.
+<out>/hu.json
+
+== hu.json
+sha256:17769441bf2fb800adde5b2524dd064fd35ce12b51ed382b1b00c39a79af1020 (4899 characters)
+`;
+
+exports[`heads_up.ts command line > no-args 1`] = `
+status: 2
+== stderr
+usage: heads_up.ts [-h] --l1-key L1_KEY --app-url APP_URL --ledgers LEDGERS
+                   [LEDGERS ...] --risks RISKS [RISKS ...] [--today TODAY]
+                   --out OUT
+heads_up.ts: error: the following arguments are required: --l1-key, --app-url, --ledgers, --risks, --out
+
+== stdout
+
+`;
+
+exports[`heads_up.ts command line > not-enrolled 1`] = `
+status: 0
+== stderr
+
+== stdout
+TPMO-9100 is not enrolled in Heads Up; no risks selected.
+<out>/hu.json
+
+== hu.json
+{
+  "l1_key": "TPMO-9100",
+  "enrolled": false,
+  "l1_link": "https://app.example.com/exec?l1=TPMO-9100",
+  "counts": {
+    "open": 0,
+    "raised": 0,
+    "materialized": 0,
+    "high": 0
+  },
+  "l1_view": [],
+  "l1_more": 0,
+  "by_l2": {},
+  "open_risks": []
+}
+
+`;
+
+exports[`heads_up.ts command line > not-values 1`] = `
+status: 2
+== stderr
+heads_up: risks must be a get_values result: a \`values\` list with a header row first
+
+== stdout
+
+`;
+
+exports[`heads_up.ts command line > risks-without-files 1`] = `
+status: 2
+== stderr
+usage: heads_up.ts [-h] --l1-key L1_KEY --app-url APP_URL --ledgers LEDGERS
+                   [LEDGERS ...] --risks RISKS [RISKS ...] [--today TODAY]
+                   --out OUT
+heads_up.ts: error: argument --risks: expected at least one argument
+
+== stdout
+
+`;
+
+exports[`heads_up.ts command line > unrecognized 1`] = `
+status: 2
+== stderr
+usage: heads_up.ts [-h] --l1-key L1_KEY --app-url APP_URL --ledgers LEDGERS
+                   [LEDGERS ...] --risks RISKS [RISKS ...] [--today TODAY]
+                   --out OUT
+heads_up.ts: error: unrecognized arguments: --risks-extra
+
+== stdout
+
+`;
+
+exports[`heads_up.ts command line > url-with-query 1`] = `
+status: 2
+== stderr
+heads_up: --app-url must be an https URL without a query string
+
+== stdout
+
+`;
+
+exports[`heads_up.ts command line > week-after-leap-day 1`] = `
+status: 0
+== stderr
+
+== stdout
+TPMO-9001: 10 open risk(s), 1 raised to L1, 1 materialized, 4 High; 4 on the L1 view (+0 more), 2 capability ledger(s) with risks.
+<out>/hu.json
+
+== hu.json
+sha256:99305ec04388a92f4f88113be054fdc4181f3e9a945b37d458e6e5a7d73ca7f7 (4905 characters)
+`;
+
+exports[`prior_review.ts command line > focus-rows 1`] = `
+status: 0
+== stderr
+
+== stdout
+{"rows": [{"type": "Decision", "when": "This week", "focus": "TPMO-9101 confirm the start date", "who": "Alex Rivera", "carried": 0}, {"type": "Check-in", "when": "11/10", "focus": "TPMO-9108 schedule the security review", "who": "Sam Chen", "carried": 1}, {"type": "Decision", "when": "No date", "focus": "TPMO-9103 confirm QA sign-off", "who": "\\u2013", "carried": 3}]}
+
+`;
+
+exports[`prior_review.ts command line > list-not-a-presentation 1`] = `
+status: 2
+== stderr
+prior_review: input is not a read_presentation result with a slides list
+
+== stdout
+
+`;
+
+exports[`prior_review.ts command line > no-args 1`] = `
+status: 2
+== stderr
+prior_review: usage: prior_review.ts PRESENTATION.json
+
+== stdout
+
+`;
+
+exports[`prior_review.ts command line > no-focus-slide 1`] = `
+status: 4
+== stderr
+prior_review: no slide titled 'Focus for the next 2 weeks' (or the older 'Where will your focus be in the next 2 weeks?') with a table was found
+
+== stdout
+
+`;
+
+exports[`prior_review.ts command line > not-a-presentation 1`] = `
+status: 2
+== stderr
+prior_review: input is not a read_presentation result with a slides list
+
+== stdout
+
+`;
+
+exports[`prior_review.ts command line > two-args 1`] = `
+status: 2
+== stderr
+prior_review: usage: prior_review.ts PRESENTATION.json
+
+== stdout
+
+`;
+
+exports[`slides_requests.ts command line > asks 1`] = `
+status: 0
+== stderr
+
+== stdout
+slide 1: How to use this deck
+slide 2: Example Platform Reliability
+slide 3: Needs attention: 1 critical, 2 at risk
+slide 4: On track, not started, on hold and done
+slide 5: Risks that span capabilities
+slide 6: Cross-team asks
+slide 7: Concerns, asks and FYIs
+slide 8: Where will your focus be in the next 2 weeks?
+slide 9: Milestones through January
+slides_requests: warning: review01: review01-16 overlaps review01-17
+slides_requests: warning: review01: review01-19 overlaps review01-20
+slides_requests: warning: review02: review02-02 overlaps review02-09
+slides_requests: warning: review02: review02-03 overlaps review02-05
+slides_requests: warning: review03: review03-02 overlaps review03-07
+slides_requests: warning: review03: review03-05 overlaps review03-08
+slides_requests: warning: review04: review04-02 overlaps review04-07
+slides_requests: warning: review04: review04-05 overlaps review04-08
+slides_requests: warning: review05: review05-02 overlaps review05-07
+slides_requests: warning: review05: review05-04 overlaps review05-21
+slides_requests: warning: review05: review05-05 overlaps review05-21
+slides_requests: warning: review06: review06-02 overlaps review06-07
+slides_requests: warning: review06: review06-05 overlaps review06-09
+slides_requests: warning: review07: review07-05 overlaps review07-24
+slides_requests: warning: review07: review07-06 overlaps review07-07
+slides_requests: warning: review08: review08-05 overlaps review08-07
+slides_requests: warning: review09: review09-05 overlaps review09-12
+wrote 9 batches and plan.json to <out>
+
+== batch-01.json
+sha256:a606d8e7ca8fe5281d80d6d1de7554a9f87e02da9fe86f2555a2a40d40b6848f (22459 characters)
+== batch-02.json
+sha256:de4cc9bc1db109152b5a3b640403558165379e7f786827b999ce487ad78864a3 (31266 characters)
+== batch-03.json
+sha256:ab326dc1cd9edd90dbb969a30a4a8c50a0f69136d7d0f863af147d82c0b70f0a (34721 characters)
+== batch-04.json
+sha256:8ec1729405f0a2643f9aa6431e4cbceb22ee26c5eee66ac7149456332fbc12ed (46301 characters)
+== batch-05.json
+sha256:cb24f58aaf18821a1498d08e5a9c68e2aaf923a146a79343146ead642a2f667a (17570 characters)
+== batch-06.json
+sha256:042d0b8dbdf48d664867b7163abaf63355124797f5e8c3856e02c8497e5610e8 (45997 characters)
+== batch-07.json
+sha256:a7ce8833f5e7b5d4656427740107d6585a7dbeb2c8e55615923c4941d93a6e1a (26256 characters)
+== batch-08.json
+sha256:7781c21623565886522f0932a3bf55f1da5e8b32ba10f9829951d1fc5aa5698a (15519 characters)
+== batch-09.json
+sha256:91e88ad5f37c4884f910cefd42276948a50ee32118f46559199c6071fa3f5f62 (12240 characters)
+== order.json
+[{"updateSlidesPosition":{"slideObjectIds":["review01"],"insertionIndex":0}},{"updateSlidesPosition":{"slideObjectIds":["review02"],"insertionIndex":1}},{"updateSlidesPosition":{"slideObjectIds":["review03"],"insertionIndex":2}},{"updateSlidesPosition":{"slideObjectIds":["review04"],"insertionIndex":3}},{"updateSlidesPosition":{"slideObjectIds":["review05"],"insertionIndex":4}},{"updateSlidesPosition":{"slideObjectIds":["review06"],"insertionIndex":5}},{"updateSlidesPosition":{"slideObjectIds":["review07"],"insertionIndex":6}},{"updateSlidesPosition":{"slideObjectIds":["review08"],"insertionIndex":7}},{"updateSlidesPosition":{"slideObjectIds":["review09"],"insertionIndex":8}}]
+
+== plan.json
+{
+  "title": "TPMO-9001 Initiative Review 2026-11-03",
+  "slideCount": 9,
+  "pageEmu": {
+    "w": 9144000,
+    "h": 5143500
+  },
+  "order": "order.json",
+  "slides": [
+    {
+      "n": 1,
+      "objectId": "review01",
+      "label": "How to use this deck",
+      "batch": "batch-01.json",
+      "requests": 91,
+      "bytes": 22473
+    },
+    {
+      "n": 2,
+      "objectId": "review02",
+      "label": "Example Platform Reliability",
+      "batch": "batch-02.json",
+      "requests": 141,
+      "bytes": 31286
+    },
+    {
+      "n": 3,
+      "objectId": "review03",
+      "label": "Needs attention: 1 critical, 2 at risk",
+      "batch": "batch-03.json",
+      "requests": 145,
+      "bytes": 34742
+    },
+    {
+      "n": 4,
+      "objectId": "review04",
+      "label": "On track, not started, on hold and done",
+      "batch": "batch-04.json",
+      "requests": 195,
+      "bytes": 46332
+    },
+    {
+      "n": 5,
+      "objectId": "review05",
+      "label": "Risks that span capabilities",
+      "batch": "batch-05.json",
+      "requests": 78,
+      "bytes": 17579
+    },
+    {
+      "n": 6,
+      "objectId": "review06",
+      "label": "Cross-team asks",
+      "batch": "batch-06.json",
+      "requests": 204,
+      "bytes": 46018
+    },
+    {
+      "n": 7,
+      "objectId": "review07",
+      "label": "Concerns, asks and FYIs",
+      "batch": "batch-07.json",
+      "requests": 113,
+      "bytes": 26276
+    },
+    {
+      "n": 8,
+      "objectId": "review08",
+      "label": "Where will your focus be in the next 2 weeks?",
+      "batch": "batch-08.json",
+      "requests": 68,
+      "bytes": 15525
+    },
+    {
+      "n": 9,
+      "objectId": "review09",
+      "label": "Milestones through January",
+      "batch": "batch-09.json",
+      "requests": 52,
+      "bytes": 12245
+    }
+  ]
+}
+
+== speaker-notes.json
+{
+  "slide": "review01",
+  "text": "Clearing the template material before you send this deck\\n\\nYellow means a lead still has to act. Bracketed boxes (TO DO) are for your own words. Yellow drafts and rows came from Jira: edit or delete the ones you do not want.\\n\\nWhen the content is ready, ask your AI agent to use the tpm-initiative-review-deck skill and say: \\"Finalize the TPMO-9001 deck\\" with this deck's link. The skill clears the yellow and the TO DO tags everywhere, removes the note on this slide, and strips the footer and column wording that explains the drafts. It keeps all text, including any bracketed text you left. It tells you in chat what it cleared without a sign-off.\\n\\nThen delete these notes if you do not want them in the pre-read."
+}
+
+`;
+
+exports[`slides_requests.ts command line > basic 1`] = `
+status: 0
+== stderr
+
+== stdout
+slide 1: How to use this deck
+slide 2: Example Platform Reliability
+slide 3: Needs attention: 1 critical, 2 at risk
+slide 4: On track, not started, on hold and done
+slide 5: Risks that span capabilities
+slide 6: Concerns, asks and FYIs
+slide 7: Where will your focus be in the next 2 weeks?
+slide 8: Milestones through January
+slides_requests: warning: review01: review01-16 overlaps review01-17
+slides_requests: warning: review01: review01-19 overlaps review01-20
+slides_requests: warning: review02: review02-02 overlaps review02-09
+slides_requests: warning: review02: review02-03 overlaps review02-05
+slides_requests: warning: review03: review03-02 overlaps review03-07
+slides_requests: warning: review03: review03-05 overlaps review03-08
+slides_requests: warning: review04: review04-02 overlaps review04-07
+slides_requests: warning: review04: review04-05 overlaps review04-08
+slides_requests: warning: review05: review05-02 overlaps review05-07
+slides_requests: warning: review05: review05-04 overlaps review05-21
+slides_requests: warning: review05: review05-05 overlaps review05-21
+slides_requests: warning: review06: review06-05 overlaps review06-24
+slides_requests: warning: review06: review06-06 overlaps review06-07
+slides_requests: warning: review07: review07-05 overlaps review07-07
+slides_requests: warning: review08: review08-05 overlaps review08-12
+wrote 8 batches and plan.json to <out>
+
+== batch-01.json
+sha256:3b3020855e78f2dfd9bb8c45062459a889583ed9601c6538461c33def19c6124 (21659 characters)
+== batch-02.json
+sha256:de4cc9bc1db109152b5a3b640403558165379e7f786827b999ce487ad78864a3 (31266 characters)
+== batch-03.json
+sha256:ab326dc1cd9edd90dbb969a30a4a8c50a0f69136d7d0f863af147d82c0b70f0a (34721 characters)
+== batch-04.json
+sha256:8ec1729405f0a2643f9aa6431e4cbceb22ee26c5eee66ac7149456332fbc12ed (46301 characters)
+== batch-05.json
+sha256:cb24f58aaf18821a1498d08e5a9c68e2aaf923a146a79343146ead642a2f667a (17570 characters)
+== batch-06.json
+sha256:9b44f3191942640a39d4dbd7d66fdb50448b1ba95558f0b0616e8850b6a80bba (26256 characters)
+== batch-07.json
+sha256:3ad9ace68d0023cc40db71edb40bb1b3a8588d8458885f4c58def7ab590f71e9 (15519 characters)
+== batch-08.json
+sha256:350586595e7a4ba71d1ba89fd8e682dec255934bb63686acf21228af1d77b3fb (12240 characters)
+== order.json
+[{"updateSlidesPosition":{"slideObjectIds":["review01"],"insertionIndex":0}},{"updateSlidesPosition":{"slideObjectIds":["review02"],"insertionIndex":1}},{"updateSlidesPosition":{"slideObjectIds":["review03"],"insertionIndex":2}},{"updateSlidesPosition":{"slideObjectIds":["review04"],"insertionIndex":3}},{"updateSlidesPosition":{"slideObjectIds":["review05"],"insertionIndex":4}},{"updateSlidesPosition":{"slideObjectIds":["review06"],"insertionIndex":5}},{"updateSlidesPosition":{"slideObjectIds":["review07"],"insertionIndex":6}},{"updateSlidesPosition":{"slideObjectIds":["review08"],"insertionIndex":7}}]
+
+== plan.json
+{
+  "title": "TPMO-9001 Initiative Review 2026-11-03",
+  "slideCount": 8,
+  "pageEmu": {
+    "w": 9144000,
+    "h": 5143500
+  },
+  "order": "order.json",
+  "slides": [
+    {
+      "n": 1,
+      "objectId": "review01",
+      "label": "How to use this deck",
+      "batch": "batch-01.json",
+      "requests": 88,
+      "bytes": 21672
+    },
+    {
+      "n": 2,
+      "objectId": "review02",
+      "label": "Example Platform Reliability",
+      "batch": "batch-02.json",
+      "requests": 141,
+      "bytes": 31286
+    },
+    {
+      "n": 3,
+      "objectId": "review03",
+      "label": "Needs attention: 1 critical, 2 at risk",
+      "batch": "batch-03.json",
+      "requests": 145,
+      "bytes": 34742
+    },
+    {
+      "n": 4,
+      "objectId": "review04",
+      "label": "On track, not started, on hold and done",
+      "batch": "batch-04.json",
+      "requests": 195,
+      "bytes": 46332
+    },
+    {
+      "n": 5,
+      "objectId": "review05",
+      "label": "Risks that span capabilities",
+      "batch": "batch-05.json",
+      "requests": 78,
+      "bytes": 17579
+    },
+    {
+      "n": 6,
+      "objectId": "review06",
+      "label": "Concerns, asks and FYIs",
+      "batch": "batch-06.json",
+      "requests": 113,
+      "bytes": 26276
+    },
+    {
+      "n": 7,
+      "objectId": "review07",
+      "label": "Where will your focus be in the next 2 weeks?",
+      "batch": "batch-07.json",
+      "requests": 68,
+      "bytes": 15525
+    },
+    {
+      "n": 8,
+      "objectId": "review08",
+      "label": "Milestones through January",
+      "batch": "batch-08.json",
+      "requests": 52,
+      "bytes": 12245
+    }
+  ]
+}
+
+== speaker-notes.json
+{
+  "slide": "review01",
+  "text": "Clearing the template material before you send this deck\\n\\nYellow means a lead still has to act. Bracketed boxes (TO DO) are for your own words. Yellow drafts and rows came from Jira: edit or delete the ones you do not want.\\n\\nWhen the content is ready, ask your AI agent to use the tpm-initiative-review-deck skill and say: \\"Finalize the TPMO-9001 deck\\" with this deck's link. The skill clears the yellow and the TO DO tags everywhere, removes the note on this slide, and strips the footer and column wording that explains the drafts. It keeps all text, including any bracketed text you left. It tells you in chat what it cleared without a sign-off.\\n\\nThen delete these notes if you do not want them in the pre-read."
+}
+
+`;
+
+exports[`slides_requests.ts command line > grouped-refused 1`] = `
+status: 1
+== stderr
+slides_requests: status_bullets needs exactly one Slipped entry when the L1 defines review groups; Landing and Watch go in group_status
+slides_requests: group_status is required when the L1 defines review groups
+
+== stdout
+
+`;
+
+exports[`slides_requests.ts command line > heads-up 1`] = `
+status: 0
+== stderr
+
+== stdout
+slide 1: How to use this deck
+slide 2: Example Platform Reliability
+slide 3: Needs attention: 1 critical, 2 at risk
+slide 4: On track, not started, on hold and done
+slide 5: Risks that span capabilities
+slide 6: Risks in Heads Up
+slide 7: Concerns, asks and FYIs
+slide 8: Where will your focus be in the next 2 weeks?
+slide 9: Milestones through January
+slides_requests: warning: review01: review01-16 overlaps review01-17
+slides_requests: warning: review01: review01-19 overlaps review01-20
+slides_requests: warning: review02: review02-02 overlaps review02-09
+slides_requests: warning: review02: review02-03 overlaps review02-05
+slides_requests: warning: review03: review03-02 overlaps review03-07
+slides_requests: warning: review03: review03-05 overlaps review03-08
+slides_requests: warning: review04: review04-02 overlaps review04-07
+slides_requests: warning: review04: review04-05 overlaps review04-08
+slides_requests: warning: review05: review05-02 overlaps review05-07
+slides_requests: warning: review05: review05-04 overlaps review05-23
+slides_requests: warning: review05: review05-05 overlaps review05-23
+slides_requests: warning: review06: review06-02 overlaps review06-07
+slides_requests: warning: review06: review06-05 overlaps review06-09
+slides_requests: warning: review07: review07-05 overlaps review07-24
+slides_requests: warning: review07: review07-06 overlaps review07-07
+slides_requests: warning: review08: review08-05 overlaps review08-07
+slides_requests: warning: review09: review09-05 overlaps review09-12
+wrote 9 batches and plan.json to <out>
+
+== batch-01.json
+sha256:3b3020855e78f2dfd9bb8c45062459a889583ed9601c6538461c33def19c6124 (21659 characters)
+== batch-02.json
+sha256:de4cc9bc1db109152b5a3b640403558165379e7f786827b999ce487ad78864a3 (31266 characters)
+== batch-03.json
+sha256:40797d11f857e68e393ed5093e65d1ab8f62f96409e59ae5f15d6f35db2f21df (38432 characters)
+== batch-04.json
+sha256:8ec1729405f0a2643f9aa6431e4cbceb22ee26c5eee66ac7149456332fbc12ed (46301 characters)
+== batch-05.json
+sha256:f19c18758cb7dd3ee0a401b554cac95f517af0c46fc3c5c847ee0ff532fd5b2b (20546 characters)
+== batch-06.json
+sha256:d2b6e5e191147509fd0fa11e08bfdcafa5d162c9915ece0cab9781506ea3e958 (34478 characters)
+== batch-07.json
+sha256:a7ce8833f5e7b5d4656427740107d6585a7dbeb2c8e55615923c4941d93a6e1a (26256 characters)
+== batch-08.json
+sha256:7781c21623565886522f0932a3bf55f1da5e8b32ba10f9829951d1fc5aa5698a (15519 characters)
+== batch-09.json
+sha256:91e88ad5f37c4884f910cefd42276948a50ee32118f46559199c6071fa3f5f62 (12240 characters)
+== order.json
+[{"updateSlidesPosition":{"slideObjectIds":["review01"],"insertionIndex":0}},{"updateSlidesPosition":{"slideObjectIds":["review02"],"insertionIndex":1}},{"updateSlidesPosition":{"slideObjectIds":["review03"],"insertionIndex":2}},{"updateSlidesPosition":{"slideObjectIds":["review04"],"insertionIndex":3}},{"updateSlidesPosition":{"slideObjectIds":["review05"],"insertionIndex":4}},{"updateSlidesPosition":{"slideObjectIds":["review06"],"insertionIndex":5}},{"updateSlidesPosition":{"slideObjectIds":["review07"],"insertionIndex":6}},{"updateSlidesPosition":{"slideObjectIds":["review08"],"insertionIndex":7}},{"updateSlidesPosition":{"slideObjectIds":["review09"],"insertionIndex":8}}]
+
+== plan.json
+{
+  "title": "TPMO-9001 Initiative Review 2026-11-03",
+  "slideCount": 9,
+  "pageEmu": {
+    "w": 9144000,
+    "h": 5143500
+  },
+  "order": "order.json",
+  "slides": [
+    {
+      "n": 1,
+      "objectId": "review01",
+      "label": "How to use this deck",
+      "batch": "batch-01.json",
+      "requests": 88,
+      "bytes": 21672
+    },
+    {
+      "n": 2,
+      "objectId": "review02",
+      "label": "Example Platform Reliability",
+      "batch": "batch-02.json",
+      "requests": 141,
+      "bytes": 31286
+    },
+    {
+      "n": 3,
+      "objectId": "review03",
+      "label": "Needs attention: 1 critical, 2 at risk",
+      "batch": "batch-03.json",
+      "requests": 155,
+      "bytes": 38456
+    },
+    {
+      "n": 4,
+      "objectId": "review04",
+      "label": "On track, not started, on hold and done",
+      "batch": "batch-04.json",
+      "requests": 195,
+      "bytes": 46332
+    },
+    {
+      "n": 5,
+      "objectId": "review05",
+      "label": "Risks that span capabilities",
+      "batch": "batch-05.json",
+      "requests": 91,
+      "bytes": 20555
+    },
+    {
+      "n": 6,
+      "objectId": "review06",
+      "label": "Risks in Heads Up",
+      "batch": "batch-06.json",
+      "requests": 147,
+      "bytes": 34488
+    },
+    {
+      "n": 7,
+      "objectId": "review07",
+      "label": "Concerns, asks and FYIs",
+      "batch": "batch-07.json",
+      "requests": 113,
+      "bytes": 26276
+    },
+    {
+      "n": 8,
+      "objectId": "review08",
+      "label": "Where will your focus be in the next 2 weeks?",
+      "batch": "batch-08.json",
+      "requests": 68,
+      "bytes": 15525
+    },
+    {
+      "n": 9,
+      "objectId": "review09",
+      "label": "Milestones through January",
+      "batch": "batch-09.json",
+      "requests": 52,
+      "bytes": 12245
+    }
+  ]
+}
+
+== speaker-notes.json
+{
+  "slide": "review01",
+  "text": "Clearing the template material before you send this deck\\n\\nYellow means a lead still has to act. Bracketed boxes (TO DO) are for your own words. Yellow drafts and rows came from Jira: edit or delete the ones you do not want.\\n\\nWhen the content is ready, ask your AI agent to use the tpm-initiative-review-deck skill and say: \\"Finalize the TPMO-9001 deck\\" with this deck's link. The skill clears the yellow and the TO DO tags everywhere, removes the note on this slide, and strips the footer and column wording that explains the drafts. It keeps all text, including any bracketed text you left. It tells you in chat what it cleared without a sign-off.\\n\\nThen delete these notes if you do not want them in the pre-read."
+}
+
+`;
+
+exports[`slides_requests.ts command line > help 1`] = `
+status: 0
+== stderr
+
+== stdout
+Usage: node scripts/slides_requests.ts --extract <extract.json> --authored <review.json> [--asks <asks.json>] [--heads-up <heads_up.json>] --out-dir <dir>
+
+`;
+
+exports[`slides_requests.ts command line > help-short 1`] = `
+status: 0
+== stderr
+
+== stdout
+Usage: node scripts/slides_requests.ts --extract <extract.json> --authored <review.json> [--asks <asks.json>] [--heads-up <heads_up.json>] --out-dir <dir>
+
+`;
+
+exports[`slides_requests.ts command line > missing-ask-points 1`] = `
+status: 1
+== stderr
+slides_requests: ask_points.A3 is required (NOT COMMITTED)
+slides_requests: ask_points.A4 is required (DEFERRED)
+slides_requests: ask_points.A5 is required (FLAGGED, PAST NEED-BY)
+slides_requests: ask_points.A8 is required (NOT STARTED)
+slides_requests: ask_points.A9 is required (NOT COMMITTED YET)
+slides_requests: ask_points.A6 is required (RE-CONFIRM)
+
+== stdout
+
+`;
+
+exports[`slides_requests.ts command line > missing-out-dir 1`] = `
+status: 2
+== stderr
+Usage: node scripts/slides_requests.ts --extract <extract.json> --authored <review.json> [--asks <asks.json>] [--heads-up <heads_up.json>] --out-dir <dir>
+
+== stdout
+
+`;
+
+exports[`slides_requests.ts command line > no-args 1`] = `
+status: 2
+== stderr
+Usage: node scripts/slides_requests.ts --extract <extract.json> --authored <review.json> [--asks <asks.json>] [--heads-up <heads_up.json>] --out-dir <dir>
+
+== stdout
+
+`;
+
+exports[`slides_requests.ts command line > unknown-argument 1`] = `
+status: 2
+== stderr
+slides_requests: unknown argument --bogus
+Usage: node scripts/slides_requests.ts --extract <extract.json> --authored <review.json> [--asks <asks.json>] [--heads-up <heads_up.json>] --out-dir <dir>
+
+== stdout
+
+`;
+
+exports[`slides_requests.ts command line > unreadable-heads-up 1`] = `
+status: 2
+== stderr
+slides_requests: cannot read tests/fixtures/authored.json/none: ENOTDIR: not a directory, open 'tests/fixtures/authored.json/none'
+
+== stdout
+
+`;

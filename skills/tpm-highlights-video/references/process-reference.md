@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.24
+**Version:** 2.6.25
 
 ## Overview
 
@@ -143,7 +143,7 @@ To inspect the generated composition, run with `--keep-intermediates`, then prev
 node --test skills/tpm-highlights-video/tests/*.test.ts
 ```
 
-Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` replays command output, a segment plan, and a generated composition recorded from the assembler before its TypeScript port (`tests/fixtures/golden/`), so the port is held to the same text and timings. The end-to-end test renders two synthetic clips through HyperFrames and runs only when `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx` and the build packages through `npm`; set `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).
+Unit tests need no FFmpeg, Node packages, or network. `tests/cli_runs.test.ts` pins every command-line path, the segment plan, and a generated composition against an approved snapshot, with the HyperFrames and build-package versions masked so a Renovate bump changes nothing; after an intended change, rerun it with `node --test --test-update-snapshots` and review the diff. The end-to-end test renders two synthetic clips through HyperFrames and runs only when `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx` and the build packages through `npm`; set `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).
 
 ## Related skills
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.25 | 2026-12-20 | TPM Skills Repository | Process reference describes the snapshot tests that replace the retired Python goldens. |
 | 2.6.24 | 2026-12-19 | TPM Skills Repository | Bump hyperframes to 0.10.36. |
 | 2.6.23 | 2026-12-18 | TPM Skills Repository | Bump hyperframes to 0.10.35. |
 | 2.6.22 | 2026-12-18 | TPM Skills Repository | The poster re-encode uses a fast preset and a higher CRF on a draft and keeps the delivery settings on delivery; the poster snapshot folder is cleared before each render so an older frame is never baked in. |

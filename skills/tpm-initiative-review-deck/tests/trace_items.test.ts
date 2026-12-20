@@ -13,7 +13,7 @@ import type { Item } from '../scripts/trace_items.ts';
 
 const SCRIPT = join(import.meta.dirname, '../scripts/trace_items.ts');
 const FIXTURES = join(import.meta.dirname, 'fixtures');
-const EXTRACT = join(FIXTURES, 'golden/extract_jira/default.json');
+const EXTRACT = join(FIXTURES, 'extract_jira_out.json');
 const AUTHORED = join(FIXTURES, 'authored.json');
 const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8')) as unknown;
 

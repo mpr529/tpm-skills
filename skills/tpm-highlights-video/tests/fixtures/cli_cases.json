@@ -1,0 +1,435 @@
+[
+  {
+    "name": "validate-only",
+    "argv": [
+      "--manifest",
+      "<root>/manifest.json",
+      "--validate-only"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "validate-only without ffmpeg",
+    "argv": [
+      "--manifest",
+      "<root>/manifest.json",
+      "--validate-only"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "dry-run draft",
+    "argv": [
+      "--manifest",
+      "<root>/manifest.json",
+      "--output-dir",
+      "<root>/out",
+      "--dry-run",
+      "--quality",
+      "draft"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "dry-run without node",
+    "argv": [
+      "--manifest",
+      "<root>/manifest.json",
+      "--output-dir",
+      "<root>/out",
+      "--dry-run"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "existing output",
+    "argv": [
+      "--manifest",
+      "<root>/manifest.json",
+      "--output-dir",
+      "<root>/out",
+      "--dry-run"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "dry-run delivery with registry",
+    "argv": [
+      "--manifest",
+      "<root>/manifest.json",
+      "--output-dir",
+      "<root>/out",
+      "--output-name",
+      "demo.mp4",
+      "--npm-registry",
+      "https://registry.npmjs.org",
+      "--dry-run"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "invalid manifest",
+    "argv": [
+      "--manifest",
+      "<root>/manifest.json",
+      "--validate-only"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "manifest not an object",
+    "argv": [
+      "--manifest",
+      "<root>/bad.json"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "manifest not found",
+    "argv": [
+      "--manifest",
+      "<root>/missing.json"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "check",
+    "argv": [
+      "--check"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "check with registry",
+    "argv": [
+      "--check",
+      "--npm-registry",
+      "https://registry.npmjs.org"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "check without ffmpeg",
+    "argv": [
+      "--check"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "check without node",
+    "argv": [
+      "--check"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "check with old node",
+    "argv": [
+      "--check"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "check with chrome missing",
+    "argv": [
+      "--check"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "check with npm login failure",
+    "argv": [
+      "--check"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "linux"
+  },
+  {
+    "name": "install dry-run darwin",
+    "argv": [
+      "--install",
+      "--dry-run"
+    ],
+    "env": {},
+    "platform": "darwin"
+  },
+  {
+    "name": "install dry-run win32",
+    "argv": [
+      "--install",
+      "--dry-run"
+    ],
+    "env": {},
+    "platform": "win32"
+  },
+  {
+    "name": "install dry-run linux apt",
+    "argv": [
+      "--install",
+      "--dry-run"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "install dry-run linux dnf",
+    "argv": [
+      "--install",
+      "--dry-run"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "install dry-run darwin with registry",
+    "argv": [
+      "--install",
+      "--dry-run",
+      "--npm-registry",
+      "https://registry.npmjs.org"
+    ],
+    "env": {},
+    "platform": "darwin"
+  },
+  {
+    "name": "install dry-run chrome only",
+    "argv": [
+      "--install",
+      "--dry-run"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "darwin"
+  },
+  {
+    "name": "install dry-run nothing missing",
+    "argv": [
+      "--install",
+      "--dry-run"
+    ],
+    "env": {
+      "TPM_HIGHLIGHTS_FFMPEG": "<root>/bin/ffmpeg",
+      "TPM_HIGHLIGHTS_NODE": "<root>/bin/node"
+    },
+    "platform": "darwin"
+  },
+  {
+    "name": "install darwin without brew",
+    "argv": [
+      "--install",
+      "--dry-run"
+    ],
+    "env": {},
+    "platform": "darwin"
+  },
+  {
+    "name": "install linux without a package manager",
+    "argv": [
+      "--install",
+      "--dry-run"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "install linux stops at sudo",
+    "argv": [
+      "--install"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "list-clips",
+    "argv": [
+      "--list-clips",
+      "<root>/folder"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "list-clips empty",
+    "argv": [
+      "--list-clips",
+      "<root>/empty"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "list-clips missing",
+    "argv": [
+      "--list-clips",
+      "<root>/nowhere"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "list-clips not a directory",
+    "argv": [
+      "--list-clips",
+      "<root>/folder/a.mp4"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "no arguments",
+    "argv": [],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "help",
+    "argv": [
+      "--help"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "short help",
+    "argv": [
+      "-h"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "unknown flag",
+    "argv": [
+      "--no-such-flag"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "positional argument",
+    "argv": [
+      "stray"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "ambiguous prefix",
+    "argv": [
+      "--output",
+      "x"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "unique prefix",
+    "argv": [
+      "--man"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "missing value",
+    "argv": [
+      "--manifest"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "value that looks like an option",
+    "argv": [
+      "--manifest",
+      "--check"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "invalid quality",
+    "argv": [
+      "--quality",
+      "fast"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "flag with a value",
+    "argv": [
+      "--check=yes"
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "empty manifest value",
+    "argv": [
+      "--manifest="
+    ],
+    "env": {},
+    "platform": "linux"
+  },
+  {
+    "name": "double dash",
+    "argv": [
+      "--",
+      "--check"
+    ],
+    "env": {},
+    "platform": "linux"
+  }
+]

@@ -82,6 +82,10 @@ describe('parsers', () => {
     assert.equal(fromIsoDate('2026-11-18'), '2026-11-18');
     assert.equal(fromIsoDate('20261118'), '2026-11-18');
     assert.equal(fromIsoDate('2026-W47-3'), '2026-11-18');
+    assert.equal(fromIsoDate('2026-W53-1'), '2026-12-28');
+    assert.equal(fromIsoDate('2027-W53-1'), null);
+    assert.equal(fromIsoDate('2026-W00-1'), null);
+    assert.equal(fromIsoDate('2026-W47-8'), null);
     assert.equal(fromIsoDate('2028-02-29'), '2028-02-29');
     assert.equal(fromIsoDate('2027-02-29'), null);
     assert.equal(fromIsoDate('2026-1-5'), null);

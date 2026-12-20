@@ -1,0 +1,1761 @@
+exports[`command line > ambiguous prefix 1`] = `
+status: 3
+== stdout
+== stderr
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+tpm-highlights-video: ambiguous option: --output could match --output-dir, --output-name
+
+`;
+
+exports[`command line > check 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: toolchain OK
+  ffmpeg:        <root>/bin/ffmpeg (9.0.2)
+  ffprobe:       <root>/bin/ffprobe
+  node:          <root>/bin/node (v26.13.1)
+  hyperframes:   <hyperframes> via <root>/bin/npx
+  doctor Node.js: ok  v26.13.1
+  doctor FFmpeg:  ok  ffmpeg 9.0.2
+  doctor FFprobe: ok  ffprobe 9.0.2
+  doctor Chrome:  ok  cache: chrome-headless-shell
+  npm:           <root>/bin/npm
+  build deps:    gsap@<version>, @fontsource/source-sans-3@<version> (installed into build/deps/ at render)
+  brand font:    Source Sans 3 (Adelle stand-in)
+== stderr
+
+`;
+
+exports[`command line > check with chrome missing 1`] = `
+status: 2
+== stdout
+== stderr
+tpm-highlights-video: HyperFrames is installed but not ready.
+
+  Found:   Chrome: not found
+  Needed:  Node.js, FFmpeg, FFprobe, and Chrome all passing \`hyperframes doctor\`
+
+  Node.js 26+:
+    macOS (Homebrew):   brew install node
+    Linux (nvm):        nvm install 26
+    Windows (winget):   winget install --id OpenJS.NodeJS.LTS -e
+  FFmpeg + ffprobe:
+    macOS (Homebrew):   brew install ffmpeg
+    Debian / Ubuntu:    sudo apt-get install -y ffmpeg
+    Fedora / RHEL:      sudo dnf install -y ffmpeg
+    Windows (winget):   winget install --id Gyan.FFmpeg -e
+  HyperFrames (no global install; runs through npx):
+    npx -y hyperframes@<hyperframes> --version
+    npx -y hyperframes@<hyperframes> browser ensure
+
+  \`assemble.ts --install --dry-run\` prints what \`--install\` would run. With the
+  user's go-ahead, \`assemble.ts --install\` installs only what is missing and stops
+  before anything that needs administrator rights (sudo).
+
+`;
+
+exports[`command line > check with npm login failure 1`] = `
+status: 2
+== stdout
+== stderr
+tpm-highlights-video: HyperFrames could not be started through npx.
+
+  Found:   npm error code E401 npm error Incorrect or missing password. npm error A complete log
+  Needed:  hyperframes@<hyperframes> (downloaded by npx on first use)
+
+  Node.js 26+:
+    macOS (Homebrew):   brew install node
+    Linux (nvm):        nvm install 26
+    Windows (winget):   winget install --id OpenJS.NodeJS.LTS -e
+  FFmpeg + ffprobe:
+    macOS (Homebrew):   brew install ffmpeg
+    Debian / Ubuntu:    sudo apt-get install -y ffmpeg
+    Fedora / RHEL:      sudo dnf install -y ffmpeg
+    Windows (winget):   winget install --id Gyan.FFmpeg -e
+  HyperFrames (no global install; runs through npx):
+    npx -y hyperframes@<hyperframes> --version
+    npx -y hyperframes@<hyperframes> browser ensure
+
+  \`assemble.ts --install --dry-run\` prints what \`--install\` would run. With the
+  user's go-ahead, \`assemble.ts --install\` installs only what is missing and stops
+  before anything that needs administrator rights (sudo).
+
+  npm could not log in to your configured registry. Either refresh that
+  login, or re-run with --npm-registry https://registry.npmjs.org to fetch
+  HyperFrames and the build packages from the public registry for this
+  command only.
+
+`;
+
+exports[`command line > check with old node 1`] = `
+status: 2
+== stdout
+== stderr
+tpm-highlights-video: Node.js is too old for HyperFrames.
+
+  Found:   <root>/bin/node (v20.11.0)
+  Needed:  Node.js 26+
+
+  Node.js 26+:
+    macOS (Homebrew):   brew install node
+    Linux (nvm):        nvm install 26
+    Windows (winget):   winget install --id OpenJS.NodeJS.LTS -e
+  FFmpeg + ffprobe:
+    macOS (Homebrew):   brew install ffmpeg
+    Debian / Ubuntu:    sudo apt-get install -y ffmpeg
+    Fedora / RHEL:      sudo dnf install -y ffmpeg
+    Windows (winget):   winget install --id Gyan.FFmpeg -e
+  HyperFrames (no global install; runs through npx):
+    npx -y hyperframes@<hyperframes> --version
+    npx -y hyperframes@<hyperframes> browser ensure
+
+  \`assemble.ts --install --dry-run\` prints what \`--install\` would run. With the
+  user's go-ahead, \`assemble.ts --install\` installs only what is missing and stops
+  before anything that needs administrator rights (sudo).
+
+`;
+
+exports[`command line > check with registry 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: toolchain OK
+  ffmpeg:        <root>/bin/ffmpeg (9.0.2)
+  ffprobe:       <root>/bin/ffprobe
+  node:          <root>/bin/node (v26.13.1)
+  hyperframes:   <hyperframes> via <root>/bin/npx (registry https://registry.npmjs.org)
+  doctor Node.js: ok  v26.13.1
+  doctor FFmpeg:  ok  ffmpeg 9.0.2
+  doctor FFprobe: ok  ffprobe 9.0.2
+  doctor Chrome:  ok  cache: chrome-headless-shell
+  npm:           <root>/bin/npm
+  build deps:    gsap@<version>, @fontsource/source-sans-3@<version> (installed into build/deps/ at render)
+  brand font:    Source Sans 3 (Adelle stand-in)
+== stderr
+
+`;
+
+exports[`command line > check without ffmpeg 1`] = `
+status: 2
+== stdout
+== stderr
+tpm-highlights-video: FFmpeg is missing.
+
+  Found:   no \`ffmpeg\` on PATH or via --ffmpeg
+  Needed:  \`ffmpeg\` and \`ffprobe\` (any recent build)
+
+  Node.js 26+:
+    macOS (Homebrew):   brew install node
+    Linux (nvm):        nvm install 26
+    Windows (winget):   winget install --id OpenJS.NodeJS.LTS -e
+  FFmpeg + ffprobe:
+    macOS (Homebrew):   brew install ffmpeg
+    Debian / Ubuntu:    sudo apt-get install -y ffmpeg
+    Fedora / RHEL:      sudo dnf install -y ffmpeg
+    Windows (winget):   winget install --id Gyan.FFmpeg -e
+  HyperFrames (no global install; runs through npx):
+    npx -y hyperframes@<hyperframes> --version
+    npx -y hyperframes@<hyperframes> browser ensure
+
+  \`assemble.ts --install --dry-run\` prints what \`--install\` would run. With the
+  user's go-ahead, \`assemble.ts --install\` installs only what is missing and stops
+  before anything that needs administrator rights (sudo).
+
+`;
+
+exports[`command line > check without node 1`] = `
+status: 2
+== stdout
+== stderr
+tpm-highlights-video: Node.js is missing.
+
+  Found:   no \`node\` on PATH
+  Needed:  Node.js 26+
+
+  Node.js 26+:
+    macOS (Homebrew):   brew install node
+    Linux (nvm):        nvm install 26
+    Windows (winget):   winget install --id OpenJS.NodeJS.LTS -e
+  FFmpeg + ffprobe:
+    macOS (Homebrew):   brew install ffmpeg
+    Debian / Ubuntu:    sudo apt-get install -y ffmpeg
+    Fedora / RHEL:      sudo dnf install -y ffmpeg
+    Windows (winget):   winget install --id Gyan.FFmpeg -e
+  HyperFrames (no global install; runs through npx):
+    npx -y hyperframes@<hyperframes> --version
+    npx -y hyperframes@<hyperframes> browser ensure
+
+  \`assemble.ts --install --dry-run\` prints what \`--install\` would run. With the
+  user's go-ahead, \`assemble.ts --install\` installs only what is missing and stops
+  before anything that needs administrator rights (sudo).
+
+`;
+
+exports[`command line > double dash 1`] = `
+status: 3
+== stdout
+== stderr
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+tpm-highlights-video: unrecognized arguments: -- --check
+
+`;
+
+exports[`command line > dry-run delivery with registry 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: dry run — nothing was written.
+
+  ffmpeg:       <root>/bin/ffmpeg (9.0.2)
+  hyperframes:  <hyperframes>
+  theme:        light   music: off   quality: delivery
+  output:       <root>/out/demo.mp4
+
+  Segments
+    #  kind       start  duration
+    0  title       0.00      5.00
+    1  clip        5.00      6.12
+    2  clip       11.12      5.00
+    3  clip       16.12      2.06
+    4  end        18.19      5.00
+
+  Timeline
+    total 23.19s (5 segments, 0.6s wipe at each of 4 cuts)
+
+  Chapters
+    Q3: 100% done, Sam's <take> & more — café — 0:23
+    0:00  Title
+    0:05  New tenant onboarding flow, first-run experience — Dana Reyes
+    0:11  Export queue & live progress — Priya Rao
+    0:16  Audit trail <history> — Sam O'Neil
+    0:18  End
+
+  Commands (composition = <root>/out/build/composition)
+    [build deps] <root>/bin/npm ci --prefix <root>/out/build/deps --ignore-scripts --no-audit --no-fund --prefer-offline --registry https://registry.npmjs.org --@fontsource:registry=https://registry.npmjs.org
+    [clip01.wav] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 0.000 -t 6.125 -i <root>/a.mp4 -vn -af loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.200,afade=t=out:st=5.925:d=0.200,atrim=duration=6.125 -c:a pcm_s16le <root>/out/build/composition/assets/audio/clip01.wav
+    [clip01.jpg] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 2.450 -i <root>/a.mp4 -frames:v 1 -vf scale=960:-2 -q:v 3 <root>/out/build/composition/assets/stills/clip01.jpg
+    [clip02.jpg] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 2.000 -i <root>/b.mov -frames:v 1 -vf scale=960:-2 -q:v 3 <root>/out/build/composition/assets/stills/clip02.jpg
+    [clip03.wav] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 1.000 -t 2.062 -i <root>/clips/c.mp4 -vn -af loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.200,afade=t=out:st=1.862:d=0.200,atrim=duration=2.062 -c:a pcm_s16le <root>/out/build/composition/assets/audio/clip03.wav
+    [clip03.jpg] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 1.825 -i <root>/clips/c.mp4 -frames:v 1 -vf scale=960:-2 -q:v 3 <root>/out/build/composition/assets/stills/clip03.jpg
+    [check] <root>/bin/npx -y --registry https://registry.npmjs.org hyperframes@<hyperframes> check --json
+    [render] <root>/bin/npx -y --registry https://registry.npmjs.org hyperframes@<hyperframes> render --quality delivery --video-frame-format png --output <root>/out/build/render.mp4 --quiet
+== stderr
+
+`;
+
+exports[`command line > dry-run draft 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: dry run — nothing was written.
+
+  ffmpeg:       <root>/bin/ffmpeg (9.0.2)
+  hyperframes:  <hyperframes>
+  theme:        dark   music: on   quality: draft
+  output:       <root>/out/highlights.mp4
+
+  Segments
+    #  kind       start  duration
+    0  title       0.00      5.00
+    1  section     5.00      2.50
+    2  clip        7.50      6.12
+    3  section    13.62      2.50
+    4  clip       16.12      5.00
+    5  section    21.12      2.50
+    6  clip       23.62      2.06
+    7  end        25.69      5.00
+
+  Timeline
+    total 30.69s (8 segments, 0.6s wipe at each of 7 cuts)
+
+  Chapters
+    Q3: 100% done, Sam's <take> & more — café — 0:31
+    0:00  Title
+    0:05  New tenant onboarding flow, first-run experience — Dana Reyes
+    0:14  Export queue & live progress — Priya Rao
+    0:21  Audit trail <history> — Sam O'Neil
+    0:26  End
+
+  Commands (composition = <root>/out/build/composition)
+    [build deps] <root>/bin/npm ci --prefix <root>/out/build/deps --ignore-scripts --no-audit --no-fund --prefer-offline
+    [clip01.wav] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 0.000 -t 6.125 -i <root>/a.mp4 -vn -af loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.200,afade=t=out:st=5.925:d=0.200,atrim=duration=6.125 -c:a pcm_s16le <root>/out/build/composition/assets/audio/clip01.wav
+    [clip01.jpg] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 2.450 -i <root>/a.mp4 -frames:v 1 -vf scale=960:-2 -q:v 3 <root>/out/build/composition/assets/stills/clip01.jpg
+    [clip02.jpg] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 2.000 -i <root>/b.mov -frames:v 1 -vf scale=960:-2 -q:v 3 <root>/out/build/composition/assets/stills/clip02.jpg
+    [clip03.wav] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 1.000 -t 2.062 -i <root>/clips/c.mp4 -vn -af loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.200,afade=t=out:st=1.862:d=0.200,atrim=duration=2.062 -c:a pcm_s16le <root>/out/build/composition/assets/audio/clip03.wav
+    [clip03.jpg] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 1.825 -i <root>/clips/c.mp4 -frames:v 1 -vf scale=960:-2 -q:v 3 <root>/out/build/composition/assets/stills/clip03.jpg
+    [score.wav] <root>/bin/node <skill>/scripts/synth.ts cues.json assets/audio/score.wav
+    [check] <root>/bin/npx -y hyperframes@<hyperframes> check --json
+    [render] <root>/bin/npx -y hyperframes@<hyperframes> render --quality draft --video-frame-format jpg --output <root>/out/build/render.mp4 --quiet
+== stderr
+
+`;
+
+exports[`command line > dry-run without node 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: dry run — nothing was written.
+
+  ffmpeg:       <root>/bin/ffmpeg (9.0.2)
+  hyperframes:  <hyperframes>
+  theme:        dark   music: on   quality: delivery
+  output:       <root>/out/highlights.mp4
+
+  Segments
+    #  kind       start  duration
+    0  title       0.00      5.00
+    1  section     5.00      2.50
+    2  clip        7.50      6.12
+    3  section    13.62      2.50
+    4  clip       16.12      5.00
+    5  section    21.12      2.50
+    6  clip       23.62      2.06
+    7  end        25.69      5.00
+
+  Timeline
+    total 30.69s (8 segments, 0.6s wipe at each of 7 cuts)
+
+  Chapters
+    Q3: 100% done, Sam's <take> & more — café — 0:31
+    0:00  Title
+    0:05  New tenant onboarding flow, first-run experience — Dana Reyes
+    0:14  Export queue & live progress — Priya Rao
+    0:21  Audit trail <history> — Sam O'Neil
+    0:26  End
+
+  Commands (composition = <root>/out/build/composition)
+    [build deps] npm ci --prefix <root>/out/build/deps --ignore-scripts --no-audit --no-fund --prefer-offline
+    [clip01.wav] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 0.000 -t 6.125 -i <root>/a.mp4 -vn -af loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.200,afade=t=out:st=5.925:d=0.200,atrim=duration=6.125 -c:a pcm_s16le <root>/out/build/composition/assets/audio/clip01.wav
+    [clip01.jpg] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 2.450 -i <root>/a.mp4 -frames:v 1 -vf scale=960:-2 -q:v 3 <root>/out/build/composition/assets/stills/clip01.jpg
+    [clip02.jpg] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 2.000 -i <root>/b.mov -frames:v 1 -vf scale=960:-2 -q:v 3 <root>/out/build/composition/assets/stills/clip02.jpg
+    [clip03.wav] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 1.000 -t 2.062 -i <root>/clips/c.mp4 -vn -af loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.200,afade=t=out:st=1.862:d=0.200,atrim=duration=2.062 -c:a pcm_s16le <root>/out/build/composition/assets/audio/clip03.wav
+    [clip03.jpg] <root>/bin/ffmpeg -y -hide_banner -nostdin -loglevel error -ss 1.825 -i <root>/clips/c.mp4 -frames:v 1 -vf scale=960:-2 -q:v 3 <root>/out/build/composition/assets/stills/clip03.jpg
+    [score.wav] node <skill>/scripts/synth.ts cues.json assets/audio/score.wav
+    [check] npx -y hyperframes@<hyperframes> check --json
+    [render] npx -y hyperframes@<hyperframes> render --quality delivery --video-frame-format png --output <root>/out/build/render.mp4 --quiet
+== stderr
+
+`;
+
+exports[`command line > empty manifest value 1`] = `
+status: 3
+== stdout
+== stderr
+tpm-highlights-video: --manifest is required (or use --check, --install, or --list-clips)
+
+`;
+
+exports[`command line > existing output 1`] = `
+status: 3
+== stdout
+== stderr
+tpm-highlights-video: <root>/out/highlights.mp4 already exists.
+
+  Re-run with --force to replace it, or pass a different --output-dir.
+
+`;
+
+exports[`command line > flag with a value 1`] = `
+status: 3
+== stdout
+== stderr
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+tpm-highlights-video: argument --check: ignored explicit argument 'yes'
+
+`;
+
+exports[`command line > help 1`] = `
+status: 0
+== stdout
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+
+Assemble a Workiva-branded motion highlights reel from local clips.
+
+options:
+  -h, --help            show this help message and exit
+  --manifest MANIFEST   path to manifest.json (required unless --check,
+                        --install, or --list-clips)
+  --output-dir OUTPUT_DIR
+                        output folder (default ~/Desktop)
+  --output-name OUTPUT_NAME
+                        output filename (default highlights.mp4)
+  --check               report toolchain status and exit
+  --install             install whatever is missing (never as administrator) and exit
+  --list-clips DIR      print video files in DIR (non-recursive) and exit
+  --validate-only       validate the manifest and exit
+  --dry-run             print the plan and every command, render nothing; with
+                        --install, print the install plan only
+  --quality {draft,delivery}
+                        draft for fast previews (default delivery)
+  --snapshots           also write key frames to <output-dir>/snapshots/
+  --force               overwrite an existing output file
+  --keep-intermediates  keep the build/ directory
+  --npm-registry URL    npm registry for the npm and npx calls only
+  --ffmpeg FFMPEG       override the ffmpeg binary
+  --ffprobe FFPROBE     override the ffprobe binary
+  -v, --verbose         stream FFmpeg and HyperFrames output
+== stderr
+
+`;
+
+exports[`command line > install darwin without brew 1`] = `
+status: 2
+== stdout
+== stderr
+tpm-highlights-video: Homebrew is needed to install FFmpeg
+
+  Found:   no \`brew\` on PATH
+  Needed:  Homebrew
+
+  Node.js 26+:
+    macOS (Homebrew):   brew install node
+    Linux (nvm):        nvm install 26
+    Windows (winget):   winget install --id OpenJS.NodeJS.LTS -e
+  FFmpeg + ffprobe:
+    macOS (Homebrew):   brew install ffmpeg
+    Debian / Ubuntu:    sudo apt-get install -y ffmpeg
+    Fedora / RHEL:      sudo dnf install -y ffmpeg
+    Windows (winget):   winget install --id Gyan.FFmpeg -e
+  HyperFrames (no global install; runs through npx):
+    npx -y hyperframes@<hyperframes> --version
+    npx -y hyperframes@<hyperframes> browser ensure
+
+  \`assemble.ts --install --dry-run\` prints what \`--install\` would run. With the
+  user's go-ahead, \`assemble.ts --install\` installs only what is missing and stops
+  before anything that needs administrator rights (sudo).
+
+`;
+
+exports[`command line > install dry-run chrome only 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: --install would run (nothing has been run):
+  HyperFrames Chrome:
+    <root>/bin/npx -y hyperframes@<hyperframes> browser ensure
+== stderr
+
+`;
+
+exports[`command line > install dry-run darwin 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: --install would run (nothing has been run):
+  FFmpeg:
+    /opt/homebrew/bin/brew install ffmpeg
+  Node.js:
+    /opt/homebrew/bin/brew install node
+  HyperFrames:
+    npx -y hyperframes@<hyperframes> browser ensure
+== stderr
+
+`;
+
+exports[`command line > install dry-run darwin with registry 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: --install would run (nothing has been run):
+  FFmpeg:
+    /opt/homebrew/bin/brew install ffmpeg
+  Node.js:
+    /opt/homebrew/bin/brew install node
+  HyperFrames:
+    npx -y --registry https://registry.npmjs.org hyperframes@<hyperframes> browser ensure
+== stderr
+
+`;
+
+exports[`command line > install dry-run linux apt 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: --install would run (nothing has been run):
+  FFmpeg:
+    sudo apt-get install -y ffmpeg
+    needs administrator rights (sudo): the user runs this one; --install stops here
+  Node.js:
+    nvm install 26
+    nvm is a shell function: the user runs this one; --install stops here
+  HyperFrames:
+    npx -y hyperframes@<hyperframes> browser ensure
+== stderr
+
+`;
+
+exports[`command line > install dry-run linux dnf 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: --install would run (nothing has been run):
+  FFmpeg:
+    sudo dnf install -y ffmpeg
+    needs administrator rights (sudo): the user runs this one; --install stops here
+  Node.js:
+    nvm install 26
+    nvm is a shell function: the user runs this one; --install stops here
+  HyperFrames:
+    npx -y hyperframes@<hyperframes> browser ensure
+== stderr
+
+`;
+
+exports[`command line > install dry-run nothing missing 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: nothing to install
+== stderr
+
+`;
+
+exports[`command line > install dry-run win32 1`] = `
+status: 0
+== stdout
+tpm-highlights-video: --install would run (nothing has been run):
+  FFmpeg:
+    'C:\\Users\\Dana\\AppData\\Local\\Microsoft\\WindowsApps\\winget.exe' install --id Gyan.FFmpeg -e --accept-package-agreements --accept-source-agreements
+    note: accepts the winget package and source agreements on the user's behalf
+  Node.js:
+    'C:\\Users\\Dana\\AppData\\Local\\Microsoft\\WindowsApps\\winget.exe' install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements
+    note: accepts the winget package and source agreements on the user's behalf
+  HyperFrames:
+    npx -y hyperframes@<hyperframes> browser ensure
+== stderr
+
+`;
+
+exports[`command line > install linux stops at sudo 1`] = `
+status: 2
+== stdout
+== stderr
+tpm-highlights-video: installing FFmpeg needs administrator rights (sudo), so it was not run.
+
+  Ask the user to run:  sudo apt-get install -y ffmpeg
+  then re-run --install.
+
+`;
+
+exports[`command line > install linux without a package manager 1`] = `
+status: 2
+== stdout
+== stderr
+tpm-highlights-video: no package manager found for FFmpeg
+
+  Found:   neither apt-get nor dnf
+  Needed:  FFmpeg
+
+  Node.js 26+:
+    macOS (Homebrew):   brew install node
+    Linux (nvm):        nvm install 26
+    Windows (winget):   winget install --id OpenJS.NodeJS.LTS -e
+  FFmpeg + ffprobe:
+    macOS (Homebrew):   brew install ffmpeg
+    Debian / Ubuntu:    sudo apt-get install -y ffmpeg
+    Fedora / RHEL:      sudo dnf install -y ffmpeg
+    Windows (winget):   winget install --id Gyan.FFmpeg -e
+  HyperFrames (no global install; runs through npx):
+    npx -y hyperframes@<hyperframes> --version
+    npx -y hyperframes@<hyperframes> browser ensure
+
+  \`assemble.ts --install --dry-run\` prints what \`--install\` would run. With the
+  user's go-ahead, \`assemble.ts --install\` installs only what is missing and stops
+  before anything that needs administrator rights (sudo).
+
+`;
+
+exports[`command line > invalid manifest 1`] = `
+status: 3
+== stdout
+== stderr
+tpm-highlights-video: manifest has 13 problems.
+
+  - title is required
+  - date must be YYYY-MM-DD
+  - timing.lower_third_fade must be a positive number
+  - audio.target_i must be a number
+  - music must be true or false
+  - theme must be one of light, dark
+  - clip 1: created_by is required (who made this clip?)
+  - clip 1: about is 31 characters, too long for its title-card pill — ask for a pill label of 30 characters or fewer
+  - clip 1: in (7s) is past the end of the recording (6.125s)
+  - clip 2: unsupported file type .txt — use one of .m4v, .mkv, .mov, .mp4, .webm
+  - clip 3: file must stay inside the manifest directory (<parent>/escape.mp4)
+  - clip 4: each clip must be an object
+  - timing.transition_seconds must be < 2.5 (the shortest segment it has to wipe across)
+
+  Fix every item above and re-run. Missing attribution means re-interviewing
+  the TPM for who created the clip and what it is about.
+
+`;
+
+exports[`command line > invalid quality 1`] = `
+status: 3
+== stdout
+== stderr
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+tpm-highlights-video: argument --quality: invalid choice: 'fast' (choose from 'draft', 'delivery')
+
+`;
+
+exports[`command line > list-clips 1`] = `
+status: 0
+== stdout
+<root>/folder/a.mp4
+<root>/folder/b.MOV
+<root>/folder/c.webm
+<root>/folder/D.mkv
+<root>/folder/e.M4V
+== stderr
+
+`;
+
+exports[`command line > list-clips empty 1`] = `
+status: 3
+== stdout
+== stderr
+tpm-highlights-video: no video files in <root>/empty
+
+`;
+
+exports[`command line > list-clips missing 1`] = `
+status: 3
+== stdout
+== stderr
+tpm-highlights-video: folder not found: <root>/nowhere
+
+`;
+
+exports[`command line > list-clips not a directory 1`] = `
+status: 3
+== stdout
+== stderr
+tpm-highlights-video: not a directory: <root>/folder/a.mp4
+
+`;
+
+exports[`command line > manifest not an object 1`] = `
+status: 3
+== stdout
+== stderr
+tpm-highlights-video: <root>/bad.json must contain a JSON object
+
+`;
+
+exports[`command line > manifest not found 1`] = `
+status: 3
+== stdout
+== stderr
+tpm-highlights-video: manifest not found: <root>/missing.json
+
+`;
+
+exports[`command line > missing value 1`] = `
+status: 3
+== stdout
+== stderr
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+tpm-highlights-video: argument --manifest: expected one argument
+
+`;
+
+exports[`command line > no arguments 1`] = `
+status: 3
+== stdout
+== stderr
+tpm-highlights-video: --manifest is required (or use --check, --install, or --list-clips)
+
+`;
+
+exports[`command line > positional argument 1`] = `
+status: 3
+== stdout
+== stderr
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+tpm-highlights-video: unrecognized arguments: stray
+
+`;
+
+exports[`command line > short help 1`] = `
+status: 0
+== stdout
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+
+Assemble a Workiva-branded motion highlights reel from local clips.
+
+options:
+  -h, --help            show this help message and exit
+  --manifest MANIFEST   path to manifest.json (required unless --check,
+                        --install, or --list-clips)
+  --output-dir OUTPUT_DIR
+                        output folder (default ~/Desktop)
+  --output-name OUTPUT_NAME
+                        output filename (default highlights.mp4)
+  --check               report toolchain status and exit
+  --install             install whatever is missing (never as administrator) and exit
+  --list-clips DIR      print video files in DIR (non-recursive) and exit
+  --validate-only       validate the manifest and exit
+  --dry-run             print the plan and every command, render nothing; with
+                        --install, print the install plan only
+  --quality {draft,delivery}
+                        draft for fast previews (default delivery)
+  --snapshots           also write key frames to <output-dir>/snapshots/
+  --force               overwrite an existing output file
+  --keep-intermediates  keep the build/ directory
+  --npm-registry URL    npm registry for the npm and npx calls only
+  --ffmpeg FFMPEG       override the ffmpeg binary
+  --ffprobe FFPROBE     override the ffprobe binary
+  -v, --verbose         stream FFmpeg and HyperFrames output
+== stderr
+
+`;
+
+exports[`command line > unique prefix 1`] = `
+status: 3
+== stdout
+== stderr
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+tpm-highlights-video: argument --manifest: expected one argument
+
+`;
+
+exports[`command line > unknown flag 1`] = `
+status: 3
+== stdout
+== stderr
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+tpm-highlights-video: unrecognized arguments: --no-such-flag
+
+`;
+
+exports[`command line > validate-only 1`] = `
+status: 0
+== stdout
+manifest OK
+title-card pills:
+  01  Tenant onboarding flow
+  02  Export queue & live progress
+  03  Audit trail <history>
+== stderr
+
+`;
+
+exports[`command line > validate-only without ffmpeg 1`] = `
+status: 0
+== stdout
+manifest OK (clip durations not checked — no FFmpeg found; wipe-vs-clip rules were skipped)
+title-card pills:
+  01  Tenant onboarding flow
+  02  Export queue & live progress
+  03  Audit trail <history>
+== stderr
+
+`;
+
+exports[`command line > value that looks like an option 1`] = `
+status: 3
+== stdout
+== stderr
+usage: assemble.ts [-h] [--manifest MANIFEST] [--output-dir OUTPUT_DIR]
+                   [--output-name OUTPUT_NAME] [--check] [--install]
+                   [--list-clips DIR] [--validate-only] [--dry-run]
+                   [--quality {draft,delivery}] [--snapshots] [--force]
+                   [--keep-intermediates] [--npm-registry URL]
+                   [--ffmpeg FFMPEG] [--ffprobe FFPROBE] [-v]
+tpm-highlights-video: argument --manifest: expected one argument
+
+`;
+
+exports[`composition > preparing the composition: files, commands, log, page, and cues 1`] = `
+{
+  "files": [
+    "assets",
+    "assets/audio",
+    "assets/clips",
+    "assets/clips/clip02.mov",
+    "assets/clips/clip03.mp4",
+    "assets/fonts",
+    "assets/fonts/source-sans-3-latin-400-normal.woff2",
+    "assets/fonts/source-sans-3-latin-600-normal.woff2",
+    "assets/fonts/source-sans-3-latin-900-normal.woff2",
+    "assets/js",
+    "assets/js/gsap.min.js",
+    "assets/reel.js",
+    "assets/stills",
+    "assets/theme.css",
+    "cues.json",
+    "index.html",
+    "package.json"
+  ],
+  "executed": [
+    {
+      "label": "clip01.mp4",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-t",
+        "6.125",
+        "-i",
+        "<root>/a.mp4",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-vf",
+        "fps=30,trim=start=0.000,setpts=PTS-STARTPTS,scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "18",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+        "<root>/out/build/composition/assets/clips/clip01.mp4"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "clip01.wav",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        "0.000",
+        "-t",
+        "6.125",
+        "-i",
+        "<root>/a.mp4",
+        "-vn",
+        "-af",
+        "loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=-21.79:measured_TP=-16.52:measured_LRA=0.00:measured_thresh=-31.79:offset=-0.02:linear=true,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.200,afade=t=out:st=5.925:d=0.200,atrim=duration=6.125",
+        "-c:a",
+        "pcm_s16le",
+        "<root>/out/build/composition/assets/audio/clip01.wav"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "clip01.jpg",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        "2.450",
+        "-i",
+        "<root>/a.mp4",
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=960:-2",
+        "-q:v",
+        "3",
+        "<root>/out/build/composition/assets/stills/clip01.jpg"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "clip02.jpg",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        "2.000",
+        "-i",
+        "<root>/b.mov",
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=960:-2",
+        "-q:v",
+        "3",
+        "<root>/out/build/composition/assets/stills/clip02.jpg"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "clip03.wav",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        "1.000",
+        "-t",
+        "2.062",
+        "-i",
+        "<root>/clips/c.mp4",
+        "-vn",
+        "-af",
+        "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.200,afade=t=out:st=1.862:d=0.200,atrim=duration=2.062",
+        "-c:a",
+        "pcm_s16le",
+        "<root>/out/build/composition/assets/audio/clip03.wav"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "clip03.jpg",
+      "argv": [
+        "/fake/bin/ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        "1.825",
+        "-i",
+        "<root>/clips/c.mp4",
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=960:-2",
+        "-q:v",
+        "3",
+        "<root>/out/build/composition/assets/stills/clip03.jpg"
+      ],
+      "verbose": false
+    },
+    {
+      "label": "score.wav",
+      "argv": [
+        "/fake/bin/node",
+        "<skill>/scripts/synth.ts",
+        "<root>/out/build/composition/cues.json",
+        "<root>/out/build/composition/assets/audio/score.wav"
+      ],
+      "verbose": false,
+      "what": "the music synth"
+    }
+  ],
+  "log": [
+    "",
+    "brand font: source-sans-3-latin-400-normal.woff2, source-sans-3-latin-600-normal.woff2, source-sans-3-latin-900-normal.woff2",
+    "WARNING: clip 1: the frame at 15.28s claims to last 13.43s but the next frame starts sooner — re-timed the picture to 30 fps so it stays in step with the audio",
+    "WARNING: clip 2: could not check frame timing (ffprobe exited 1) — used the recording as is; if its picture freezes while the audio plays on, re-export the recording",
+    "WARNING: clip 2 has no audio stream — it plays silent",
+    "WARNING: clip 3: loudness measurement failed — falling back to single-pass dynamic loudnorm",
+    "music bed gain: 0.668"
+  ]
+}
+`;
+
+exports[`composition > preparing the composition: files, commands, log, page, and cues 2`] = `
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Q3: 100% done, Sam&#x27;s &lt;take&gt; &amp; more — café</title>
+    <script src="assets/js/gsap.min.js"></script>
+    <style>
+            @font-face { font-family: 'Brand Sans'; src: url('assets/fonts/source-sans-3-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
+      @font-face { font-family: 'Brand Sans'; src: url('assets/fonts/source-sans-3-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block; }
+      @font-face { font-family: 'Brand Sans'; src: url('assets/fonts/source-sans-3-latin-900-normal.woff2') format('woff2'); font-weight: 900; font-style: normal; font-display: block; }
+            :root {
+              --bg: #232323;
+        --surface: #333333;
+        --text: #FFFFFF;
+        --muted: #B2B2B2;
+        --accent: #66CC66;
+        --accent-text: #66CC66;
+        --frame-bg: #0E0E0E;
+        --rule: #3A3A3A;
+            }
+    </style>
+    <link rel="stylesheet" href="assets/theme.css" />
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="reel"
+      data-start="0"
+      data-width="1920"
+      data-height="1080"
+      data-duration="30.688"
+      data-fps="30"
+    >
+      <div class="backdrop"></div>
+      
+      <section id="s-title" class="clip scene" data-start="0.000" data-duration="5.000">
+        <div class="fill"></div>
+        <div class="shapes"><span class="shape" style="top:0px;width:560px;background:#0074E8"></span><span class="shape" style="top:150px;width:420px;background:#8C4CBD"></span><span class="shape" style="top:300px;width:500px;background:#FBAD17"></span><span class="shape" style="top:450px;width:340px;background:#66CC66"></span></div>
+        <div class="title-copy">
+          <svg class="wordmark" viewBox="0 0 97 24" aria-hidden="true"><path pathLength="1" stroke-dasharray="1" d="M23.3519421,0.5l-5.8522224,17.8633347l-2.4661112-8.292779h-3.961112l4.5552788,13.084445h4.2166653 L27.8049965,0.5H23.3519421z M8.2677746,18.3633347l-2.7983332-8.292779H1.4572191l4.5552778,13.084445h4.6127777 l1.8783331-5.5902786l-2.0316658-5.8202772L8.2677746,18.3633347z M56.4272194,15.9738884l6.4208336-5.9033327h-5.3474998 l-4.1208344,3.871666V4.1672225H49.597496v18.9877777h3.7822227v-5.2325001l5.1111107,5.2325001h5.1175003L56.4272194,15.9738884z M48.2749977,13.9741659c0,0-0.5111122-0.3513889-1.8144493-0.3513889c-0.9583321,0-1.7761078,0.5622225-2.0955544,0.9902782 c-0.3194427,0.4216671-0.664444,1.2713881-0.664444,2.7344427v5.8138905h-3.9674988V10.0705557h3.9674988l-0.0255585,1.8591671h0.0511093 c0.7411118-1.4311104,1.8336143-2.1147213,3.2391701-2.1147213c0.8752785,0,1.3097229,0.2619448,1.3097229,0.2619448v3.8972197H48.2749977z M31.2294407,23.5c-4.1591663,0-7.3088875-2.5874996-7.3088875-6.8297215s3.1497211-6.855278,7.3088875-6.855278s7.2833347,2.6130562,7.2833347,6.855278 S35.388607,23.5,31.2294407,23.5z M31.2294407,13.1755552c-1.8911114,0-2.9899979,1.4694443-2.9899979,3.4116659c0,1.9486122,1.0924988,3.4116669,2.9899979,3.4116669 c1.8655567,0,2.9899998-1.4694443,2.9899998-3.4116669S33.0949974,13.1755552,31.2294407,13.1755552z M96.8816605,23.1613903h-4.0824966l-0.0830612-1.3416672 C92.1538773,22.3819447,91.086937,23.5,88.9530411,23.5c-2.3191681,0-4.7724915-1.2522221-4.7724915-4.1847229s2.696106-3.9227772,5.1175003-4.0249996l3.3094406-0.1341667v-0.293889 c0-1.3863888-0.9838867-2.1083336-2.696106-2.1083336c-1.6802826,0-3.3605499,0.7474995-4.0250015,1.1755552l-1.1180496-2.7727776c1.1180496-0.5622225,3.1752701-1.3352776,5.6286087-1.3352776 c2.453331,0,3.8652725,0.5622225,4.9066696,1.5205564c1.015831,0.958333,1.5716629,2.2424994,1.5716629,4.4530554v7.3663902H96.8816605z M92.6458359,17.4177761l-2.1083374,0.1341686 c-1.3097229,0.0511093-2.0827713,0.6133327-2.0827713,1.5972214c0,1.0158329,0.8241653,1.6291676,1.9997253,1.6291676c1.1436081,0,1.9230499-0.7475014,2.1849899-1.2011108v-2.1594467H92.6458359z M84.1869431,10.0705557l-5.3922272,13.0908346h-3.980278l-5.3602753-13.0908337h4.4338837l2.9708328,8.2800007l2.945282-8.2800007h4.382782V10.0705557z M68.3233261,23.1550007h-4.2486115v-13.084445h4.2486115V23.1550007z M64.0747147,8.9652777V4.1672225h5.2069473L64.0747147,8.9652777z"/></svg>
+          <span class="title-rule"></span>
+          <h1 class="display title-text" data-fit data-fit-max="104" data-fit-min="56" data-fit-height="360"><span class="word">Q3:</span> <span class="word">100%</span> <span class="word">done,</span> <span class="word">Sam&#x27;s</span> <span class="word">&lt;take&gt;</span> <span class="word">&amp;</span> <span class="word">more</span> <span class="word">—</span> <span class="word">café</span></h1>
+          <p class="title-date">September 10, 2026</p>
+        </div>
+        <div class="pills"><span class="pill"><span class="pill-num" style="background:#0074E8;color:#FFFFFF">01</span>Tenant onboarding flow</span><span class="pill"><span class="pill-num" style="background:#8C4CBD;color:#FFFFFF">02</span>Export queue &amp; live progress</span><span class="pill"><span class="pill-num" style="background:#FBAD17;color:#333333">03</span>Audit trail &lt;history&gt;</span></div>
+      </section>
+      <section id="s-sec-01" class="clip scene" data-start="5.000" data-duration="2.500" style="color:#FFFFFF">
+        <span class="section-block" style="background:#0074E8"></span>
+        <div class="section-copy">
+          <p class="section-counter"><span class="section-num">01</span><span class="section-of">/ 03</span></p>
+          <h2 class="display section-about" data-fit data-fit-max="76" data-fit-min="44" data-fit-height="260"><span class="word">New</span> <span class="word">tenant</span> <span class="word">onboarding</span> <span class="word">flow,</span> <span class="word">first-run</span> <span class="word">experience</span></h2>
+          <p class="section-by">Created by Dana Reyes</p>
+          <div class="dots"><span class="dot is-current"></span><span class="dot"></span><span class="dot"></span></div>
+        </div>
+      </section>
+      <section id="s-clip-01" class="clip scene clip-bg" data-start="7.500" data-duration="6.125"><div class="fill"></div></section>
+      <div class="vwrap" id="vw-01">
+        <video id="v-01" src="assets/clips/clip01.mp4" data-start="7.500" data-duration="6.125" data-media-start="0.000" muted playsinline></video>
+      </div>
+      <audio id="a-01" src="assets/audio/clip01.wav" data-start="7.500" data-duration="6.125" data-volume="1"></audio>
+      <section id="ov-01" class="clip scene overlay" data-start="7.500" data-duration="6.125">
+          <div class="lt">
+            <span class="lt-bar" style="background:#0074E8"></span>
+            <div class="lt-body">
+              <div class="lt-top">
+                <h3 class="lt-about" data-fit data-fit-max="42" data-fit-min="30" data-fit-height="96">New tenant onboarding flow, first-run experience</h3>
+                <p class="lt-counter">01 / 03</p>
+              </div>
+              <p class="lt-by">Created by Dana Reyes</p>
+            </div>
+          </div>
+        <div class="progress"><span class="progress-seg"><span class="progress-fill is-current"></span></span><span class="progress-seg"></span><span class="progress-seg"></span></div>
+      </section>
+      <section id="s-sec-02" class="clip scene" data-start="13.625" data-duration="2.500" style="color:#FFFFFF">
+        <span class="section-block" style="background:#8C4CBD"></span>
+        <div class="section-copy">
+          <p class="section-counter"><span class="section-num">02</span><span class="section-of">/ 03</span></p>
+          <h2 class="display section-about" data-fit data-fit-max="76" data-fit-min="44" data-fit-height="260"><span class="word">Export</span> <span class="word">queue</span> <span class="word">&amp;</span> <span class="word">live</span> <span class="word">progress</span></h2>
+          <p class="section-by">Created by Priya Rao</p>
+          <div class="dots"><span class="dot"></span><span class="dot is-current"></span><span class="dot"></span></div>
+        </div>
+      </section>
+      <section id="s-clip-02" class="clip scene clip-bg" data-start="16.125" data-duration="5.000"><div class="fill"></div></section>
+      <div class="vwrap" id="vw-02">
+        <video id="v-02" src="assets/clips/clip02.mov" data-start="16.125" data-duration="5.000" data-media-start="0.000" muted playsinline></video>
+      </div>
+      
+      <section id="ov-02" class="clip scene overlay" data-start="16.125" data-duration="5.000">
+          <div class="lt">
+            <span class="lt-bar" style="background:#8C4CBD"></span>
+            <div class="lt-body">
+              <div class="lt-top">
+                <h3 class="lt-about" data-fit data-fit-max="42" data-fit-min="30" data-fit-height="96">Export queue &amp; live progress</h3>
+                <p class="lt-counter">02 / 03</p>
+              </div>
+              <p class="lt-by">Created by Priya Rao</p>
+            </div>
+          </div>
+        <div class="progress"><span class="progress-seg"><span class="progress-fill"></span></span><span class="progress-seg"><span class="progress-fill is-current"></span></span><span class="progress-seg"></span></div>
+      </section>
+      <section id="s-sec-03" class="clip scene" data-start="21.125" data-duration="2.500" style="color:#333333">
+        <span class="section-block" style="background:#FBAD17"></span>
+        <div class="section-copy">
+          <p class="section-counter"><span class="section-num">03</span><span class="section-of">/ 03</span></p>
+          <h2 class="display section-about" data-fit data-fit-max="76" data-fit-min="44" data-fit-height="260"><span class="word">Audit</span> <span class="word">trail</span> <span class="word">&lt;history&gt;</span></h2>
+          <p class="section-by">Created by Sam O&#x27;Neil</p>
+          <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot is-current"></span></div>
+        </div>
+      </section>
+      <section id="s-clip-03" class="clip scene clip-bg" data-start="23.625" data-duration="2.062"><div class="fill"></div></section>
+      <div class="vwrap" id="vw-03">
+        <video id="v-03" src="assets/clips/clip03.mp4" data-start="23.625" data-duration="2.062" data-media-start="1.000" muted playsinline></video>
+      </div>
+      <audio id="a-03" src="assets/audio/clip03.wav" data-start="23.625" data-duration="2.062" data-volume="1"></audio>
+      <section id="ov-03" class="clip scene overlay" data-start="23.625" data-duration="2.062">
+          <div class="lt">
+            <span class="lt-bar" style="background:#FBAD17"></span>
+            <div class="lt-body">
+              <div class="lt-top">
+                <h3 class="lt-about" data-fit data-fit-max="42" data-fit-min="30" data-fit-height="96">Audit trail &lt;history&gt;</h3>
+                <p class="lt-counter">03 / 03</p>
+              </div>
+              <p class="lt-by">Created by Sam O&#x27;Neil</p>
+            </div>
+          </div>
+        <div class="progress"><span class="progress-seg"><span class="progress-fill"></span></span><span class="progress-seg"><span class="progress-fill"></span></span><span class="progress-seg"><span class="progress-fill is-current"></span></span></div>
+      </section>
+      <section id="s-end" class="clip scene" data-start="25.688" data-duration="5.000">
+        <div class="fill"></div>
+        <div class="end-wall" style="grid-template-columns:repeat(3,552px);justify-content:center"><figure class="end-card"><img src="assets/stills/clip01.jpg" alt="" /><figcaption class="end-card-copy"><p class="end-card-about">New tenant onboarding flow, first-run experience</p><p class="end-card-by">Dana Reyes</p></figcaption></figure><figure class="end-card"><img src="assets/stills/clip02.jpg" alt="" /><figcaption class="end-card-copy"><p class="end-card-about">Export queue &amp; live progress</p><p class="end-card-by">Priya Rao</p></figcaption></figure><figure class="end-card"><img src="assets/stills/clip03.jpg" alt="" /><figcaption class="end-card-copy"><p class="end-card-about">Audit trail &lt;history&gt;</p><p class="end-card-by">Sam O&#x27;Neil</p></figcaption></figure></div>
+        <div class="end-lockup">
+          <div class="end-copy">
+            <h2 class="display end-title" data-fit data-fit-max="72" data-fit-min="44" data-fit-height="170"><span class="word">Q3:</span> <span class="word">100%</span> <span class="word">done,</span> <span class="word">Sam&#x27;s</span> <span class="word">&lt;take&gt;</span> <span class="word">&amp;</span> <span class="word">more</span> <span class="word">—</span> <span class="word">café</span></h2>
+            <p class="end-date">September 10, 2026</p>
+          </div>
+          <svg class="end-mark" viewBox="0 0 97 24" aria-hidden="true"><path pathLength="1" stroke-dasharray="1" d="M23.3519421,0.5l-5.8522224,17.8633347l-2.4661112-8.292779h-3.961112l4.5552788,13.084445h4.2166653 L27.8049965,0.5H23.3519421z M8.2677746,18.3633347l-2.7983332-8.292779H1.4572191l4.5552778,13.084445h4.6127777 l1.8783331-5.5902786l-2.0316658-5.8202772L8.2677746,18.3633347z M56.4272194,15.9738884l6.4208336-5.9033327h-5.3474998 l-4.1208344,3.871666V4.1672225H49.597496v18.9877777h3.7822227v-5.2325001l5.1111107,5.2325001h5.1175003L56.4272194,15.9738884z M48.2749977,13.9741659c0,0-0.5111122-0.3513889-1.8144493-0.3513889c-0.9583321,0-1.7761078,0.5622225-2.0955544,0.9902782 c-0.3194427,0.4216671-0.664444,1.2713881-0.664444,2.7344427v5.8138905h-3.9674988V10.0705557h3.9674988l-0.0255585,1.8591671h0.0511093 c0.7411118-1.4311104,1.8336143-2.1147213,3.2391701-2.1147213c0.8752785,0,1.3097229,0.2619448,1.3097229,0.2619448v3.8972197H48.2749977z M31.2294407,23.5c-4.1591663,0-7.3088875-2.5874996-7.3088875-6.8297215s3.1497211-6.855278,7.3088875-6.855278s7.2833347,2.6130562,7.2833347,6.855278 S35.388607,23.5,31.2294407,23.5z M31.2294407,13.1755552c-1.8911114,0-2.9899979,1.4694443-2.9899979,3.4116659c0,1.9486122,1.0924988,3.4116669,2.9899979,3.4116669 c1.8655567,0,2.9899998-1.4694443,2.9899998-3.4116669S33.0949974,13.1755552,31.2294407,13.1755552z M96.8816605,23.1613903h-4.0824966l-0.0830612-1.3416672 C92.1538773,22.3819447,91.086937,23.5,88.9530411,23.5c-2.3191681,0-4.7724915-1.2522221-4.7724915-4.1847229s2.696106-3.9227772,5.1175003-4.0249996l3.3094406-0.1341667v-0.293889 c0-1.3863888-0.9838867-2.1083336-2.696106-2.1083336c-1.6802826,0-3.3605499,0.7474995-4.0250015,1.1755552l-1.1180496-2.7727776c1.1180496-0.5622225,3.1752701-1.3352776,5.6286087-1.3352776 c2.453331,0,3.8652725,0.5622225,4.9066696,1.5205564c1.015831,0.958333,1.5716629,2.2424994,1.5716629,4.4530554v7.3663902H96.8816605z M92.6458359,17.4177761l-2.1083374,0.1341686 c-1.3097229,0.0511093-2.0827713,0.6133327-2.0827713,1.5972214c0,1.0158329,0.8241653,1.6291676,1.9997253,1.6291676c1.1436081,0,1.9230499-0.7475014,2.1849899-1.2011108v-2.1594467H92.6458359z M84.1869431,10.0705557l-5.3922272,13.0908346h-3.980278l-5.3602753-13.0908337h4.4338837l2.9708328,8.2800007l2.945282-8.2800007h4.382782V10.0705557z M68.3233261,23.1550007h-4.2486115v-13.084445h4.2486115V23.1550007z M64.0747147,8.9652777V4.1672225h5.2069473L64.0747147,8.9652777z"/></svg>
+        </div>
+      </section>
+      <audio id="score" src="assets/audio/score.wav" data-start="0" data-duration="30.688" data-volume="0.668"></audio>
+      <div class="fade" id="fade" data-layout-ignore></div>
+      <div class="wipe" data-layout-ignore>
+        <span class="wipe-panel" id="wipe-a"></span>
+        <span class="wipe-panel" id="wipe-b"></span>
+      </div>
+    </div>
+    <script>
+      window.REEL = {"id":"reel","transition":0.6,"accent":"#66CC66","lowerThird":{"in":0.6,"out":5},"segments":[{"kind":"title","start":0,"dur":5,"wipe":"#66CC66","dom":"s-title"},{"kind":"section","start":5,"dur":2.5,"wipe":"#0074E8","dom":"s-sec-01"},{"kind":"clip","start":7.5,"dur":6.125,"wipe":"#0074E8","dom":"s-clip-01","wrap":"vw-01","overlay":"ov-01"},{"kind":"section","start":13.625,"dur":2.5,"wipe":"#8C4CBD","dom":"s-sec-02"},{"kind":"clip","start":16.125,"dur":5,"wipe":"#8C4CBD","dom":"s-clip-02","wrap":"vw-02","overlay":"ov-02"},{"kind":"section","start":21.125,"dur":2.5,"wipe":"#FBAD17","dom":"s-sec-03"},{"kind":"clip","start":23.625,"dur":2.062,"wipe":"#FBAD17","dom":"s-clip-03","wrap":"vw-03","overlay":"ov-03"},{"kind":"end","start":25.688,"dur":5,"wipe":"#66CC66","dom":"s-end"}]};
+    </script>
+    <script src="assets/reel.js"></script>
+    <script>
+      (function () {
+        var registered = false;
+        function register() {
+          if (registered || !window.Reel || !window.gsap) return;
+          registered = true;
+          window.__timelines = window.__timelines || {};
+          window.__timelines.reel = window.Reel.build(document, window.gsap, window.REEL);
+        }
+        var fonts = document.fonts && document.fonts.ready;
+        if (fonts && typeof fonts.then === "function") fonts.then(register, register);
+        else register();
+        setTimeout(register, 3000);
+      })();
+    </script>
+  </body>
+</html>
+
+`;
+
+exports[`composition > preparing the composition: files, commands, log, page, and cues 3`] = `
+{
+  "bpm": 120,
+  "theme": "dark",
+  "total": 30.688,
+  "segments": [
+    {
+      "kind": "title",
+      "start": 0,
+      "dur": 5,
+      "index": null
+    },
+    {
+      "kind": "section",
+      "start": 5,
+      "dur": 2.5,
+      "index": 0
+    },
+    {
+      "kind": "clip",
+      "start": 7.5,
+      "dur": 6.125,
+      "index": 0
+    },
+    {
+      "kind": "section",
+      "start": 13.625,
+      "dur": 2.5,
+      "index": 1
+    },
+    {
+      "kind": "clip",
+      "start": 16.125,
+      "dur": 5,
+      "index": 1
+    },
+    {
+      "kind": "section",
+      "start": 21.125,
+      "dur": 2.5,
+      "index": 2
+    },
+    {
+      "kind": "clip",
+      "start": 23.625,
+      "dur": 2.062,
+      "index": 2
+    },
+    {
+      "kind": "end",
+      "start": 25.688,
+      "dur": 5,
+      "index": null
+    }
+  ],
+  "hits": [
+    {
+      "t": 0.95,
+      "kind": "chime"
+    },
+    {
+      "t": 4.7,
+      "kind": "whoosh"
+    },
+    {
+      "t": 5.25,
+      "kind": "tick"
+    },
+    {
+      "t": 7.2,
+      "kind": "whoosh"
+    },
+    {
+      "t": 13.325,
+      "kind": "whoosh"
+    },
+    {
+      "t": 13.875,
+      "kind": "tick"
+    },
+    {
+      "t": 15.825,
+      "kind": "whoosh"
+    },
+    {
+      "t": 20.825,
+      "kind": "whoosh"
+    },
+    {
+      "t": 21.375,
+      "kind": "tick"
+    },
+    {
+      "t": 23.325,
+      "kind": "whoosh"
+    },
+    {
+      "t": 25.388,
+      "kind": "whoosh"
+    },
+    {
+      "t": 26.588,
+      "kind": "thud"
+    },
+    {
+      "t": 27.288,
+      "kind": "chime"
+    }
+  ]
+}
+`;
+
+exports[`composition > the light theme composition without music 1`] = `
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Q3: 100% done, Sam&#x27;s &lt;take&gt; &amp; more — café</title>
+    <script src="assets/js/gsap.min.js"></script>
+    <style>
+            @font-face { font-family: 'Brand Sans'; src: url('assets/fonts/source-sans-3-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
+      @font-face { font-family: 'Brand Sans'; src: url('assets/fonts/source-sans-3-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block; }
+      @font-face { font-family: 'Brand Sans'; src: url('assets/fonts/source-sans-3-latin-900-normal.woff2') format('woff2'); font-weight: 900; font-style: normal; font-display: block; }
+            :root {
+              --bg: #FCF4E8;
+        --surface: #FFFFFF;
+        --text: #333333;
+        --muted: #666666;
+        --accent: #66CC66;
+        --accent-text: #104810;
+        --frame-bg: #333333;
+        --rule: #EBEBEB;
+            }
+    </style>
+    <link rel="stylesheet" href="assets/theme.css" />
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="reel"
+      data-start="0"
+      data-width="1920"
+      data-height="1080"
+      data-duration="30.688"
+      data-fps="30"
+    >
+      <div class="backdrop"></div>
+      
+      <section id="s-title" class="clip scene" data-start="0.000" data-duration="5.000">
+        <div class="fill"></div>
+        <div class="shapes"><span class="shape" style="top:0px;width:560px;background:#0074E8"></span><span class="shape" style="top:150px;width:420px;background:#8C4CBD"></span><span class="shape" style="top:300px;width:500px;background:#FBAD17"></span><span class="shape" style="top:450px;width:340px;background:#66CC66"></span></div>
+        <div class="title-copy">
+          <svg class="wordmark" viewBox="0 0 97 24" aria-hidden="true"><path pathLength="1" stroke-dasharray="1" d="M23.3519421,0.5l-5.8522224,17.8633347l-2.4661112-8.292779h-3.961112l4.5552788,13.084445h4.2166653 L27.8049965,0.5H23.3519421z M8.2677746,18.3633347l-2.7983332-8.292779H1.4572191l4.5552778,13.084445h4.6127777 l1.8783331-5.5902786l-2.0316658-5.8202772L8.2677746,18.3633347z M56.4272194,15.9738884l6.4208336-5.9033327h-5.3474998 l-4.1208344,3.871666V4.1672225H49.597496v18.9877777h3.7822227v-5.2325001l5.1111107,5.2325001h5.1175003L56.4272194,15.9738884z M48.2749977,13.9741659c0,0-0.5111122-0.3513889-1.8144493-0.3513889c-0.9583321,0-1.7761078,0.5622225-2.0955544,0.9902782 c-0.3194427,0.4216671-0.664444,1.2713881-0.664444,2.7344427v5.8138905h-3.9674988V10.0705557h3.9674988l-0.0255585,1.8591671h0.0511093 c0.7411118-1.4311104,1.8336143-2.1147213,3.2391701-2.1147213c0.8752785,0,1.3097229,0.2619448,1.3097229,0.2619448v3.8972197H48.2749977z M31.2294407,23.5c-4.1591663,0-7.3088875-2.5874996-7.3088875-6.8297215s3.1497211-6.855278,7.3088875-6.855278s7.2833347,2.6130562,7.2833347,6.855278 S35.388607,23.5,31.2294407,23.5z M31.2294407,13.1755552c-1.8911114,0-2.9899979,1.4694443-2.9899979,3.4116659c0,1.9486122,1.0924988,3.4116669,2.9899979,3.4116669 c1.8655567,0,2.9899998-1.4694443,2.9899998-3.4116669S33.0949974,13.1755552,31.2294407,13.1755552z M96.8816605,23.1613903h-4.0824966l-0.0830612-1.3416672 C92.1538773,22.3819447,91.086937,23.5,88.9530411,23.5c-2.3191681,0-4.7724915-1.2522221-4.7724915-4.1847229s2.696106-3.9227772,5.1175003-4.0249996l3.3094406-0.1341667v-0.293889 c0-1.3863888-0.9838867-2.1083336-2.696106-2.1083336c-1.6802826,0-3.3605499,0.7474995-4.0250015,1.1755552l-1.1180496-2.7727776c1.1180496-0.5622225,3.1752701-1.3352776,5.6286087-1.3352776 c2.453331,0,3.8652725,0.5622225,4.9066696,1.5205564c1.015831,0.958333,1.5716629,2.2424994,1.5716629,4.4530554v7.3663902H96.8816605z M92.6458359,17.4177761l-2.1083374,0.1341686 c-1.3097229,0.0511093-2.0827713,0.6133327-2.0827713,1.5972214c0,1.0158329,0.8241653,1.6291676,1.9997253,1.6291676c1.1436081,0,1.9230499-0.7475014,2.1849899-1.2011108v-2.1594467H92.6458359z M84.1869431,10.0705557l-5.3922272,13.0908346h-3.980278l-5.3602753-13.0908337h4.4338837l2.9708328,8.2800007l2.945282-8.2800007h4.382782V10.0705557z M68.3233261,23.1550007h-4.2486115v-13.084445h4.2486115V23.1550007z M64.0747147,8.9652777V4.1672225h5.2069473L64.0747147,8.9652777z"/></svg>
+          <span class="title-rule"></span>
+          <h1 class="display title-text" data-fit data-fit-max="104" data-fit-min="56" data-fit-height="360"><span class="word">Q3:</span> <span class="word">100%</span> <span class="word">done,</span> <span class="word">Sam&#x27;s</span> <span class="word">&lt;take&gt;</span> <span class="word">&amp;</span> <span class="word">more</span> <span class="word">—</span> <span class="word">café</span></h1>
+          <p class="title-date">September 10, 2026</p>
+        </div>
+        <div class="pills"><span class="pill"><span class="pill-num" style="background:#0074E8;color:#FFFFFF">01</span>Tenant onboarding flow</span><span class="pill"><span class="pill-num" style="background:#8C4CBD;color:#FFFFFF">02</span>Export queue &amp; live progress</span><span class="pill"><span class="pill-num" style="background:#FBAD17;color:#333333">03</span>Audit trail &lt;history&gt;</span></div>
+      </section>
+      <section id="s-sec-01" class="clip scene" data-start="5.000" data-duration="2.500" style="color:#FFFFFF">
+        <span class="section-block" style="background:#0074E8"></span>
+        <div class="section-copy">
+          <p class="section-counter"><span class="section-num">01</span><span class="section-of">/ 03</span></p>
+          <h2 class="display section-about" data-fit data-fit-max="76" data-fit-min="44" data-fit-height="260"><span class="word">New</span> <span class="word">tenant</span> <span class="word">onboarding</span> <span class="word">flow,</span> <span class="word">first-run</span> <span class="word">experience</span></h2>
+          <p class="section-by">Created by Dana Reyes</p>
+          <div class="dots"><span class="dot is-current"></span><span class="dot"></span><span class="dot"></span></div>
+        </div>
+      </section>
+      <section id="s-clip-01" class="clip scene clip-bg" data-start="7.500" data-duration="6.125"><div class="fill"></div></section>
+      <div class="vwrap" id="vw-01">
+        <video id="v-01" src="assets/clips/clip01.mp4" data-start="7.500" data-duration="6.125" data-media-start="0.000" muted playsinline></video>
+      </div>
+      <audio id="a-01" src="assets/audio/clip01.wav" data-start="7.500" data-duration="6.125" data-volume="1"></audio>
+      <section id="ov-01" class="clip scene overlay" data-start="7.500" data-duration="6.125">
+          <div class="lt">
+            <span class="lt-bar" style="background:#0074E8"></span>
+            <div class="lt-body">
+              <div class="lt-top">
+                <h3 class="lt-about" data-fit data-fit-max="42" data-fit-min="30" data-fit-height="96">New tenant onboarding flow, first-run experience</h3>
+                <p class="lt-counter">01 / 03</p>
+              </div>
+              <p class="lt-by">Created by Dana Reyes</p>
+            </div>
+          </div>
+        <div class="progress"><span class="progress-seg"><span class="progress-fill is-current"></span></span><span class="progress-seg"></span><span class="progress-seg"></span></div>
+      </section>
+      <section id="s-sec-02" class="clip scene" data-start="13.625" data-duration="2.500" style="color:#FFFFFF">
+        <span class="section-block" style="background:#8C4CBD"></span>
+        <div class="section-copy">
+          <p class="section-counter"><span class="section-num">02</span><span class="section-of">/ 03</span></p>
+          <h2 class="display section-about" data-fit data-fit-max="76" data-fit-min="44" data-fit-height="260"><span class="word">Export</span> <span class="word">queue</span> <span class="word">&amp;</span> <span class="word">live</span> <span class="word">progress</span></h2>
+          <p class="section-by">Created by Priya Rao</p>
+          <div class="dots"><span class="dot"></span><span class="dot is-current"></span><span class="dot"></span></div>
+        </div>
+      </section>
+      <section id="s-clip-02" class="clip scene clip-bg" data-start="16.125" data-duration="5.000"><div class="fill"></div></section>
+      <div class="vwrap" id="vw-02">
+        <video id="v-02" src="assets/clips/clip02.mp4" data-start="16.125" data-duration="5.000" data-media-start="0.000" muted playsinline></video>
+      </div>
+      
+      <section id="ov-02" class="clip scene overlay" data-start="16.125" data-duration="5.000">
+          <div class="lt">
+            <span class="lt-bar" style="background:#8C4CBD"></span>
+            <div class="lt-body">
+              <div class="lt-top">
+                <h3 class="lt-about" data-fit data-fit-max="42" data-fit-min="30" data-fit-height="96">Export queue &amp; live progress</h3>
+                <p class="lt-counter">02 / 03</p>
+              </div>
+              <p class="lt-by">Created by Priya Rao</p>
+            </div>
+          </div>
+        <div class="progress"><span class="progress-seg"><span class="progress-fill"></span></span><span class="progress-seg"><span class="progress-fill is-current"></span></span><span class="progress-seg"></span></div>
+      </section>
+      <section id="s-sec-03" class="clip scene" data-start="21.125" data-duration="2.500" style="color:#333333">
+        <span class="section-block" style="background:#FBAD17"></span>
+        <div class="section-copy">
+          <p class="section-counter"><span class="section-num">03</span><span class="section-of">/ 03</span></p>
+          <h2 class="display section-about" data-fit data-fit-max="76" data-fit-min="44" data-fit-height="260"><span class="word">Audit</span> <span class="word">trail</span> <span class="word">&lt;history&gt;</span></h2>
+          <p class="section-by">Created by Sam O&#x27;Neil</p>
+          <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot is-current"></span></div>
+        </div>
+      </section>
+      <section id="s-clip-03" class="clip scene clip-bg" data-start="23.625" data-duration="2.062"><div class="fill"></div></section>
+      <div class="vwrap" id="vw-03">
+        <video id="v-03" src="assets/clips/clip03.mp4" data-start="23.625" data-duration="2.062" data-media-start="1.000" muted playsinline></video>
+      </div>
+      <audio id="a-03" src="assets/audio/clip03.wav" data-start="23.625" data-duration="2.062" data-volume="1"></audio>
+      <section id="ov-03" class="clip scene overlay" data-start="23.625" data-duration="2.062">
+          <div class="lt">
+            <span class="lt-bar" style="background:#FBAD17"></span>
+            <div class="lt-body">
+              <div class="lt-top">
+                <h3 class="lt-about" data-fit data-fit-max="42" data-fit-min="30" data-fit-height="96">Audit trail &lt;history&gt;</h3>
+                <p class="lt-counter">03 / 03</p>
+              </div>
+              <p class="lt-by">Created by Sam O&#x27;Neil</p>
+            </div>
+          </div>
+        <div class="progress"><span class="progress-seg"><span class="progress-fill"></span></span><span class="progress-seg"><span class="progress-fill"></span></span><span class="progress-seg"><span class="progress-fill is-current"></span></span></div>
+      </section>
+      <section id="s-end" class="clip scene" data-start="25.688" data-duration="5.000">
+        <div class="fill"></div>
+        <div class="end-wall" style="grid-template-columns:repeat(3,552px);justify-content:center"><figure class="end-card"><img src="assets/stills/clip01.jpg" alt="" /><figcaption class="end-card-copy"><p class="end-card-about">New tenant onboarding flow, first-run experience</p><p class="end-card-by">Dana Reyes</p></figcaption></figure><figure class="end-card"><img src="assets/stills/clip02.jpg" alt="" /><figcaption class="end-card-copy"><p class="end-card-about">Export queue &amp; live progress</p><p class="end-card-by">Priya Rao</p></figcaption></figure><figure class="end-card"><img src="assets/stills/clip03.jpg" alt="" /><figcaption class="end-card-copy"><p class="end-card-about">Audit trail &lt;history&gt;</p><p class="end-card-by">Sam O&#x27;Neil</p></figcaption></figure></div>
+        <div class="end-lockup">
+          <div class="end-copy">
+            <h2 class="display end-title" data-fit data-fit-max="72" data-fit-min="44" data-fit-height="170"><span class="word">Q3:</span> <span class="word">100%</span> <span class="word">done,</span> <span class="word">Sam&#x27;s</span> <span class="word">&lt;take&gt;</span> <span class="word">&amp;</span> <span class="word">more</span> <span class="word">—</span> <span class="word">café</span></h2>
+            <p class="end-date">September 10, 2026</p>
+          </div>
+          <svg class="end-mark" viewBox="0 0 97 24" aria-hidden="true"><path pathLength="1" stroke-dasharray="1" d="M23.3519421,0.5l-5.8522224,17.8633347l-2.4661112-8.292779h-3.961112l4.5552788,13.084445h4.2166653 L27.8049965,0.5H23.3519421z M8.2677746,18.3633347l-2.7983332-8.292779H1.4572191l4.5552778,13.084445h4.6127777 l1.8783331-5.5902786l-2.0316658-5.8202772L8.2677746,18.3633347z M56.4272194,15.9738884l6.4208336-5.9033327h-5.3474998 l-4.1208344,3.871666V4.1672225H49.597496v18.9877777h3.7822227v-5.2325001l5.1111107,5.2325001h5.1175003L56.4272194,15.9738884z M48.2749977,13.9741659c0,0-0.5111122-0.3513889-1.8144493-0.3513889c-0.9583321,0-1.7761078,0.5622225-2.0955544,0.9902782 c-0.3194427,0.4216671-0.664444,1.2713881-0.664444,2.7344427v5.8138905h-3.9674988V10.0705557h3.9674988l-0.0255585,1.8591671h0.0511093 c0.7411118-1.4311104,1.8336143-2.1147213,3.2391701-2.1147213c0.8752785,0,1.3097229,0.2619448,1.3097229,0.2619448v3.8972197H48.2749977z M31.2294407,23.5c-4.1591663,0-7.3088875-2.5874996-7.3088875-6.8297215s3.1497211-6.855278,7.3088875-6.855278s7.2833347,2.6130562,7.2833347,6.855278 S35.388607,23.5,31.2294407,23.5z M31.2294407,13.1755552c-1.8911114,0-2.9899979,1.4694443-2.9899979,3.4116659c0,1.9486122,1.0924988,3.4116669,2.9899979,3.4116669 c1.8655567,0,2.9899998-1.4694443,2.9899998-3.4116669S33.0949974,13.1755552,31.2294407,13.1755552z M96.8816605,23.1613903h-4.0824966l-0.0830612-1.3416672 C92.1538773,22.3819447,91.086937,23.5,88.9530411,23.5c-2.3191681,0-4.7724915-1.2522221-4.7724915-4.1847229s2.696106-3.9227772,5.1175003-4.0249996l3.3094406-0.1341667v-0.293889 c0-1.3863888-0.9838867-2.1083336-2.696106-2.1083336c-1.6802826,0-3.3605499,0.7474995-4.0250015,1.1755552l-1.1180496-2.7727776c1.1180496-0.5622225,3.1752701-1.3352776,5.6286087-1.3352776 c2.453331,0,3.8652725,0.5622225,4.9066696,1.5205564c1.015831,0.958333,1.5716629,2.2424994,1.5716629,4.4530554v7.3663902H96.8816605z M92.6458359,17.4177761l-2.1083374,0.1341686 c-1.3097229,0.0511093-2.0827713,0.6133327-2.0827713,1.5972214c0,1.0158329,0.8241653,1.6291676,1.9997253,1.6291676c1.1436081,0,1.9230499-0.7475014,2.1849899-1.2011108v-2.1594467H92.6458359z M84.1869431,10.0705557l-5.3922272,13.0908346h-3.980278l-5.3602753-13.0908337h4.4338837l2.9708328,8.2800007l2.945282-8.2800007h4.382782V10.0705557z M68.3233261,23.1550007h-4.2486115v-13.084445h4.2486115V23.1550007z M64.0747147,8.9652777V4.1672225h5.2069473L64.0747147,8.9652777z"/></svg>
+        </div>
+      </section>
+      <div class="fade" id="fade" data-layout-ignore></div>
+      <div class="wipe" data-layout-ignore>
+        <span class="wipe-panel" id="wipe-a"></span>
+        <span class="wipe-panel" id="wipe-b"></span>
+      </div>
+    </div>
+    <script>
+      window.REEL = {"id":"reel","transition":0.6,"accent":"#66CC66","lowerThird":{"in":0.6,"out":5},"segments":[{"kind":"title","start":0,"dur":5,"wipe":"#66CC66","dom":"s-title"},{"kind":"section","start":5,"dur":2.5,"wipe":"#0074E8","dom":"s-sec-01"},{"kind":"clip","start":7.5,"dur":6.125,"wipe":"#0074E8","dom":"s-clip-01","wrap":"vw-01","overlay":"ov-01"},{"kind":"section","start":13.625,"dur":2.5,"wipe":"#8C4CBD","dom":"s-sec-02"},{"kind":"clip","start":16.125,"dur":5,"wipe":"#8C4CBD","dom":"s-clip-02","wrap":"vw-02","overlay":"ov-02"},{"kind":"section","start":21.125,"dur":2.5,"wipe":"#FBAD17","dom":"s-sec-03"},{"kind":"clip","start":23.625,"dur":2.062,"wipe":"#FBAD17","dom":"s-clip-03","wrap":"vw-03","overlay":"ov-03"},{"kind":"end","start":25.688,"dur":5,"wipe":"#66CC66","dom":"s-end"}]};
+    </script>
+    <script src="assets/reel.js"></script>
+    <script>
+      (function () {
+        var registered = false;
+        function register() {
+          if (registered || !window.Reel || !window.gsap) return;
+          registered = true;
+          window.__timelines = window.__timelines || {};
+          window.__timelines.reel = window.Reel.build(document, window.gsap, window.REEL);
+        }
+        var fonts = document.fonts && document.fonts.ready;
+        if (fonts && typeof fonts.then === "function") fonts.then(register, register);
+        else register();
+        setTimeout(register, 3000);
+      })();
+    </script>
+  </body>
+</html>
+
+`;
+
+exports[`composition > the segment plan, cues, reel, and chapters 1`] = `
+{
+  "plan": [
+    {
+      "kind": "title",
+      "start": 0,
+      "duration": 5,
+      "clip_index": null,
+      "media_start": 0
+    },
+    {
+      "kind": "section",
+      "start": 5,
+      "duration": 2.5,
+      "clip_index": 0,
+      "media_start": 0
+    },
+    {
+      "kind": "clip",
+      "start": 7.5,
+      "duration": 6.125,
+      "clip_index": 0,
+      "media_start": 0
+    },
+    {
+      "kind": "section",
+      "start": 13.625,
+      "duration": 2.5,
+      "clip_index": 1,
+      "media_start": 0
+    },
+    {
+      "kind": "clip",
+      "start": 16.125,
+      "duration": 5,
+      "clip_index": 1,
+      "media_start": 0
+    },
+    {
+      "kind": "section",
+      "start": 21.125,
+      "duration": 2.5,
+      "clip_index": 2,
+      "media_start": 0
+    },
+    {
+      "kind": "clip",
+      "start": 23.625,
+      "duration": 2.062,
+      "clip_index": 2,
+      "media_start": 1
+    },
+    {
+      "kind": "end",
+      "start": 25.688,
+      "duration": 5,
+      "clip_index": null,
+      "media_start": 0
+    }
+  ],
+  "total": 30.688,
+  "chapters": "Q3: 100% done, Sam's <take> & more — café — 0:31\\n0:00  Title\\n0:05  New tenant onboarding flow, first-run experience — Dana Reyes\\n0:14  Export queue & live progress — Priya Rao\\n0:21  Audit trail <history> — Sam O'Neil\\n0:26  End\\n",
+  "reel": {
+    "id": "reel",
+    "transition": 0.6,
+    "accent": "#66CC66",
+    "lowerThird": {
+      "in": 0.6,
+      "out": 5
+    },
+    "segments": [
+      {
+        "kind": "title",
+        "start": 0,
+        "dur": 5,
+        "wipe": "#66CC66",
+        "dom": "s-title"
+      },
+      {
+        "kind": "section",
+        "start": 5,
+        "dur": 2.5,
+        "wipe": "#0074E8",
+        "dom": "s-sec-01"
+      },
+      {
+        "kind": "clip",
+        "start": 7.5,
+        "dur": 6.125,
+        "wipe": "#0074E8",
+        "dom": "s-clip-01",
+        "wrap": "vw-01",
+        "overlay": "ov-01"
+      },
+      {
+        "kind": "section",
+        "start": 13.625,
+        "dur": 2.5,
+        "wipe": "#8C4CBD",
+        "dom": "s-sec-02"
+      },
+      {
+        "kind": "clip",
+        "start": 16.125,
+        "dur": 5,
+        "wipe": "#8C4CBD",
+        "dom": "s-clip-02",
+        "wrap": "vw-02",
+        "overlay": "ov-02"
+      },
+      {
+        "kind": "section",
+        "start": 21.125,
+        "dur": 2.5,
+        "wipe": "#FBAD17",
+        "dom": "s-sec-03"
+      },
+      {
+        "kind": "clip",
+        "start": 23.625,
+        "dur": 2.062,
+        "wipe": "#FBAD17",
+        "dom": "s-clip-03",
+        "wrap": "vw-03",
+        "overlay": "ov-03"
+      },
+      {
+        "kind": "end",
+        "start": 25.688,
+        "dur": 5,
+        "wipe": "#66CC66",
+        "dom": "s-end"
+      }
+    ]
+  },
+  "cues": {
+    "bpm": 120,
+    "theme": "dark",
+    "total": 30.688,
+    "segments": [
+      {
+        "kind": "title",
+        "start": 0,
+        "dur": 5,
+        "index": null
+      },
+      {
+        "kind": "section",
+        "start": 5,
+        "dur": 2.5,
+        "index": 0
+      },
+      {
+        "kind": "clip",
+        "start": 7.5,
+        "dur": 6.125,
+        "index": 0
+      },
+      {
+        "kind": "section",
+        "start": 13.625,
+        "dur": 2.5,
+        "index": 1
+      },
+      {
+        "kind": "clip",
+        "start": 16.125,
+        "dur": 5,
+        "index": 1
+      },
+      {
+        "kind": "section",
+        "start": 21.125,
+        "dur": 2.5,
+        "index": 2
+      },
+      {
+        "kind": "clip",
+        "start": 23.625,
+        "dur": 2.062,
+        "index": 2
+      },
+      {
+        "kind": "end",
+        "start": 25.688,
+        "dur": 5,
+        "index": null
+      }
+    ],
+    "hits": [
+      {
+        "t": 0.95,
+        "kind": "chime"
+      },
+      {
+        "t": 4.7,
+        "kind": "whoosh"
+      },
+      {
+        "t": 5.25,
+        "kind": "tick"
+      },
+      {
+        "t": 7.2,
+        "kind": "whoosh"
+      },
+      {
+        "t": 13.325,
+        "kind": "whoosh"
+      },
+      {
+        "t": 13.875,
+        "kind": "tick"
+      },
+      {
+        "t": 15.825,
+        "kind": "whoosh"
+      },
+      {
+        "t": 20.825,
+        "kind": "whoosh"
+      },
+      {
+        "t": 21.375,
+        "kind": "tick"
+      },
+      {
+        "t": 23.325,
+        "kind": "whoosh"
+      },
+      {
+        "t": 25.388,
+        "kind": "whoosh"
+      },
+      {
+        "t": 26.588,
+        "kind": "thud"
+      },
+      {
+        "t": 27.288,
+        "kind": "chime"
+      }
+    ]
+  },
+  "snapshots": [
+    4.2,
+    7,
+    9.6,
+    15.62,
+    18.23,
+    23.12,
+    25.19,
+    28.49
+  ],
+  "poster": 4.2,
+  "manifest": {
+    "schema_version": 2,
+    "title": "Q3: 100% done, Sam's <take> & more — café",
+    "date": "2026-09-10",
+    "slug": "q3-100-done-sam-s-take-more-caf",
+    "generated_by": "tpm-highlights-video 2.0.0",
+    "theme": "dark",
+    "music": true,
+    "title_card": true,
+    "lower_thirds": true,
+    "section_cards": true,
+    "clips": [
+      {
+        "file": "<root>/a.mp4",
+        "created_by": "Dana Reyes",
+        "about": "New tenant onboarding flow, first-run experience",
+        "pill": "Tenant onboarding flow"
+      },
+      {
+        "file": "<root>/b.mov",
+        "created_by": "Priya Rao",
+        "about": "Export queue & live progress"
+      },
+      {
+        "file": "<root>/clips/c.mp4",
+        "created_by": "Sam O'Neil",
+        "about": "Audit trail <history>",
+        "in": 1,
+        "out": 3.0625
+      }
+    ],
+    "timing": {
+      "title_seconds": 5,
+      "section_seconds": 2.5,
+      "lower_third_in": 0.6,
+      "lower_third_out": 5,
+      "lower_third_fade": 0.3,
+      "transition_seconds": 0.6,
+      "end_slate_seconds": 5
+    },
+    "audio": {
+      "target_i": -16,
+      "target_tp": -1.5,
+      "target_lra": 11,
+      "fade_seconds": 0.2
+    }
+  }
+}
+`;

@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 
 const SKILL = join(import.meta.dirname, '..');
-const CUES = join(SKILL, 'tests/fixtures/golden/composition/cues.json');
+const CUES = join(SKILL, 'tests/fixtures/cues.json');
 
 /** The user's shell, not this test runner: no inherited NODE_OPTIONS or test-runner context. */
 function userEnv(): NodeJS.ProcessEnv {

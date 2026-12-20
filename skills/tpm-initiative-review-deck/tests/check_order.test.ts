@@ -25,7 +25,7 @@ function build(t: TestContext): { dir: string; plan: unknown; ids: string[] } {
     [
       BUILDER,
       '--extract',
-      join(FIXTURES, 'golden/extract_jira/default.json'),
+      join(FIXTURES, 'extract_jira_out.json'),
       '--authored',
       join(FIXTURES, 'authored.json'),
       '--out-dir',

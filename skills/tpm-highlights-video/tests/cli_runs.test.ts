@@ -1,8 +1,9 @@
 /**
- * Replays the outputs recorded from the Python assembler before it was ported
- * (`fixtures/golden/`), so the TypeScript port is held to the same text, plan, and composition.
- *
- * `ported()` lists every intended difference; anything else in the output must match exactly.
+ * Every command-line path and the generated composition, pinned against the approved output in
+ * cli_runs.test.ts.snapshot. The HyperFrames pin and the build-package versions are masked, so a
+ * Renovate bump leaves the snapshot alone. After an intended change, rerun with
+ *   node --test --test-update-snapshots skills/tpm-highlights-video/tests/cli_runs.test.ts
+ * and review the snapshot diff in the pull request as you would code.
  */
 import assert from 'node:assert/strict';
 import {
@@ -23,7 +24,6 @@ import {
   hasFields,
   isArrayOf,
   isBoolean,
-  isNumber,
   isRecord,
   isRecordOf,
   isString,
@@ -73,86 +73,18 @@ function maskPins(text: string): string {
 
 const SKILL = path.resolve(import.meta.dirname, '..');
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
-const GOLDEN = path.join(FIXTURES, 'golden');
 
 function fixture(name: string): string {
   return readFileSync(path.join(FIXTURES, name), 'utf8');
 }
 
-function golden(name: string): string {
-  return readFileSync(path.join(GOLDEN, name), 'utf8');
-}
-
-/** The HyperFrames pin the goldens were recorded at; Renovate moves the pin in assemble.ts. */
-const RECORDED_HYPERFRAMES = '0.8.81';
-
-/** The recording with the HyperFrames version it was made at swapped for the current pin. */
-function pinned(text: string): string {
-  return text.replaceAll(RECORDED_HYPERFRAMES, HYPERFRAMES_VERSION);
+/** Masks the versions Renovate moves, so a bump changes no snapshot. */
+function masked(text: string): string {
+  return maskPins(text).replaceAll(HYPERFRAMES_VERSION, '<hyperframes>');
 }
 
 const PROBES = parseJson(fixture('probes.json'), isRecord, 'probes.json');
-const DOCTOR = pinned(fixture('doctor.json'));
-
-/** The intended differences between the Python output and the TypeScript port. */
-function ported(text: string): string {
-  return pinned(text)
-    .replaceAll('assemble.py', 'assemble.ts')
-    .replaceAll('synth.mjs', 'synth.ts')
-    .replaceAll(
-      'npm registry for the npx calls only',
-      'npm registry for the npm and npx calls only'
-    )
-    .replaceAll('Node.js 22+', 'Node.js 26+')
-    .replaceAll('nvm install 22', 'nvm install 26')
-    .replace(
-      /^ {4}sudo (?:apt-get|dnf) install -y nodejs\n {4}needs sudo: the user runs this one; --install stops here$/gm,
-      '    nvm install 26\n    nvm is a shell function: the user runs this one; --install stops here'
-    )
-    .replaceAll(
-      'needs sudo: the user runs this one',
-      'needs administrator rights (sudo): the user runs this one'
-    )
-    .replaceAll(
-      'stops\n  before anything that needs sudo.',
-      'stops\n  before anything that needs administrator rights (sudo).'
-    )
-    .replaceAll(
-      'needs sudo, so it was not run',
-      'needs administrator rights (sudo), so it was not run'
-    )
-    .replaceAll('(never sudo) and exit', '(never as administrator) and exit')
-    .replace(
-      '  HyperFrames from the public registry for this command only.\n',
-      '  HyperFrames and the build packages from the public registry for this\n  command only.\n'
-    )
-    .replace(/^( {2}brand font: )/m, (_, label: string) => `${BUILD_DEPS_CHECK_LINES}${label}`)
-    .replace(
-      /^( {2}Commands \(composition = <root>\/out\/build\/composition\)\n)/m,
-      (_, header: string) => `${header}${buildDepsCommandLine(text)}`
-    );
-}
-
-const BUILD_DEPS_CHECK_LINES =
-  '  npm:           <root>/bin/npm\n' +
-  `  build deps:    ${MASKED_PINS} (installed into build/deps/ at render)\n`;
-
-/** The `[build deps]` line the dry run now lists first, derived from the recorded npx calls. */
-function buildDepsCommandLine(text: string): string {
-  const npm = text.includes('<root>/bin/npx') ? '<root>/bin/npm' : 'npm';
-  const registry = text.match(/npx -y --registry (\S+)/)?.[1];
-  const scope = registry ? ` --registry ${registry} --@fontsource:registry=${registry}` : '';
-  return `    [build deps] ${npm} ci --prefix <root>/out/build/deps --ignore-scripts --no-audit --no-fund --prefer-offline${scope}\n`;
-}
-
-/** JSON printed by Python (`5.0`, `", "` separators) compared by value instead of by text. */
-function normalizeReel(html: string): string {
-  const marker = 'window.REEL = ';
-  const start = html.indexOf(marker) + marker.length;
-  const end = html.indexOf(';\n', start);
-  const reel: unknown = JSON.parse(html.slice(start, end));
-  return `${html.slice(0, start)}${JSON.stringify(reel)}${html.slice(end)}`;
-}
+const DOCTOR = fixture('doctor.json').replaceAll('<hyperframes>', HYPERFRAMES_VERSION);
 
 function doctorWithoutChrome(): string {
   const data = parseJson(
@@ -296,36 +228,31 @@ interface CliCase {
   argv: string[];
   env: Record<string, string>;
   platform: NodeJS.Platform;
-  status: number;
-  stdout: string;
-  stderr: string;
 }
 
 const CASES = parseJson(
-  golden('cli.json'),
+  fixture('cli_cases.json'),
   isArrayOf(
     hasFields<CliCase>({
       name: isString,
       argv: isArrayOf(isString),
       env: isRecordOf(isString),
       platform: (value): value is NodeJS.Platform => isString(value),
-      status: isNumber,
-      stdout: isString,
-      stderr: isString,
     })
   ),
-  'cli.json'
+  'cli_cases.json'
 );
 
-describe('command line goldens recorded from the python assembler', () => {
-  test('every recorded case is replayed', () => {
-    assert.equal(CASES.length, 43);
+const asText = { serializers: [(text: string) => text] };
+
+describe('command line', () => {
+  test('every case has its own name', () => {
     assert.equal(new Set(CASES.map((c) => c.name)).size, CASES.length);
   });
 
   for (const recorded of CASES) {
-    test(recorded.name, () => {
-      const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'hv-golden-')));
+    test(recorded.name, (t) => {
+      const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'hv-cli-')));
       try {
         world(recorded.name, root);
         const unscrub = (text: string): string => text.replaceAll('<root>', root);
@@ -340,27 +267,17 @@ describe('command line goldens recorded from the python assembler', () => {
           err: (line) => err.push(line),
         });
         const scrub = scrubber(root);
-        const text = (lines: string[]): string => scrub(lines.map((line) => `${line}\n`).join(''));
-        assert.equal(status, recorded.status);
-        assert.equal(maskPins(text(out)), ported(recorded.stdout));
-        assert.equal(maskPins(text(err)), ported(recorded.stderr));
+        const text = (lines: string[]): string =>
+          masked(scrub(lines.map((line) => `${line}\n`).join('')));
+        t.assert.snapshot(
+          `status: ${status}\n== stdout\n${text(out)}== stderr\n${text(err)}`,
+          asText
+        );
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
     });
   }
-
-  test('the intended differences are the only edits made to the recordings', () => {
-    const recorded = CASES.map((c) => c.stdout + c.stderr).join('');
-    const after = ported(recorded);
-    assert.ok(recorded.includes('assemble.py'));
-    assert.ok(recorded.includes('Node.js 22+'));
-    assert.ok(recorded.includes('sudo apt-get install -y nodejs'));
-    assert.ok(!after.includes('assemble.py'));
-    assert.ok(!after.includes('Node.js 22+'));
-    assert.ok(!after.includes('install -y nodejs'));
-    assert.equal(after.split('nvm install 26').length - 1, 9);
-  });
 });
 
 const INFOS: Record<string, ClipInfo> = Object.fromEntries(
@@ -389,7 +306,7 @@ function composition(root: string, overrides: JsonObject = {}) {
 }
 
 function withRoot(fn: (root: string) => void): void {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'hv-golden-')));
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'hv-cli-')));
   try {
     fn(root);
   } finally {
@@ -397,39 +314,31 @@ function withRoot(fn: (root: string) => void): void {
   }
 }
 
-describe('composition goldens recorded from the python assembler', () => {
-  test('the segment plan, cues, reel, and chapters match', () => {
+describe('composition', () => {
+  test('the segment plan, cues, reel, and chapters', (t) => {
     withRoot((root) => {
       const { manifest, plan } = composition(root);
-      const expected = parseJson(golden('plan.json'), isRecord, 'plan.json');
       const scrub = scrubber(root);
-      assert.deepEqual(
-        plan.map((s) => ({
+      t.assert.snapshot({
+        plan: plan.map((s) => ({
           kind: s.kind,
           start: s.start,
           duration: s.duration,
           clip_index: s.clipIndex,
           media_start: s.mediaStart,
         })),
-        expected['plan']
-      );
-      assert.equal(totalDuration(plan), expected['total']);
-      assert.equal(chapterSummary(manifest, plan), expected['chapters']);
-      assert.deepEqual(
-        JSON.parse(JSON.stringify(reelPlan({ manifest, plan, tokens: loadTokens() }))),
-        expected['reel']
-      );
-      assert.deepEqual(JSON.parse(JSON.stringify(cueSheet(manifest, plan))), expected['cues']);
-      assert.deepEqual(snapshotTimes(manifest, plan), expected['snapshots']);
-      assert.equal(posterTime(plan), expected['poster']);
-      assert.deepEqual(
-        JSON.parse(scrub(JSON.stringify(manifestToDict(manifest)))),
-        expected['manifest']
-      );
+        total: totalDuration(plan),
+        chapters: chapterSummary(manifest, plan),
+        reel: reelPlan({ manifest, plan, tokens: loadTokens() }),
+        cues: cueSheet(manifest, plan),
+        snapshots: snapshotTimes(manifest, plan),
+        poster: posterTime(plan),
+        manifest: JSON.parse(scrub(JSON.stringify(manifestToDict(manifest)))) as unknown,
+      });
     });
   });
 
-  test('preparing the composition writes the same files, commands, and log', () => {
+  test('preparing the composition: files, commands, log, page, and cues', (t) => {
     withRoot((root) => {
       const { manifest, plan } = composition(root);
       const scrub = scrubber(root);
@@ -488,25 +397,20 @@ describe('composition goldens recorded from the python assembler', () => {
       const log = new BuildLog(path.join(root, 'out', 'build-log.txt'));
       prepareComposition({ tc, manifest, plan, comp, log, verbose: false, steps, modules });
 
-      const expected = parseJson(ported(golden('prepare.json')), isRecord, 'prepare.json');
       const files = readdirSync(comp, { recursive: true, encoding: 'utf8' })
         .map((file) => file.split(path.sep).join('/'))
         .sort();
-      assert.deepEqual(files, expected['files']);
-      assert.deepEqual(executed, expected['executed']);
-      assert.deepEqual(log.lines.slice(2).map(scrub), expected['log']);
-      assert.equal(
-        normalizeReel(readFileSync(path.join(comp, 'index.html'), 'utf8')),
-        normalizeReel(golden('composition/index.html'))
+      t.assert.snapshot(
+        JSON.parse(
+          masked(JSON.stringify({ files, executed, log: log.lines.slice(2).map(scrub) }))
+        ) as unknown
       );
-      assert.deepEqual(
-        JSON.parse(readFileSync(path.join(comp, 'cues.json'), 'utf8')),
-        JSON.parse(golden('composition/cues.json'))
-      );
+      t.assert.snapshot(masked(readFileSync(path.join(comp, 'index.html'), 'utf8')), asText);
+      t.assert.snapshot(readFileSync(path.join(comp, 'cues.json'), 'utf8'), asText);
     });
   });
 
-  test('the light theme composition without music matches', () => {
+  test('the light theme composition without music', (t) => {
     withRoot((root) => {
       const { manifest, plan } = composition(root, { theme: 'light', music: false });
       const assets: ClipAssets[] = manifest.clipInfos.map((inf, i) => {
@@ -525,7 +429,7 @@ describe('composition goldens recorded from the python assembler', () => {
         faces: fontFaces(),
         score: null,
       });
-      assert.equal(normalizeReel(html), normalizeReel(golden('composition-light.html')));
+      t.assert.snapshot(masked(html), asText);
     });
   });
 });

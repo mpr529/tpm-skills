@@ -1,7 +1,7 @@
 {
   "ok": false,
   "checks": [
-    { "name": "Version", "ok": true, "detail": "0.8.81" },
+    { "name": "Version", "ok": true, "detail": "<hyperframes>" },
     { "name": "Node.js", "ok": true, "detail": "v26.13.1" },
     { "name": "TTS (Kokoro)", "ok": false, "detail": "Not installed (optional)" },
     { "name": "BGM (MusicGen)", "ok": false, "detail": "Not installed (optional)" },
@@ -9,5 +9,5 @@
     { "name": "FFprobe", "ok": true, "detail": "ffprobe 9.0.2" },
     { "name": "Chrome", "ok": true, "detail": "cache: chrome-headless-shell" }
   ],
-  "_meta": { "version": "0.8.81", "updateAvailable": false }
+  "_meta": { "version": "<hyperframes>", "updateAvailable": false }
 }

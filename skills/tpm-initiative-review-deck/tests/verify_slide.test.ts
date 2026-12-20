@@ -25,7 +25,7 @@ function batches(): SlidesRequest[][] {
   const read = (rel: string): unknown =>
     JSON.parse(readFileSync(join(FIXTURES, rel), 'utf8')) as unknown;
   const d = sr.mergeInputs({
-    extract: read('golden/extract_jira/default.json'),
+    extract: read('extract_jira_out.json'),
     authored: read('authored.json'),
   });
   sr.assertReviewData(d, (errors) => assert.fail(errors.join('\n')));

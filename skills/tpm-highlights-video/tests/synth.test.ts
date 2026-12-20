@@ -9,7 +9,7 @@ import { hasFields, isArrayOf, isNumber, isString, readJson } from '../../../scr
 import { cardLevel, encodeWav, renderScore, type Cues } from '../scripts/synth.ts';
 
 const SYNTH = path.join(import.meta.dirname, '..', 'scripts', 'synth.ts');
-const GOLDEN = path.join(import.meta.dirname, 'fixtures', 'golden');
+const FIXTURES = path.join(import.meta.dirname, 'fixtures');
 const SR = 8000;
 
 interface SampleGolden {
@@ -25,7 +25,7 @@ const isSampleGolden = hasFields<SampleGolden>({
   right: isArrayOf(isNumber),
 });
 const SAMPLES = readJson(
-  path.join(GOLDEN, 'synth-samples.json'),
+  path.join(FIXTURES, 'synth-samples.json'),
   hasFields<{
     sampleRate: number;
     every: number;
@@ -192,7 +192,7 @@ test('the score matches what synth.mjs rendered, sample for sample', () => {
 
 test('the golden cue sheet renders the score synth.mjs rendered at 48 kHz', () => {
   const golden = readJson(
-    path.join(GOLDEN, 'composition', 'cues.json'),
+    path.join(FIXTURES, 'cues.json'),
     hasFields<Cues>({ total: isNumber, theme: isString }),
     'composition/cues.json'
   );

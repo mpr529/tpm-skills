@@ -26,7 +26,7 @@ const DECKS: [string, () => sr.ReviewData][] = [
     'basic',
     () =>
       review({
-        extract: read('golden/extract_jira/default.json'),
+        extract: read('extract_jira_out.json'),
         authored: read('authored.json'),
       }),
   ],
@@ -34,19 +34,19 @@ const DECKS: [string, () => sr.ReviewData][] = [
     'heads-up',
     () =>
       review({
-        extract: read('golden/extract_jira/default.json'),
+        extract: read('extract_jira_out.json'),
         authored: read('authored_heads_up.json'),
-        headsUp: read('golden/heads_up/default.json'),
+        headsUp: read('heads_up_out.json'),
       }),
   ],
   [
     'asks',
     () => {
       const d = sr.mergeInputs({
-        extract: read('golden/extract_jira/default.json'),
+        extract: read('extract_jira_out.json'),
         authored: read('authored_asks.json'),
       });
-      d['asks'] = read('golden/extract_asks/full.json');
+      d['asks'] = read('extract_asks_out.json');
       return assertReview(d);
     },
   ],
