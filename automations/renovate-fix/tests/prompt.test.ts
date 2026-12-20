@@ -120,11 +120,10 @@ test('caps its work for one run', () => {
     assertIncludes(prompt, cap);
 });
 
-test('keeps one fix pull request, updating the open one instead of opening another', () => {
-  assertIncludes(prompt, 'Step 5 updates it instead of opening another');
-  assertIncludes(prompt, 'If there are two or more, change nothing');
-  assertIncludes(prompt, 'git -c core.hooksPath=/dev/null merge --no-verify origin/master');
-  assertIncludes(prompt, 'git -c core.hooksPath=/dev/null reset --merge');
+test('keeps one fix pull request and never reuses an open one', () => {
+  assertIncludes(prompt, 'If there is one, Step 5 opens nothing this run');
+  assertIncludes(prompt, 'Never fetch, check out, merge, or push to it, whoever opened it.');
+  assertExcludes(prompt, 'merge --no-verify');
   assertIncludes(prompt, 'One commit per concern');
   assertIncludes(prompt, 'titled `chore(cursor-renovate-fix): <short summary>`');
 });
@@ -185,8 +184,25 @@ test('waits for a dispatched run and reads only a completed log', () => {
   assertIncludes(prompt, 'then wait for the rerun as for a `queued` or `in_progress` run');
 });
 
-test('fetches master before merging it into the open fix branch', () => {
-  assertIncludes(prompt, 'run `git fetch origin master <its branch>`, then');
+test('puts no branch name or path from GitHub or git into a shell command', () => {
+  assertIncludes(prompt, 'never type one into a shell command');
+  assertIncludes(prompt, "printf 'cursor/renovate-fix-%s\\n'");
+  assertIncludes(
+    prompt,
+    'ls-remote --exit-code --heads origin "$(cat /tmp/renovate-fix-branch.txt)"'
+  );
+  assertIncludes(prompt, 'checkout -b "$(cat /tmp/renovate-fix-branch.txt)" origin/master');
+  assertIncludes(prompt, 'push --no-verify -u origin "$(cat /tmp/renovate-fix-branch.txt)"');
+  assertIncludes(prompt, '`headRefOid` is exactly 40 lowercase hexadecimal characters');
+  assertIncludes(prompt, '--commit <headRefOid>');
+  assertIncludes(prompt, 'while IFS= read -r path; do');
+  assertIncludes(
+    prompt,
+    '`git log --format=%H origin/master..HEAD` must list only commits this run made'
+  );
+  assertExcludes(prompt, '<head branch>');
+  assertExcludes(prompt, '<fix branch>');
+  assertExcludes(prompt, '<its branch>');
 });
 
 test('reports to #pmo-app-alerts in three short sentences per issue', () => {
