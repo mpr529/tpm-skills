@@ -6,6 +6,7 @@ import test from 'node:test';
 
 import {
   allPrompts,
+  assertCredentialBan,
   assertDraftPullRequests,
   assertGhFailureNotSwallowed,
   assertGitHooksSkipped,
@@ -15,7 +16,9 @@ import {
   assertNewFilesOnlyAsTests,
   assertScopeFenceChecksItsFile,
   assertNoRepoCodeCommands,
+  assertNamesThisRepoOnly,
   assertNoRiskAcceptance,
+  assertNoSecretShapes,
   assertSkipsWhileOwnPrIsOpen,
   assertWatchesCiAndCapsRepairs,
   runsOnAFixedDay,
@@ -78,6 +81,12 @@ for (const { name, prompt, readme } of prompts) {
   test(`${name}: no wording accepts the risk of running the tree's code`, () => {
     assertNoRiskAcceptance(prompt);
     assertNoRiskAcceptance(readme);
+  });
+
+  test(`${name}: bans credentials, carries no secret, and names only this repo`, () => {
+    assertCredentialBan(prompt);
+    assertNoSecretShapes(prompt);
+    assertNamesThisRepoOnly(prompt);
   });
 
   test(`${name}: the README does not call the Cursor UI cron a time zone`, () => {
