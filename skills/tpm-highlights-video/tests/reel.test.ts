@@ -326,6 +326,13 @@ test('theme.css and the template leave every transform to GSAP', () => {
   }
 });
 
+test('the fitted lower-third heading is not a clipping box', () => {
+  const css = stripCssComments(composition('theme.css'));
+  const rule = /\.lt-about\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(rule, /font-size/);
+  assert.doesNotMatch(rule, /overflow\s*:\s*hidden|max-height/);
+});
+
 test('reel.js and the template stay deterministic: no randomness, clocks, or infinite repeats', () => {
   for (const file of ['reel.js', 'index.template.html']) {
     const found = stripJsComments(composition(file)).match(NONDETERMINISTIC);

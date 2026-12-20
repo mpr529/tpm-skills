@@ -6,7 +6,7 @@ description: >-
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
-  version: "2.6.25"
+  version: "2.6.26"
   updated: "2026-12-20"
 ---
 
@@ -129,7 +129,8 @@ Match the exit code `assemble.ts` returned.
 | 3 | invalid manifest or inputs | Fix every listed item in one pass; re-interview if attribution or a pill label is missing. |
 | 4 | a render step failed | Show the failing step and the log tail from `build-log.txt`; for `hyperframes check`, the findings name the element at fault. |
 
-- **An npm login error (`E401`, `ENEEDAUTH`) or `EINTEGRITY`:** see `references/toolchain_setup.md`.
+- **An npm login error (`E401`, `E403`, `ENEEDAUTH`) or `EINTEGRITY`:** see `references/toolchain_setup.md`.
+- **Rendering on a Cursor Cloud Agent (Linux):** pass `--npm-registry https://registry.npmjs.org` on every assembler command and check for Node 26 or newer first; see the Cursor Cloud Agents section of `references/toolchain_setup.md`.
 - **`too long for its title-card pill`:** ask the user for a shorter `pill` label (Step 4).
 - **An older manifest that fails validation:** see Task 2 step 3.
 - **A clip is invalid or the assembly step fails:** report the failing clip or script error, validate the clip list before assembling, and stop rather than render a reel with a missing section.

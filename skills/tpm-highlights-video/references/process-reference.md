@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.25
+**Version:** 2.6.26
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/cli_runs.test.ts` p
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.26 | 2026-12-20 | TPM Skills Repository | Lower-third headings no longer clip their descenders, which failed hyperframes check on Linux; documented rendering on Cursor Cloud Agents (public-registry fallback, Node 26, Chrome) |
 | 2.6.25 | 2026-12-20 | TPM Skills Repository | Process reference describes the snapshot tests that replace the retired Python goldens. |
 | 2.6.24 | 2026-12-19 | TPM Skills Repository | Bump hyperframes to 0.10.36. |
 | 2.6.23 | 2026-12-18 | TPM Skills Repository | Bump hyperframes to 0.10.35. |
