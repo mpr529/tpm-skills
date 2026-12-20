@@ -1,4 +1,19 @@
 #!/usr/bin/env bash
+# Runs in checks / marketplace-sync-install before any pnpm, beside the git SSH key and the
+# Artifactory login, against Workiva/ai-marketplace's unpinned master. pnpm and the hook of their
+# one config dependency run there, so this fails closed on anything that could make pnpm fetch or
+# run other code:
+# - pnpm-workspace.yaml: ASCII only, plain block-style top-level keys on ALLOWED_KEYS (so no
+#   pnpmfile:), and exactly one configDependencies entry, @workiva/pnpm-plugin-config with a version
+#   and an optional +<integrity> (no link:, file:, or other source). Flow style, ? keys, anchors,
+#   aliases, tags, quoted keys, tabs, and any line it cannot classify fail.
+# - pnpm-lock.yaml: every line that mentions resolution or tarball, in any case or quoting, is the
+#   one-line `resolution: {integrity: sha512-...}`, optionally with a tarball on ARTIFACTORY_NPM_PREFIX.
+# - No .npmrc anywhere in the checkout, and no root .pnpmfile.* or pnpmfile.*.
+# It checks the plugin version's shape, not its value: the accepted risk is a malicious plugin
+# version published to Artifactory. A new top-level key in their workspace file fails until it is
+# added to ALLOWED_KEYS with a test in scripts/marketplace-pnpm-guard.test.ts. The job does not pass
+# --config.ignore-pnpmfile=true: that drops the plugin's hooks, and the frozen install then fails.
 set -euo pipefail
 export LC_ALL=C
 

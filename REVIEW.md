@@ -96,45 +96,14 @@ In order:
   has a test that fails when it breaks, and that a test is not weakened to make a changed doc
   pass. Tests import the shared helpers `scripts/skill-smoke.ts`, `scripts/test-json.ts` and `scripts/assert-defined.ts` and never copy them (`pnpm validate:skills` fails on a copy); tests read JSON through `parseJson`/`readJson`, not `JSON.parse(...) as T`.
   `pnpm run test:skills` runs every `skills/*/tests/*.test.{js,ts}`.
-- CI runs `test:node` in `checks / skills` and `test:skills` in `checks / skill-tests`, once each and in parallel, with `TEST_REPORTS_DIR`
-  set so each adds a JUnit reporter beside the spec output; `scripts/junit-group-by-file.ts` wraps the
-  cases node:test writes directly under `<testsuites>` in one `<testsuite>` per file (Skynet drops
-  them otherwise), and `gha-upload-test-reports` then sends each job's `test-reports/` to Skynet, failures
-  included (`if: ${{ !cancelled() }}` on both steps). Push back on adding a
-  suite back to the gha-ts `additional-checks` (it would run twice and report nothing to Skynet) or
-  on a reporter flag that changes what a local `pnpm test` prints. `scripts/workflows.test.ts` pins this.
-- `checks / skill-evaluator` writes SkillEvaluator's JUnit (`-r json,markdown,junit`, gathered
-  into `skill-evaluator-reports/junit/`), and `checks / skill-evaluator-report` uploads it to Skynet
-  from the stored artifact. Push back on `id-token: write`, a checkout, or a `run` step in either
-  job's place: the scanners never run beside an OIDC grant, and the upload job runs only
-  `download-artifact` and `gha-upload-test-reports`. `scripts/workflows.test.ts` pins this.
-- `automations/verify-maintain/` holds the weekday `verify-maintain` automation (`0 12 * * 1-5`, the same cron and `cursor/verify-maintain-<skill>-<YYYYMMDD>` branches as tpm-utility-apps; it skips while an earlier `cursor/verify-maintain-*` PR is open, or a `cursor/test-upkeep-*` one from before the rename). A change to its
-  `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
-  (`automations/*/tests/*.test.ts`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
-  fixes`) stay inside one `skills/<skill>/` folder plus template fixes (`templates/skill/tests/`);
-  a diff that touches `.github/`, `aviary.yaml`, other InfoSec-owned files, or a `scripts/` file other than
-  the validators the prompt names (`validate-skills`, `skill-package-rules`, `skill-hygiene`,
-  `skill-test-coverage`, `docs-lib`, `json-file`, `junit-group-by-file`, `frontmatter`, and their
-  existing tests) is 🔴, because CI, shell, and gate bugs stay report-only; a validator fix has a
-  test CI saw fail first and removes no check; a harness fix goes in
-  `scripts/skill-smoke.ts`, any change under a skill outside `tests/`
-  needs a version bump (hand-edited), every fix needs a test that CI saw fail on a proof commit, the run executes no repo code and skips git hooks, the PR is a draft, and the body lists fixes under
-  Tests, Drift, Harness bugs, Skill bugs. The prompt posts to Slack #pmo-app-alerts only when a PR
-  opens or a run fails (no @-mentions), and a Slack failure never changes the outcome. The prompt automations (`cloud-build`, `slack-digest`,
-  `nightwatch`, `post-merge-review`) test through `automations/*/tests/prompt.test.ts` and the shared
-  `automations/prompt_checks.ts` (`pnpm run test:node`); keep it TypeScript, with no Python test.
-
-- `automations/prose-pass/` holds the monthly prose pass (`/unslop`, `/technical-writing`). A change to
-  its `PROMPT.md` bumps `promptVersion`. The prompt keeps the credential bans, the one-PR rule, the
-  installed-skill check, the PR title (`chore(cursor-prose): monthly prose pass (<YYYY-MM>)`, no Jira
-  or TPMO key), and a write set of `README.md`, `CONTRIBUTING.md`, and `process-reference.md` files that excludes
-  `AGENTS.md`, `REVIEW.md`, `SKILL.md` bodies, `references/`, `.github/`, `scripts/`, `package.json`, lockfiles, and InfoSec files. It
-  runs no code from the checkout (no install, tests, `ci`, format, `bump:skill`, SkillEvaluator, or
-  `preserved.ts`; version bumps are hand edits) and skips git hooks (`-c core.hooksPath=/dev/null`, plus
-  `--no-verify` on commit and push), because the VM holds the git, gh, and Slack logins; CI checks the draft
-  PR. A change that makes it run repo code, or that reads PR text, is a finding. A weaker counts check (fewer
-  guarded words, counts, or no word-level diff in the PR body) is a finding. Step 2 resumes from the marker commit the last merged run left on master (`git log`, `sed`, and `grep -F`; no PR text is read) and otherwise uses the calendar rotation. Slack posts only for a created PR
-  or a failed run.
+- CI runs `test:node` in `checks / skills` and `test:skills` in `checks / skill-tests`, each writing a
+  JUnit report that `gha-upload-test-reports` sends to Skynet ([`.github/workflows/README.md`](.github/workflows/README.md)).
+  Push back on adding a suite back to the gha-ts `additional-checks` (it would run twice and report
+  nothing to Skynet) or on a reporter flag that changes what a local `pnpm test` prints.
+  `scripts/workflows.test.ts` pins this.
+- `checks / skill-evaluator-report` uploads SkillEvaluator's JUnit from the stored artifact. Push back
+  on `id-token: write`, a checkout, or a `run` step in it or in `checks / skill-evaluator`: the
+  scanners never run beside an OIDC grant. `scripts/workflows.test.ts` pins this.
 
 ### Security, secrets & logging
 
@@ -143,18 +112,6 @@ In order:
 - No tokens, private URLs, or signed links in skill text or references. Env var names go in
   `.github/scripts/.env.example`.
 - `.agents/` planning files are never committed.
-- `automations/ts-best-practices/` holds the scheduled pstack automation (monthly). A
-  change to its `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans, the one-PR
-  rule, the installed-skill check (a vendored copy of the skill is a finding), the PR title
-  (`chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)`, no
-  Jira or TPMO key), and a write set of code under `skills/` and `templates/` that excludes
-  `.github/`, `scripts/`, `aviary.yaml`, and any credential or permissions change. It skips git hooks
-  (checkout, commit, and push use `-c core.hooksPath=/dev/null` and `--no-verify`) and makes version bumps
-  as hand edits. It reads only code already merged on master, never PR or comment text, and it runs no code from the checkout
-  (no install, typecheck, tests, `ci`, format, or SkillEvaluator), because the VM holds the git, gh, and
-  Slack logins; CI checks the draft PR. A change that makes it run repo code, or that reads PR text, is a
-  finding. Slack posts only
-  for a created PR or a failed run. The README's stub and cron match the prompt and the test.
 
 ### External APIs & side effects
 
@@ -166,7 +123,25 @@ In order:
   new post, create, and transition steps by reading.
 - A skill that needs an MCP server says which one and what to do when it is missing.
 - Scheduled or unattended modes name exactly what they are pre-approved to do.
-- A Cursor automation under `automations/<name>/` (`PROMPT.md`, `README.md`, and a prompt test: `tests/prompt.test.ts`, built on `automations/prompt_checks.ts`) goes live on merge. Check that the prompt keeps the credential bans, its read-only or post-only limits, and a bumped `promptVersion`, and that the README's paste-in stub is unchanged and the prompt test still matches the prompt. A new automation brings all three. A PR that removes, renames, or moves a path, script, `pnpm run` name, tool, lockfile, file type, skill, or convention also updates every `automations/*/PROMPT.md` that names it, with its prompt test and a `promptVersion` bump (`git grep -n '<old name>' -- automations` finds them). A prompt the PR leaves naming something it retired is a finding, and so is any prompt a PR touches that names a path, command, or file that no longer exists. A prompt that runs an installed plugin skill (No Comments runs pstack's `no-comments`) must invoke the installed copy; a vendored copy of the skill in the repo is a finding. An automation that can push or open a PR (Nightwatch, No Comments, Skill Review, TS Best Practices, Post Merge Review, Prose Pass, test upkeep) runs no code from the checkout (no install, formatter, test, `ci`, validator, or `bump:skill`), because the VM holds the git, gh, and Slack logins, and it leaves every check to CI on the draft PR. Every git command that can fire a hook (checkout, reset, commit, merge, push, revert) is written `git -c core.hooksPath=/dev/null ...`, and commit, merge, and push add `--no-verify`, since `.husky/pre-commit` runs lint-staged. [`automations/prompt_checks.test.ts`](automations/prompt_checks.test.ts) runs that rule over every prompt in the repo with `allPrompts()` (the wide `commandsIn` scan of code spans, fenced lines, and every shell heredoc body, where only a `/tmp` text file is skipped, and only when each use of its name is a data flag tied to its command (`gh ... --body-file`, `gh release ... --notes-file`, `git commit -F` or `--file`; a bare `--file` or `-F` on another tool does not count), the name appears nowhere else, and no `cd /tmp` or `/tmp` glob can reach it, so a heredoc run through `source`, `.`, `chmod +x`, or `bash -e` is scanned like any other, `assertInlineScriptsSafe` over inline `node` scripts, `assertGitHooksSkipped`, `assertGhFailureNotSwallowed`, `assertInlineScriptsPinned`, and `assertNoRiskAcceptance` over each prompt and README, `REVIEW.md` and `AGENTS.md`), so a new automation is covered without a test edit. A prompt change that runs repo code or drops hook skipping is a finding (hook-firing git commands are matched through global options, including long ones and quoted `-c` or `-C` values, such as `git --no-pager commit`, `git --git-dir=/work/repo.d push`, and `git -c user.name='A B' commit`, and a `-c alias.<name>=` definition is rejected because it can hide a hook-firing command), and so is any full `gh` invocation (flags, `gh api <path>`, or `gh <group> <verb> <arg>`) that has no `|| echo "<what> failed"` tail, or whose tail is something else (`|| true`, `|| echo 0`), or that redirects stderr (`2>/dev/null`, `2>>`, `&>`), which turns a failed `gh` call into an empty result. A prompt that repairs a red check from CI logs bounds the repair to a file scope (`git ls-files ... | sort > /tmp/<name>-scope.txt`, or an `origin/master` diff fence), and treats CI as green only when the list has at least one run, every run has a `conclusion`, and every `conclusion` is `success`, `skipped` or `neutral` (an empty list is never green: CI could not be read); any other (`failure`, `cancelled`, `timed_out`, `action_required`, `stale`, `startup_failure`) is not green (`assertWatchesCiAndCapsRepairs`, which applies to every prompt that opens a PR). A fence built on a scope file starts with `test -s` on it (`assertScopeFenceChecksItsFile`), the repair scope is mechanical (a `git ls-files` list or an `origin/master` diff fence, never a sentence), and the only new files an automation may create are test files under `skills/<name>/tests/` and `templates/skill/tests/`, exempted in every fence with the anchored `grep -vE '^(skills/[^/]+|templates/skill)/tests/'`, or bounded to the run's own skill as `^(skills/<skill>|templates/skill)/tests/` (the filter must equal one of the two forms exactly, because a later pipe stage can only hide paths), never a loose `/tests/` match (`assertNewFilesOnlyAsTests`, which keys on the added-paths (`--diff-filter` with an `A`) and untracked-paths (`git ls-files --others` or `-o`) fences a prompt runs, not on one sentence, so it covers `verify-maintain` too). A prompt that opens a PR and stages with `git add` also runs an untracked-paths fence, because `git diff` never lists an untracked file. Each inline `node` script a prompt carries is pinned to a fixture in `automations/<name>/tests/inline-node-<n>.txt` (`assertInlineScriptsPinned`), so changing one is a reviewed change to a checked-in file, and a heredoc that is never closed fails `commandsIn`. An automation opens every pull request as a draft: `assertDraftPullRequests` requires `DRAFT` on any prompt that uses the Cursor pull request tool or `gh pr create` (with `--draft`), and rejects "ready for review", `gh pr ready`, `draft: false`, and marking a PR ready, so a person decides when a draft is reviewed. A prompt that opens a PR also watches CI on it, because the run can run no check itself: `assertWatchesCiAndCapsRepairs` requires `gh run list ... || echo "gh run list failed"`, `gh run view --log-failed`, a numeric cap on repair pushes, the rule that a failed listing stops the pushes and says CI could not be read, and leaving the PR a draft when CI stays red, and it rejects "for the reviewer to see" and "never blocks this run" wording that leaves a red check unrepaired. A monthly or weekly automation skips its run while its previous PR is still open, found by its own `cursor/<name>-` branch prefix, and a failed `gh pr list` stops the run instead of counting as none open (`assertSkipsWhileOwnPrIsOpen`, which applies to any README whose cron fires on a fixed day of the month or on fewer than five weekdays, such as `1`, `1,3`, or a stepped `*/2`). The Cursor UI cron is UTC and does not follow daylight saving time: each automation README's Trigger line gives the UTC cron and the Central time it targets (`assertUtcSchedule`), and none calls the cron a time zone. The shared automations (No Comments, TS Best Practices, Prose Pass, test upkeep) run at the same cron in tpm-utility-apps, and each README says so. No Comments keeps every constraint comment (`do not remove`, `must`, `keep in sync with`, `required by`, `intentionally`) and never deletes one.
+- A Cursor automation under `automations/<name>/` (`PROMPT.md`, `README.md`, `tests/prompt.test.ts`) goes
+  live on merge. Check that the prompt keeps the credential bans and the write limits its README
+  states, bumps `promptVersion`, and still matches its prompt test and the README's
+  paste-in stub. A new automation brings all three. A PR that retires a path, script, `pnpm run` name,
+  tool, lockfile, file type, skill, or convention updates every prompt that names it, with its prompt
+  test and a `promptVersion` bump (`git grep -n '<old name>' -- automations`); a prompt left naming
+  something that no longer exists is a finding.
+- [`automations/prompt_checks.test.ts`](automations/prompt_checks.test.ts) holds every prompt to the
+  shared rules, so a new automation is covered without a test edit: it runs no code from the checkout
+  (the VM holds the git, gh, and Slack logins), every hook-firing git command skips hooks
+  (`git -c core.hooksPath=/dev/null`, plus `--no-verify` on commit, merge, and push), no `gh` failure is
+  swallowed (`|| true`, `2>/dev/null`), a repair stays inside a mechanical file scope and adds new files
+  only as tests, inline `node` scripts are pinned to `tests/inline-node-<n>.txt` fixtures, every PR is
+  a DRAFT, a run that opens a PR watches CI and caps its repair pushes, a monthly or weekly run skips
+  while its own PR is open, and each README gives its cron in UTC with the Central time it targets.
+  The helpers in `automations/prompt_checks.ts` say exactly what each rule accepts. Push back on a
+  change that weakens one of them, makes a prompt read PR or comment text, or vendors a copy of an
+  installed plugin skill (No Comments runs pstack's `no-comments`, and never deletes a constraint
+  comment).
 
 ### UI & accessibility
 
@@ -211,16 +186,12 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `package.json` ("Node <major> or newer") and run `node $SK/scripts/<name>.ts`;
   `scripts/docs-drift.test.ts` fails a skill whose docs state another Node floor or name a script
   it does not ship.
-- gha-ts runs `checks / check-project-references` (`@workiva/eslint-plugin-type-integrity
-  validate`) only on `master` pushes, with `continue-on-error`, and reports it only to Splunk, so
-  it can be red behind a green run. `scripts/type-integrity.test.ts` runs the same rules on every
-  PR: each tracked `.ts` file is in the `include` of a `tsconfig*.json` beside its nearest
-  `package.json` (a config in a subfolder, or one reached only through `references`, does not
-  count), every `tsconfig*.json` sets `files` or `include` (`"files": []` for a base config), and
-  `typecheck` is `tsc -b`. That is why the root holds one config per area: `tsconfig.scripts.json` (repo tooling),
-  `tsconfig.automations.json` (`automations/`), and `tsconfig.skills.json` (skill scripts and tests),
-  not `scripts/tsconfig.json`. Push back on a fix that weakens that test instead of the
-  tsconfig.
+- gha-ts runs `checks / check-project-references` only on `master` pushes, reporting to Splunk, so
+  `scripts/type-integrity.test.ts` runs the same rules on every PR: each tracked `.ts` file is in the
+  `include` of a `tsconfig*.json` beside its nearest `package.json`, and every config sets `files` or
+  `include`. That is why the root holds one config per area (`tsconfig.scripts.json`,
+  `tsconfig.automations.json`, `tsconfig.skills.json`). Push back on a fix that weakens that test
+  instead of the tsconfig.
 - Workflow changes follow BUGBOT's workflow secret rules: tag pins (never commit SHAs), top-level
   `contents: read` in every workflow with wider grants on the job that needs them,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
@@ -232,15 +203,12 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   waiting), on a gated condition that is not `!= 'false'` (an empty output must run the job), on a
   path list that leaves out something the job reads, and on narrowing a push, a tag or a manual run.
   `.github/scripts/ci-changes.test.ts` and `scripts/workflows.test.ts` pin this.
-- `checks / bump-gate` lets rmconsole's `Bump version to N` push and its tag skip CI. On the tag,
-  only `checks / skills` runs (`checks / skill-tests` skips, since the merge commit's run tested the same tree): the release publishes its build, and its Verify Latest Skynet
-  Result step needs the JUnit report `checks / skills` uploads. Push back on a change that skips it
-  on a tag, or that moves the `gha-upload-test-reports` step to a job that skips on the tag. The verdict comes from
-  `.github/scripts/ci-bump-only.ts`, which checks the commit's content: one parent, one commit in
-  the push, and a diff of nothing but `version` in `package.json`; on a tag the commit must also be
-  among the last 50 commits of `origin/master`, or full CI runs. Push back on a gate keyed on the
-  author, the message, or a path filter, and on a job condition that drops `!cancelled()`. Without
-  it, a skipped or failed gate would skip that job instead of running it.
+- `checks / bump-gate` lets rmconsole's `Bump version to N` push and its tag skip CI, judged by
+  `.github/scripts/ci-bump-only.ts` from the commit's content (one parent, one commit, a diff of only
+  `version` in `package.json`). On the tag only `checks / skills` runs, because the release's Verify
+  Latest Skynet Result step needs its JUnit report. Push back on a gate keyed on the author, the
+  message, or a path filter, on skipping `checks / skills` on a tag, and on a job condition that drops
+  `!cancelled()`.
 - Skill scripts are `.ts` files, and Node refuses to strip types under `node_modules`. `checks / skills`
   runs `scripts/smoke-installed-package.ts` on the packed tarball: a script run in place from the
   installed package must fail with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`, and a copy outside
@@ -253,26 +221,18 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `checks / skill-evaluator` installs SkillEvaluator and SkillSpector with
   `scripts/install-skill-evaluator.sh`. Push back on Python code, a Python test, or uv anywhere else.
 - Shell code must stay portable to a Mac (bash 3.2, BSD tools), dash and Actions: `scripts/posix-shell.test.ts` (in `pnpm run test:node`) fails a `*.sh` file that neither declares bash nor avoids bashisms, and bash 4 or GNU-only flags (`sed -i` with no suffix, `date -d`, `stat -c`, `grep -P`, `readlink -f`, `timeout`) in `*.sh` files and skill shell blocks outside `.cursor/`. Push back on a `portable-ok:` marker with no real reason.
-- `checks / cloud-agent` in `ci.yml` runs the real `.cursor/setup.sh` (the `install` command in
-  `.cursor/environment.json`) on every PR that touches what it installs from (`CLOUD_AGENT_PATHS` in `.github/scripts/ci-changes.ts`). Its only shim is `CLOUD_AGENT_CI=1`, which skips the
-  `cursor` hostname check and nothing else; the wk install and `wk login` run with the job's
-  `GITHUB_TOKEN` as `GH_TOKEN`, which `setup.sh` unsets before `pnpm install`. Push back on a copy
-  of the install steps, a fake `hostname`, a workflow-level `paths:` filter (job-level gating through `checks / changes` is the one allowed), a cache, a step that skips `wk login`, `ensure_node`, or
-  `ensure_pnpm`, and any new secret, `id-token`, or write permission on the job. The install runs
-  lifecycle scripts on PR code as the VM does; that is deliberate. A red run on a Node or pnpm
-  bump is the check working: fix `.cursor/setup.sh`, not the job. In
-  `scripts/cloud-agent-setup.test.ts`, the tests that run setup.sh's real GNU `cp`, `mv`, and
-  `stat` take `SKIP_WITHOUT_GNU`, so they skip on macOS but never when `CI` is set; push back on a
-  skip that also applies under CI.
-- `setup.sh` installs Node from nodejs.org, checked against the release's `SHASUMS256.txt`, beside
-  the live copy under `/usr/local/lib` and swapped in only once complete (`swap_in_dir`), switching
-  the `node` link last; pnpm comes from Artifactory (`npm pack` of `pnpm` and
-  `@pnpm/exe.<platform>`) the same way. Push back on nvm, Corepack, a GitHub release for pnpm, an
-  install that writes over the live copy, a Node checksum taken from anywhere but the release's
-  `SHASUMS256.txt`, and a uv or Python install on the VM. `setup.sh` reads `devEngines` with
-  `sed` because it runs before Node is installed. Push back on bringing back `.nvmrc` or a
-  top-level `packageManager`: `devEngines` is the one place Node and pnpm versions live.
-  Its `version` keys stay last in each object, with no trailing comma, or Rosie's bump rewrites them.
+- `checks / cloud-agent` runs the real `.cursor/setup.sh` on every PR that touches what it installs
+  from (`CLOUD_AGENT_PATHS` in `.github/scripts/ci-changes.ts`). Its only shim is `CLOUD_AGENT_CI=1`,
+  which skips the hostname check and nothing else. Push back on a copy of the install steps, a fake
+  `hostname`, a workflow-level `paths:` filter, a cache, a step that skips `wk login`, `ensure_node`,
+  or `ensure_pnpm`, a new secret, `id-token`, or write permission on the job, and a
+  `SKIP_WITHOUT_GNU` skip that also applies under CI. A red run on a Node or pnpm bump is the check
+  working: fix `.cursor/setup.sh`, not the job.
+- `setup.sh` installs Node from nodejs.org (checked against that release's `SHASUMS256.txt`) and pnpm
+  from Artifactory, each beside the live copy and swapped in once complete. Push back on nvm, Corepack,
+  a GitHub release for pnpm, an install over the live copy, a uv or Python install on the VM, and
+  bringing back `.nvmrc` or a top-level `packageManager` (`devEngines` is the one place Node and pnpm
+  versions live, and its `version` keys stay last in each object or Rosie's bump rewrites them).
 - A `pull_request` `branches` filter in `ci.yml` is `['**']`, never `['*']`: `*` stops at `/`, so
   a pull request stacked on a `cursor/...` branch would get no CI. `scripts/workflows.test.ts`
   checks it.
@@ -282,69 +242,33 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `.cursor/` setup installs pnpm from Artifactory only; Node (nodejs.org) and `wk`
   (wk-backend's installer script, unpinned by design) are the only outside downloads. Push back on a new one unless the PR says
   Artifactory has no route for it.
-- `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a release tag
-  and its commit), SkillSpector (a release wheel checked against its SHA-256), Gitleaks (a
-  release checked against its checksums file, whose SHA-256 is pinned), and Semgrep (a PyPI
-  version, required in CI through `SKILLEVALUATOR_REQUIRE_SEMGREP=1`), resolving Python
-  dependencies as of the newest pinned PyPI upload (only Semgrep installs from PyPI, so only Semgrep is held 7 days there; a late or missing SkillSpector entry never fails the install), from pypi.org and github.com with no credentials, then runs `scripts/skill-evaluator-gate.ts`: SkillEvaluator
-  Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
-  as shipped; `security` on a staged copy without `scripts/`, `tests/` and
-  binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
-  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author`, `tags`, `version` or `updated` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `scripts/docs-drift.test.ts` enforces it), a
-  `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
-  to hide a finding, a pin bump without `pnpm run test:node`, or a new pin in
-  `scripts/install-skill-evaluator.sh` with no Renovate custom manager (`scripts/renovate-config.test.ts`
-  fails on one). Renovate compiles a regex manager's `matchStrings` with the `g` flag alone, so
-  `^` and `$` anchor to the whole file: push back on an anchored pattern (the same test fails when
-  a manager finds no pin), a `_SHA256` or `_COMMIT` line moved away from its `_VERSION` line, or a
-  `minimumReleaseAge` rule that could match a `Workiva/` action. A new HIGH finding or an
-  INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in
-  [CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check).
-- `automations/skill-review/` is the weekly Skill Review Cursor automation (`PROMPT.md`, `README.md`, and a TypeScript prompt test, `tests/prompt.test.ts`, built on `automations/prompt_checks.ts` and run by `pnpm run test:node`; keep it TypeScript, with no Python test), and it goes live on merge. Check that the prompt keeps the credential bans and the no-API-key rule, installs and runs no third-party tool and no code from the checkout in the agent session (no package manager, scanner, formatter, validator, `bump:skill`, or test suite; version bumps are four hand edits, the budget script is an inline Node script that imports only `node:fs`, and Tier 1 and every other check are left to CI on its fix PR), limits its edits to low-risk text in Markdown files under `skills/` (patch bump and changelog row per skill, a plain-words single-quoted summary, no non-Markdown file, no baseline, waiver, or policy change), keeps judgment calls in the PR body, and has a bumped `promptVersion`, and that the README's paste-in stub is unchanged and `tests/prompt.test.ts` still matches the prompt.
-- The `marketplace-sync-install` + `marketplace-sync` pair in `ci.yml` packs this repo and runs
-  Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master` on every PR
-  that touches what the tarball holds (`MARKETPLACE_PATHS` in `.github/scripts/ci-changes.ts`) and every
-  push to `master` (not tags). It fails the build `merge-requirements` waits on. An error that
-  names `plugins/tpm-skills/` or `tpm-skills danglingLinks` is ours to fix. Anything else is a break
-  on their `master`: raise it with ai-enablement rather than changing the job. Push back on copying
-  their checks into the job instead of running theirs. Their `master` is unpinned, so
-  `marketplace-sync-install` (git SSH key, Artifactory login) installs with lifecycle scripts off,
-  but pnpm (the version their `packageManager` names) and the hook of their one config dependency,
-  `@workiva/pnpm-plugin-config`, run beside the credentials. A guard step
-  (`scripts/check-marketplace-pnpm-config.sh`, text tools only) runs before any pnpm and parses
-  their `pnpm-workspace.yaml` fail-closed: it accepts only ASCII, plain block-style top-level keys
-  on an allowlist (so no `pnpmfile:`), and one `configDependencies` entry,
-  `@workiva/pnpm-plugin-config` with a version and an optional `+<integrity>` (not `link:`,
-  `file:`, or any other source). Flow style, `?` keys, anchors, aliases, tags, quoted keys, tabs, a
-  BOM-hidden line, and any line it cannot classify fail, and so does a `.npmrc` anywhere in
-  their checkout (pnpm reads its registry, which would let a dependency come from another host;
-  pnpm 11.16 ignored a nested one in a probe, but the guard fails closed), a root `.pnpmfile.*`,
-  or `pnpmfile.*`. The guard also reads their `pnpm-lock.yaml`, because pnpm fetches a config
-  dependency from the `tarball:` the lockfile names: every line that mentions `resolution` or `tarball`,
-  in any case or quoting, must be the one-line `    resolution: {integrity: sha512-...}`, optionally
-  with a `tarball:` under our Artifactory npm registry. A tarball on another host, a git or
-  directory source, a block, explicit-key (`? resolution`), quoted or flow spelling, a `?` key,
-  anchor, alias, tag, unbalanced quote, or a backslash fails. The lockfile gets the same BOM and CRLF normalization as the workspace
-  file, so a CRLF lockfile passes; a CR that is not part of a CRLF line end fails. The CI ordering
-  test requires the guard before the Artifactory login and every step other than checkout, the SSH
-  key and the clone. The guard checks the version's shape, not its value, so the plugin's version is
-  not pinned. Their `pnpm-workspace.yaml` gaining a new top-level key fails the guard until the key
-  is added to `ALLOWED_KEYS` in the script, with a test in `scripts/marketplace-pnpm-guard.test.ts`. The accepted risk is a malicious plugin
-  version published to Artifactory. Push back on
-  `--config.ignore-pnpmfile=true` there: it drops the plugin's hooks (its release-age exclusion for
-  `@workiva/*`), and the frozen install then fails on the supply-chain policy and the lockfile's
-  `pnpmfileChecksum`. Their validator also skips the plugin-sync drift check without
-  `pnpm run fetch:vendored` and still prints "Marketplace validation passed"; the job does not run
-  it, because that would run their code beside credentials or need network access without them.
-  `marketplace-sync` runs their scripts with `permissions: {}` and no
-  credentials. Push back on any step that runs their code in the install job, or adds a credential
-  or OIDC to the run job.
+- `checks / skill-evaluator` is blocking: SkillEvaluator Tier 1 with `--no-llm` and `--min-score 80`,
+  with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to
+  HIGH, from tools `scripts/install-skill-evaluator.sh` pins and hash-checks
+  ([CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check)). Push back on a waiver
+  or baseline file, a lowered `--min-score`, a weaker policy, `continue-on-error`, a credential or OIDC
+  grant, an unpinned install, a new pin with no Renovate custom manager, an anchored `matchStrings`
+  pattern (Renovate compiles them with `g` alone, so `^` and `$` anchor to the whole file), and a
+  skill's prose reworded to hide a finding rather than fix it.
+- The `marketplace-sync-install` + `marketplace-sync` pair runs Workiva/ai-marketplace's own
+  `sync:skills` and `validate:marketplace` on this repo's tarball against their unpinned `master`. An
+  error that names `plugins/tpm-skills/` or `tpm-skills danglingLinks` is ours; anything else is
+  theirs, so raise it with ai-enablement. The install job holds the credentials and runs no lifecycle
+  scripts, after `scripts/check-marketplace-pnpm-config.sh` checks their pnpm config fail-closed (its
+  header lists what it accepts, and `scripts/marketplace-pnpm-guard.test.ts` pins it); the run job
+  has `permissions: {}` and no credentials. Push back on copying their checks into the job, running
+  their code in the install job, a credential or OIDC grant on the run job, a guard key added with no
+  test, and `--config.ignore-pnpmfile=true` (it drops the plugin's hooks, and the frozen install then
+  fails).
 - The skill hygiene gate (`scripts/skill-hygiene.ts`, run by `pnpm validate:skills`) fails a skill
   with a hardcoded `*.workiva.net`, `*.atlassian.net`, or `https://*.workiva.com` host, a vendored
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
   in `scripts/validate_skills.config.json` or a `hygiene-ignore` marker needs a real reason; push back
   on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
-- The evaluator-regression rules (`scripts/skill-package-rules.ts`, `scripts/skill-script-lint.ts` and the checks in `scripts/validate-skills.ts`) fail a skill that loses a cleared SkillEvaluator fix: author email, `Not for:`, the standard sections, error and validation wording in Troubleshooting, action verbs in Instructions, variation selectors, code or data in `references/`, any `.py` file, fonts outside `references/brand/fonts/`, built-in command words in the `Triggers:` list (TR2), `run_script`, phone-number-like text, stray emails, and script lint. A PR that deletes or weakens one of these rules or its test needs a stated reason ([CONTRIBUTING.md — Evaluator rules the validator keeps](CONTRIBUTING.md#evaluator-rules-the-validator-keeps)).
+- The evaluator-regression rules (`scripts/skill-package-rules.ts`, `scripts/skill-script-lint.ts`,
+  `scripts/validate-skills.ts`) keep every SkillEvaluator fix this repo has cleared. A PR that deletes or
+  weakens one, or its test, needs a stated reason
+  ([CONTRIBUTING.md — Evaluator rules the validator keeps](CONTRIBUTING.md#evaluator-rules-the-validator-keeps)).
 - An npm package a skill installs at build is an exact pin in `DEPS` in its `scripts/setup.ts`
   with its sha512 in `INTEGRITY`, installed with `npm ci --ignore-scripts` from a lockfile
   `setup.ts` writes; Renovate bumps the version through the `setup.ts` regex manager and
