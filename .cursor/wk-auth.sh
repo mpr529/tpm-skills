@@ -2,8 +2,12 @@
 # Shared Workiva auth for Cloud Agent install/start. Source it; do not run it.
 set -euo pipefail
 
-# wk comes from wk-backend's own installer, which installs the wk build wk-backend currently
-# serves to ~/.wk/bin. Nothing is pinned, so there is no version to bump (tpm-docs does the same).
+# wk is installed from wk-backend's attested releases: ensure_wk_cli() fetches the latest tag,
+# downloads the binary and its Sigstore bundle, and installs only after `gh attestation verify`
+# passes pinned to Workiva/wk (adapted from Workiva/wk's docs/cloud-agent-install.md, as in
+# ai-marketplace #179). Same file as tpm-skills, tpm-utility-apps, and tpm-docs; keep the copies
+# in step. Merge only after Workiva/wk#2016 lands (it follows the wk-backend deploy that serves
+# the attested downloads).
 WK_BACKEND_URL="https://h.inf.workiva.net/s/wk-backend"
 
 # Login shells read this file; the first line of ~/.bashrc sources it for every
@@ -38,27 +42,61 @@ ensure_wk_cli() {
     echo "wk is not installed and this is not a Cloud Agent VM" >&2
     return 1
   fi
-  local installer token
+  local token
   token="$(gh auth token 2>/dev/null)" || token=""
   if [ -z "${token}" ]; then
     echo "gh auth token is empty; wk-backend needs it to install wk" >&2
     return 1
   fi
-  installer="$(mktemp)"
-  if ! curl -fsSL -o "${installer}" "${WK_BACKEND_URL}/install.sh"; then
-    rm -f "${installer}"
-    echo "could not download the wk installer from wk-backend" >&2
+  # Verified install (see the header): download the attested binary for this arch and install
+  # it only after `gh attestation verify` passes against its bundle. No unverified fallback.
+  local arch asset auth latest tag tmp
+  case "$(uname -m)" in
+    x86_64) arch=amd64 ;;
+    aarch64 | arm64) arch=arm64 ;;
+    *)
+      echo "no wk build for $(uname -m)" >&2
+      return 1
+      ;;
+  esac
+  asset="wk.linux-${arch}"
+  auth="Authorization:Token ${token}"
+  if ! latest="$(curl -fsSL -H "${auth}" "${WK_BACKEND_URL}/cli/version/latest")"; then
+    echo "could not fetch the latest wk version from wk-backend" >&2
     return 1
   fi
-  # The installer reads the gh token from HOMEBREW_GITHUB_API_TOKEN, so the token never appears in
-  # an argument list. stdin is closed so its one prompt (removing an old /usr/local/bin/wk) cannot
-  # wait for input.
-  if ! HOMEBREW_GITHUB_API_TOKEN="${token}" bash "${installer}" </dev/null; then
-    rm -f "${installer}"
-    echo "wk-backend's wk installer failed" >&2
+  # sed extraction, no python3: the setups avoid depending on interpreters they did not
+  # install (setup.sh parses package.json with sed for the same reason). A misread tag still
+  # fails the attestation check below, which is the authoritative gate.
+  tag="$(printf '%s' "${latest}" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+  case "${tag}" in
+    v[0-9]*) ;;
+    *)
+      echo "unexpected wk version: ${tag}" >&2
+      return 1
+      ;;
+  esac
+  tmp="$(mktemp -d)"
+  if ! curl -fsSL -H "${auth}" -o "${tmp}/${asset}" "${WK_BACKEND_URL}/dl/wk/${tag}/${asset}" ||
+    ! curl -fsSL -H "${auth}" -o "${tmp}/${asset}.sigstore.json" "${WK_BACKEND_URL}/dl/wk/${tag}/${asset}.sigstore.json"; then
+    rm -rf "${tmp}"
+    echo "could not download wk ${tag} from wk-backend" >&2
     return 1
   fi
-  rm -f "${installer}"
+  if ! gh attestation verify "${tmp}/${asset}" --bundle "${tmp}/${asset}.sigstore.json" \
+    --repo Workiva/wk \
+    --signer-workflow Workiva/wk/.github/workflows/workflow.yml \
+    --source-ref "refs/tags/${tag}"; then
+    rm -rf "${tmp}"
+    echo "wk ${tag} failed attestation verification; refusing to install" >&2
+    return 1
+  fi
+  if ! install -D -m 0755 "${tmp}/${asset}" "${HOME}/.wk/bin/wk"; then
+    rm -rf "${tmp}"
+    echo "could not install wk ${tag} to ~/.wk/bin/wk" >&2
+    return 1
+  fi
+  rm -rf "${tmp}"
 }
 
 # Ubuntu's stock ~/.bashrc returns immediately for non-interactive shells, so

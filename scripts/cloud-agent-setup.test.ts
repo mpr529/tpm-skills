@@ -1045,40 +1045,67 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
     assert.doesNotMatch(code, /\bgh\b|GITHUB_TOKEN|api\.github\.com|github\.com/);
   });
 
-  test('wk-auth.sh installs wk only through the wk-backend installer, with no pin to bump', () => {
+  test('wk-auth.sh installs wk only through the attestation-verified wk-backend bootstrap', () => {
     const wkAuth = readFileSync(WK_AUTH_SH, 'utf8');
     assert.deepEqual(urlHosts(wkAuth), ['h.inf.workiva.net']);
-    assert.match(wkAuth, /"\$\{WK_BACKEND_URL\}\/install\.sh"/);
-    assert.doesNotMatch(wkAuth, /WK_VERSION|WK_SHA256|\/dl\/wk\//);
+    assert.match(wkAuth, /"\$\{WK_BACKEND_URL\}\/cli\/version\/latest"/);
+    assert.match(wkAuth, /\/dl\/wk\/\$\{tag\}\//);
+    assert.match(wkAuth, /gh attestation verify/);
+    assert.ok(wkAuth.includes('--repo Workiva/wk'));
+    assert.ok(wkAuth.includes('--signer-workflow Workiva/wk/.github/workflows/workflow.yml'));
+    assert.ok(wkAuth.includes('--source-ref "refs/tags/${tag}"'));
+    assert.doesNotMatch(wkAuth, /install\.sh|WK_VERSION|WK_SHA256/);
   });
 
-  test('ensure_wk_cli runs the wk-backend installer with the gh token in its environment only', (t) => {
+  test('ensure_wk_cli installs only the attestation-verified wk binary', (t) => {
+    const stubs = [
+      'cloud_agent_vm() { return 0; }',
+      'uname() { if [ "$1" = "-m" ]; then echo x86_64; else echo Linux; fi; }',
+      'gh() {',
+      '  echo "gh $*" >> "$CALLS"',
+      '  if [ "$1" = "auth" ]; then echo gho_test_token; return 0; fi',
+      '  if [ "$1" = "attestation" ] && [ "${WK_TEST_ATTEST_FAIL:-}" = "1" ]; then return 1; fi',
+      '  return 0',
+      '}',
+      'curl() {',
+      '  echo "curl $*" >> "$CALLS"',
+      '  local out="" url=""',
+      '  while [ $# -gt 0 ]; do',
+      '    case "$1" in',
+      '      -o) out="$2"; shift 2 ;;',
+      '      http*) url="$1"; shift ;;',
+      '      *) shift ;;',
+      '    esac',
+      '  done',
+      '  case "$url" in',
+      '    */cli/version/latest) printf \'%s\' \'{"version":"v9.9.9"}\' ;;',
+      "    *.sigstore.json) printf '%s' '{}' > \"$out\" ;;",
+      "    */dl/wk/v9.9.9/wk.linux-amd64) printf '%s\\n' '#!/bin/bash' 'echo wk 9.9.9' > \"$out\" ;;",
+      '    *) echo "unexpected curl url: $url" >&2; return 1 ;;',
+      '  esac',
+      '}',
+      'ensure_wk_cli',
+    ].join('\n');
     const dir = tempDir(t, 'wk-install-');
-    const run = runShell({
-      dir,
-      body: [
-        'cloud_agent_vm() { return 0; }',
-        'gh() { echo "gh $*" >> "$CALLS"; echo gho_test_token; }',
-        'curl() {',
-        '  echo "curl $*" >> "$CALLS"',
-        '  local out=""',
-        '  while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done',
-        '  printf \'%s\\n\' \'echo "installer token=$HOMEBREW_GITHUB_API_TOKEN args=$#" >> "$CALLS"\' > "$out"',
-        '}',
-        'ensure_wk_cli',
-      ].join('\n'),
-    });
+    const run = runShell({ dir, body: stubs });
     assert.equal(run.status, 0, run.stderr);
+    assert.match(run.calls, /\/cli\/version\/latest/);
+    assert.match(run.calls, /Authorization:Token gho_test_token/);
+    assert.match(run.calls, /\/dl\/wk\/v9\.9\.9\/wk\.linux-amd64/);
     assert.match(
       run.calls,
-      /^curl -fsSL -o \S+ https:\/\/h\.inf\.workiva\.net\/s\/wk-backend\/install\.sh$/m
+      /gh attestation verify \S+ --bundle \S+\.sigstore\.json --repo Workiva\/wk --signer-workflow Workiva\/wk\/\.github\/workflows\/workflow\.yml --source-ref refs\/tags\/v9\.9\.9/
     );
-    assert.match(run.calls, /^installer token=gho_test_token args=0$/m);
-    assert.doesNotMatch(
-      run.calls,
-      /^curl .*gho_test_token/m,
-      'the token stays out of curl arguments'
-    );
+    assert.doesNotMatch(run.calls, /install\.sh/);
+    const installed = join(dir, '.wk/bin/wk');
+    assert.match(readFileSync(installed, 'utf8'), /echo wk 9\.9\.9/);
+    assert.notEqual(lstatSync(installed).mode & 0o111, 0, 'installed wk is executable');
+
+    const failDir = tempDir(t, 'wk-install-fail-');
+    const failed = runShell({ dir: failDir, body: stubs, env: { WK_TEST_ATTEST_FAIL: '1' } });
+    assert.equal(failed.status, 1, failed.stderr);
+    assert.match(failed.stderr, /failed attestation verification/);
+    assert.equal(present(join(failDir, '.wk/bin/wk')), false);
   });
 
   test('setup.sh and start.sh install no uv and sync no Python project', () => {
