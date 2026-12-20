@@ -1055,9 +1055,11 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
     assert.ok(wkAuth.includes('--signer-workflow Workiva/wk/.github/workflows/workflow.yml'));
     assert.ok(wkAuth.includes('--source-ref "refs/tags/${tag}"'));
     assert.doesNotMatch(wkAuth, /install\.sh|WK_VERSION|WK_SHA256/);
+    assert.ok(wkAuth.includes('--config -'));
+    assert.doesNotMatch(wkAuth, /-H "\$\{auth\}"/);
   });
 
-  test('ensure_wk_cli installs only the attestation-verified wk binary', (t) => {
+  test('ensure_wk_cli installs only the attestation-verified wk binary', SKIP_WITHOUT_GNU, (t) => {
     const stubs = [
       'cloud_agent_vm() { return 0; }',
       'uname() { if [ "$1" = "-m" ]; then echo x86_64; else echo Linux; fi; }',
@@ -1069,6 +1071,7 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
       '}',
       'curl() {',
       '  echo "curl $*" >> "$CALLS"',
+      '  case " $* " in *" --config "*) cat >> "$CALLS.config" ;; esac',
       '  local out="" url=""',
       '  while [ $# -gt 0 ]; do',
       '    case "$1" in',
@@ -1090,7 +1093,11 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
     const run = runShell({ dir, body: stubs });
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.calls, /\/cli\/version\/latest/);
-    assert.match(run.calls, /Authorization:Token gho_test_token/);
+    assert.doesNotMatch(run.calls, /Authorization:Token/);
+    assert.match(
+      readFileSync(join(dir, 'calls.config'), 'utf8'),
+      /Authorization:Token gho_test_token/
+    );
     assert.match(run.calls, /\/dl\/wk\/v9\.9\.9\/wk\.linux-amd64/);
     assert.match(
       run.calls,

@@ -34,6 +34,17 @@ as_root() {
   fi
 }
 
+# wk-backend requests with the gh token supplied on stdin through curl's --config, never
+# in argv: /proc/<pid>/cmdline is world-readable, the same containment wk_login gets from
+# HOMEBREW_GITHUB_API_TOKEN.
+wk_backend_curl() {
+  local token="$1"
+  shift
+  curl -fsSL --config - "$@" <<EOF
+header = "Authorization:Token ${token}"
+EOF
+}
+
 ensure_wk_cli() {
   if command -v wk >/dev/null 2>&1; then
     return 0
@@ -50,7 +61,7 @@ ensure_wk_cli() {
   fi
   # Verified install (see the header): download the attested binary for this arch and install
   # it only after `gh attestation verify` passes against its bundle. No unverified fallback.
-  local arch asset auth latest tag tmp
+  local arch asset latest tag tmp
   case "$(uname -m)" in
     x86_64) arch=amd64 ;;
     aarch64 | arm64) arch=arm64 ;;
@@ -60,8 +71,7 @@ ensure_wk_cli() {
       ;;
   esac
   asset="wk.linux-${arch}"
-  auth="Authorization:Token ${token}"
-  if ! latest="$(curl -fsSL -H "${auth}" "${WK_BACKEND_URL}/cli/version/latest")"; then
+  if ! latest="$(wk_backend_curl "${token}" "${WK_BACKEND_URL}/cli/version/latest")"; then
     echo "could not fetch the latest wk version from wk-backend" >&2
     return 1
   fi
@@ -77,8 +87,8 @@ ensure_wk_cli() {
       ;;
   esac
   tmp="$(mktemp -d)"
-  if ! curl -fsSL -H "${auth}" -o "${tmp}/${asset}" "${WK_BACKEND_URL}/dl/wk/${tag}/${asset}" ||
-    ! curl -fsSL -H "${auth}" -o "${tmp}/${asset}.sigstore.json" "${WK_BACKEND_URL}/dl/wk/${tag}/${asset}.sigstore.json"; then
+  if ! wk_backend_curl "${token}" -o "${tmp}/${asset}" "${WK_BACKEND_URL}/dl/wk/${tag}/${asset}" ||
+    ! wk_backend_curl "${token}" -o "${tmp}/${asset}.sigstore.json" "${WK_BACKEND_URL}/dl/wk/${tag}/${asset}.sigstore.json"; then
     rm -rf "${tmp}"
     echo "could not download wk ${tag} from wk-backend" >&2
     return 1
