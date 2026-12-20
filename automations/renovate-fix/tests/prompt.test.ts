@@ -182,6 +182,7 @@ test('waits for a dispatched run and reads only a completed log', () => {
   assertIncludes(prompt, 'If none appears, the run outcome is `blocked`');
   assertIncludes(prompt, 'it is stuck: report it in Slack, skip the log read below');
   assertIncludes(prompt, 'Once the run has completed, read its log with');
+  assertIncludes(prompt, 'then wait for the rerun as for a `queued` or `in_progress` run');
 });
 
 test('fetches master before merging it into the open fix branch', () => {
