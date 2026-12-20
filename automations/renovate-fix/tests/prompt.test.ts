@@ -177,6 +177,17 @@ test('never edits the approved postUpgradeTasks command list', () => {
   assertIncludes(readme, 'except `scripts/renovate-config.test.ts`');
 });
 
+test('waits for a dispatched run and reads only a completed log', () => {
+  assertIncludes(prompt, 'until a `workflow_dispatch` run created after your dispatch appears');
+  assertIncludes(prompt, 'If none appears, the run outcome is `blocked`');
+  assertIncludes(prompt, 'it is stuck: report it in Slack, skip the log read below');
+  assertIncludes(prompt, 'Once the run has completed, read its log with');
+});
+
+test('fetches master before merging it into the open fix branch', () => {
+  assertIncludes(prompt, 'run `git fetch origin master <its branch>`, then');
+});
+
 test('reports to #pmo-app-alerts in three short sentences per issue', () => {
   assertIncludes(prompt, 'channel ID C0C8F5G6DDJ (#pmo-app-alerts), using the ID');
   assertIncludes(prompt, 'write three short sentences: what went wrong, why it went wrong');

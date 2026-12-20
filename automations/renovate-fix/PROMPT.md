@@ -26,11 +26,11 @@ Find the time with `TZ=America/Chicago date` and `date -u`. List the workflow's 
 
 Expected: a run with event `schedule` created today at or after 14:15 UTC. GitHub can start a scheduled run late, so if there is none yet, run `sleep 300` and list again, until 15:15 UTC.
 
-- Still `queued` or `in_progress`: `sleep 300` and list again, for up to 30 minutes.
+- Still `queued` or `in_progress`: `sleep 300` and list again, for up to 30 minutes. If it has still not completed, it is stuck: report it in Slack, skip the log read below, and go to Step 2.
 - Concluded `failure`: read it with `gh run view -R Workiva/tpm-skills <databaseId> --log-failed || echo "gh run view failed"`. A registry or network failure (an Artifactory or JFrog 5xx, an HTTP 401 on `@workiva/pnpm-plugin-config`, a timeout, a GitHub outage, a rate limit) is infrastructure: rerun it once with the `gh run rerun` command above and patch nothing for it. Any other failure (a config validation error, a Renovate crash, a `postUpgradeTasks` error) is diagnosed like a pull request issue in Step 4.
-- No `schedule` run by 15:15 UTC: this is a triggering issue (the schedule did not fire, or the workflow is disabled). Dispatch the workflow once with the `gh workflow run` command above, and report it in Slack. Say in the same message that a dispatched run requests no auto-merge, so its pull requests wait for the next scheduled run or a person.
+- No `schedule` run by 15:15 UTC: this is a triggering issue (the schedule did not fire, or the workflow is disabled). Dispatch the workflow once with the `gh workflow run` command above, and report it in Slack. Say in the same message that a dispatched run requests no auto-merge, so its pull requests wait for the next scheduled run or a person. Then run `sleep 300` and list again, for up to 10 minutes, until a `workflow_dispatch` run created after your dispatch appears, and wait for it as for a `queued` or `in_progress` run above. If none appears, the run outcome is `blocked`: report it in Slack, skip the log read below, and go to Step 2.
 
-Read the run's log with `gh run view -R Workiva/tpm-skills <databaseId> --log || echo "gh run view failed"`. From its "Echo Renovate Report" step, note each branch with an artifact error or a problem at level 50 or above (the workflow skips auto-merge for those). From its "Set auto-merge on renovate PRs" step, note which pull requests and head commits it requested auto-merge for.
+Once the run has completed, read its log with `gh run view -R Workiva/tpm-skills <databaseId> --log || echo "gh run view failed"`. From its "Echo Renovate Report" step, note each branch with an artifact error or a problem at level 50 or above (the workflow skips auto-merge for those). From its "Set auto-merge on renovate PRs" step, note which pull requests and head commits it requested auto-merge for.
 
 ## Step 2: open pull requests
 
@@ -69,7 +69,7 @@ Read each failure with `gh run view -R Workiva/tpm-skills <databaseId> --log-fai
 
 Only if Step 4 found at least one issue to fix on master. Every fix goes to master, never to a `renovate/*` branch.
 
-- If Step 2 found an open fix pull request, run `git fetch origin <its branch>`, then `git -c core.hooksPath=/dev/null checkout -b <its branch> origin/<its branch>` and `git -c core.hooksPath=/dev/null merge --no-verify origin/master`. If that merge conflicts, undo it with `git -c core.hooksPath=/dev/null reset --merge`, change nothing, and report that the open fix pull request needs a person. Skip every issue its description already lists for the same Renovate pull request and head commit.
+- If Step 2 found an open fix pull request, run `git fetch origin master <its branch>`, then `git -c core.hooksPath=/dev/null checkout -b <its branch> origin/<its branch>` and `git -c core.hooksPath=/dev/null merge --no-verify origin/master`. If that merge conflicts, undo it with `git -c core.hooksPath=/dev/null reset --merge`, change nothing, and report that the open fix pull request needs a person. Skip every issue its description already lists for the same Renovate pull request and head commit.
 - Otherwise run `git fetch origin master` and `git -c core.hooksPath=/dev/null checkout -b cursor/renovate-fix-<YYYYMMDD> origin/master`, with the date from `TZ=America/Chicago date +%Y%m%d`.
 
 Right after you are on the fix branch and before you edit anything, write the file scope the fix may touch:
