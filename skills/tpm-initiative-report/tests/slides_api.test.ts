@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
+import { hasFields, isString, readJson } from '../../../scripts/test-json.ts';
 import * as api from '../scripts/slides_api.ts';
 import type { SlidesRequest } from '../scripts/slides_api.ts';
-import { hasFields, isString, readJson } from './test-json.ts';
 
 function deck() {
   return api.createDeck({ authorWidth: 13.333, fontFamily: 'Roboto', idPrefix: 'unit' });

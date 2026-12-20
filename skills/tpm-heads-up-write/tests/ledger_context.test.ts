@@ -3,9 +3,9 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { section, Skill } from '../../../scripts/skill-smoke.ts';
 import { PENDING_DAYS, context, isPending } from '../scripts/ledger_context.ts';
 import { readTab } from '../scripts/sheet_rows.ts';
-import { section, Skill } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const HERE = import.meta.dirname;

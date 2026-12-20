@@ -6,10 +6,17 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 
+import {
+  hasFields,
+  isArrayOf,
+  isNumber,
+  isString,
+  isUnknown,
+  readJson,
+} from '../../../scripts/test-json.ts';
 import type { Slide } from '../scripts/slides_api.ts';
 import * as generate from '../scripts/slides_requests.ts';
 import type { Curated, LiveData } from '../scripts/slides_requests.ts';
-import { hasFields, isArrayOf, isNumber, isString, isUnknown, readJson } from './test-json.ts';
 
 const SKILL = join(import.meta.dirname, '..');
 const SCRIPT = join(SKILL, 'scripts/slides_requests.ts');

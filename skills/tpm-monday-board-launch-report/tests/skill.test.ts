@@ -10,7 +10,7 @@ import {
   Skill,
   tableWith,
   withoutFences,
-} from './skill-smoke.ts';
+} from '../../../scripts/skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const REFERENCE = SKILL.read('references/monday_board_launch_report.md');

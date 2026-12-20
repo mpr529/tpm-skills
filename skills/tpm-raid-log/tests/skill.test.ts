@@ -9,7 +9,7 @@ import {
   section,
   Skill,
   tableWith,
-} from './skill-smoke.ts';
+} from '../../../scripts/skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const REFERENCE = SKILL.read('references/raid_references.md');

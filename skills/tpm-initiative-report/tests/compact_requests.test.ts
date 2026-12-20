@@ -7,11 +7,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { isArrayOf, isRecord, readJson } from '../../../scripts/test-json.ts';
 import { compactRequests } from '../scripts/compact_requests.ts';
 import type { SlidesRequest } from '../scripts/slides_api.ts';
 import * as sr from '../scripts/slides_requests.ts';
 import type { Curated, LiveData } from '../scripts/slides_requests.ts';
-import { isArrayOf, isRecord, readJson } from './test-json.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 const LIVE = join(FIXTURES, 'live_data_sample.json');

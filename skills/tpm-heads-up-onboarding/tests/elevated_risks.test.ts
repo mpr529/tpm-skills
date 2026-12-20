@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { section, Skill } from '../../../scripts/skill-smoke.ts';
 import {
   EMPTY_MARKERS,
   issuesOf,
@@ -14,7 +15,6 @@ import {
   ticketLink,
 } from '../scripts/elevated_risks.ts';
 import { readJsonFile } from '../scripts/sheet_rows.ts';
-import { section, Skill } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const RULES = section({

@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import {
   hasFields,
@@ -16,16 +15,6 @@ import {
   parseJson,
   readJson,
 } from './test-json.ts';
-
-const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const SHARED_HELPERS = ['test-json.ts', 'assert-defined.ts'];
-
-/** Every `skills/<name>/tests/<helper>` that exists, so a copy added later is held to the original. */
-function copiesOf(helper: string): string[] {
-  return readdirSync(join(ROOT, 'skills'))
-    .filter((skill) => existsSync(join(ROOT, 'skills', skill, 'tests', helper)))
-    .sort();
-}
 
 const isNamed = hasFields<{ name: string; count: number; note?: string }>({
   name: isString,
@@ -77,19 +66,4 @@ describe('test-json', () => {
     assert.equal(optional(isString)(undefined), true);
     assert.equal(optional(isString)(3), false);
   });
-});
-
-describe('skill copies of the shared test helpers (ShippedCopyTests)', () => {
-  for (const helper of SHARED_HELPERS) {
-    const source = readFileSync(join(ROOT, 'scripts', helper), 'utf8');
-    const copies = copiesOf(helper);
-    test(`${helper} has at least one skill copy`, () => {
-      assert.ok(copies.length > 0, `no skill ships tests/${helper}`);
-    });
-    for (const skill of copies) {
-      test(`${skill}/tests/${helper} is identical to scripts/${helper}`, () => {
-        assert.equal(readFileSync(join(ROOT, 'skills', skill, 'tests', helper), 'utf8'), source);
-      });
-    }
-  }
 });

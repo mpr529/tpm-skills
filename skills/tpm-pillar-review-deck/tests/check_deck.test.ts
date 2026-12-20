@@ -9,9 +9,9 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 
+import { isArrayOf, isRecord, readJson } from '../../../scripts/test-json.ts';
 import { PROMPTS, checkDeck, report, slidesOf } from '../scripts/check_deck.ts';
 import { KT_PLACEHOLDERS } from '../scripts/deck_constants.ts';
-import { isArrayOf, isRecord, readJson } from './test-json.ts';
 
 const SCRIPT = join(import.meta.dirname, '../scripts/check_deck.ts');
 const BUILT = join(import.meta.dirname, 'fixtures/deck_built.json');

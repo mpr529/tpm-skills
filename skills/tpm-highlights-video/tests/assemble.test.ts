@@ -15,6 +15,14 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
 import {
+  hasFields,
+  isArrayOf,
+  isBoolean,
+  isRecord,
+  isString,
+  parseJson,
+} from '../../../scripts/test-json.ts';
+import {
   ADELLE_FACES,
   AssembleError,
   BPM,
@@ -148,7 +156,6 @@ import {
   type NpmResult,
   type NpmRunner,
 } from '../scripts/setup.ts';
-import { hasFields, isArrayOf, isBoolean, isRecord, isString, parseJson } from './test-json.ts';
 
 const PINS_PATTERN = /gsap@\d+\.\d+\.\d+, @fontsource\/source-sans-3@\d+\.\d+\.\d+/;
 

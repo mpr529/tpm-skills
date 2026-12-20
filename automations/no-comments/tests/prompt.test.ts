@@ -131,31 +131,9 @@ test('excludes what is not ours to edit', () => {
     '**/*.min.js',
     '**/fixtures/**',
     '**/evals/**',
-    '**/tests/skill-smoke.ts',
   ]) {
     assertIncludes(prompt, `':(exclude)${exclusion}'`);
   }
-});
-
-test('scope never lists the byte-identical skill-smoke.ts copies', () => {
-  const command = prompt.split('\n').find((line) => line.startsWith('git ls-files -- '));
-  assert.ok(command, 'no scope command');
-  const pathspecs = [...(command.split(' | ')[0] ?? '').matchAll(/'([^']*)'/g)].map(
-    (match) => match[1] ?? ''
-  );
-  const listed = (specs: string[]) =>
-    execFileSync('git', ['ls-files', '--', ...specs], { cwd: repoRoot, encoding: 'utf8' })
-      .split('\n')
-      .filter(Boolean);
-  const copies = listed(['*.ts']).filter((path) => path.endsWith('/tests/skill-smoke.ts'));
-  assert.ok(copies.includes('templates/skill/tests/skill-smoke.ts'));
-  assert.ok(copies.length > 1);
-  assert.deepEqual(
-    listed(pathspecs).filter((path) => path.endsWith('skill-smoke.ts')),
-    []
-  );
-  assertIncludes(flat, 'the byte-identical `tests/skill-smoke.ts` harness copies');
-  assertIncludes(readme, 'the byte-identical `tests/skill-smoke.ts` copies');
 });
 
 test('leaves tool-read markers and InfoSec files alone', () => {

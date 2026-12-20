@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 
+import { defined, section, Skill, tableWith } from '../../../scripts/skill-smoke.ts';
 import {
   ALLOWED,
   FLAGS,
@@ -13,7 +14,6 @@ import {
   NEW_RISK_REQUIRED,
   validate,
 } from '../scripts/validate_rows.ts';
-import { defined, section, Skill, tableWith } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const COLUMNS = SKILL.read('references/draft_columns.md');

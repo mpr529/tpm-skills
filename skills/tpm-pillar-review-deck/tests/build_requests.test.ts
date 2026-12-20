@@ -6,6 +6,15 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 
+import {
+  hasFields,
+  isArrayOf,
+  isNumber,
+  isRecord,
+  isString,
+  isUnknown,
+  readJson,
+} from '../../../scripts/test-json.ts';
 import * as build from '../scripts/build_requests.ts';
 import type {
   Ask,
@@ -27,15 +36,6 @@ import type {
   UpdateDeck,
   UpdateOptions,
 } from '../scripts/build_requests.ts';
-import {
-  hasFields,
-  isArrayOf,
-  isNumber,
-  isRecord,
-  isString,
-  isUnknown,
-  readJson,
-} from './test-json.ts';
 
 const SKILL = join(import.meta.dirname, '..');
 const EXAMPLE = join(SKILL, 'assets', 'example_review.json');

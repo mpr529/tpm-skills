@@ -9,9 +9,9 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 
+import { isRecord, readJson } from '../../../scripts/test-json.ts';
 import { compareOrder, deckSlideIds, planSlides } from '../scripts/check_order.ts';
 import * as sr from '../scripts/slides_requests.ts';
-import { isRecord, readJson } from './test-json.ts';
 
 const SCRIPT = join(import.meta.dirname, '../scripts/check_order.ts');
 const BUILDER = join(import.meta.dirname, '../scripts/slides_requests.ts');

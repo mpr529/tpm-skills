@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { isRecord, isString, readJson } from '../../../scripts/test-json.ts';
 import {
   NO_NEED_TEXT,
   jiraIssues,
@@ -14,7 +15,6 @@ import {
   summarize,
 } from '../scripts/extract_asks.ts';
 import { scan } from '../scripts/finalize_deck.ts';
-import { isRecord, isString, readJson } from './test-json.ts';
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'extract_asks.ts');
 const TODAY = '2026-11-18';

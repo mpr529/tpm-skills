@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
-import { defined } from './assert-defined.ts';
-import { isArrayOf, isRecord, readJson } from './test-json.ts';
+import { defined } from '../../../scripts/assert-defined.ts';
+import { isArrayOf, isRecord, readJson } from '../../../scripts/test-json.ts';
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'finalize_deck.ts');
 const TODO = { red: 1.0, green: 0.945098039, blue: 0.749019608 };

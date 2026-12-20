@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { clean, section, Skill, tableWith } from '../../../scripts/skill-smoke.ts';
+import { isRecord, parseJson, readJson } from '../../../scripts/test-json.ts';
 import { checkRaid, derivedPriority, PRIORITY_MATRIX, STALE_DAYS } from '../scripts/check_raid.ts';
 import type { Finding } from '../scripts/check_raid.ts';
-import { clean, section, Skill, tableWith } from './skill-smoke.ts';
-import { isRecord, parseJson, readJson } from './test-json.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const SCRIPT = join(import.meta.dirname, '../scripts/check_raid.ts');

@@ -10,10 +10,10 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 
+import { isRecord, readJson } from '../../../scripts/test-json.ts';
 import * as ex from '../scripts/extract_live_data.ts';
 import * as generate from '../scripts/slides_requests.ts';
 import type { Curated, LiveData } from '../scripts/slides_requests.ts';
-import { isRecord, readJson } from './test-json.ts';
 
 const SKILL = join(import.meta.dirname, '..');
 const SCRIPT = join(SKILL, 'scripts/extract_live_data.ts');

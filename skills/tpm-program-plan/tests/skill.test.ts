@@ -11,7 +11,7 @@ import {
   Skill,
   tableHeader,
   tableWith,
-} from './skill-smoke.ts';
+} from '../../../scripts/skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const SCHEMA = SKILL.read('references/program_plan_schema.md');

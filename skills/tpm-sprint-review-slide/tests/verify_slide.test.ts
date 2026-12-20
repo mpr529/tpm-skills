@@ -11,10 +11,10 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 
+import { isArrayOf, isRecord, readJson } from '../../../scripts/test-json.ts';
 import type { SlidesRequest } from '../scripts/slides_api.ts';
 import * as sr from '../scripts/slides_requests.ts';
 import { actualFrom, compare, expectedFrom, findPage } from '../scripts/verify_slide.ts';
-import { isArrayOf, isRecord, readJson } from './test-json.ts';
 
 const SCRIPT = join(import.meta.dirname, '../scripts/verify_slide.ts');
 const EXAMPLE = join(import.meta.dirname, '../assets/example_slide.json');

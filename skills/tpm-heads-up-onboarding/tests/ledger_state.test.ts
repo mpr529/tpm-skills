@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { section, Skill, tableWith } from '../../../scripts/skill-smoke.ts';
 import {
   STATES,
   capabilitiesOf,
@@ -12,7 +13,6 @@ import {
   ticketsFor,
 } from '../scripts/ledger_state.ts';
 import { readTab } from '../scripts/sheet_rows.ts';
-import { section, Skill, tableWith } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const PATHS = SKILL.read('references/onboarding_paths.md');

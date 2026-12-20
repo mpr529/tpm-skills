@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import { hasFields, isArrayOf, isNumber, isString, readJson } from '../../../scripts/test-json.ts';
 import { cardLevel, encodeWav, renderScore, type Cues } from '../scripts/synth.ts';
-import { hasFields, isArrayOf, isNumber, isString, readJson } from './test-json.ts';
 
 const SYNTH = path.join(import.meta.dirname, '..', 'scripts', 'synth.ts');
 const GOLDEN = path.join(import.meta.dirname, 'fixtures', 'golden');

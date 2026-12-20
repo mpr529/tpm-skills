@@ -9,6 +9,15 @@ import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 
 import {
+  clean,
+  defined,
+  fencedBlocks,
+  section,
+  Skill,
+  tableHeader,
+  tableWith,
+} from '../../../scripts/skill-smoke.ts';
+import {
   buildSynthesis,
   gradeFor,
   normalize,
@@ -20,15 +29,6 @@ import {
   synthesisTable,
 } from '../scripts/check_flags.ts';
 import type { Review } from '../scripts/check_flags.ts';
-import {
-  clean,
-  defined,
-  fencedBlocks,
-  section,
-  Skill,
-  tableHeader,
-  tableWith,
-} from './skill-smoke.ts';
 
 const SCRIPT = join(import.meta.dirname, '../scripts/check_flags.ts');
 const FIXTURES = join(import.meta.dirname, 'fixtures');

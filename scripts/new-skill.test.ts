@@ -43,6 +43,10 @@ describe('new-skill scaffold', () => {
     mkdirSync(join(root, 'scripts'));
     mkdirSync(join(root, 'skills'));
     copyFileSync(newSkillScript, join(root, 'scripts', basename(newSkillScript)));
+    copyFileSync(
+      join(repoRoot, 'scripts', 'skill-smoke.ts'),
+      join(root, 'scripts', 'skill-smoke.ts')
+    );
     cpSync(join(repoRoot, 'templates'), join(root, 'templates'), { recursive: true });
     cpSync(join(repoRoot, 'assets'), join(root, 'assets'), { recursive: true });
     for (const name of ['marketplace.yaml', 'README.md']) {
@@ -66,15 +70,11 @@ describe('new-skill scaffold', () => {
     assert.ok(existsSync(join(skill, 'SKILL.md')));
     assert.ok(existsSync(join(skill, 'references', 'process-reference.md')));
     assert.ok(!readFileSync(join(skill, 'SKILL.md'), 'utf8').includes('{{'));
-    const harness = join('tests', 'skill-smoke.ts');
-    assert.deepEqual(
-      readFileSync(join(skill, harness)),
-      readFileSync(join(repoRoot, 'templates', 'skill', harness))
-    );
     const starter = readFileSync(join(skill, 'tests', 'skill.test.ts'), 'utf8');
     assert.ok(starter.includes(`Tests for the ${NAME} skill`), starter);
     assert.ok(!starter.includes('{{'));
-    assert.deepEqual(readdirSync(join(skill, 'tests')).sort(), ['skill-smoke.ts', 'skill.test.ts']);
+    assert.deepEqual(readdirSync(join(skill, 'tests')).sort(), ['skill.test.ts']);
+    assert.ok(starter.includes("from '../../../scripts/skill-smoke.ts'"), starter);
 
     // The starter runs the package smoke, which fails only on the TODO stubs an author replaces.
     const { NODE_TEST_CONTEXT: _context, ...env } = process.env;

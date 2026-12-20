@@ -1,5 +1,12 @@
 {
   "extends": "./tsconfig.node.json",
   "compilerOptions": { "strict": true },
-  "include": ["skills/*/scripts/**/*.ts", "skills/*/tests/**/*.ts", "templates/skill/tests/*.ts"]
+  "include": [
+    "skills/*/scripts/**/*.ts",
+    "skills/*/tests/**/*.ts",
+    "templates/skill/tests/*.ts",
+    "scripts/skill-smoke.ts",
+    "scripts/test-json.ts",
+    "scripts/assert-defined.ts"
+  ]
 }

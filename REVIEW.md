@@ -94,7 +94,7 @@ In order:
   `tests/skill.test.ts`); a prompt-only skill's `skill.test.ts` adds contract tests for the tables,
   formulas, templates, and rules the skill defines. Check that a changed doc rule or table still
   has a test that fails when it breaks, and that a test is not weakened to make a changed doc
-  pass. Each `tests/skill-smoke.ts` is an identical copy of `templates/skill/tests/skill-smoke.ts`, and each `tests/test-json.ts` and `tests/assert-defined.ts` is an identical copy of the file in `scripts/` (`scripts/test-json.test.ts`); tests read JSON through `parseJson`/`readJson`, not `JSON.parse(...) as T`.
+  pass. Tests import the shared helpers `scripts/skill-smoke.ts`, `scripts/test-json.ts` and `scripts/assert-defined.ts` and never copy them (`pnpm validate:skills` fails on a copy); tests read JSON through `parseJson`/`readJson`, not `JSON.parse(...) as T`.
   `pnpm run test:skills` runs every `skills/*/tests/*.test.{js,ts}`.
 - CI runs `test:node` in `checks / skills` and `test:skills` in `checks / skill-tests`, once each and in parallel, with `TEST_REPORTS_DIR`
   set so each adds a JUnit reporter beside the spec output; `scripts/junit-group-by-file.ts` wraps the
@@ -116,8 +116,8 @@ In order:
   the validators the prompt names (`validate-skills`, `skill-package-rules`, `skill-hygiene`,
   `skill-test-coverage`, `docs-lib`, `json-file`, `junit-group-by-file`, `frontmatter`, and their
   existing tests) is 🔴, because CI, shell, and gate bugs stay report-only; a validator fix has a
-  test CI saw fail first and removes no check; a template fix must
-  reach every skill's identical `skill-smoke.ts` copy, any change under a skill outside `tests/`
+  test CI saw fail first and removes no check; a harness fix goes in
+  `scripts/skill-smoke.ts`, any change under a skill outside `tests/`
   needs a version bump (hand-edited), every fix needs a test that CI saw fail on a proof commit, the run executes no repo code and skips git hooks, the PR is a draft, and the body lists fixes under
   Tests, Drift, Harness bugs, Skill bugs. The prompt posts to Slack #pmo-app-alerts only when a PR
   opens or a run fails (no @-mentions), and a Slack failure never changes the outcome. The prompt automations (`cloud-build`, `slack-digest`,

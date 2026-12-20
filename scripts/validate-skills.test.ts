@@ -27,7 +27,6 @@ import {
   shadowedCommands,
   variationSelectorErrors,
 } from './skill-package-rules.ts';
-import { TS_HARNESS_TEMPLATE } from './skill-test-coverage.ts';
 import {
   collectErrorsAndWarnings,
   crossSkillFileErrors,
@@ -202,11 +201,10 @@ function writeSkill({
   if (withTests) {
     write(
       join(skillDir, 'tests', 'skill.test.ts'),
-      "import test from 'node:test';\n\nimport { registerPackageSmoke, Skill } from './skill-smoke.ts';\n\n" +
+      "import test from 'node:test';\n\nimport { registerPackageSmoke, Skill } from '../../../scripts/skill-smoke.ts';\n\n" +
         'registerPackageSmoke(new Skill(import.meta.filename));\n' +
         "test('ok', () => {});\n"
     );
-    write(join(skillDir, 'tests', 'skill-smoke.ts'), readFileSync(TS_HARNESS_TEMPLATE, 'utf8'));
   }
 
   if (withProcessReference) {
@@ -2647,12 +2645,9 @@ describe('evaluator regressions', () => {
   });
 
   test('the built-in list and matching agree with the smoke test', () => {
-    const source = readFileSync(
-      join(import.meta.dirname, '..', 'templates', 'skill', 'tests', 'skill-smoke.ts'),
-      'utf8'
-    );
+    const source = readFileSync(join(import.meta.dirname, 'skill-smoke.ts'), 'utf8');
     const words = source.match(/const BUILTIN_COMMANDS = new Set\(\s*\(([\s\S]*?)\)\.split\(' '\)/);
-    assert.ok(words, 'BUILTIN_COMMANDS is declared in the smoke template');
+    assert.ok(words, 'BUILTIN_COMMANDS is declared in scripts/skill-smoke.ts');
     const list = [...defined(words[1]).matchAll(/'([^']*)'/g)].map((m) => m[1]).join('');
     assert.deepEqual(new Set(list.split(' ')), EVALUATOR_BUILTIN_COMMANDS);
     const split = source.match(/const CLAUSE_SPLIT = (\/.*\/[a-z]*);/);
@@ -2672,7 +2667,7 @@ describe('evaluator regressions', () => {
   });
 
   test('the smoke test fails a description that shadows a built-in command', () => {
-    const smoke = join(import.meta.dirname, '..', 'templates', 'skill', 'tests', 'skill-smoke.ts');
+    const smoke = join(import.meta.dirname, 'skill-smoke.ts');
     const outcome = (description: string): number => {
       const root = join(repo.root, 'smoke', 'tpm-x');
       write(

@@ -5,6 +5,16 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
 
+import { defined } from '../../../scripts/assert-defined.ts';
+import {
+  hasFields,
+  isArrayOf,
+  isNumber,
+  isRecord,
+  isString,
+  parseJson,
+  readJson,
+} from '../../../scripts/test-json.ts';
 import type {
   CellLocation,
   Deck,
@@ -18,16 +28,6 @@ import type {
 } from '../scripts/slides_api.ts';
 import * as generate from '../scripts/slides_requests.ts';
 import type { Capability } from '../scripts/slides_requests.ts';
-import { defined } from './assert-defined.ts';
-import {
-  hasFields,
-  isArrayOf,
-  isNumber,
-  isRecord,
-  isString,
-  parseJson,
-  readJson,
-} from './test-json.ts';
 
 const isSlidesRequests = (value: unknown): value is SlidesRequest[] => isArrayOf(isRecord)(value);
 const isPlan = (value: unknown): value is Plan =>

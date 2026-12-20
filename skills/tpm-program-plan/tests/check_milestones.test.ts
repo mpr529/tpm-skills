@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { fencedBlocks, section, Skill } from '../../../scripts/skill-smoke.ts';
 import {
   check,
   CSV_HEADER,
@@ -15,7 +16,6 @@ import {
   planMilestones,
   STATUS_LABELS,
 } from '../scripts/check_milestones.ts';
-import { fencedBlocks, section, Skill } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const SCRIPT = join(import.meta.dirname, '../scripts/check_milestones.ts');

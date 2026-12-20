@@ -7,7 +7,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { checkDescription, sections } from '../scripts/check_description.ts';
 import {
   clean,
   fencedBlocks,
@@ -15,7 +14,8 @@ import {
   section,
   Skill,
   tableWith,
-} from './skill-smoke.ts';
+} from '../../../scripts/skill-smoke.ts';
+import { checkDescription, sections } from '../scripts/check_description.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const BODY = SKILL.read();

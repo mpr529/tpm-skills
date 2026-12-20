@@ -7,7 +7,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { numberedItems, registerPackageSmoke, section, Skill } from './skill-smoke.ts';
+import {
+  numberedItems,
+  registerPackageSmoke,
+  section,
+  Skill,
+} from '../../../scripts/skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const BODY = SKILL.read();

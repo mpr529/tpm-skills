@@ -6,8 +6,6 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 
-import * as tools from '../scripts/sprint_tools.ts';
-import type { Summary, SprintRow } from '../scripts/sprint_tools.ts';
 import {
   hasFields,
   isArrayOf,
@@ -17,7 +15,9 @@ import {
   parseJson,
   readJson,
   type Guard,
-} from './test-json.ts';
+} from '../../../scripts/test-json.ts';
+import * as tools from '../scripts/sprint_tools.ts';
+import type { Summary, SprintRow } from '../scripts/sprint_tools.ts';
 
 const SKILL = join(import.meta.dirname, '..');
 const SCRIPT = join(SKILL, 'scripts/sprint_tools.ts');

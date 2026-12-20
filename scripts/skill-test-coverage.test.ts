@@ -4,7 +4,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -18,7 +17,7 @@ import {
   coverageErrors,
   definesTests,
   smokeSuiteErrors,
-  TS_HARNESS_TEMPLATE,
+  SHARED_TEST_HELPERS,
 } from './skill-test-coverage.ts';
 
 const REPO_ROOT = join(import.meta.dirname, '..');
@@ -29,7 +28,6 @@ const JS_TEST = "import test from 'node:test';\n\ntest('works', () => {});\n";
 
 let root = '';
 let skill = '';
-let tsTemplate = '';
 
 function write(rel: string, text: string): string {
   const path = join(skill, rel);
@@ -42,7 +40,6 @@ function errors(): string[] {
   return coverageErrors({
     skillDir: 'tpm-sample',
     skillPath: skill,
-    tsHarnessTemplate: tsTemplate,
   });
 }
 
@@ -50,8 +47,6 @@ function setUp(): void {
   root = mkdtempSync(join(tmpdir(), 'skill-coverage-'));
   skill = join(root, 'skills', 'tpm-sample');
   mkdirSync(skill, { recursive: true });
-  tsTemplate = join(root, 'skill-smoke.ts');
-  writeFileSync(tsTemplate, 'export const HARNESS = 1;\n');
 }
 
 function tearDown(): void {
@@ -117,10 +112,9 @@ describe('empty test file', () => {
   test('a registerPackageSmoke call counts because the harness supplies the tests', () => {
     write(
       'tests/skill.test.ts',
-      "import { registerPackageSmoke, Skill } from './skill-smoke.ts';\n\n" +
+      "import { registerPackageSmoke, Skill } from '../../../scripts/skill-smoke.ts';\n\n" +
         'registerPackageSmoke(new Skill(import.meta.filename));\n'
     );
-    write('tests/skill-smoke.ts', 'export const HARNESS = 1;\n');
     assert.deepEqual(errors(), []);
   });
 
@@ -301,40 +295,27 @@ describe('script coverage', () => {
   });
 });
 
-describe('harness copy', () => {
+describe('shared helper copies', () => {
   beforeEach(setUp);
   afterEach(tearDown);
 
-  test('a skill-smoke.ts copy that drifted from the typescript template fails', () => {
-    write('tests/skill.test.ts', `import { HARNESS } from './skill-smoke.ts';\n${JS_TEST}`);
-    write('tests/skill-smoke.ts', 'export const HARNESS = 2;\n');
-    assert.deepEqual(errors(), [
-      '[tpm-sample] tests/skill-smoke.ts differs from templates/skill/tests/skill-smoke.ts; ' +
-        'edit the template, then copy it into every skill that ships it',
-    ]);
-  });
+  for (const helper of SHARED_TEST_HELPERS) {
+    test(`a tests/${helper} copy fails`, () => {
+      write('tests/skill.test.ts', JS_TEST);
+      write(`tests/${helper}`, 'export const HARNESS = 1;\n');
+      assert.deepEqual(errors(), [
+        `[tpm-sample] tests/${helper} is a copy; delete it and import ../../../scripts/${helper}, ` +
+          'the one shared helper every skill test uses',
+      ]);
+    });
+  }
 
-  test('an identical skill-smoke.ts copy passes', () => {
-    write('tests/skill.test.ts', `import { HARNESS } from './skill-smoke.ts';\n${JS_TEST}`);
-    write('tests/skill-smoke.ts', 'export const HARNESS = 1;\n');
+  test('importing the shared helper from scripts passes', () => {
+    write(
+      'tests/skill.test.ts',
+      `import { HARNESS } from '../../../scripts/skill-smoke.ts';\n${JS_TEST}`
+    );
     assert.deepEqual(errors(), []);
-  });
-
-  test('a skill-smoke.ts copy with no typescript template to match fails', () => {
-    rmSync(tsTemplate);
-    write('tests/skill.test.ts', JS_TEST);
-    write('tests/skill-smoke.ts', 'export const HARNESS = 1;\n');
-    assert.deepEqual(errors(), [
-      '[tpm-sample] tests/skill-smoke.ts differs from templates/skill/tests/skill-smoke.ts; ' +
-        'edit the template, then copy it into every skill that ships it',
-    ]);
-  });
-
-  test('importing skill-smoke.ts without shipping it fails', () => {
-    write('tests/skill.test.ts', `import { HARNESS } from './skill-smoke.ts';\n${JS_TEST}`);
-    assert.deepEqual(errors(), [
-      '[tpm-sample] tests/skill.test.ts imports ./skill-smoke.ts but tests/skill-smoke.ts is missing',
-    ]);
   });
 });
 
@@ -343,7 +324,7 @@ describe('smoke suite', () => {
   afterEach(tearDown);
 
   const SMOKE =
-    "import { registerPackageSmoke, Skill } from './skill-smoke.ts';\n\n" +
+    "import { registerPackageSmoke, Skill } from '../../../scripts/skill-smoke.ts';\n\n" +
     'registerPackageSmoke(new Skill(import.meta.filename));\n';
 
   function smokeErrors(): string[] {
@@ -410,13 +391,13 @@ describe('repo skills', () => {
     assert.ok(!existsSync(join(REPO_ROOT, 'templates', 'skill', 'tests', 'skill_smoke.py')));
   });
 
-  test('every shipped skill-smoke.ts matches the typescript template', () => {
-    const copies = skillPaths
-      .map((path) => join(path, 'tests', 'skill-smoke.ts'))
-      .filter((path) => existsSync(path));
-    assert.ok(copies.length >= 12, `${copies.length} copies`);
-    const harness = readFileSync(TS_HARNESS_TEMPLATE);
-    for (const copy of copies) assert.ok(readFileSync(copy).equals(harness), copy);
+  test('no skill keeps its own copy of a shared test helper', () => {
+    const copies = skillPaths.flatMap((path) =>
+      SHARED_TEST_HELPERS.map((helper) => join(path, 'tests', helper)).filter((file) =>
+        existsSync(file)
+      )
+    );
+    assert.deepEqual(copies, []);
   });
 
   test('the template ships a starter test that passes the rule', () => {

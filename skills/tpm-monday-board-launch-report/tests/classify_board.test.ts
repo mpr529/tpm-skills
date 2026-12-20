@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { section, Skill } from '../../../scripts/skill-smoke.ts';
 import {
   buildReport,
   cellDates,
@@ -16,7 +17,6 @@ import {
   weekOf,
 } from '../scripts/classify_board.ts';
 import type { Options, Report } from '../scripts/classify_board.ts';
-import { section, Skill } from './skill-smoke.ts';
 
 const SCRIPT = join(import.meta.dirname, '../scripts/classify_board.ts');
 const FIXTURES = join(import.meta.dirname, 'fixtures');

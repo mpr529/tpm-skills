@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
+import { defined } from '../../../scripts/assert-defined.ts';
+import { isArrayOf, isRecord, readJson } from '../../../scripts/test-json.ts';
 import {
   DEFAULT_CHANGELOG_NAMES,
   DEFAULT_FIELDS,
@@ -25,8 +27,6 @@ import {
   section,
 } from '../scripts/extract_jira.ts';
 import type { Capability, Group, Move, Role } from '../scripts/extract_jira.ts';
-import { defined } from './assert-defined.ts';
-import { isArrayOf, isRecord, readJson } from './test-json.ts';
 
 const HERE = import.meta.dirname;
 const SCRIPT = join(HERE, '..', 'scripts', 'extract_jira.ts');

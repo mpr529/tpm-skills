@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { isArrayOf, isRecord, isUnknown, parseJson, readJson } from '../../../scripts/test-json.ts';
 import {
   check,
   countedTwiceFlags,
@@ -24,7 +25,6 @@ import {
   siblingFlags,
   upwardIssue,
 } from '../scripts/check_hierarchy.ts';
-import { isArrayOf, isRecord, isUnknown, parseJson, readJson } from './test-json.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures', 'hierarchy');
 const TODAY = new Date('2026-12-09T00:00:00Z');

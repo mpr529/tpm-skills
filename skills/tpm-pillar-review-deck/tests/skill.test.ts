@@ -6,6 +6,14 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  numberedItems,
+  registerPackageSmoke,
+  section,
+  Skill,
+  tableHeader,
+} from '../../../scripts/skill-smoke.ts';
+import { hasFields, isArrayOf, isNumber, isRecord, readJson } from '../../../scripts/test-json.ts';
+import {
   ASK_STATES,
   ASK_VERDICTS,
   BOARD_CALLS,
@@ -14,8 +22,6 @@ import {
   L1_TOKENS,
 } from '../scripts/build_requests.ts';
 import { TEMPLATE_PAGES } from '../scripts/deck_constants.ts';
-import { numberedItems, registerPackageSmoke, section, Skill, tableHeader } from './skill-smoke.ts';
-import { hasFields, isArrayOf, isNumber, isRecord, readJson } from './test-json.ts';
 
 const SKILL = new Skill(import.meta.filename);
 

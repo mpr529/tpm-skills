@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { section, Skill } from '../../../scripts/skill-smoke.ts';
+import { hasFields, isArrayOf, isRecord, parseJson } from '../../../scripts/test-json.ts';
 import {
   DEFAULT_MIN_AGE_DAYS,
   EXIT_INPUT,
@@ -20,8 +22,6 @@ import {
   parseReleaseDates,
   type Groups,
 } from '../scripts/group_merged.ts';
-import { section, Skill } from './skill-smoke.ts';
-import { hasFields, isArrayOf, isRecord, parseJson } from './test-json.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const SCRIPT = join(import.meta.dirname, '../scripts/group_merged.ts');

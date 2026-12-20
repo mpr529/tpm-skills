@@ -1,18 +1,14 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, relative, sep } from 'node:path';
 
-const ROOT = join(import.meta.dirname, '..');
-const TEMPLATE_DIR = join(ROOT, 'templates', 'skill', 'tests');
-const TS_HARNESS_NAME = 'skill-smoke.ts';
 const SMOKE_SUITE_NAME = 'skill.test.ts';
-export const TS_HARNESS_TEMPLATE = join(TEMPLATE_DIR, TS_HARNESS_NAME);
+/** Test helpers every skill imports from the repo's `scripts/`; tests never ship, so none is copied. */
+export const SHARED_TEST_HELPERS = ['skill-smoke.ts', 'test-json.ts', 'assert-defined.ts'] as const;
 
 const SCRIPT_SUFFIXES: ReadonlySet<string> = new Set(['.js', '.mjs', '.ts', '.mts']);
 const TEST_FILE_RE = /^.+\.test\.ts$/;
 const JS_TEST_RE = /^\s*(?:test|it)(?:\.\w+)?\(|^registerPackageSmoke\(/m;
 const SMOKE_CALL_RE = /^registerPackageSmoke\(/m;
-const TS_HARNESS_IMPORT_RE =
-  /\bfrom\s+['"]\.\/skill-smoke\.ts['"]|^import\s+['"]\.\/skill-smoke\.ts['"]/m;
 
 function stem(path: string): string {
   const name = basename(path);
@@ -147,25 +143,19 @@ function namesScript(testPath: string, script: string): boolean {
   return false;
 }
 
-function sameBytes(a: string, b: string): boolean {
-  return readFileSync(a).equals(readFileSync(b));
-}
-
 export function coverageErrors({
   skillDir,
   skillPath,
-  tsHarnessTemplate = TS_HARNESS_TEMPLATE,
 }: {
   skillDir: string;
   skillPath: string;
-  tsHarnessTemplate?: string;
 }): string[] {
   const prefix = `[${skillDir}]`;
   const files = findTestFiles(skillPath);
   if (!files.length) {
     return [
       `${prefix} ships no tests. Add skills/${skillDir}/tests/skill.test.ts (or another *.test.ts): ` +
-        'start from templates/skill/tests/skill.test.ts and skill-smoke.ts for a prompt-only ' +
+        'start from templates/skill/tests/skill.test.ts for a prompt-only ' +
         'skill, or test the scripts it ships ' +
         '(CONTRIBUTING.md, Adding a skill)',
     ];
@@ -191,19 +181,11 @@ export function coverageErrors({
     }
   }
 
-  const harness = join(skillPath, 'tests', TS_HARNESS_NAME);
-  // A copy with no template to match has drifted too.
-  if (isFile(harness) && !(isFile(tsHarnessTemplate) && sameBytes(harness, tsHarnessTemplate))) {
-    errors.push(
-      `${prefix} tests/${TS_HARNESS_NAME} differs from templates/skill/tests/${TS_HARNESS_NAME}; ` +
-        'edit the template, then copy it into every skill that ships it'
-    );
-  }
-  for (const path of files) {
-    if (TS_HARNESS_IMPORT_RE.test(readFileSync(path, 'utf8')) && !isFile(harness)) {
+  for (const helper of SHARED_TEST_HELPERS) {
+    if (isFile(join(skillPath, 'tests', helper))) {
       errors.push(
-        `${prefix} tests/${basename(path)} imports ./skill-smoke.ts but tests/${TS_HARNESS_NAME} ` +
-          'is missing'
+        `${prefix} tests/${helper} is a copy; delete it and import ../../../scripts/${helper}, ` +
+          'the one shared helper every skill test uses'
       );
     }
   }
@@ -218,7 +200,6 @@ export function smokeSuiteErrors(skillDir: string, skillPath: string): string[] 
   return [
     `[${skillDir}] tests/${SMOKE_SUITE_NAME} must call \`registerPackageSmoke(...)\` so the shared ` +
       'structural checks run for this skill; copy ' +
-      `templates/skill/tests/${SMOKE_SUITE_NAME} and templates/skill/tests/${TS_HARNESS_NAME} ` +
-      'into its tests/ folder',
+      `templates/skill/tests/${SMOKE_SUITE_NAME} into its tests/ folder`,
   ];
 }

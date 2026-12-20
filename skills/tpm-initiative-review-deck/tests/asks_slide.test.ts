@@ -5,11 +5,11 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
 
+import { defined } from '../../../scripts/assert-defined.ts';
+import { isRecord, isUnknown, parseJson, readJson } from '../../../scripts/test-json.ts';
 import { rgbColor } from '../scripts/slides_api.ts';
 import type { RgbColor, Slide } from '../scripts/slides_api.ts';
 import * as sr from '../scripts/slides_requests.ts';
-import { defined } from './assert-defined.ts';
-import { isRecord, isUnknown, parseJson, readJson } from './test-json.ts';
 
 const AUTHOR_IN_PER_EMU = 13.33 / 9144000;
 

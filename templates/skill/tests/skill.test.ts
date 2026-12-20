@@ -4,7 +4,7 @@
  * fails here (see skills/tpm-raid-log/tests/skill.test.ts for the pattern).
  */
 
-import { registerPackageSmoke, Skill } from './skill-smoke.ts';
+import { registerPackageSmoke, Skill } from '../../../scripts/skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 

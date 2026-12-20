@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 
+import { hasFields, isArrayOf, isRecord, isUnknown, readJson } from '../../../scripts/test-json.ts';
 import { fromIsoDateTime, toOrdinal } from '../scripts/dates.ts';
 import {
   STALE_DAYS,
@@ -15,7 +16,6 @@ import {
   select,
 } from '../scripts/heads_up.ts';
 import type { SheetRow } from '../scripts/heads_up.ts';
-import { hasFields, isArrayOf, isRecord, isUnknown, readJson } from './test-json.ts';
 
 const HERE = import.meta.dirname;
 const SCRIPT = join(HERE, '..', 'scripts', 'heads_up.ts');

@@ -20,6 +20,17 @@ import path from 'node:path';
 import { describe, test } from 'node:test';
 
 import {
+  hasFields,
+  isArrayOf,
+  isBoolean,
+  isNumber,
+  isRecord,
+  isRecordOf,
+  isString,
+  parseJson,
+  readJson,
+} from '../../../scripts/test-json.ts';
+import {
   BuildLog,
   FALLBACK_FACES,
   FONT_PACKAGE,
@@ -51,17 +62,6 @@ import {
   type Toolchain,
   type Which,
 } from '../scripts/assemble.ts';
-import {
-  hasFields,
-  isArrayOf,
-  isBoolean,
-  isNumber,
-  isRecord,
-  isRecordOf,
-  isString,
-  parseJson,
-  readJson,
-} from './test-json.ts';
 
 /** The pinned packages in `build deps:`, by name and order; the versions are Renovate's to move. */
 const PINS_PATTERN = /gsap@\d+\.\d+\.\d+, @fontsource\/source-sans-3@\d+\.\d+\.\d+/g;

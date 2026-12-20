@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { clean, fencedBlocks, section, Skill, tableWith } from '../../../scripts/skill-smoke.ts';
 import {
   checkDescription,
   checkDraft,
@@ -23,7 +24,6 @@ import {
   squash,
   TEMPLATE_HEADINGS,
 } from '../scripts/check_description.ts';
-import { clean, fencedBlocks, section, Skill, tableWith } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const TEMPLATES = SKILL.read('references/description_templates.md');
