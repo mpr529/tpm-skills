@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
+import { FIT_LOWER_THIRD_ABOUT } from '../scripts/core.ts';
 import { defaultTiming, lowerThirdWindow } from '../scripts/manifest.ts';
 
 const COMPOSITION = path.join(import.meta.dirname, '..', 'references', 'composition');
@@ -326,11 +327,15 @@ test('theme.css and the template leave every transform to GSAP', () => {
   }
 });
 
-test('the fitted lower-third heading is not a clipping box', () => {
+test('the lower-third heading is capped at its fit height and keeps descenders', () => {
   const css = stripCssComments(composition('theme.css'));
   const rule = /\.lt-about\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
   assert.match(rule, /font-size/);
-  assert.doesNotMatch(rule, /overflow\s*:\s*hidden|max-height/);
+  assert.match(rule, new RegExp(`max-height:\\s*${FIT_LOWER_THIRD_ABOUT.heightPx}px`));
+  assert.match(rule, /overflow:\s*clip;/);
+  assert.doesNotMatch(rule, /overflow\s*:\s*hidden/);
+  const margin = /overflow-clip-margin:\s*(\d+)px/.exec(rule)?.[1];
+  assert.ok(margin !== undefined && Number(margin) >= 6, `overflow-clip-margin is ${margin}`);
 });
 
 test('reel.js and the template stay deterministic: no randomness, clocks, or infinite repeats', () => {
