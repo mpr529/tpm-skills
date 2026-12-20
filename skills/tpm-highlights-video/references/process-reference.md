@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.6.24
+**Version:** 2.6.25
 
 ## Overview
 
@@ -153,6 +153,7 @@ Unit tests need no FFmpeg, Node packages, or network. `tests/golden.test.ts` rep
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.6.25 | 2026-12-20 | TPM Skills Repository | Bump hyperframes to 0.10.40. |
 | 2.6.24 | 2026-12-19 | TPM Skills Repository | Bump hyperframes to 0.10.36. |
 | 2.6.23 | 2026-12-18 | TPM Skills Repository | Bump hyperframes to 0.10.35. |
 | 2.6.22 | 2026-12-18 | TPM Skills Repository | The poster re-encode uses a fast preset and a higher CRF on a draft and keeps the delivery settings on delivery; the poster snapshot folder is cleared before each render so an older frame is never baked in. |
