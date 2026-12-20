@@ -36,6 +36,7 @@ test('every automation prompt on disk is checked', () => {
     'no-comments',
     'post-merge-review',
     'prose-pass',
+    'renovate-fix',
     'skill-review',
     'slack-digest',
     'ts-best-practices',
