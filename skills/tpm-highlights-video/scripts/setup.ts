@@ -8,7 +8,7 @@
 // installed packages (`node_modules/.package-lock.json`) shows the pinned integrity and the files
 // the assembler copies exist. Nothing is written outside the work folder, and the user's npm
 // config is never changed. Renovate bumps the versions in `DEPS`; `pnpm run
-// bump:setup-deps-skills` refreshes `INTEGRITY`.
+// renovate:setup-deps-integrity` refreshes `INTEGRITY`.
 //
 //     node setup.ts --deps DIR [--npm-registry URL] [--npm PATH] [--dry-run]
 //

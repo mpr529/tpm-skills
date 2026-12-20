@@ -46,6 +46,8 @@ const AUTHOR_EMAIL = 'tech-pmo@workiva.com';
 const AUTHOR_PATTERN = new RegExp(`^[^<>@]*\\w[^<>@]*<${AUTHOR_EMAIL.replaceAll('.', '\\.')}>$`);
 const UPDATED_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const VERSION_SKIP_TRAILER_RE = /^Skill-Version-Skip:[ \t]*([a-z0-9-]+)[ \t]*$/gim;
+/** Renovate's commit author: a dependency or formatter bump needs no skill changelog row. */
+export const RENOVATE_AUTHOR_RE = /^\d+\+[\w-]*renovate\[bot\]@users\.noreply\.github\.com$/;
 
 const WRITE_GATE_HEADING_RE = /^##[ \t]+Write gate[ \t]*$/im;
 const WRITE_TARGET_PATTERNS: Readonly<Record<string, RegExp>> = {
@@ -1577,7 +1579,8 @@ export function versionBumpErrors({
         `(exit ${diff.status}, base=${base}, head=${headSha}): ${gitFailure(diff)}`,
     ];
   }
-  const changed = shippedSkillChanges(splitlines(diff.stdout));
+  const paths = splitlines(diff.stdout);
+  const changed = shippedSkillChanges(paths);
   const skips = versionSkipTrailers(
     git({ repoRoot, args: ['log', '--format=%B', `${base}..${headSha}`] }).stdout
   );
@@ -1586,6 +1589,19 @@ export function versionBumpErrors({
   const errors: string[] = [];
   for (const skill of [...changed].sort()) {
     if (skips.has(skill)) continue;
+    const shipped = paths.filter((path) => shippedSkillChanges([path]).has(skill));
+    const authors = git({
+      repoRoot,
+      args: ['log', '--format=%ae', `${base}..${headSha}`, '--', ...shipped],
+    });
+    const emails = splitlines(authors.stdout).filter(Boolean);
+    if (
+      authors.status === 0 &&
+      emails.length > 0 &&
+      emails.every((email) => RENOVATE_AUTHOR_RE.test(email))
+    ) {
+      continue;
+    }
     const marker = `${headSha}:skills/${skill}/.no-process-reference`;
     if (git({ repoRoot, args: ['cat-file', '-e', marker] }).status === 0) continue;
     const old = git({ repoRoot, args: ['show', `${base}:skills/${skill}/SKILL.md`] });

@@ -130,34 +130,21 @@ export function assertNoDependencies(
   }
 }
 
-export function hyperframesSummary(version: string): string {
-  return `Bump hyperframes to ${version}.`;
-}
-
-export function setupDepsSummary(changed: PinMap): string {
-  return `Install ${Object.entries(changed)
-    .map(([name, pin]) => `${name} ${pin}`)
-    .join(' and ')} at build.`;
-}
-
 /**
- * Refreshes INTEGRITY and patch-bumps every skill whose setup.ts DEPS pins differ from HEAD, and
- * returns every file the caller must format. setup.ts is returned whenever its pins changed, even
- * when the changelog already records the bump (`bumpSkillRelease` returns null): Renovate runs the
- * task again on a grouped branch, and the rewrite below is unformatted.
+ * Refreshes INTEGRITY in every skill whose setup.ts DEPS pins differ from HEAD, and returns every
+ * setup.ts the caller must format. It bumps no skill version: `pnpm validate:skills` exempts a
+ * skill whose shipped changes all come from Renovate.
  */
 export function refreshSetupDepsSkills({
   skillsDir,
   pinsAtHead,
   integrityFor = npmIntegrity,
   dependenciesFor,
-  options = {},
 }: {
   skillsDir: string;
   pinsAtHead: (relativePath: string) => PinMap;
   integrityFor?: (name: string, version: string) => string;
   dependenciesFor?: (name: string, version: string) => string;
-  options?: BumpOptions;
 }): string[] {
   const files: string[] = [];
   for (const skill of readdirSync(skillsDir).sort()) {
@@ -170,7 +157,7 @@ export function refreshSetupDepsSkills({
       Object.entries(current).filter(([name, pin]) => previous[name] !== pin)
     );
     if (Object.keys(changed).length === 0) {
-      console.log(`${skill}: setup.ts pins unchanged; not bumping`);
+      console.log(`${skill}: setup.ts pins unchanged`);
       continue;
     }
     const integrity = setupDepsIntegrity(text);
@@ -180,27 +167,8 @@ export function refreshSetupDepsSkills({
     }
     writeFileSync(setupPath, withSetupIntegrity(text, integrity));
     files.push(setupPath);
-    const release = bumpSkillRelease({
-      skillRoot: join(skillsDir, skill),
-      summary: setupDepsSummary(changed),
-      options,
-    });
-    if (release) files.push(...release.files);
   }
   return files;
-}
-
-export function shippedSkillChanges(paths: string[]): string[] {
-  const skills = new Set<string>();
-  for (const path of paths) {
-    const parts = path.trim().split('/');
-    const skill = parts[1];
-    if (parts.length < 3 || parts[0] !== 'skills' || skill === undefined) continue;
-    const inner = parts.slice(2);
-    if (inner[0] === 'tests' || inner.includes('evals')) continue;
-    skills.add(skill);
-  }
-  return [...skills].sort();
 }
 
 /**

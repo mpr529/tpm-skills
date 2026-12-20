@@ -1846,6 +1846,34 @@ describe('version bump gate', () => {
     assert.deepEqual(versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo }), []);
   });
 
+  function commitAs(email: string, message: string): string {
+    git(repo, 'add', '-A');
+    git(repo, '-c', 'user.name=Bot', '-c', `user.email=${email}`, 'commit', '-q', '-m', message);
+    return git(repo, 'rev-parse', 'HEAD');
+  }
+
+  const RENOVATE = '207732918+btr-renovate[bot]@users.noreply.github.com';
+
+  test('a skill changed only by Renovate needs no bump', () => {
+    edit('skills/tpm-sample/scripts/setup.ts', "export const X = '1.2.4';\n");
+    const head = commitAs(RENOVATE, 'Update dependency x to v1.2.4');
+    assert.deepEqual(versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo }), []);
+  });
+
+  test('a skill Renovate and a person both changed still needs a bump', () => {
+    edit('skills/tpm-sample/scripts/setup.ts', "export const X = '1.2.4';\n");
+    commitAs(RENOVATE, 'Update dependency x to v1.2.4');
+    edit('skills/tpm-sample/SKILL.md');
+    const head = commit('person edit');
+    assert.ok(versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo }).length);
+  });
+
+  test('a bot that is not Renovate gets no exemption', () => {
+    edit('skills/tpm-sample/SKILL.md');
+    const head = commitAs('41898282+github-actions[bot]@users.noreply.github.com', 'bot edit');
+    assert.ok(versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo }).length);
+  });
+
   test('skip trailer for other skill does not waive', () => {
     edit('skills/tpm-sample/SKILL.md');
     const head = commit('fix typo\n\nSkill-Version-Skip: tpm-other');

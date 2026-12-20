@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Renovate post-upgrade task for every skill whose scripts/setup.ts DEPS pins differ from HEAD:
-// refresh that pin's INTEGRITY sha512 from the registry (`npm view`), then patch-bump the skill,
-// so `pnpm validate:skills` passes on the Renovate PR. Renovate only rewrites the version.
+// refresh that pin's INTEGRITY sha512 from the registry (`npm view`). Renovate only rewrites the
+// version.
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

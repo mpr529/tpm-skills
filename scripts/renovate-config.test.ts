@@ -126,12 +126,7 @@ const STATIC_ALLOWED_COMMANDS = [
 ];
 
 function expectedAllowedCommands(): string[] {
-  return [
-    ...STATIC_ALLOWED_COMMANDS,
-    '^pnpm run bump:hyperframes-skill$',
-    '^pnpm run bump:setup-deps-skills$',
-    '^pnpm run bump:oxfmt-skills$',
-  ];
+  return [...STATIC_ALLOWED_COMMANDS, '^pnpm run renovate:setup-deps-integrity$'];
 }
 
 function readAllowedRenovateCommands(): string[] {
@@ -234,7 +229,7 @@ function setupFiles(): string[] {
     .filter((path) => existsSync(join(root, path)));
 }
 
-test('renovate bumps every scripts/setup.ts DEPS pin and patch-bumps the skill', () => {
+test('renovate bumps every scripts/setup.ts DEPS pin and refreshes its integrity', () => {
   const renovate = readRenovateConfig();
   const manager = jsonataManager(renovate, '(?<depName>');
   assert.ok(manager, 'expected a regex manager for the setup.ts DEPS pins');
@@ -281,17 +276,16 @@ test('renovate bumps every scripts/setup.ts DEPS pin and patch-bumps the skill',
   }
 
   const rule = renovate.packageRules.find((candidate) =>
-    candidate.postUpgradeTasks?.commands?.includes('pnpm run bump:setup-deps-skills')
+    candidate.postUpgradeTasks?.commands?.includes('pnpm run renovate:setup-deps-integrity')
   );
-  assert.ok(rule, 'expected a packageRule that runs bump:setup-deps-skills');
+  assert.ok(rule, 'expected a packageRule that runs renovate:setup-deps-integrity');
   assert.deepEqual(rule.matchFileNames, ['skills/*/scripts/setup.ts']);
-  assert.deepEqual(rule.postUpgradeTasks?.fileFilters, [
-    'skills/*/SKILL.md',
-    'skills/*/references/process-reference.md',
-    'skills/*/scripts/setup.ts',
-  ]);
+  assert.deepEqual(rule.postUpgradeTasks?.fileFilters, ['skills/*/scripts/setup.ts']);
   const pkg = readPackageJson();
-  assert.equal(pkg.scripts['bump:setup-deps-skills'], 'node scripts/bump-setup-deps-skills.ts');
+  assert.equal(
+    pkg.scripts['renovate:setup-deps-integrity'],
+    'node scripts/refresh-setup-deps-integrity.ts'
+  );
 });
 
 test('no skill vendors a third-party bundle and no Renovate rule rebuilds one', () => {
@@ -595,22 +589,16 @@ test('renovate refreshes pnpm-lock.yaml after @workiva/pnpm-plugin-config bumps'
   });
 });
 
-test('renovate patch-bumps tpm-highlights-video when the HyperFrames pin changes', () => {
+test('no Renovate rule bumps a skill version; validate:skills exempts Renovate commits', () => {
   const renovate = readRenovateConfig();
-  const rule = renovate.packageRules.find((candidate) =>
-    candidate.matchPackageNames?.includes('hyperframes')
-  );
-  assert.ok(rule, 'expected a hyperframes packageRule in renovate.json');
-  assert.deepEqual(rule.postUpgradeTasks, {
-    commands: ['pnpm run bump:hyperframes-skill'],
-    fileFilters: [
-      'skills/tpm-highlights-video/SKILL.md',
-      'skills/tpm-highlights-video/references/process-reference.md',
-    ],
-    executionMode: 'update',
-  });
-  const pkg = readPackageJson();
-  assert.equal(pkg.scripts['bump:hyperframes-skill'], 'node scripts/bump-hyperframes-skill.ts');
+  for (const rule of renovate.packageRules) {
+    for (const command of rule.postUpgradeTasks?.commands ?? []) {
+      assert.doesNotMatch(command, /bump/, command);
+    }
+    for (const filter of rule.postUpgradeTasks?.fileFilters ?? []) {
+      assert.doesNotMatch(filter, /SKILL\.md|process-reference/, filter);
+    }
+  }
 });
 
 test('renovate finds the HyperFrames pin in assemble.ts', () => {
@@ -638,7 +626,7 @@ test('renovate finds the HyperFrames pin in assemble.ts', () => {
   assert.match(hyperframesPin(assemble), PNPM_SEMVER_RE);
 });
 
-test('renovate reformats and patch-bumps touched skills after Oxfmt bumps', () => {
+test('renovate reformats after Oxfmt bumps', () => {
   const renovate = readRenovateConfig();
   const rule = renovate.packageRules.find((candidate) =>
     candidate.matchPackageNames?.includes('oxfmt')
@@ -647,11 +635,8 @@ test('renovate reformats and patch-bumps touched skills after Oxfmt bumps', () =
   assert.deepEqual(rule.postUpgradeTasks?.commands, [
     'pnpm install --frozen-lockfile',
     'pnpm run format',
-    'pnpm run bump:oxfmt-skills',
   ]);
   assert.ok(rule.postUpgradeTasks?.fileFilters?.includes('**/*.{js,mjs,ts,md,yml,yaml}'));
-  const pkg = readPackageJson();
-  assert.equal(pkg.scripts['bump:oxfmt-skills'], 'node scripts/bump-oxfmt-skills.ts');
 });
 
 test('package.json exposes renovate:lockfile for Renovate postUpgradeTasks', () => {

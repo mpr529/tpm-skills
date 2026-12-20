@@ -22,15 +22,12 @@ import {
   bumpSkillRelease,
   formatRepoFiles,
   hyperframesPin,
-  hyperframesSummary,
   type NpmExec,
   npmIntegrity,
   npmView,
   refreshSetupDepsSkills,
   setupDepsIntegrity,
   setupDepsPins,
-  setupDepsSummary,
-  shippedSkillChanges,
   withSetupIntegrity,
 } from './bump-skill-release.ts';
 
@@ -76,23 +73,6 @@ test('hyperframesPin reads the assemble.ts assignment', () => {
   );
   assert.throws(() => hyperframesPin('no pin\n'), /HYPERFRAMES_VERSION/);
   assert.throws(() => hyperframesPin('HYPERFRAMES_VERSION = "0.8.81"\n'), /HYPERFRAMES_VERSION/);
-});
-
-test('shippedSkillChanges matches validate_skills shipped-file rules', () => {
-  assert.deepEqual(
-    shippedSkillChanges([
-      'skills/tpm-debate/references/debate_references.md',
-      'skills/tpm-critique/SKILL.md',
-      'skills/tpm-raid-log/tests/skill.test.ts',
-      'skills/tpm-status-report/evals/evals.json',
-      'skills/tpm-program-plan/references/evals/case.md',
-      'skills/tpm-consensus/references/evals.md',
-      'skills/README.md',
-      'package.json',
-      '',
-    ]),
-    ['tpm-consensus', 'tpm-critique', 'tpm-debate']
-  );
 });
 
 test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', () => {
@@ -440,17 +420,6 @@ test('every shipped setup.ts has a sha512 INTEGRITY for each DEPS pin', () => {
   }
 });
 
-test('changelog summaries say what changed, not "vendor"', () => {
-  assert.equal(hyperframesSummary('0.9.1'), 'Bump hyperframes to 0.9.1.');
-  assert.equal(
-    setupDepsSummary({ gsap: '3.15.2', '@fontsource/source-sans-3': '5.3.2' }),
-    'Install gsap 3.15.2 and @fontsource/source-sans-3 5.3.2 at build.'
-  );
-  for (const script of ['bump-hyperframes-skill.ts', 'bump-setup-deps-skills.ts']) {
-    assert.doesNotMatch(readFileSync(join(SCRIPTS, script), 'utf8'), /Vendor/);
-  }
-});
-
 test('assertNoDependencies accepts a package with none and rejects one with some', () => {
   assertNoDependencies('gsap', '3.15.1', () => '\n');
   assertNoDependencies('gsap', '3.15.1', () => '{}');
@@ -489,7 +458,7 @@ test('bumpSkillRelease refuses a SKILL.md whose metadata has no version', () => 
   rmSync(root, { recursive: true, force: true });
 });
 
-test('refreshSetupDepsSkills hands setup.ts to the formatter even when the changelog already records the bump', () => {
+test('refreshSetupDepsSkills rewrites INTEGRITY for changed pins and bumps no version', () => {
   const skillsDir = mkdtempSync(join(tmpdir(), 'bump-setup-deps-'));
   const fixture = skillFixture();
   const skillRoot = join(skillsDir, 'example');
@@ -503,25 +472,27 @@ test('refreshSetupDepsSkills hands setup.ts to the formatter even when the chang
     setupPath,
     "export const DEPS = {\n  gsap: '3.15.2',\n};\n\nexport const INTEGRITY = {\n  gsap: 'old',\n};\n"
   );
-  const run = () =>
-    refreshSetupDepsSkills({
-      skillsDir,
-      pinsAtHead: () => ({ gsap: '3.15.1' }),
-      integrityFor: () => GSAP_SHA,
-      dependenciesFor: () => '',
-      options: { today: '2026-10-06' },
-    });
-  const processPath = join(skillRoot, 'references', 'process-reference.md');
-
-  const first = run();
-  assert.ok(first.includes(setupPath));
-  assert.ok(first.includes(processPath));
-  assert.match(readFileSync(processPath, 'utf8'), /Install gsap 3\.15\.2 at build\./);
-
-  const second = run();
-  assert.deepEqual(second, [setupPath]);
+  const before = ['SKILL.md', join('references', 'process-reference.md')].map((file) =>
+    readFileSync(join(skillRoot, file), 'utf8')
+  );
+  const files = refreshSetupDepsSkills({
+    skillsDir,
+    pinsAtHead: () => ({ gsap: '3.15.1' }),
+    integrityFor: () => GSAP_SHA,
+    dependenciesFor: () => '',
+  });
+  assert.deepEqual(files, [setupPath]);
   assert.match(readFileSync(setupPath, 'utf8'), new RegExp(GSAP_SHA.replace(/\+/g, '\\+')));
-  assert.equal(readFileSync(processPath, 'utf8').match(/Install gsap/g)?.length, 1);
+  assert.deepEqual(
+    ['SKILL.md', join('references', 'process-reference.md')].map((file) =>
+      readFileSync(join(skillRoot, file), 'utf8')
+    ),
+    before
+  );
+  assert.deepEqual(
+    refreshSetupDepsSkills({ skillsDir, pinsAtHead: () => ({ gsap: '3.15.2' }) }),
+    []
+  );
 
   rmSync(skillsDir, { recursive: true, force: true });
   rmSync(fixture, { recursive: true, force: true });

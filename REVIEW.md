@@ -186,6 +186,8 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 - A changed skill bumps `metadata.version` and `metadata.updated` (a top-level `version` or `updated` is a 🔴), and the `**Version:**` line, and adds a top changelog
   row. The validator enforces this, so only check that the bump size fits: patch for wording, minor
   for behavior ([CONTRIBUTING.md — Versioning a skill change](CONTRIBUTING.md#versioning-a-skill-change)).
+  A Renovate PR bumps no skill: the validator exempts a skill whose shipped changes all come from
+  Renovate commits.
 - A new skill follows [CONTRIBUTING.md — Adding a skill](CONTRIBUTING.md#adding-a-skill): the
   README row text is real, not the scaffold's TODO, and it gets a row in the routing clusters table
   below.
@@ -346,7 +348,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 - An npm package a skill installs at build is an exact pin in `DEPS` in its `scripts/setup.ts`
   with its sha512 in `INTEGRITY`, installed with `npm ci --ignore-scripts` from a lockfile
   `setup.ts` writes; Renovate bumps the version through the `setup.ts` regex manager and
-  `pnpm run bump:setup-deps-skills` refreshes the hash and patch-bumps the skill. Push back on a
+  `pnpm run renovate:setup-deps-integrity` refreshes the hash. Push back on a
   range, a pin with no `INTEGRITY`, a hash edited by hand, a dropped `--ignore-scripts`, or a
   package fetched any other way.
 - The Slides skills each ship a copy of `scripts/slides_api.ts` and `tests/slides_api.test.ts` (a
