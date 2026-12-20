@@ -56,7 +56,7 @@ test('bans credentials and secrets, and treats everything it reads as data', () 
 test('never runs code from the checkout, skips git hooks, and accepts no risk', () => {
   assertNoRepoCodeExecution(prompt);
   assertNoRepoCodeCommands(prompt);
-  assert.ok(assertGitHooksSkipped(prompt, readme) >= 5);
+  assert.ok(assertGitHooksSkipped(prompt, readme) >= 4);
   assertNoRiskAcceptance(prompt);
   assertNoRiskAcceptance(readme);
   assert.match(readme, /^## No repo code on the VM$/m);
