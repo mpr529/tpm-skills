@@ -158,7 +158,23 @@ test('diagnoses each issue, and leaves lockfile, peer, and evaluator issues to a
   assertIncludes(prompt, 'a revert or fix in another repository');
   assertIncludes(prompt, 'a `checks / skill-evaluator` finding that needs a skill reworded');
   assertIncludes(prompt, 'Never patch code for an infrastructure failure');
-  assertIncludes(prompt, 'using only commands already listed under `allowed-commands`');
+  assertIncludes(
+    prompt,
+    'using only commands that an existing `postUpgradeTasks` rule in `renovate.json` already runs'
+  );
+  assertExcludes(prompt, 'allowed-commands');
+});
+
+test('never edits the approved postUpgradeTasks command list', () => {
+  assertIncludes(
+    prompt,
+    "'skills/*/tests/*' ':!scripts/renovate-config.test.ts' | sort > /tmp/renovate-fix-scope.txt"
+  );
+  assertIncludes(
+    prompt,
+    '`scripts/renovate-config.test.ts` (people widen its approved command list)'
+  );
+  assertIncludes(readme, 'except `scripts/renovate-config.test.ts`');
 });
 
 test('reports to #pmo-app-alerts in three short sentences per issue', () => {

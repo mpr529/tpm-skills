@@ -5,7 +5,7 @@ A weekday Cursor automation that checks the morning's Renovate run and every ope
 ## In short
 
 - Runs 30 minutes after the `Renovate` workflow's weekday schedule (`.github/workflows/renovate.yaml`, cron `15 14 * * 1-5`).
-- May edit `renovate.json`, `scripts/*.ts`, and skill files (`SKILL.md`, `references/`, `scripts/`, `tests/`) on its own fix branch, with the skill version bump each shipped-file change needs, and nothing else. It never pushes to a `renovate/*` branch: Renovate rebases its pull requests onto master (`rebaseWhen` is `behind-base-branch`), and the next scheduled run requests auto-merge for the new head commit.
+- May edit `renovate.json`, `scripts/*.ts` (except `scripts/renovate-config.test.ts`, whose approved `postUpgradeTasks` command list only people widen), and skill files (`SKILL.md`, `references/`, `scripts/`, `tests/`) on its own fix branch, with the skill version bump each shipped-file change needs, and nothing else. It never pushes to a `renovate/*` branch: Renovate rebases its pull requests onto master (`rebaseWhen` is `behind-base-branch`), and the next scheduled run requests auto-merge for the new head commit.
 - Never merges, approves, or asks Rosie to merge. Its only `gh` writes are `gh run rerun --failed` and one `gh workflow run renovate.yaml` when the schedule did not fire.
 - Posts one comment, of fixed text and with no mentions, on a Renovate pull request it is looking into. Every other automation here posts no pull request comments.
 - Never runs repo code on its VM (see below).

@@ -121,32 +121,16 @@ function readRenovateConfig(): RenovateConfig {
   return readJson(join(root, 'renovate.json'), isRenovateConfig, 'renovate.json');
 }
 
-const STATIC_ALLOWED_COMMANDS = [
-  '^pnpm install --frozen-lockfile$',
-  '^pnpm run renovate:lockfile$',
-  '^pnpm run format$',
+// gha-renovate (7201dab1d, v1.4.4) allows every postUpgradeTasks command, so this list is the
+// only review of what Renovate runs after an upgrade.
+const APPROVED_POST_UPGRADE_COMMANDS = [
+  'pnpm install --frozen-lockfile',
+  'pnpm run renovate:lockfile',
+  'pnpm run format',
+  'pnpm run bump:hyperframes-skill',
+  'pnpm run bump:setup-deps-skills',
+  'pnpm run bump:oxfmt-skills',
 ];
-
-function expectedAllowedCommands(): string[] {
-  return [
-    ...STATIC_ALLOWED_COMMANDS,
-    '^pnpm run bump:hyperframes-skill$',
-    '^pnpm run bump:setup-deps-skills$',
-    '^pnpm run bump:oxfmt-skills$',
-  ];
-}
-
-function readAllowedRenovateCommands(): string[] {
-  const workflow = readFileSync(join(root, '.github/workflows/renovate.yaml'), 'utf8');
-  const block = workflow.match(/allowed-commands:\s*\|\s*\n((?: {8}.+\n?)+)/);
-  assert.ok(block, 'expected allowed-commands block in renovate.yaml');
-  const lines = (block[1] ?? '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-  assert.deepEqual(lines, expectedAllowedCommands());
-  return lines;
-}
 
 function collectPostUpgradeCommands(config: RenovateConfig): string[] {
   const commands = new Set<string>();
@@ -562,16 +546,20 @@ test('renovate rebases a PR that is behind master, so a fix merged to master rea
   assert.equal(readRenovateConfig().rebaseWhen, 'behind-base-branch');
 });
 
-test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () => {
-  const allowed = readAllowedRenovateCommands();
+test('every postUpgradeTasks command is on the approved list', () => {
   const commands = collectPostUpgradeCommands(readRenovateConfig());
   assert.ok(commands.length >= 3, 'expected postUpgradeTasks commands in renovate.json');
   for (const command of commands) {
     assert.ok(
-      allowed.includes(`^${command}$`),
-      `renovate.yaml must allow postUpgradeTasks command: ${command}`
+      APPROVED_POST_UPGRADE_COMMANDS.includes(command),
+      `add postUpgradeTasks command to APPROVED_POST_UPGRADE_COMMANDS after review: ${command}`
     );
   }
+});
+
+test('renovate.yaml passes no allowed-commands, which gha-renovate v1.4.4 ignores', () => {
+  const workflow = readFileSync(join(root, '.github/workflows/renovate.yaml'), 'utf8');
+  assert.doesNotMatch(workflow, /allowed-commands/);
 });
 
 test('pnpm-workspace.yaml pins configDependencies as a plain semver (ADR 18)', () => {

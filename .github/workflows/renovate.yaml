@@ -16,11 +16,3 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    with:
-      allowed-commands: |
-        ^pnpm install --frozen-lockfile$
-        ^pnpm run renovate:lockfile$
-        ^pnpm run format$
-        ^pnpm run bump:hyperframes-skill$
-        ^pnpm run bump:setup-deps-skills$
-        ^pnpm run bump:oxfmt-skills$
