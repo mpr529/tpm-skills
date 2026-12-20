@@ -2787,6 +2787,35 @@ describe('media prep', () => {
     assert.equal(cmd.argv.at(-1), '/o/h.mp4');
   });
 
+  test('poster command also embeds the poster as cover art', () => {
+    const cmd = posterCommand({
+      tools: mediaTools(),
+      rendered: '/b/render.mp4',
+      poster: '/b/poster.png',
+      output: '/o/h.mp4',
+    });
+    const maps = cmd.argv.flatMap((arg, i) => (arg === '-map' ? [cmd.argv[i + 1]] : []));
+    assert.deepEqual(maps, ['[v]', '0:a?', '1:v']);
+    assert.equal(cmd.argv[cmd.argv.indexOf('-disposition:v:1') + 1], 'attached_pic');
+    assert.equal(cmd.argv[cmd.argv.indexOf('-c:v:1') + 1], 'png');
+    assert.equal(cmd.argv[cmd.argv.indexOf('-pix_fmt:v:0') + 1], 'yuv420p');
+  });
+
+  test('poster command keeps delivery settings by default and eases off for a draft', () => {
+    const base = {
+      tools: mediaTools(),
+      rendered: '/b/render.mp4',
+      poster: '/b/poster.png',
+      output: '/o/h.mp4',
+    };
+    const delivery = posterCommand(base).argv;
+    assert.equal(delivery[delivery.indexOf('-crf:v:0') + 1], '16');
+    assert.equal(delivery[delivery.indexOf('-preset:v:0') + 1], 'medium');
+    const draft = posterCommand({ ...base, quality: 'draft' }).argv;
+    assert.equal(draft[draft.indexOf('-crf:v:0') + 1], '23');
+    assert.equal(draft[draft.indexOf('-preset:v:0') + 1], 'veryfast');
+  });
+
   test('frame overrun is a duration that runs past the next frame', () => {
     // From a real screen recording: the frame at 15.275 s claims 13.425 s, the next arrives
     // 25 ms later.
@@ -3229,6 +3258,8 @@ describe('draft render run', () => {
   let renderedDuration: number;
   let loudness: number;
   let executed: string[];
+  let capturesPoster: boolean;
+  let commands: Command[];
   const checkReport = JSON.stringify({ ok: true, lint: { findings: [] } });
 
   beforeEach(() => {
@@ -3238,6 +3269,8 @@ describe('draft render run', () => {
     manifestText = JSON.stringify(goodManifest(fx.clips));
     writeFileSync(manifestPath, manifestText, 'utf8');
     executed = [];
+    capturesPoster = false;
+    commands = [];
     renderedDuration = 0;
     loudness = -16.0;
   });
@@ -3273,8 +3306,17 @@ describe('draft render run', () => {
       prepareComposition: () => undefined,
       execute: ({ command }: { command: Command }) => {
         executed.push(command.label);
+        commands.push(command);
+        if (command.label === 'highlights.mp4') {
+          writeFileSync(path.join(outputDir, 'highlights.mp4'), 'baked');
+        }
         if (command.label === 'render.mp4') {
           writeFileSync(path.join(outputDir, 'build', 'render.mp4'), 'reel');
+        }
+        if (command.label === 'poster' && capturesPoster) {
+          const posterDir = path.join(outputDir, 'build', 'poster');
+          mkdirSync(posterDir, { recursive: true });
+          writeFileSync(path.join(posterDir, 'frame-00-at-4.8s.png'), 'png');
         }
       },
       checkFrameTiming: () => null,
@@ -3307,7 +3349,34 @@ describe('draft render run', () => {
     assert.equal(code, EXIT_OK);
     assert.equal(readFileSync(output, 'utf8'), 'reel');
     assert.equal(out.at(-1), output);
-    assert.deepEqual(executed, ['render.mp4']);
+    assert.deepEqual(executed, ['render.mp4', 'poster']);
+  });
+
+  test('a draft bakes the poster in as frame 0 when the snapshot is captured', () => {
+    capturesPoster = true;
+    const { code } = renderDraft();
+    assert.equal(code, EXIT_OK);
+    assert.deepEqual(executed, ['render.mp4', 'poster', 'highlights.mp4']);
+    assert.equal(readFileSync(path.join(outputDir, 'highlights.mp4'), 'utf8'), 'baked');
+  });
+
+  test('a draft bakes the poster with the fast draft encode, not delivery settings', () => {
+    capturesPoster = true;
+    renderDraft();
+    const argv = commands.find((command) => command.label === 'highlights.mp4')?.argv ?? [];
+    assert.equal(argv[argv.indexOf('-preset:v:0') + 1], 'veryfast');
+    assert.equal(argv[argv.indexOf('-crf:v:0') + 1], '23');
+  });
+
+  test('a poster left in the build folder by an earlier run is not baked in', () => {
+    capturesPoster = true;
+    const stale = path.join(outputDir, 'build', 'poster');
+    mkdirSync(stale, { recursive: true });
+    writeFileSync(path.join(stale, 'frame-00-at-3.5s.png'), 'old');
+    renderDraft();
+    const argv = commands.find((command) => command.label === 'highlights.mp4')?.argv ?? [];
+    const posterInput = argv[argv.indexOf('-i', argv.indexOf('-i') + 1) + 1];
+    assert.equal(posterInput, path.join(outputDir, 'build', 'poster', 'frame-00-at-4.8s.png'));
   });
 
   test('the source manifest is never rewritten', () => {

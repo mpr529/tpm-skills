@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
-**Version:** 1.9.2
+**Version:** 1.9.4
 
 ---
 
@@ -143,7 +143,9 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKI
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.9.2 | 2026-12-16 | TPM Skills Repository | Task detection, Not for, and Related skills send questions about past pillar reviews to tpm-pillar-review-expert. |
+| 1.9.4 | 2026-12-20 | TPM Skills Repository | Task detection, Not for, and Related skills send questions about past pillar reviews to tpm-pillar-review-expert. |
+| 1.9.3 | 2026-12-16 | TPM Skills Repository | The template contract now lists the asks slide copy alongside the board and key efforts copies in its shorter slide text table, its gray notes list, and its update mode missing slides and rewritten shapes; its asks status colour summary and style map now list Ticket not found and Cancelled with the other red statuses. |
+| 1.9.2 | 2026-12-15 | TPM Skills Repository | The cone table lists the `cancelled` state, and the deck builder accepts it (status Cancelled, no verdict needed). A contract test checks the table, every listed state and verdict, and each `forecast.*` field against real `initiative cone` output (`tests/fixtures/cone-cli-output.json`, placeholder cone host), so a state, verdict, or field the CLI adds fails the test until the skill maps it. |
 | 1.9.1 | 2026-12-15 | TPM Skills Repository | Sort the imports in scripts/build_requests.ts, now that Oxfmt sorts imports. |
 | 1.9.0 | 2026-12-09 | TPM Skills Repository | New Step 13, when the TPM asks: reads the KPI dashboard's Initiatives export for the quarter, matches rows on PMO key, and hands the TPM the appendix allocation percents to type (the share of the pillar's completed work days; the skill never writes them into the deck). Leaves —% and reports any line with no matching row. Corrects the update rule: typed percents stay beside their L2 by name. The builder is unchanged. |
 | 1.8.1 | 2026-12-04 | TPM Skills Repository | The template copy goes in the year folder approved in Step 10. check_deck.ts runs on a read taken after the speaker notes are in. The sub-agent brief names the writeControl parameter, commands run from <WORK>, and the Step 10 command is no longer an indented code block. |

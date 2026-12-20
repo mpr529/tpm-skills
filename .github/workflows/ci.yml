@@ -108,7 +108,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.13.0
+      - uses: Workiva/gha-ts/setup-node@v1.13.4
         with:
           run-install: true
 
@@ -142,7 +142,7 @@ jobs:
       # workiva-tpm-skills-<version>.tgz. Keep this glob in step with
       # the package name in package.json.
       - name: Store Build Artifacts
-        uses: Workiva/gha-store-artifacts@v2.0.68
+        uses: Workiva/gha-store-artifacts@v2.0.72
         with:
           NPM: workiva-tpm-skills-*.tgz
 
@@ -175,7 +175,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.13.0
+      - uses: Workiva/gha-ts/setup-node@v1.13.4
         with:
           run-install: true
 
@@ -200,7 +200,7 @@ jobs:
   checks:
     needs: bump-gate
     if: ${{ !cancelled() && needs.bump-gate.outputs.bump-only != 'true' }}
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.13.0
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.13.4
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
@@ -231,7 +231,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: 0.13.13
+          version: 0.13.15
 
       - name: Lint workflows (zizmor)
         run: uvx zizmor@1.33.1 --offline --config .github/zizmor.yml .github/workflows
@@ -256,7 +256,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: 0.13.13
+          version: 0.13.15
 
       - uses: actions/setup-node@v7.2.0
         with:
@@ -373,6 +373,7 @@ jobs:
   marketplace-sync:
     name: checks / marketplace-sync
     needs: marketplace-sync-install
+    if: ${{ !cancelled() && needs.marketplace-sync-install.result == 'success' }}
     runs-on: small-al2023
     timeout-minutes: 10
     permissions: {}

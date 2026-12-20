@@ -183,6 +183,81 @@ describe('schema', () => {
     assert.ok(kinds.length > 0, 'the register Type column lists no kinds');
     assert.deepEqual([...referenced].sort(), [...kinds].sort());
   });
+
+  test('every restated RACI list names the template decisions in order', () => {
+    const decision = (text: string): string =>
+      text
+        .toLowerCase()
+        .replace(/^(.*?)\s*\((\w+)\)$/, '$2 $1')
+        .replace(/\s*\/\s*/g, '/')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const template = tableWith(REFERENCES, 'Activity / deliverable', 'Sponsor').map((row) =>
+      decision(clean(row['Activity / deliverable'] ?? ''))
+    );
+    assert.equal(template.length, 5, 'the RACI template covers five program decisions');
+    const lists: [string, string, RegExp][] = [
+      [
+        'program_plan_schema.md §4',
+        section({ text: SCHEMA, title: '4. Stakeholders' }),
+        /^- \*\*RACI\*\* — For: (.+?) \(use the RACI template/m,
+      ],
+      [
+        'task_steps.md Task 3',
+        section({ text: SKILL.read('references/task_steps.md'), title: 'Task 3' }),
+        /\*\*RACI\*\* for: (.+?)\. Use/,
+      ],
+      [
+        'process-reference.md prompt 3',
+        section({
+          text: SKILL.read('references/process-reference.md'),
+          title: '3. Build RACI',
+          level: 3,
+        }),
+        /A RACI table for these decisions: (.+)$/m,
+      ],
+    ];
+    for (const [name, text, pattern] of lists) {
+      const list = text.match(pattern)?.[1];
+      assert.ok(list, `${name} has no RACI decision list`);
+      assert.deepEqual(list.split(/[;,]\s*/).map(decision), template, name);
+    }
+  });
+
+  test('RACI template gives each decision exactly one Accountable', () => {
+    const columns = tableHeader(REFERENCES, 'Activity / deliverable', 'Sponsor').slice(1);
+    const rows = tableWith(REFERENCES, 'Activity / deliverable', 'Sponsor');
+    assert.ok(rows.length > 0, 'the RACI template has no decisions');
+    for (const row of rows) {
+      const activity = clean(row['Activity / deliverable'] ?? '');
+      const accountable = columns.filter((column) => clean(row[column] ?? '') === 'A');
+      assert.equal(
+        accountable.length,
+        1,
+        `${activity} has ${accountable.length} Accountable columns, expected one`
+      );
+    }
+  });
+
+  test('the granularity guide never suggests a count outside the milestone rule', () => {
+    const rule = SKILL.read().match(/a milestone plan has (\d+)–(\d+) entries/);
+    assert.ok(rule, 'SKILL.md states no milestone count rule');
+    const [low, high] = [Number(rule[1]), Number(rule[2])];
+    const rows = tableWith(REFERENCES, 'Program length (indicative)', 'Typical milestone count');
+    assert.ok(rows.length > 0, 'the granularity guide has no rows');
+    for (const row of rows) {
+      const length = clean(row['Program length (indicative)'] ?? '');
+      const counts = clean(row['Typical milestone count'] ?? '')
+        .split('–')
+        .map(Number);
+      for (const count of counts) {
+        assert.ok(
+          Number.isInteger(count) && count >= low && count <= high,
+          `${length} suggests ${count} milestones, outside ${low}–${high}`
+        );
+      }
+    }
+  });
 });
 
 describe('monday import', () => {
@@ -312,7 +387,7 @@ describe('task steps moved to references', () => {
       [
         'Task 3:',
         [
-          'program plan approval; material scope change; committed date change; launch go/no-go; executive RAID escalation',
+          'program plan baseline approval; material scope change; committed date change; launch go/no-go; RAID executive escalation',
           '`[TBD Name]`',
           '**three sentences**',
         ],

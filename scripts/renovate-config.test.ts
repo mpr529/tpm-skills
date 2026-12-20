@@ -576,6 +576,11 @@ test('pnpm-workspace.yaml pins configDependencies as a plain semver (ADR 18)', (
   assert.doesNotMatch(yaml, /\+sha512-/);
 });
 
+test('pnpm retries a failed tarball fetch more than its default 2 times', () => {
+  const yaml = readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8');
+  assert.match(yaml, /^fetchRetries: 5$/m);
+});
+
 test('renovate refreshes pnpm-lock.yaml after @workiva/pnpm-plugin-config bumps', () => {
   const renovate = readRenovateConfig();
   const rule = renovate.packageRules.find((candidate) =>

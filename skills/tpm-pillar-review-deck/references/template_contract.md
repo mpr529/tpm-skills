@@ -33,7 +33,7 @@ Both copies use one layout: Initiative/Use Case (L1), board item or Capability (
 
 ## Asks of the pillar (`ak_pg`)
 
-When `review.json` has `asks`, batch 1 makes a third copy of `s10_pg`, with ids `ak_pg`, `ak_eb`, `ak_ti`, `ak_su`, `ak_tb`, `ak_nt`, and `ak_ft`, and moves it right after the key efforts slide (or after the board slide, or to slide 4, when those are absent). Its title (`Asks of <pillar>`) and subtitle are swapped, its note is deleted like the others, and the agenda gets its own row, or shares the board and key efforts row when either slide is present (the table fits eight rows). The template itself has no asks slide. Columns: Asked by, Ask, Need by, Forecast (cone), and Status, at 1.3, 2.5, 1.05, 1.9, and 2.05 inches (the product review table's 8.8 inches). The first column names the asking pillar on its first row, and a wider gap separates pillars. The Status text carries a hyperlink to the cone when a row has `cone_url`; it keeps its colour: green on track, amber at risk (and needs optimistic), red beyond cone or ticket missing, blue delivered, gray unknown.
+When `review.json` has `asks`, batch 1 makes a third copy of `s10_pg`, with ids `ak_pg`, `ak_eb`, `ak_ti`, `ak_su`, `ak_tb`, `ak_nt`, and `ak_ft`, and moves it right after the key efforts slide (or after the board slide, or to slide 4, when those are absent). Its title (`Asks of <pillar>`) and subtitle are swapped, its note is deleted like the others, and the agenda gets its own row, or shares the board and key efforts row when either slide is present (the table fits eight rows). The template itself has no asks slide. Columns: Asked by, Ask, Need by, Forecast (cone), and Status, at 1.3, 2.5, 1.05, 1.9, and 2.05 inches (the product review table's 8.8 inches). The first column names the asking pillar on its first row, and a wider gap separates pillars. The Status text carries a hyperlink to the cone when a row has `cone_url`; it keeps its colour: green on track, amber at risk (and needs optimistic), red beyond cone, overdue, delivered late, ticket missing, ticket not found, or cancelled, blue delivered, gray unknown.
 
 ## Shorter slide text
 
@@ -47,6 +47,7 @@ Batch 2 swaps these template strings, each on its own page, before the tokens. I
 | `s10_pg` | Product Review Rollup | Product Reviews |
 | `bd_pg` | Product Review Rollup (the copy's title) | Board Roadmap Check |
 | `sl_pg` | Product Review Rollup (the copy's title) | Key Efforts by Solution |
+| `ak_pg` | Product Review Rollup (the copy's title) | `Asks of <pillar>` |
 | `dm_pg` | Demo Candidates for All P&T Product Reveals | Demo Candidates |
 | `s11_pg` | Actions & Next Steps from Current Review | Today's Actions |
 | each table slide | The subtitle | One short line |
@@ -56,11 +57,11 @@ The agenda table is rewritten from the slide list: number, short item name, time
 
 ## Gray notes and speaker notes
 
-Batch 1 deletes the gray note under each table (`s03_nt`, `s04_nt`, `s10_nt`, `dm_nt`, `s11_nt`, and the copies' `bd_nt` and `sl_nt`) and each appendix source line (`l1_NN_src`), after the copies are made. What they said goes in each slide's speaker notes, with every Jira key behind the slide, under a first line that reads `Reference`. Speaker notes ids are picked by Slides, so a new deck gets its notes from an update with `--only notes` once it exists (`plan.json` `followUp`).
+Batch 1 deletes the gray note under each table (`s03_nt`, `s04_nt`, `s10_nt`, `dm_nt`, `s11_nt`, and the copies' `bd_nt`, `sl_nt`, and `ak_nt`) and each appendix source line (`l1_NN_src`), after the copies are made. What they said goes in each slide's speaker notes, with every Jira key behind the slide, under a first line that reads `Reference`. Speaker notes ids are picked by Slides, so a new deck gets its notes from an update with `--only notes` once it exists (`plan.json` `followUp`).
 
 ## Update mode
 
-`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow or the L1 name as its `l1_NN_ti` title. `kt1_pg`–`kt3_pg`, `bd_pg`, and `sl_pg` may be missing, and slides the TPM added are left alone. It writes the tables by cell, reading each cell's column from its `location` (a merged cell hides the cells it covers), gives a 4-column `s03_tb` its use case column first, and merges an older board header; the `_ti` and `_su` shapes on the milestones, previous actions, product review, demo, actions, board, and key efforts slides, and deletes their `_nt` notes; `s12_su`; each `l1_NN_eb`, `l1_NN_fc`, and `l1_NN_sc` (and `l1_NN_ac` only when its line count no longer matches the L2 list), and deletes each `l1_NN_src`; each slide's speaker notes from the `Reference` line down; and on each key topic slide `kt<N>_ti`, the value after `When: ` in `kt<N>_su`, the owner and the value after `Supports: ` in `kt<N>_own`, and the prompts in the three cards. The ids and strings above are what it compares against, so a template change reaches update mode too.
+`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow or the L1 name as its `l1_NN_ti` title. `kt1_pg`–`kt3_pg`, `bd_pg`, `sl_pg`, and `ak_pg` may be missing, and slides the TPM added are left alone. It writes the tables by cell, reading each cell's column from its `location` (a merged cell hides the cells it covers), gives a 4-column `s03_tb` its use case column first, and merges an older board header; the `_ti` and `_su` shapes on the milestones, previous actions, product review, demo, actions, board, key efforts, and asks slides, and deletes their `_nt` notes; `s12_su`; each `l1_NN_eb`, `l1_NN_fc`, and `l1_NN_sc` (and `l1_NN_ac` only when its line count no longer matches the L2 list), and deletes each `l1_NN_src`; each slide's speaker notes from the `Reference` line down; and on each key topic slide `kt<N>_ti`, the value after `When: ` in `kt<N>_su`, the owner and the value after `Supports: ` in `kt<N>_own`, and the prompts in the three cards. The ids and strings above are what it compares against, so a template change reaches update mode too.
 
 ## Appendix prototype (`s13_pg`)
 
@@ -91,7 +92,7 @@ Each token is written `{{NAME}}` in the template. A replacement keeps the style 
 | Health on track / at risk / delayed | `ACCENT1` / `ACCENT2` / `ACCENT5` dot |
 | Health not in delivery / done | `ACCENT6` / `ACCENT3` dot |
 | Ask status on track / at risk, needs optimistic / delivered | `ACCENT1` / `ACCENT2` / `ACCENT3` bold |
-| Ask status beyond cone, overdue, delivered late, ticket missing / other unknown | `ACCENT5` / `ACCENT6` bold |
+| Ask status beyond cone, overdue, delivered late, ticket missing, ticket not found, cancelled / other unknown | `ACCENT5` / `ACCENT6` bold |
 | Ask need-by day, average day after it / even the optimistic day after it | `ACCENT2` / `ACCENT5` bold |
 
 Every written run sets Inter and turns italics off, because the template's placeholder rows are italic.

@@ -78,6 +78,7 @@ Same schema as Risk, with these differences:
 | Validation method | Yes | How and when will this be confirmed or disproven? |
 | Validation date | Yes | Target date for confirmation |
 | Status | Yes | Unvalidated · Confirmed · Invalidated |
+| Last updated | No | Date of last meaningful change (optional in JSON; checked for staleness when present) |
 | Notes | No | If Invalidated: describe impact and link to resulting Risk or Issue entry |
 
 ### Decision entry
