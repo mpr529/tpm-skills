@@ -55,6 +55,7 @@ interface RenovateConfig {
   };
   minimumReleaseAge?: string;
   packageRules: PackageRule[];
+  rebaseWhen?: string;
   timezone?: string;
 }
 
@@ -106,6 +107,7 @@ const isRenovateConfig = hasFields<RenovateConfig>({
   lockFileMaintenance: optional(isRecord),
   minimumReleaseAge: optional(isString),
   packageRules: isArrayOf(isRecord),
+  rebaseWhen: optional(isString),
   timezone: optional(isString),
 });
 
@@ -546,12 +548,18 @@ test('renovate lock file maintenance runs on the Renovate cron day', () => {
   const renovate = readRenovateConfig();
   assert.equal(renovate.lockFileMaintenance?.enabled, true);
   const workflow = readFileSync(join(root, '.github/workflows/renovate.yaml'), 'utf8');
-  assert.match(workflow, /cron: '0 0 \* \* 6'/);
+  assert.match(workflow, /cron: '15 14 \* \* 1-5'/);
   assert.equal(renovate.timezone, 'UTC');
-  assert.deepEqual(renovate.lockFileMaintenance?.schedule, ['* * * * 6']);
+  assert.deepEqual(renovate.lockFileMaintenance?.schedule, ['* * * * 1']);
   // A lock refresh has no release timestamp, so Renovate's stability-days check would stay
   // pending forever. pnpm minimumReleaseAge enforces the age instead.
   assert.equal(renovate.lockFileMaintenance?.minimumReleaseAge, null);
+});
+
+test('renovate rebases a PR that is behind master, so a fix merged to master reaches it', () => {
+  // automations/renovate-fix lands its fixes on master only; the next scheduled run rebases the
+  // stuck PR onto them and requests auto-merge for the new head commit.
+  assert.equal(readRenovateConfig().rebaseWhen, 'behind-base-branch');
 });
 
 test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () => {

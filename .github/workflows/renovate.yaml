@@ -3,7 +3,8 @@ name: Renovate
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 0 * * 6'
+    # Mon-Fri 14:15 UTC: 8:15 AM CST, 9:15 AM CDT (cron ignores daylight saving).
+    - cron: '15 14 * * 1-5'
 
 permissions:
   contents: read

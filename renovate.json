@@ -2,12 +2,13 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>Workiva/gha-renovate", ":disableDependencyDashboard"],
   "timezone": "UTC",
+  "rebaseWhen": "behind-base-branch",
   "minimumReleaseAge": "7 days",
   "lockFileMaintenance": {
-    "description": "Refresh transitive deps in pnpm-lock.yaml (Renovate cannot remediate transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; the 7 day cooldown is enforced by pnpm minimumReleaseAge (.pnpmfile.mjs) instead. Renovate's own minimumReleaseAge is off here: a lock refresh has no single release timestamp, so its renovate/stability-days status never leaves pending.",
+    "description": "Refresh transitive deps in pnpm-lock.yaml (Renovate cannot remediate transitive CVEs otherwise). Schedule matches the Monday run of the Mon-Fri 14:15 UTC cron in .github/workflows/renovate.yaml; the 7 day cooldown is enforced by pnpm minimumReleaseAge (.pnpmfile.mjs) instead. Renovate's own minimumReleaseAge is off here: a lock refresh has no single release timestamp, so its renovate/stability-days status never leaves pending.",
     "enabled": true,
     "minimumReleaseAge": null,
-    "schedule": ["* * * * 6"]
+    "schedule": ["* * * * 1"]
   },
   "customManagers": [
     {
